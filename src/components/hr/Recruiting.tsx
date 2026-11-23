@@ -1,24 +1,29 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Briefcase, Users2, Globe } from 'lucide-react'
+import { Briefcase, Users2, Globe, BarChart3 } from 'lucide-react'
 import { Stellenliste } from './Stellenliste'
 import { Bewerberliste } from './Bewerberliste'
 import { Karriereeinstellungen } from './Karriereeinstellungen'
+import { Jobboersen } from './Jobboersen'
 
 /**
  * §148 Recruiting an einem Ort: Stellen, Bewerber, Karriereseite.
  *
- * Bewusst drei Reiter und keine drei Menüpunkte. Es ist ein Ablauf: Man
+ * Bewusst Reiter und keine einzelnen Menüpunkte. Es ist ein Ablauf: Man
  * schreibt aus, es kommen Bewerbungen, man stellt jemanden ein. Wer dafür
- * zwischen drei Seiten wechseln muss, verliert den Faden.
+ * zwischen mehreren Seiten wechseln muss, verliert den Faden.
+ *
+ * §292 Dazu ein vierter: die Jobbörsen. Er gehört an diese Stelle und nicht
+ * in die Verwaltung, weil er dieselbe Frage weiterführt — was aus einer
+ * Ausschreibung geworden ist. Nur eben außerhalb der eigenen Karriereseite.
  *
  * Dieselbe Oberfläche für Standortleitung und Unternehmensebene. Was die
  * Leitung nicht darf — die öffentliche Seite einrichten —, entscheidet die
  * Schnittstelle, nicht ein anderes Bauteil.
  */
 export function Recruiting() {
-  const [sicht, setSicht] = useState<'stellen' | 'bewerber' | 'seite'>('stellen')
+  const [sicht, setSicht] = useState<'stellen' | 'bewerber' | 'seite' | 'boersen'>('stellen')
   const [slug, setSlug] = useState<string | null>(null)
 
   useEffect(() => {
@@ -46,6 +51,7 @@ export function Recruiting() {
           ['stellen', 'Stellen', <Briefcase key="a" size={13} />],
           ['bewerber', 'Bewerber', <Users2 key="b" size={13} />],
           ['seite', 'Karriereseite', <Globe key="c" size={13} />],
+          ['boersen', 'Jobbörsen', <BarChart3 key="d" size={13} />],
         ] as const).map(([wert, text, sym]) => (
           <button
             key={wert}
@@ -60,8 +66,9 @@ export function Recruiting() {
 
       {sicht === 'stellen' ? <Stellenliste karriereSlug={slug} />
         : sicht === 'bewerber' ? <Bewerberliste />
-          : <Karriereeinstellungen
-            beimSpeichern={(s, aktiv) => setSlug(aktiv ? s : null)} />}
+          : sicht === 'boersen' ? <Jobboersen />
+            : <Karriereeinstellungen
+              beimSpeichern={(s, aktiv) => setSlug(aktiv ? s : null)} />}
     </div>
   )
 }
