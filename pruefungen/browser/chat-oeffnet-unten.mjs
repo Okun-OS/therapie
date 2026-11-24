@@ -204,16 +204,43 @@ try {
    * prüft die Anwendung nicht. Ohne diese Zeile ist sie auch gegen den alten
    * Stand grün — nachgemessen, zweimal.
    */
+  /*
+   * §294 Erst warten, dann tippen — und auf den Wechsel der Adresse warten,
+   * statt eine Zeit zu raten.
+   *
+   * Hier stand `fill` unmittelbar nach `domcontentloaded` und danach 4500 ms.
+   * In einem frisch gestarteten Entwicklungsserver reicht das nicht: Das
+   * Formular war noch nicht bereit, der Klick ging ins Leere, und die
+   * Prüfung lief ANGEMELDET WEITER — ohne Anmeldung. Gemessen wurde dann
+   * eine Anmeldeseite, und die hat keinen Gesprächsverlauf. Vier Zeilen
+   * meldeten „kein Verlauf", und das sah aus wie ein Fehler im Chat.
+   *
+   * Dass hier ÜBERHAUPT etwas schiefgeht, darf nicht in einer Messung
+   * untergehen: Kommt die Anmeldung nicht durch, bricht die Prüfung mit
+   * dieser Auskunft ab, statt sieben Zeilen Unsinn zu messen.
+   */
   await seite.goto(`${BASIS}/login`, { waitUntil: 'domcontentloaded' })
+  await seite.waitForTimeout(2000)
   await seite.fill('input[type="email"]', ICH)
   await seite.fill('input[type="password"]', 'Test1234!')
   await seite.click('button[type="submit"]', { force: true })
-  await seite.waitForTimeout(4500)
+  await seite.waitForFunction(
+    () => !location.pathname.startsWith('/login'), { timeout: 30000 },
+  ).catch(() => {})
+  await seite.waitForTimeout(1500)
+  if (seite.url().includes('/login')) {
+    console.log('  ✗ Die Anmeldung im Browser ist nicht durchgegangen — nichts gemessen.')
+    await browser.close()
+    process.exit(1)
+  }
 
   await seite.goto(`${BASIS}/employee/nachrichten`, { waitUntil: 'domcontentloaded' })
+  await seite.waitForFunction(
+    () => /Nachrichten|Gespräch/.test(document.body.innerText), { timeout: 25000 },
+  ).catch(() => {})
   await seite.waitForTimeout(2500)
   await seite.getByText(andere.name).first().click({ force: true }).catch(() => {})
-  await seite.waitForTimeout(1500)
+  await seite.waitForTimeout(1800)
 
   /**
    * Wie weit ist man vom Ende des Gesprächs entfernt?
@@ -316,6 +343,117 @@ try {
   check('Wer nach oben gescrollt hat, bleibt oben',
     (obenGeblieben.seitenrest + obenGeblieben.innenrest) > 200,
     `Seite ${obenGeblieben.seitenrest} px, innen ${obenGeblieben.innenrest} px bis zum Ende`)
+
+  /*
+   * §294 EINE SPÄTE HÖHENÄNDERUNG — OHNE DIE VERANKERUNG DES BROWSERS.
+   *
+   * Gemeldet wurde nach §291: „Nur in der Android-App." Auslösen konnte ich
+   * das hier nicht, und was diese Prüfung zeigt, sage ich deshalb genau:
+   *
+   * WAS SIE NICHT ZEIGT
+   * Nicht, dass §294 die Ursache in der Android-Hülle behoben hat. Dafür
+   * müsste ich den Fehler reproduzieren können, und das kann ich nicht.
+   *
+   * WAS SIE ZEIGT, UND WARUM DAS WICHTIG IST
+   * Dass der Verlauf nicht auf die SCROLL-VERANKERUNG des Browsers
+   * angewiesen ist. Chromium hält den Schieber von selbst unten, wenn
+   * oberhalb etwas wächst (`overflow-anchor`, Standardwert `auto`). Ein
+   * erster Anlauf dieser Prüfung war deshalb auch gegen den alten Stand
+   * grün — nachgemessen: innen 1 px bis zum Ende, ohne jede eigene Logik.
+   * Gemessen wurde also Chromium, nicht die Anwendung.
+   *
+   * Auf dem iPhone gibt es diese Verankerung NICHT (WebKit kennt sie nicht).
+   * Dort muss die Anwendung selbst nachziehen. Also wird sie hier
+   * abgeschaltet (`overflow-anchor: none`) — und damit prüft diese Zeile
+   * genau das, was auf dem iPhone ohnehin gilt und was die Hülle je nach
+   * Fassung auch tun kann.
+   */
+  const spaeteHoehe = async (nachOben) => {
+    // Die Verankerung des Browsers aus — sonst misst diese Prüfung ihn.
+    await seite.evaluate(() => {
+      const el = [...document.querySelectorAll('div')]
+        .find(d => d.className.includes('overflow-y-auto') && d.innerText.includes('Nachweis-Zeile'))
+      if (el) el.style.overflowAnchor = 'none'
+      document.documentElement.style.overflowAnchor = 'none'
+    })
+    /*
+     * §294 MIT DEM RAD, nicht mit `scrollTop` und einem gefälschten
+     * Ereignis.
+     *
+     * Ein künstliches `new Event('scroll')` erreicht den Hörer nicht
+     * verlässlich, und dann bleibt `warAmEnde` auf dem Stand des vorigen
+     * Prüfschritts stehen — die Messung danach sagt dann etwas über den
+     * vorigen Schritt und nicht über diesen. Ein echtes Rad erzeugt ein
+     * echtes Ereignis, und zwar genau das, das ein Mensch auch erzeugt.
+     */
+    const kasten = seite.locator('div.overflow-y-auto')
+      .filter({ hasText: 'Nachweis-Zeile' }).first()
+    await kasten.hover().catch(() => {})
+    for (let i = 0; i < 12; i++) {
+      await seite.mouse.wheel(0, nachOben ? -600 : 600)
+      await seite.waitForTimeout(60)
+    }
+    await seite.waitForTimeout(500)
+    /*
+     * Jetzt wächst der Verlauf OBEN — ohne jedes Ladeereignis. Genau das
+     * fängt `anhangGeladen` (§291) nicht ab: Es hängt an `onLoad` und
+     * erfährt nur von Bildern, die laden. Dafür ist der Größenbeobachter in
+     * §294 da.
+     *
+     * Hier stand zuerst `bild.style.height = … + 700`. Das hat NICHTS
+     * bewirkt, nachgemessen: Die Höhe des Verlaufs blieb bei 2943 px, und
+     * die Prüfung war folgerichtig gegen alt und neu grün — sie hat gar
+     * keine Höhenänderung erzeugt. Eine Prüfung, deren Voraussetzung nicht
+     * eintritt, besteht immer und sagt nichts.
+     *
+     * Deshalb wird jetzt ein echter Block eingehängt UND zurückgemeldet, um
+     * wie viel der Verlauf gewachsen ist. Wächst er nicht, wird das zur
+     * roten Zeile — statt zu einem stillen Bestehen.
+     */
+    const wachstum = await seite.evaluate(() => {
+      const el = [...document.querySelectorAll('div')]
+        .find(d => d.className.includes('overflow-y-auto') && d.innerText.includes('Nachweis-Zeile'))
+      if (!el) return { vorher: 0, nachher: 0 }
+      const vorher = el.scrollHeight
+      const block = document.createElement('div')
+      block.style.height = '700px'
+      block.setAttribute('data-nachweis-block', '1')
+      /*
+       * IN die Inhaltshülle, nicht daneben.
+       *
+       * Zuerst stand hier `el.insertBefore(block, el.firstChild)` — damit
+       * landete der Block als Geschwister der Hülle im Scrollkasten. Ein
+       * nachladendes Bild wächst aber INNERHALB des Inhalts, und genau
+       * dort schaut der Größenbeobachter hin. Die Prüfung stellte also
+       * etwas nach, was so nie passiert, und blieb folgerichtig rot:
+       * 700 px vom Ende, obwohl die Anwendung richtig arbeitet.
+       */
+      const huelle = el.firstElementChild ?? el
+      huelle.insertBefore(block, huelle.firstChild)
+      return { vorher, nachher: el.scrollHeight }
+    })
+    await seite.waitForTimeout(900)
+    return { ...(await stand()), wachstum }
+  }
+
+  const gewachsenUnten = await spaeteHoehe(false)
+  check('Der Verlauf ist wirklich gewachsen — sonst prüft die Zeile darunter nichts',
+    gewachsenUnten.wachstum.nachher - gewachsenUnten.wachstum.vorher >= 600,
+    `${gewachsenUnten.wachstum.vorher} → ${gewachsenUnten.wachstum.nachher} px`)
+
+  check('Eine späte Höhenänderung zieht den Verlauf ans Ende nach — ohne die Verankerung des Browsers',
+    gewachsenUnten.seitenrest < 80 && gewachsenUnten.innenrest < 80,
+    `Seite ${gewachsenUnten.seitenrest} px, innen ${gewachsenUnten.innenrest} px bis zum Ende`)
+
+  /*
+   * Und die Gegenprobe dazu, ohne die das Obige mit einem Verfahren grün
+   * wäre, das bei jeder Höhenänderung nach unten springt: Wer oben liest,
+   * bleibt oben, auch wenn unten etwas wächst.
+   */
+  const gewachsenOben = await spaeteHoehe(true)
+  check('Wer oben liest, wird von einer späten Höhenänderung NICHT nach unten gerissen',
+    (gewachsenOben.seitenrest + gewachsenOben.innenrest) > 200,
+    `Seite ${gewachsenOben.seitenrest} px, innen ${gewachsenOben.innenrest} px bis zum Ende`)
 } finally {
   await browser.close()
   await aufraeumen()

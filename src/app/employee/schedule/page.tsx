@@ -33,6 +33,7 @@ import { geplanteMinuten } from '@/lib/dienstzeit'
 import { usePausenregel } from '@/lib/use-pausenregel'
 import { laufzeitText } from '@/lib/laufzeit'
 import { dienstSymbol } from '@/lib/dienstsymbole'
+import { wunschtageText } from '@/lib/wunschtage'
 
 // §266 Hier stand eine Abschrift der Symbolkarte OHNE `night`. Ein
 // Nachtdienst fand damit kein Symbol, und die Zeile unten verlangt Eintrag
@@ -338,52 +339,63 @@ export default function EmployeeSchedule() {
     }
     if (!employee?.locationId) return
 
-    // §59: range wishes → EmployeeRequest with dateFrom/dateTo
-    if (wish.mode === 'range') {
-      await fetch('/api/employee-requests', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeId: employee.id,
-          locationId: employee.locationId,
-          customerId: employee.customerId ?? '',
-          type: wish.type === 'free' || wish.type === 'no_early_after_late' ? 'day_off_wish' : 'shift_wish',
-          dateFrom: wish.dateFrom,
-          dateTo: wish.dateTo,
-          reason: wish.reason || undefined,
-          priority: wish.importance === 'urgent' ? 'critical' : wish.importance === 'important' ? 'high' : 'normal',
-        }),
-      })
-      showToast('Wunsch gespeichert', 'success')
-      setWishModal(false)
-      setWish({ type: '', date: '', dateFrom: '', dateTo: '', reason: '', importance: 'normal', mode: 'single' })
-      return
-    }
-
+    /*
+     * §293 Ein Wunsch über einen Zeitraum geht in DIESELBE Liste wie ein
+     * Tageswunsch.
+     *
+     * HIER STAND: ein eigener Weg nach `/api/employee-requests` mit
+     * `dateFrom`/`dateTo`. Das war die Ursache der Meldung „wenn ich
+     * Zeiträume angebe, werden sie nach dem Abgeben nicht angezeigt":
+     *
+     *   • Diese Seite lädt `myWishes` aus `/api/wish-submissions`. Der
+     *     Eintrag landete woanders und war damit für immer unsichtbar — es
+     *     stand nur „Wunsch gespeichert" da.
+     *   • Die Wunschliste der Leitung und der Zwischenschritt vor dem
+     *     Planen lesen ebenfalls nur `/api/wish-submissions`.
+     *   • Der Planer las Zeitraum-Wünsche nur mit gesetzter Dienstkennung
+     *     (`r.shiftId`) — die hat diese Stelle nie mitgeschickt.
+     *
+     * Drei Sackgassen aus einer Gabelung. Jetzt gibt es keine Gabelung mehr:
+     * ein Tag ist ein Zeitraum mit `dateTo = null`.
+     */
+    const einzeltag = wish.mode === 'single'
     const validShiftTypes: ShiftType[] = ['early', 'late', 'mid', 'frei']
-    const preferredShiftType = wish.type === 'free' ? 'frei'
+    const preferredShiftType = wish.type === 'free'
+      ? 'frei'
       : (validShiftTypes as string[]).includes(wish.type) ? (wish.type as ShiftType)
       : 'mid'
-    const specialNote = wish.type === 'no_early_after_late' ? 'Kein Frühdienst nach Spätdienst gewünscht. ' : ''
 
-    const submission = await fetch('/api/wish-submissions', {
+    const antwort = await fetch('/api/wish-submissions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         employeeId: employee.id,
         employeeName: employee.name,
         locationId: employee.locationId,
-        date: wish.date,
+        date: einzeltag ? wish.date : wish.dateFrom,
+        dateTo: einzeltag ? null : wish.dateTo,
         preferredShiftType,
-        reason: `${specialNote}${wish.reason}`.trim() || undefined,
+        reason: wish.reason.trim() || undefined,
         importance: wish.importance as 'normal' | 'important' | 'urgent',
       }),
-    }).then(r => r.json()).then(d => d.wish)
+    })
+
+    /*
+     * Ein abgelehnter Wunsch darf nicht als gespeichert gemeldet werden.
+     * Vorher stand „Wunsch gespeichert" auch dann da, wenn die Antwort ein
+     * Fehler war — der Mitarbeiter ging davon aus, dass er eingereicht ist.
+     */
+    if (!antwort.ok) {
+      const fehler = await antwort.json().catch(() => null)
+      showToast(fehler?.error ?? 'Der Wunsch konnte nicht gespeichert werden', 'error')
+      return
+    }
+    const submission = await antwort.json().then(d => d.wish).catch(() => null)
 
     showToast('Wunsch gespeichert', 'success')
     setWishModal(false)
     setWish({ type: '', date: '', dateFrom: '', dateTo: '', reason: '', importance: 'normal', mode: 'single' })
-    setMyWishes(prev => [submission, ...prev])
+    if (submission) setMyWishes(prev => [submission, ...prev])
   }
 
   // §73: wish-conflict actions — contact the colleague / request a swap
@@ -1208,30 +1220,71 @@ export default function EmployeeSchedule() {
 
             <div className="space-y-3">
               {myWishes.map(w => {
-                const iconMap = { fulfilled: CheckCircle, not_fulfilled: XCircle, pending: Clock }
-                const colorMap = { fulfilled: 'text-green-500 bg-green-100', not_fulfilled: 'text-red-500 bg-red-100', pending: 'text-amber-500 bg-amber-100' }
-                const labelMap = { fulfilled: 'Erfüllt', not_fulfilled: 'Nicht erfüllt', pending: 'Ausstehend' }
-                const Icon = iconMap[w.status]
+                /*
+                 * §293 Hier stand `iconMap[w.status]` ohne Rückfallwert.
+                 *
+                 * Der Zwischenschritt der Leitung schrieb „approved" in
+                 * `status` — ein Wert, den diese drei Tabellen nicht kennen.
+                 * `Icon` war dann `undefined`, und React bricht bei
+                 * `<undefined />` die ganze Seite ab: Sobald ein Wunsch
+                 * genehmigt war, war die Wunschliste in der App leer.
+                 *
+                 * Die Entscheidung der Leitung hat jetzt ihr eigenes Feld.
+                 * Der Rückfallwert bleibt trotzdem stehen — ein unbekannter
+                 * Zustand darf eine Liste nicht umbringen.
+                 */
+                const iconMap: Record<string, typeof Clock> = { fulfilled: CheckCircle, not_fulfilled: XCircle, pending: Clock }
+                const colorMap: Record<string, string> = { fulfilled: 'text-green-500 bg-green-100', not_fulfilled: 'text-red-500 bg-red-100', pending: 'text-amber-500 bg-amber-100' }
+                const labelMap: Record<string, string> = { fulfilled: 'Erfüllt', not_fulfilled: 'Nicht erfüllt', pending: 'Ausstehend' }
+                const Icon = iconMap[w.status] ?? Clock
                 return (
                   <div key={w.id} className={`p-4 rounded-2xl border-2 ${w.status === 'not_fulfilled' ? 'border-red-100 bg-red-50/30' : 'border-gray-100 bg-white'}`}>
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${colorMap[w.status]}`}>
+                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${colorMap[w.status] ?? 'text-amber-500 bg-amber-100'}`}>
                           <Icon size={16} />
                         </div>
                         <div>
+                          {/*
+                            * §293 Ein Wunsch über einen Zeitraum steht hier mit
+                            * seinem Zeitraum. Vorher wurde nur `w.date`
+                            * angezeigt — und Zeitraum-Wünsche landeten gar nicht
+                            * in dieser Liste, weil sie in einer anderen Tabelle
+                            * lagen.
+                            */}
                           <p className="text-sm font-semibold text-navy">
                             {w.preferredShiftType === 'early' ? 'Frühdienst' : w.preferredShiftType === 'late' ? 'Spätdienst' : w.preferredShiftType === 'frei' ? 'Freier Tag' : 'Mitteldienst'}
-                            {' '}am {formatDate(w.date)}
+                            {w.dateTo
+                              ? <> von {formatDate(w.date)} bis {formatDate(w.dateTo)}</>
+                              : <> am {formatDate(w.date)}</>}
                           </p>
-                          <p className="text-xs text-gray-500">{getDayName(w.date)}</p>
+                          <p className="text-xs text-gray-500">
+                            {w.dateTo ? wunschtageText(w) : getDayName(w.date)}
+                          </p>
                         </div>
                       </div>
-                      <Badge
-                        variant={w.status === 'fulfilled' ? 'success' : w.status === 'not_fulfilled' ? 'danger' : 'warning'}
-                      >
-                        {labelMap[w.status]}
-                      </Badge>
+                      <div className="flex flex-col items-end gap-1">
+                        {/*
+                          * §293 ZWEI Angaben, nicht eine: Was die Leitung
+                          * entschieden hat, und was daraus im Plan geworden
+                          * ist. Vorher steckte beides in einem Feld, und
+                          * „genehmigt" war darin nicht vorgesehen.
+                          */}
+                        {w.entscheidung === 'genehmigt' && (
+                          <Badge variant="success">Genehmigt · fest eingeplant</Badge>
+                        )}
+                        {w.entscheidung === 'abgelehnt' && (
+                          <Badge variant="danger">Abgelehnt</Badge>
+                        )}
+                        {(!w.entscheidung || w.entscheidung === 'offen') && (
+                          <Badge variant="warning">Noch nicht entschieden</Badge>
+                        )}
+                        {w.entscheidung !== 'abgelehnt' && w.status !== 'pending' && (
+                          <Badge variant={w.status === 'fulfilled' ? 'success' : 'danger'}>
+                            {labelMap[w.status] ?? 'Ausstehend'}
+                          </Badge>
+                        )}
+                      </div>
                     </div>
 
                     {w.reason && (
@@ -1497,7 +1550,23 @@ export default function EmployeeSchedule() {
             <option value="late">Spätdienst</option>
             <option value="mid">Mitteldienst</option>
             <option value="free">Freier Tag</option>
-            <option value="no_early_after_late">Kein Frühdienst nach Spätdienst</option>
+            {/*
+              * §293 „Kein Frühdienst nach Spätdienst" stand hier und ist
+              * entfallen.
+              *
+              * Das ist keine Bitte für einen Tag, sondern eine dauerhafte
+              * Regel — und als Wunsch war sie nicht übersetzbar: Bei einem
+              * Einzeltag wurde daraus „Mitteldienst" mit einer Notiz, bei
+              * einem Zeitraum ein Freiwunsch. Beides sagt etwas anderes als
+              * das, was angeklickt wurde.
+              *
+              * Die Sache selbst ist längst geregelt: Die Ruhezeit zwischen
+              * zwei Diensten ist eine harte Regel der Planung (§4 ArbZG,
+              * elf Stunden), und ein Frühdienst nach einem Spätdienst
+              * scheitert daran von sich aus. Wer eine strengere Ruhezeit
+              * will, stellt sie in den Planungsregeln ein — dort gilt sie
+              * für alle und wirkt wirklich.
+              */}
           </Select>
           {/* §283 Ein Kalender statt zweier Felder — siehe Zeitraumwahl. */}
           {wish.mode === 'single' ? (

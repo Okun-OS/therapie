@@ -46,7 +46,19 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
       style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
       onClick={onClose}
     >
+      {/*
+        §293 `role="dialog"` und `aria-modal` — zweierlei Nutzen.
+        Vorlesende Hilfsmittel sagen damit „Dialog" an und halten den Leser
+        darin, statt ihn durch die Seite dahinter wandern zu lassen. Und eine
+        Prüfung kann den Dialog von der Seite dahinter UNTERSCHEIDEN: Ohne
+        diesen Anker las die Prüfung zu §293 den ganzen Bildschirm, und zwei
+        ihrer Zeilen bestanden auch dann, wenn der Dialog gar nicht da war —
+        der Name stand im Plan dahinter, der Dienstname in der Liste.
+      */}
       <div
+        role="dialog"
+        aria-modal="true"
+        {...(typeof title === 'string' ? { 'aria-label': title } : {})}
         className={cn(
           'w-full bg-white shadow-2xl animate-slide-up',
           'rounded-2xl',

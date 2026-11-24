@@ -192,6 +192,14 @@ export function Nachrichten({ darfGruppen }: { darfGruppen: boolean }) {
    * um etwas nachzulesen, wird ihm die Ansicht nicht weggerissen.
    */
   const verlauf = useRef<HTMLDivElement>(null)
+  /**
+   * §294 Die Hülle um den Inhalt des Verlaufs.
+   *
+   * Der Kasten (`verlauf`) ist `flex-1` — seine Höhe steht fest. Wächst der
+   * Inhalt, merkt man es nur an DIESER Hülle. Darauf schaut der
+   * Größenbeobachter weiter unten.
+   */
+  const inhalt = useRef<HTMLDivElement>(null)
   const warAmEnde = useRef(true)
 
   /**
@@ -248,6 +256,110 @@ export function Nachrichten({ darfGruppen }: { darfGruppen: boolean }) {
     if (warAmEnde.current) ansEnde(false)
   }, [ansEnde])
 
+  /**
+   * §294 Bis wann beim Öffnen am Ende FESTGEHALTEN wird (Zeitstempel).
+   *
+   * GEMELDET, nachdem §291 ausgerollt war: „Nur in der Android-App." Im
+   * Browser trat es nicht mehr auf.
+   *
+   * WARUM ICH NICHT GEGEN „ANDROID" GEBAUT HABE
+   * Weil ich es hier nicht auslösen kann und jede Erklärung, die ich mir
+   * ausdenke, eine Vermutung bleibt. Es gibt mindestens drei plausible, und
+   * alle drei haben dieselbe Form: Die Höhe ändert sich NACH dem Sprung.
+   *
+   *   • `100dvh` steht in der Android-Hülle erst, wenn die Systemleisten
+   *     gemessen sind — der Kasten wird also nachträglich höher oder
+   *     niedriger.
+   *   • Ein `requestAnimationFrame` direkt nach dem Eintreffen der
+   *     Nachrichten kann VOR dem Setzen des neuen Inhalts laufen; dann
+   *     springt es an das Ende der ALTEN Liste.
+   *   • Bilder ohne Maßangabe verlängern den Verlauf beim Laden.
+   *
+   * Statt zu raten, welche davon es ist, wird das Ende für eine kurze Weile
+   * nach dem Öffnen GEHALTEN: Jede Höhenänderung in diesem Fenster setzt den
+   * Schieber neu ans Ende. Das deckt alle drei ab und auch die vierte, die
+   * ich nicht kenne.
+   *
+   * Die Weile ist begrenzt, und zwar aus einem Grund: Wer binnen dieser
+   * Sekunden selbst nach oben wischt, soll nicht zurückgerissen werden.
+   * `warAmEnde` wird vom Scroll-Hörer sofort falsch, und dann hält nichts
+   * mehr fest.
+   */
+  const haltenBis = useRef(0)
+  const HALTEDAUER_MS = 2500
+
+  /**
+   * §294 Jede Änderung der Höhe — nicht nur die, die ein Bild meldet.
+   *
+   * `anhangGeladen` hängt an `onLoad` der Bilder und erfährt nur von Bildern.
+   * Ein Kasten, dessen Höhe sich aus `100dvh` ergibt und der nach dem ersten
+   * Zeichnen noch einmal gemessen wird, meldet nichts dergleichen. Ein
+   * Beobachter auf dem Kasten UND auf dem Seitenkörper erfährt beides.
+   *
+   * Festgehalten wird nur, wenn der Mensch am Ende STAND. Sonst wäre das
+   * hier das Gegenteil einer Hilfe: ein Verlauf, der beim Lesen nach unten
+   * springt, sobald irgendwo etwas nachlädt.
+   */
+  useEffect(() => {
+    if (!offen) return
+    if (typeof ResizeObserver === 'undefined') return
+
+    const nachziehen = () => {
+      if (Date.now() < haltenBis.current || warAmEnde.current) ansEnde(false)
+    }
+    const beobachter = new ResizeObserver(nachziehen)
+    /*
+     * §294 Beobachtet wird die INHALTSHÜLLE, nicht die Liste der Kinder.
+     *
+     * Hier stand eine Schleife über `verlauf.current.children`. Die war
+     * zweifach falsch: Sie erfasste nur die Kinder, die es im Augenblick des
+     * Effekts gab — ein später hinzukommendes blieb unbeobachtet —, und der
+     * Kasten selbst (`flex-1`) ändert seine Höhe nie. Nachgemessen: Ein
+     * nachträglich eingehängter Block ließ den Verlauf 708 px vom Ende
+     * entfernt stehen, ohne dass ein Beobachter etwas gemeldet hätte.
+     *
+     * Die Hülle wächst mit dem Inhalt, gleich woraus das Wachstum kommt.
+     * Das ist eine Messung statt einer Aufzählung von Fällen.
+     */
+    if (inhalt.current) beobachter.observe(inhalt.current)
+    if (verlauf.current) beobachter.observe(verlauf.current)
+    beobachter.observe(document.documentElement)
+
+    /*
+     * Und der sichtbare Teil des Fensters. In der Android-Hülle ändert er
+     * sich, wenn Systemleisten oder Tastatur erscheinen — ohne dass ein
+     * `resize` auf `window` käme.
+     */
+    const vv = window.visualViewport
+    vv?.addEventListener('resize', nachziehen)
+
+    return () => {
+      beobachter.disconnect()
+      vv?.removeEventListener('resize', nachziehen)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offen, nachrichten.length, ansEnde])
+
+  /**
+   * §294 Ans Ende, NACHDEM die Nachrichten im Baum stehen.
+   *
+   * Hier lag der zweite Teil des Fehlers: Der Sprung stand in `raumLaden`,
+   * also in der Fortsetzung eines `await`. React fasst solche Änderungen
+   * zusammen und schreibt sie erst danach in den Baum — ein
+   * `requestAnimationFrame` an dieser Stelle kann also laufen, WÄHREND im
+   * Verlauf noch die alte Liste steht. Dann springt es an deren Ende, und
+   * das ist mitten im Gespräch.
+   *
+   * Ein Effekt läuft nach dem Schreiben in den Baum. Das ist der Unterschied,
+   * und er kostet nichts.
+   */
+  useEffect(() => {
+    if (!offen) return
+    if (Date.now() >= haltenBis.current) return
+    ansEnde(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offen, nachrichten, ansEnde])
+
   /*
    * §291 Und das Fenster selbst beobachten, nicht nur den inneren Kasten.
    *
@@ -303,14 +415,31 @@ export function Nachrichten({ darfGruppen }: { darfGruppen: boolean }) {
         body: JSON.stringify({ zugestellt: true }),
       })
       /*
-       * §291 Sofort und ohne Animation. Vorher: `scrollIntoView` mit weicher
-       * Fahrt, 50 ms nach dem Eintreffen der Nachrichten — zu früh für die
-       * Bilder und zu langsam, um vor ihnen fertig zu sein. Was danach
-       * nachlädt, fängt `anhangGeladen` ab.
+       * §294 Nicht hier springen, sondern das Ende FESTHALTEN.
+       *
+       * Hier stand `requestAnimationFrame(() => ansEnde(false))` (§291). Das
+       * lief in der Fortsetzung eines `await` — React hatte die neuen
+       * Nachrichten da möglicherweise noch nicht in den Baum geschrieben, und
+       * der Sprung landete am Ende der ALTEN Liste. Im Browser ging die
+       * Reihenfolge meist auf, in der Android-Hülle offenbar nicht; genau so
+       * wurde es gemeldet („nur in der Android-App").
+       *
+       * Gesetzt wird deshalb nur eine Frist. Der Effekt weiter oben springt,
+       * sobald der Baum steht, und jede Höhenänderung in dieser Frist zieht
+       * nach.
        */
-      if (scrollen) requestAnimationFrame(() => ansEnde(false))
+      if (scrollen) {
+        warAmEnde.current = true
+        haltenBis.current = Date.now() + HALTEDAUER_MS
+      }
     } catch { setFehler('Gespräch konnte nicht geladen werden') }
-  }, [ansEnde])
+    /*
+     * §294 `ansEnde` ist hier keine Abhängigkeit mehr — gesprungen wird nicht
+     * mehr in dieser Funktion, sondern in einem Effekt, nachdem der Baum
+     * steht. Eine übrig gebliebene Abhängigkeit wäre harmlos, aber sie würde
+     * behaupten, diese Funktion täte etwas, was sie nicht mehr tut.
+     */
+  }, [])
 
   useEffect(() => { listeLaden() }, [listeLaden])
 
@@ -1117,8 +1246,24 @@ export function Nachrichten({ darfGruppen }: { darfGruppen: boolean }) {
               <div
                 ref={verlauf}
                 onScroll={() => { warAmEnde.current = istAmEnde() }}
-                className="flex-1 overflow-y-auto px-4 py-3 space-y-2"
+                className="flex-1 overflow-y-auto px-4 py-3"
               >
+              {/*
+                §294 Eine Hülle um den INHALT — und sie hat einen Zweck.
+                Der Kasten darüber ist `flex-1`: Seine Höhe steht fest, sie
+                ändert sich nicht, wenn der Verlauf wächst. Ein
+                Größenbeobachter auf ihm erfährt also nie, dass ein Bild
+                nachgeladen hat oder eine Schrift die Zeilen höher gemacht
+                hat. Diese Hülle wächst mit dem Inhalt, und DARAUF schaut der
+                Beobachter.
+
+                Nachgemessen: Ohne sie blieb der Verlauf nach einem
+                nachträglich eingehängten Block 708 px vom Ende entfernt —
+                die Prüfung in `chat-oeffnet-unten.mjs` wurde rot, und zwar
+                zu Recht. `space-y-2` ist mit umgezogen; es gehört zum
+                Inhalt, nicht zum Kasten.
+              */}
+              <div ref={inhalt} className="space-y-2">
                 {nachrichten.length === 0 && (
                   <p className="text-xs text-gray-400 text-center py-8">
                     Noch nichts geschrieben.
@@ -1180,6 +1325,7 @@ export function Nachrichten({ darfGruppen }: { darfGruppen: boolean }) {
                   </div>
                 ))}
                 <div ref={ende} />
+              </div>
               </div>
 
               {kopf.archiviert ? (

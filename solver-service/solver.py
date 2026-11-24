@@ -103,7 +103,7 @@ def _streak_before_period(emp: dict, first_plan_day: str) -> int:
 #
 # SOLVER_VERSION bei jeder Änderung erhöhen, die den Regel-Code betrifft.
 # SANDBOX_VARS listet die Variablen, die generierter Regel-Code verwenden darf.
-SOLVER_VERSION = 99
+SOLVER_VERSION = 100
 
 # §98: Standardfunktionen, die Regel-Code verwenden darf.
 # Zu eng gefasst war die Sandbox selbst der Fehler: fehlte etwa str(), scheiterte
@@ -134,6 +134,7 @@ SOLVER_FEATURES = [
     "feste-zeiten",     # §96 keine gekürzten Dienstfenster mehr
     "stundenbilanz",    # §96 Soll/Ist der Wochenstunden
     "regelpakete",      # §126 von OKUN programmierte Dienstplanlogik je Kunde
+    "feste-wuensche",   # §293 genehmigte Dienstwuensche werden fest eingeplant
 ]
 
 
@@ -699,6 +700,8 @@ def solve(rule_model: dict) -> dict:
     # step, so priority still dominates.
     PRIO_MULT = {1: 4, 2: 2, 3: 1}
     wish_tuples: list[dict] = []
+    # §293 Genehmigte Wuensche gehen NICHT in diese Liste, sondern unten in C2b.
+    feste_wuensche: list[dict] = []
     for ei, emp in enumerate(employees):
         blocked = (
             set(emp.get("urlaubAn", []))
@@ -709,6 +712,19 @@ def solve(rule_model: dict) -> dict:
                 continue
             day = w.get("datum", "")
             if day in blocked:
+                """
+                §293 Ein genehmigter Wunsch an einem gesperrten Tag ist ein
+                Widerspruch, den jemand entscheiden muss — Urlaub und
+                Abwesenheit sind hart (H2), der Wunsch kann dort nicht
+                gelten. Gemeldet wird er trotzdem, statt hier zu verschwinden.
+                """
+                if w.get("genehmigt"):
+                    feste_wuensche.append({
+                        "ei": ei, "di": None, "ziele": [],
+                        "mitarbeiterId": emp.get("id"), "datum": day,
+                        "wunschId": w.get("wunschId"),
+                        "grund": "An diesem Tag ist Urlaub oder Abwesenheit eingetragen.",
+                    })
                 continue
             di = day_idx.get(day)
             if di is None:
@@ -735,6 +751,32 @@ def solve(rule_model: dict) -> dict:
             else:
                 si = shift_idx.get(w.get("schichtId", ""))
                 ziele = [si] if si is not None else []
+
+            if w.get("genehmigt"):
+                """
+                §293 Genehmigt heisst fest.
+
+                GEMELDET: "Wunschdienste werden beim Dienstplan nicht
+                beruecksichtigt, selbst wenn sie die einzigen Wuensche sind."
+
+                Hier war die Ursache: Ein genehmigter Wunsch wog genauso viel
+                wie ein offener — 500 bis 3.000 Punkte. Eine Unterbesetzung
+                kostet 10.000, eine Stunde unter dem Soll 1.200. Der
+                Rechendienst hat den Wunsch also voellig richtig uebergangen,
+                weil er nach den Gewichten das Billigere tat. Die Genehmigung
+                war eine Geste ohne Wirkung.
+
+                Jetzt geht der genehmigte Wunsch nach C2b: mit einem Gewicht,
+                das jede andere Groesse ueberragt.
+                """
+                feste_wuensche.append({
+                    "ei": ei, "di": di, "ziele": ziele,
+                    "mitarbeiterId": emp.get("id"), "datum": day,
+                    "wunschId": w.get("wunschId"),
+                    "grund": None,
+                })
+                continue
+
             for si in ziele:
                 wish_tuples.append({
                     "ei": ei, "di": di, "si": si,
@@ -757,6 +799,38 @@ def solve(rule_model: dict) -> dict:
         not_assigned = model.new_bool_var(f"nowish_{wt['ei']}_{wt['di']}_{wt['si']}")
         model.add(not_assigned == 1 - X[wt["ei"], wt["di"], wt["si"]])
         cost.append(effective_weight * not_assigned)
+
+    # ── C2b: Genehmigte Wuensche (§293) ──────────────────────────────────────
+    #
+    # WARUM EIN SEHR GROSSES GEWICHT UND KEIN HARTES "== 1"
+    #
+    # Ein hartes X == 1 waere die naheliegende Umsetzung von "fest". Sie hat
+    # einen Fehlerfall, der schlimmer ist als das Problem: Zwei genehmigte
+    # Wuensche auf denselben Dienst mit nur einem Platz, ein genehmigter
+    # Wunsch, der die Ruhezeit nach dem Vortag bricht, ein genehmigter
+    # Wunsch an einem Tag mit Feiertagssperre — jedes davon macht das
+    # Modell UNLOESBAR, und dann kommt KEIN Plan zurueck. Nicht ein Plan mit
+    # einem gebrochenen Wunsch, sondern gar keiner, mit "INFEASIBLE" als
+    # ganzer Auskunft.
+    #
+    # Mit diesem Gewicht ist der Wunsch praktisch unverrueckbar: Er ueberragt
+    # eine Unterbesetzung (10.000) um das Hundertfache. Gebrochen wird er nur,
+    # wenn es keine Loesung gibt, die ihn haelt — und genau dann steht
+    # hinterher in der Rueckmeldung, welcher es war. Das ist der Unterschied,
+    # auf den es ankommt: Der Plan kommt immer, und was nicht ging, wird
+    # gesagt statt verschwiegen.
+    WUNSCH_FEST_GEWICHT = 1_000_000
+    fest_vars: list[tuple[dict, object]] = []
+    for fw in feste_wuensche:
+        if fw["di"] is None or not fw["ziele"]:
+            # Schon beim Einsammeln als nicht planbar erkannt — nichts zu
+            # rechnen, aber in der Rueckmeldung muss es stehen.
+            continue
+        erfuellt = model.new_bool_var(f"festwunsch_{fw['ei']}_{fw['di']}")
+        # H1 erlaubt hoechstens einen Dienst am Tag, die Summe ist also 0 oder 1.
+        model.add(erfuellt == sum(X[fw["ei"], fw["di"], si] for si in fw["ziele"]))
+        cost.append(WUNSCH_FEST_GEWICHT * (1 - erfuellt))
+        fest_vars.append((fw, erfuellt))
 
     # C3: Hours below weekly target (per employee per week, NET minutes §72)
     for ei, emp in enumerate(employees):
@@ -1236,6 +1310,61 @@ def solve(rule_model: dict) -> dict:
                     "eintraege": probe.get("eintraege", []),
                 }
 
+    # ── §293 Was aus den genehmigten Wuenschen geworden ist ──────────────────
+    #
+    # Jeder genehmigte Wunsch bekommt eine Zeile — gehalten oder nicht. Nicht
+    # nur die gebrochenen: Eine Leitung, die zehn Wuensche genehmigt hat, will
+    # lesen koennen, dass zehn davon stehen, und nicht aus einer leeren Liste
+    # schliessen muessen, dass wohl alles gut ging. Eine leere Liste bedeutet
+    # auch "es war keiner genehmigt", und das ist etwas anderes.
+    feste_wunsch_ergebnisse: list[dict] = []
+    for fw in feste_wuensche:
+        if fw["di"] is None or not fw["ziele"]:
+            feste_wunsch_ergebnisse.append({
+                "wunschId": fw.get("wunschId"),
+                "mitarbeiterId": fw.get("mitarbeiterId"),
+                "datum": fw["datum"],
+                "gehalten": False,
+                "grund": fw.get("grund") or "Zu diesem Wunsch gibt es keinen passenden Dienst.",
+            })
+    if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+        for fw, erfuellt in fest_vars:
+            gehalten = bool(solver_inst.boolean_value(erfuellt))
+            feste_wunsch_ergebnisse.append({
+                "wunschId": fw.get("wunschId"),
+                "mitarbeiterId": fw.get("mitarbeiterId"),
+                "datum": fw["datum"],
+                "gehalten": gehalten,
+                "grund": None if gehalten else (
+                    "Der Plan laesst diesen Dienst an diesem Tag nicht zu — "
+                    "etwa wegen Ruhezeit, Wochenstunden oder weil ein anderer "
+                    "genehmigter Wunsch denselben Platz belegt."
+                ),
+            })
+    else:
+        # Ohne Loesung ist kein Wunsch gehalten, und das muss dastehen: Sonst
+        # sieht der Bericht aus, als waere zu den Wuenschen nichts zu sagen.
+        for fw, _ in fest_vars:
+            feste_wunsch_ergebnisse.append({
+                "wunschId": fw.get("wunschId"),
+                "mitarbeiterId": fw.get("mitarbeiterId"),
+                "datum": fw["datum"],
+                "gehalten": False,
+                "grund": "Es kam ueberhaupt kein Plan zustande.",
+            })
+
+    for erg in feste_wunsch_ergebnisse:
+        if erg["gehalten"]:
+            continue
+        decisions.append({
+            "typ": "genehmigter_wunsch_gebrochen",
+            "beschreibung": (
+                f'Ein GENEHMIGTER Dienstwunsch am {erg["datum"]} konnte nicht '
+                f'eingehalten werden: {erg["grund"]}'
+            ),
+            "betroffenesDatum": erg["datum"],
+        })
+
     obj_str = (
         f"{solver_inst.objective_value:.0f}"
         if status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
@@ -1250,6 +1379,7 @@ def solve(rule_model: dict) -> dict:
         "stundenbilanz": stundenbilanz,      # §96
         "regelReport": constraint_report,    # §96: welche Regeln wirklich griffen
         "regelpaket": pack_report,           # §126: das Kundenpaket und was es tat
+        "festeWuensche": feste_wunsch_ergebnisse,  # §293: genehmigt — gehalten?
         "metadaten": {
             "erstelltAm": datetime.utcnow().isoformat() + "Z",
             "solver": solver_tag,

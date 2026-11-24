@@ -99,11 +99,15 @@ function toWishSubmission(row: any): WishSubmission {
     employeeName: row.employeeName,
     locationId: row.locationId,
     date: row.date,
+    // §293 Ein Zeitraum-Wunsch trägt seinen letzten Tag selbst.
+    dateTo: row.dateTo ?? undefined,
     preferredShiftType: row.preferredShiftType,
     reason: row.reason ?? undefined,
     importance: row.importance,
     submittedAt: row.submittedAt,
     status: row.status,
+    // §293 Ohne Eintrag gilt „offen" — eine Genehmigung wird nicht erfunden.
+    entscheidung: (row.entscheidung as WishSubmission['entscheidung']) ?? 'offen',
     conflictInfo: (row.conflictInfo as WishSubmission['conflictInfo']) ?? undefined,
   }
 }
@@ -347,6 +351,8 @@ export async function addWishSubmission(input: {
   employeeName: string
   locationId: string
   date: string
+  /** §293 Letzter Tag eines Zeitraums; fehlt bei einem einzelnen Tag. */
+  dateTo?: string | null
   preferredShiftType: ShiftType
   reason?: string
   importance: WishImportance
@@ -357,8 +363,23 @@ export async function addWishSubmission(input: {
   return toWishSubmission(row)
 }
 
+/**
+ * Einen Wunsch ändern — aber nur in den Feldern, die geändert werden dürfen.
+ *
+ * §293 Hier stand `const { id, ...data } = updates` und alles Übrige ging
+ * ungeprüft an die Datenbank. Wer die Schnittstelle aufruft, konnte damit
+ * `employeeId`, `date` oder `locationId` eines fremden Wunsches umschreiben.
+ * Eine Liste von erlaubten Feldern ist die ganze Abhilfe — und sie dokumentiert
+ * zugleich, was ein Bescheid überhaupt ändert.
+ */
+const AENDERBAR = ['status', 'entscheidung', 'conflictInfo'] as const
+
 export async function updateWishSubmission(id: string, updates: Partial<WishSubmission>): Promise<void> {
-  const { id: _ignored, ...data } = updates as any
+  const data: Record<string, unknown> = {}
+  for (const feld of AENDERBAR) {
+    if (feld in updates) data[feld] = (updates as Record<string, unknown>)[feld]
+  }
+  if (Object.keys(data).length === 0) return
   await prisma.wishSubmission.update({ where: { id }, data }).catch(() => null)
 }
 

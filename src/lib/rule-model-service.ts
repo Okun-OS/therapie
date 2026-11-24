@@ -17,6 +17,7 @@ import type {
 } from '@/lib/company-model-types'
 import { letzterDienst } from './belastung'
 import { wunschSchicht, istWunschFrei } from './wunsch-zuordnung'
+import { wunschTage, wunschtageText } from './wunschtage'
 
 const DAY_NAME_TO_DOW: Record<string, number> = {
   Mo: 1, Di: 2, Mi: 3, Do: 4, Fr: 5, Sa: 6, So: 0,
@@ -139,11 +140,35 @@ export async function buildRuleModel(
         OR: arbeitstage.map(d => ({ startDate: { lte: d }, endDate: { gte: d } })),
       },
     }),
+    /*
+     * §293 Dienstwünsche, die in den geplanten Zeitraum fallen.
+     *
+     * HIER STAND: `date: { in: arbeitstage }, status: { in: ['pending',
+     * 'approved'] }`. Drei Fehler in zwei Zeilen:
+     *
+     *   1. `date: { in: arbeitstage }` trifft nur Wünsche, deren ERSTER Tag
+     *      ein Planungstag ist. Ein Wunsch vom 1. bis 15. mit Beginn an einem
+     *      Sonntag wurde komplett übergangen — und zwar lautlos.
+     *   2. `status` trug zugleich das ERGEBNIS im Plan. Sobald ein Plan
+     *      gespeichert war, stand dort „fulfilled", und „fulfilled" ist in
+     *      dieser Liste nicht enthalten: Eine Genehmigung hielt genau einen
+     *      Planungslauf, danach war der Wunsch weg.
+     *   3. „approved" hat es in `status` nie gegeben (`WishStatus` kennt es
+     *      nicht). Die Zeile las also nach einem Wert, den niemand schreibt.
+     *
+     * Jetzt entscheidet allein `entscheidung`, und der Zeitraum wird über die
+     * Überlappung geprüft: Wunsch beginnt vor dem Ende UND endet nach dem
+     * Beginn des geplanten Zeitraums.
+     */
     prisma.wishSubmission.findMany({
       where: {
         locationId,
-        date: { in: arbeitstage },
-        status: { in: ['pending', 'approved'] },
+        entscheidung: { not: 'abgelehnt' },
+        date: { lte: bis },
+        OR: [
+          { dateTo: null, date: { gte: von } },
+          { dateTo: { gte: von } },
+        ],
       },
     }),
     prisma.scheduleEntry.findMany({
@@ -241,7 +266,15 @@ export async function buildRuleModel(
    * Wunsch, der nicht erfüllt werden KANN, ist eine Auskunft für die
    * Leitung und kein Grund zum Schweigen.
    */
-  const unerfuellbar: Array<{ mitarbeiter: string; datum: string; gewuenscht: string }> = []
+  const unerfuellbar: Array<{
+    mitarbeiter: string
+    datum: string
+    gewuenscht: string
+    /** §293 Warum er nicht erfüllbar ist — im Klartext, nicht als Code. */
+    grund: string
+    /** §293 Ein GENEHMIGTER Wunsch, der nicht geht, ist der schlimmere Fall. */
+    genehmigt: boolean
+  }> = []
 
   // §77: schichten come EXCLUSIVELY from the Shift table (human-entered via
   // Editor/Onboarding-Bestätigung). LLM model schichten are never planned.
@@ -432,30 +465,76 @@ export async function buildRuleModel(
        */
       ...wishes
         .filter(w => w.employeeId === emp.id)
-        .map(w => {
+        .flatMap(w => {
           const frei = istWunschFrei(w.preferredShiftType)
           const treffer = wunschSchicht(w.preferredShiftType, schichten)
+          const genehmigt = w.entscheidung === 'genehmigt'
+
           if (!frei && !treffer) {
             // Einen Dienst, den es an diesem Standort nicht gibt, kann der
             // Rechendienst nicht vergeben. Verschluckt wird das nicht: Die
             // Leitung sieht den Wunsch in der Planung und entscheidet.
             unerfuellbar.push({
-              mitarbeiter: emp.name, datum: w.date,
+              mitarbeiter: emp.name, datum: wunschtageText(w),
               gewuenscht: w.preferredShiftType ?? '—',
+              grund: 'An diesem Standort gibt es keinen Dienst dieser Art.',
+              genehmigt,
+            })
+            return []
+          }
+
+          /*
+           * §293 Ein Wunsch gilt für alle seine Tage.
+           *
+           * Vorher stand hier `datum: w.date` — ein Wunsch war immer genau
+           * ein Tag. Zeitraum-Wünsche gab es dadurch nur in einer zweiten,
+           * toten Liste.
+           *
+           * Tage, die in den Zeitraum fallen, aber kein PLANUNGSTAG sind
+           * (etwa ein Sonntag in einem Betrieb, der Mo–Fr plant), werden
+           * gemeldet und nicht stillschweigend weggelassen: Sonst wünscht
+           * sich jemand einen Dienst am Wochenende und erfährt nie, dass
+           * dort überhaupt nicht geplant wird.
+           */
+          const tageImZeitraum = wunschTage(w, { von, bis })
+          const planbar = tageImZeitraum.filter(t => arbeitstage.includes(t))
+          const uebergangen = tageImZeitraum.filter(t => !arbeitstage.includes(t))
+          if (uebergangen.length > 0) {
+            unerfuellbar.push({
+              mitarbeiter: emp.name,
+              datum: uebergangen.length === 1
+                ? uebergangen[0]
+                : `${uebergangen[0]} … ${uebergangen[uebergangen.length - 1]}`,
+              gewuenscht: w.preferredShiftType ?? '—',
+              grund: uebergangen.length === 1
+                ? 'An diesem Tag wird an diesem Standort nicht geplant.'
+                : `An ${uebergangen.length} dieser Tage wird an diesem Standort nicht geplant.`,
+              genehmigt,
             })
           }
-          return {
-            datum: w.date,
+
+          return planbar.map(datum => ({
+            datum,
             schichtId: treffer?.id ?? '',
             ...(treffer?.typ ? { schichtTyp: treffer.typ } : {}),
             typ: (frei ? 'wunschfrei' : 'wunsch') as 'wunsch' | 'wunschfrei',
             prioritaet: importanceToPrioraet(w.importance),
             eingereichtAm: w.submittedAt,
-          }
-        })
-        // Ohne Dienst und ohne „frei" bliebe eine leere Kennung übrig — die
-        // würde der Rechendienst stillschweigend übergehen.
-        .filter(w => w.typ === 'wunschfrei' || w.schichtId !== ''),
+            /*
+             * §293 Genehmigt heißt FEST. Der Rechendienst behandelt einen
+             * genehmigten Wunsch nicht mehr als Vorliebe unter anderen,
+             * sondern plant den Rest darum herum.
+             *
+             * Vorher war „genehmigt" für ihn dasselbe wie „offen": eine
+             * Vorliebe mit Gewicht 500 bis 3.000 — die gegen eine
+             * Unterbesetzung (10.000) oder das Stundenziel regelmäßig
+             * verlor. Die Leitung genehmigte also etwas, und der Plan hielt
+             * sich nicht daran. Genau das war die Meldung.
+             */
+            genehmigt,
+            wunschId: w.id,
+          }))
+        }),
       // §19: EmployeeRequest shift_wish with date ranges → expand into per-day wishes
       ...empReqs
         .filter(r => r.type === 'shift_wish' && r.shiftId)
@@ -680,9 +759,11 @@ export async function buildRuleModel(
    */
   if (unerfuellbar.length > 0) {
     console.warn(
-      `[Planung ${locationId}] ${unerfuellbar.length} Dienstwunsch/-wünsche ohne `
-      + 'passenden Dienst an diesem Standort: '
-      + unerfuellbar.map(u => `${u.mitarbeiter} am ${u.datum} → „${u.gewuenscht}"`).join('; '),
+      `[Planung ${locationId}] ${unerfuellbar.length} Dienstwunsch/-wünsche nicht `
+      + 'planbar: '
+      + unerfuellbar.map(u =>
+        `${u.mitarbeiter}, ${u.datum} → „${u.gewuenscht}" (${u.grund})`
+        + (u.genehmigt ? ' [GENEHMIGT]' : '')).join('; '),
     )
   }
 
@@ -705,6 +786,8 @@ export async function buildRuleModel(
     vorherigeBewertung,
     existingSchedule,
     frozenDates,
+    // §293 Nicht nur ins Protokoll, sondern auf den Bildschirm.
+    unerfuellbareWuensche: unerfuellbar.length > 0 ? unerfuellbar : undefined,
     customConstraints: customConstraints.length > 0 ? customConstraints : undefined,
     pausenRegeln: {
       thresholdMinutes: planningRules?.breakThresholdMinutes ?? 360,

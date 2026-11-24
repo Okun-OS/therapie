@@ -2,7 +2,23 @@ export type Role = 'employee' | 'admin' | 'company' | 'okun'
 export type ShiftType = 'early' | 'late' | 'mid' | 'night' | 'frei'
 export type RequestStatus = 'pending' | 'approved' | 'denied'
 export type SwapStatus = 'pending' | 'accepted' | 'declined' | 'cancelled'
+/**
+ * Ist der Wunsch im gespeicherten Plan aufgegangen? Das ERGEBNIS.
+ *
+ * §293 Hier standen zeitweise auch „approved" und „rejected" drin — die
+ * Entscheidung der Leitung. Zwei Fragen in einem Feld: Die App suchte zu
+ * „approved" ein Symbol, fand keines und brach die Wunschliste ab. Die
+ * Entscheidung hat jetzt ihr eigenes Feld (`WishEntscheidung`).
+ */
 export type WishStatus = 'pending' | 'fulfilled' | 'not_fulfilled'
+
+/**
+ * Was die Leitung zum Wunsch gesagt hat. Die ENTSCHEIDUNG.
+ *
+ * `genehmigt` ist mehr als eine Vorliebe: Der Planer schreibt einen
+ * genehmigten Wunsch fest und plant den Rest darum (§293).
+ */
+export type WishEntscheidung = 'offen' | 'genehmigt' | 'abgelehnt'
 export type WishImportance = 'normal' | 'important' | 'urgent'
 
 export interface Location {
@@ -377,11 +393,26 @@ export interface WishSubmission {
   employeeName: string
   locationId: string
   date: string             // ISO date for the desired day
+  /**
+   * §293 Der letzte Tag eines Zeitraums; fehlt bei einem einzelnen Tag.
+   *
+   * Die Tage dazwischen rechnet `wunschtage.ts` aus — nicht jede Ansicht für
+   * sich, sonst entscheidet dieselbe Angabe an vier Stellen verschieden.
+   */
+  dateTo?: string
   preferredShiftType: ShiftType
   reason?: string
   importance: WishImportance
   submittedAt: string      // ISO timestamp – used for tie-breaking
   status: WishStatus
+  /**
+   * §293 Die Entscheidung der Leitung — getrennt vom Ergebnis im Plan.
+   *
+   * Fehlt bei Einträgen, die vor §293 entstanden sind; sie gelten als
+   * `offen`. Eine Genehmigung wird nicht erfunden, nur weil ein alter Wunsch
+   * einmal erfüllt wurde.
+   */
+  entscheidung?: WishEntscheidung
   conflictInfo?: {
     conflictedWith: string[]  // names of employees who also requested this slot
     reason: string            // human-readable resolution explanation

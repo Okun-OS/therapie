@@ -24,8 +24,9 @@ import { fehltagAm, fehltagKurz } from '@/lib/fehltag'
 import { displayColors, SHIFT_PALETTE } from '@/lib/shift-colors'
 import { AusfallDialog, type AusfallDaten } from '@/components/schedule/AusfallDialog'
 import { MassnahmenPanel } from '@/components/schedule/MassnahmenPanel'
-import type { Employee, Location, ScheduleEntry, Shift, VacationRequest, Absence, WishSubmission, WishStatus, PlanningUnit, TaskBlock } from '@/lib/types'
+import type { Employee, Location, ScheduleEntry, Shift, VacationRequest, Absence, WishSubmission, WishEntscheidung, PlanningUnit, TaskBlock } from '@/lib/types'
 import { wunschText, wunschSchicht, istWunschFrei } from '@/lib/wunsch-zuordnung'
+import { wunschTage, wunschtageText, beruehrtZeitraum } from '@/lib/wunschtage'
 import type { ScheduleEditChange } from '@/lib/schedule-edit-draft'
 import type { PlanBewertung, PaketVorschlag } from '@/lib/company-model-types'
 import {
@@ -227,7 +228,19 @@ export default function AdminSchedule() {
           [p.employeeId, { planungsStundenSoll: p.planungsStundenSoll, tagesmuster: p.tagesmuster }]),
       )))
       .catch(() => undefined)
-    fetch(`/api/wish-submissions?locationId=${locationId}`).then(r => r.json()).then(d => setWishSubmissions(d.submissions ?? []))
+    /*
+     * §293 Hier stand `d.submissions`. Die Schnittstelle liefert `{ wishes }`.
+     *
+     * EINE ZEILE, und sie hat die ganze Wunschverwaltung der Leitung
+     * stillgelegt: `wishSubmissions` war immer leer. Also war der Reiter
+     * „Wünsche" immer leer, die Zahl daneben immer 0 — und der
+     * Zwischenschritt vor dem Planen aus §281, der ausdrücklich dafür
+     * gebaut wurde, dass kein Wunsch übergangen wird, erschien NIE.
+     *
+     * Dass ein falscher Feldname nichts tut außer einem leeren Array ist das
+     * Tückische daran: Es sieht genauso aus wie „es gibt keine Wünsche".
+     */
+    fetch(`/api/wish-submissions?locationId=${locationId}`).then(r => r.json()).then(d => setWishSubmissions(d.wishes ?? []))
     fetch(`/api/planning-units?locationId=${locationId}`).then(r => r.json()).then(d => setPlanningUnits(d.units ?? []))
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [locationId])
@@ -851,7 +864,21 @@ export default function AdminSchedule() {
    */
   const offeneWuensche = useMemo(
     () => wishSubmissions
-      .filter(w => w.status === 'pending' && w.date >= solverFrom && w.date <= solverTo)
+      /*
+       * §293 Entschieden wird über `entscheidung`, nicht über `status`.
+       *
+       * Vorher stand hier `w.status === 'pending'`. `status` sagt aber, ob
+       * der Wunsch im gespeicherten Plan aufgegangen ist — nach dem ersten
+       * Plan steht dort „fulfilled" oder „not_fulfilled", und der Wunsch
+       * verschwand damit aus dem Zwischenschritt, ohne je entschieden
+       * worden zu sein.
+       *
+       * Und der Zeitraum wird über die Überlappung geprüft: Ein Wunsch vom
+       * 28.11. bis 5.12. gehört in die Planung des Dezembers, auch wenn er
+       * im November beginnt. Mit `w.date >= solverFrom` fiel er heraus.
+       */
+      .filter(w => (w.entscheidung ?? 'offen') === 'offen'
+        && beruehrtZeitraum(w, solverFrom, solverTo))
       .sort((a, b) => a.date.localeCompare(b.date) || a.employeeName.localeCompare(b.employeeName, 'de')),
     [wishSubmissions, solverFrom, solverTo],
   )
@@ -886,21 +913,61 @@ export default function AdminSchedule() {
    * einem Beiwert für diesen einen Lauf: So steht die Entscheidung auch im
    * nächsten Plan noch da, und der Mitarbeiter sieht sie in seiner App.
    */
+  /**
+   * §293 Einen einzelnen Wunsch bescheiden, ohne gleich zu planen.
+   *
+   * Der Zwischenschritt vor dem Planen bleibt der Hauptweg — er sorgt dafür,
+   * dass kein Wunsch übergangen wird. Aber wer die Liste durchgeht, soll sie
+   * auch abarbeiten können, ohne dafür einen Plan erzeugen zu müssen.
+   *
+   * Die Oberfläche wird erst nach der Antwort nachgezogen: Ein Haken, der
+   * sofort erscheint und nicht gespeichert ist, ist eine Lüge.
+   */
+  async function wunschBescheiden(id: string, entscheidung: WishEntscheidung) {
+    try {
+      const r = await fetch(`/api/wish-submissions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entscheidung }),
+      })
+      if (!r.ok) throw new Error()
+      setWishSubmissions(liste => liste.map(w => (w.id === id ? { ...w, entscheidung } : w)))
+      showToast(entscheidung === 'genehmigt'
+        ? 'Genehmigt — wird fest eingeplant'
+        : 'Abgelehnt')
+    } catch {
+      showToast('Die Entscheidung konnte nicht gespeichert werden', 'error')
+    }
+  }
+
   async function wuenscheEntscheidenUndPlanen() {
     const planCtx = wunschFrage
     if (!planCtx) return
     setWunschSpeichert(true)
     try {
+      /*
+       * §293 Geschrieben wird `entscheidung`, nicht `status`.
+       *
+       * Vorher ging „approved"/„rejected" in `status` — Werte, die
+       * `WishStatus` nicht kennt. Zwei Folgen, beide schlimm:
+       *
+       *   • Die Mitarbeiter-App suchte zu „approved" ein Symbol in einer
+       *     Tabelle mit drei Einträgen, bekam `undefined` und brach die
+       *     ganze Wunschliste ab.
+       *   • Der Abgleich nach dem Speichern überschrieb denselben Wert mit
+       *     „fulfilled". Damit war die Entscheidung weg, und der Planer
+       *     fand den Wunsch beim nächsten Lauf nicht mehr.
+       */
       await Promise.all(offeneWuensche.map(w =>
         fetch(`/api/wish-submissions/${w.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status: wunschWahl[w.id] ? 'approved' : 'rejected' }),
+          body: JSON.stringify({ entscheidung: wunschWahl[w.id] ? 'genehmigt' : 'abgelehnt' }),
         }).catch(() => null),
       ))
       setWishSubmissions(liste => liste.map(w =>
         w.id in wunschWahl
-          ? { ...w, status: (wunschWahl[w.id] ? 'approved' : 'rejected') as WishStatus }
+          ? { ...w, entscheidung: (wunschWahl[w.id] ? 'genehmigt' : 'abgelehnt') as WishEntscheidung }
           : w,
       ))
     } finally {
@@ -943,7 +1010,15 @@ export default function AdminSchedule() {
   }
 
   const unfairCount = fairnessData.filter(d => d.fairnessScore < 60).length
-  const pendingWishes = wishSubmissions.filter(w => w.status === 'pending').length
+  /*
+   * §293 Die Zahl am Reiter zählt die UNENTSCHIEDENEN Wünsche.
+   *
+   * Vorher zählte sie `status === 'pending'` — also die, über deren Ergebnis
+   * im Plan noch nichts bekannt war. Das sind zwei verschiedene Mengen: Ein
+   * genehmigter Wunsch, der noch in keinem Plan steht, erschien als offen,
+   * und ein abgelehnter mit Planergebnis verschwand.
+   */
+  const pendingWishes = wishSubmissions.filter(w => (w.entscheidung ?? 'offen') === 'offen').length
 
 
   const buildWeekDates = () => {
@@ -2164,21 +2239,65 @@ export default function AdminSchedule() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <p className="text-sm font-semibold text-navy">{w.employeeName}</p>
-                        <Badge variant={w.status === 'fulfilled' ? 'success' : w.status === 'not_fulfilled' ? 'danger' : 'warning'}>
-                          {w.status === 'fulfilled' ? 'Erfüllt' : w.status === 'not_fulfilled' ? 'Nicht erfüllt' : 'Ausstehend'}
-                        </Badge>
+                        {/*
+                          §293 Entscheidung UND Ergebnis, getrennt. Vorher
+                          stand hier nur das Ergebnis — und weil der
+                          Zwischenschritt „approved" in dasselbe Feld
+                          schrieb, las die Leitung bei jedem entschiedenen
+                          Wunsch „Ausstehend".
+                        */}
+                        <div className="flex items-center gap-1.5">
+                          {(w.entscheidung ?? 'offen') === 'genehmigt' && (
+                            <Badge variant="success">Genehmigt · fest</Badge>
+                          )}
+                          {(w.entscheidung ?? 'offen') === 'abgelehnt' && (
+                            <Badge variant="danger">Abgelehnt</Badge>
+                          )}
+                          {(w.entscheidung ?? 'offen') === 'offen' && (
+                            <Badge variant="warning">Offen</Badge>
+                          )}
+                          {w.entscheidung !== 'abgelehnt' && w.status !== 'pending' && (
+                            <Badge variant={w.status === 'fulfilled' ? 'success' : 'danger'}>
+                              {w.status === 'fulfilled' ? 'im Plan' : 'nicht im Plan'}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                       <p className="text-xs text-gray-500">
-                        {w.preferredShiftType === 'early' ? 'Frühdienst' : w.preferredShiftType === 'late' ? 'Spätdienst' : 'Mitteldienst'} · {w.date}
+                        {/* §293 Der Wortlaut aus einer Quelle — „frei" stand
+                            hier sonst als „Mitteldienst", und ein Zeitraum
+                            als sein erster Tag. */}
+                        {wunschText(w.preferredShiftType, locationShifts)} · {wunschtageText(w)}
                         {w.reason && ` · ${w.reason}`}
                       </p>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${w.importance === 'urgent' ? 'bg-red-100 text-red-600' : w.importance === 'important' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-500'}`}>
                           {w.importance === 'urgent' ? 'Dringend' : w.importance === 'important' ? 'Wichtig' : 'Normal'}
                         </span>
                         <span className="text-[10px] text-gray-400">
                           {new Date(w.submittedAt).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                         </span>
+                        {/*
+                          §293 Entscheiden geht auch hier und nicht nur
+                          unmittelbar vor dem Planen: Wer die Wünsche
+                          durchgeht, soll sie durchgehen können.
+                        */}
+                        {(w.entscheidung ?? 'offen') !== 'genehmigt' && (
+                          <button
+                            onClick={() => wunschBescheiden(w.id, 'genehmigt')}
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-600 text-white hover:bg-teal-700"
+                          >
+                            Genehmigen
+                          </button>
+                        )}
+                        {(w.entscheidung ?? 'offen') !== 'abgelehnt' && (
+                          <button
+                            onClick={() => wunschBescheiden(w.id, 'abgelehnt')}
+                            className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white border border-gray-300 text-gray-600 hover:bg-gray-100"
+                          >
+                            Ablehnen
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -2416,6 +2535,23 @@ export default function AdminSchedule() {
             entschieden hat. Was du hier festlegst, gilt auch für spätere
             Pläne — und der Mitarbeiter sieht es in seiner App.
           </p>
+          {/*
+            §293 Der entscheidende Satz, und er steht hier, weil er die
+            Bedeutung des Knopfes verändert: Berücksichtigen heißt jetzt
+            FEST. Vorher war ein genehmigter Wunsch für den Rechendienst
+            dasselbe wie ein offener — eine Vorliebe, die gegen Stundenziel
+            und Besetzung regelmäßig verlor. Wer das nicht weiß, genehmigt
+            zehn Wünsche und wundert sich, dass drei im Plan stehen.
+          */}
+          <div className="rounded-xl bg-teal-50 border border-teal-200 p-3">
+            <p className="text-xs text-teal-900">
+              <span className="font-semibold">Berücksichtigte Wünsche werden fest eingeplant.</span>{' '}
+              Der Dienstplan wird um sie herum gebaut. Lässt ein Wunsch sich
+              trotzdem nicht halten — etwa wegen Ruhezeit oder weil zwei
+              Personen denselben Platz wollen —, steht das hinterher in der
+              Begründung des Plans.
+            </p>
+          </div>
 
           <div className="space-y-2">
             {offeneWuensche.map(w => {
@@ -2428,7 +2564,13 @@ export default function AdminSchedule() {
                     <div className="min-w-0">
                       <p className="font-semibold text-navy text-sm">{w.employeeName}</p>
                       <p className="text-sm text-gray-600">
-                        {formatDateShort(w.date)} · {wunschText(w.preferredShiftType, locationShifts)}
+                        {/*
+                          §293 Der Zeitraum statt nur des ersten Tages. Ein
+                          Wunsch über zwei Wochen sah hier aus wie ein
+                          einzelner Tag — die Leitung genehmigte also etwas
+                          anderes, als sie gelesen hat.
+                        */}
+                        {wunschtageText(w)} · {wunschText(w.preferredShiftType, locationShifts)}
                         {w.importance !== 'normal' && (
                           <span className="ml-1 text-amber-700 font-semibold">
                             ({w.importance === 'urgent' ? 'dringend' : 'wichtig'})
@@ -2446,6 +2588,23 @@ export default function AdminSchedule() {
                           Diesen Dienst gibt es an diesem Standort nicht — er kann nicht vergeben werden.
                         </p>
                       )}
+                      {/*
+                        §293 Ein Zeitraum kann über den geplanten hinausragen.
+                        Dann wird hier entschieden, was in diesen Plan fällt —
+                        der Rest gilt für den nächsten. Das muss dastehen,
+                        sonst sieht die Entscheidung größer aus, als sie ist.
+                      */}
+                      {(() => {
+                        const ganz = wunschTage(w).length
+                        const drin = wunschTage(w, { von: solverFrom, bis: solverTo }).length
+                        if (ganz <= drin) return null
+                        return (
+                          <p className="text-xs text-gray-500 mt-1">
+                            {drin} von {ganz} Tagen liegen in diesem Zeitraum.
+                            Die Entscheidung gilt für den ganzen Wunsch.
+                          </p>
+                        )
+                      })()}
                     </div>
                     <div className="flex gap-1 shrink-0">
                       <button

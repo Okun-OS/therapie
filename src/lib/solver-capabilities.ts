@@ -11,10 +11,20 @@
 // sie mit dem ab, was der Rechendienst meldet.
 
 /** Mindestversion, die der Rechendienst haben muss. */
-export const REQUIRED_SOLVER_VERSION = 97
+export const REQUIRED_SOLVER_VERSION = 100
 
-/** Fähigkeiten, auf die sich der erzeugte Regel-Code stützt. */
-export const REQUIRED_SOLVER_FEATURES = ['weeks', 'regel-report', 'feste-zeiten'] as const
+/**
+ * Fähigkeiten, auf die sich der erzeugte Regel-Code stützt.
+ *
+ * §293 `feste-wuensche` steht hier aus genau dem Grund, aus dem es diese
+ * Datei gibt: Ein Rechendienst ohne diese Fähigkeit nimmt einen genehmigten
+ * Wunsch als Vorliebe unter anderen und übergeht ihn. Die Leitung hätte dann
+ * eine Zusage gegeben, die der Plan nicht hält — und nichts würde darauf
+ * hinweisen. Das ist derselbe Fehler wie §97, nur mit anderem Anlass.
+ */
+export const REQUIRED_SOLVER_FEATURES = [
+  'weeks', 'regel-report', 'feste-zeiten', 'feste-wuensche',
+] as const
 
 export interface SolverCapabilities {
   solverVersion?: number

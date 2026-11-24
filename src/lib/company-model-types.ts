@@ -194,6 +194,21 @@ export interface PlanungsWunsch {
   // §73 first-come tie-break: ISO timestamp of submission — among equal-priority
   // wishes for the same slot, the earlier submission wins
   eingereichtAm?: string
+  /**
+   * §293 Die Leitung hat diesen Wunsch GENEHMIGT.
+   *
+   * Dann ist er keine Vorliebe mehr, die gegen Stundenziel und Fairness
+   * antritt, sondern eine Zusage: Der Rechendienst hält sie und plant den
+   * Rest darum herum.
+   *
+   * Vorher gab es diese Unterscheidung nicht. Ein genehmigter Wunsch wog
+   * genauso viel wie ein offener — 500 bis 3.000 gegen 10.000 für eine
+   * Unterbesetzung. Die Genehmigung war damit eine Geste ohne Wirkung, und
+   * genau so wurde es gemeldet.
+   */
+  genehmigt?: boolean
+  /** §293 Welcher Wunsch das war — damit die Rückmeldung ihn benennen kann. */
+  wunschId?: string
 }
 
 export interface PlanungsMitarbeiter {
@@ -315,6 +330,21 @@ export interface PlanningRuleModel {
   vorherigeBewertung?: string
   existingSchedule?: Array<{ mitarbeiterId: string; datum: string; schichtId: string }>
   frozenDates?: string[]
+  /**
+   * §293 Wünsche, die in diesem Zeitraum gar nicht planbar sind.
+   *
+   * Sie gehen NICHT an den Rechendienst — für den sind sie Rauschen. Sie
+   * stehen hier, damit die Leitung sie auf dem Bildschirm sieht. Vorher
+   * landete derselbe Fall nur in der Serverausgabe, und die liest niemand,
+   * der einen Dienstplan erstellt.
+   */
+  unerfuellbareWuensche?: Array<{
+    mitarbeiter: string
+    datum: string
+    gewuenscht: string
+    grund: string
+    genehmigt: boolean
+  }>
   planVariante?: PlanVariante
   customConstraints?: CustomConstraintEntry[]
   /**

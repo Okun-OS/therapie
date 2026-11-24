@@ -77,19 +77,60 @@ export async function solvePlan(ruleModel: PlanningRuleModel): Promise<Generiert
   // individuelle Regeln wirkungslos bleiben, ohne dass irgendwo ein Fehler
   // auftaucht — genau so entstand ein Plan mit drei Spätdiensten trotz aktiver
   // Regel. Der Abgleich hängt sich deshalb als deutlicher Hinweis an den Plan.
-  if ((ruleModel.customConstraints?.length ?? 0) > 0) {
+  /*
+   * §293 Auch genehmigte Dienstwünsche brauchen diesen Abgleich.
+   *
+   * Vorher stand hier nur `customConstraints`. Ein Rechendienst ohne die
+   * Fähigkeit `feste-wuensche` nimmt einen genehmigten Wunsch als Vorliebe
+   * unter anderen und übergeht ihn — die Leitung hätte eine Zusage gegeben,
+   * die der Plan nicht hält, und nichts würde darauf hinweisen. Das ist
+   * derselbe Fehler, den §97 für Regeln abgefangen hat.
+   */
+  const genehmigteWuensche = ruleModel.mitarbeiter
+    .reduce((n, m) => n + (m.wuensche ?? []).filter(w => w.genehmigt).length, 0)
+
+  if ((ruleModel.customConstraints?.length ?? 0) > 0 || genehmigteWuensche > 0) {
     const pruefung = checkCapabilities(await ladeCapabilities(solverUrl))
     if (!pruefung.ok) {
+      const teile: string[] = []
+      if ((ruleModel.customConstraints?.length ?? 0) > 0) {
+        teile.push(`${ruleModel.customConstraints!.length} individuelle Regel(n)`)
+      }
+      if (genehmigteWuensche > 0) {
+        teile.push(`${genehmigteWuensche} genehmigte(r) Dienstwunsch/-wünsche`)
+      }
       plan.decisions = [
         {
           typ: 'solver_veraltet',
           beschreibung:
-            `Achtung: ${ruleModel.customConstraints!.length} individuelle Regel(n) waren aktiv, ` +
-            `aber sie sind möglicherweise wirkungslos geblieben. ${pruefung.hinweis}`,
+            `Achtung: ${teile.join(' und ')} waren vorgegeben, `
+            + `aber sie sind möglicherweise wirkungslos geblieben. ${pruefung.hinweis}`,
         },
         ...(plan.decisions ?? []),
       ]
     }
+  }
+
+  /*
+   * §293 Wünsche, die in diesem Zeitraum gar nicht planbar sind, gehören in
+   * dieselbe Liste wie alles andere, was der Plan zu sagen hat.
+   *
+   * Vorher landete dieser Fall nur in der Serverausgabe (`console.warn`) —
+   * und die liest niemand, der gerade einen Dienstplan erstellt. Ein Wunsch,
+   * den der Plan nicht erfüllen KANN, ist eine Auskunft und kein Grund zum
+   * Schweigen.
+   */
+  for (const u of ruleModel.unerfuellbareWuensche ?? []) {
+    plan.decisions = [
+      ...(plan.decisions ?? []),
+      {
+        typ: u.genehmigt ? 'genehmigter_wunsch_gebrochen' : 'wunsch_nicht_planbar',
+        beschreibung:
+          `${u.genehmigt ? 'GENEHMIGTER Dienstwunsch' : 'Dienstwunsch'} von `
+          + `${u.mitarbeiter} (${u.datum}, „${u.gewuenscht}") ist in diesem `
+          + `Zeitraum nicht planbar: ${u.grund}`,
+      },
+    ]
   }
 
   return plan

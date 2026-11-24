@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useAuth } from '@/lib/auth-context'
 import { Badge } from '@/components/ui/Badge'
+import type { WishSubmission } from '@/lib/types'
+import { wunschtageText } from '@/lib/wunschtage'
 
 interface EmployeeRequest {
   id: string
@@ -36,6 +38,15 @@ const STATUS_LABELS: Record<string, string> = {
   denied: 'Abgelehnt',
 }
 
+/** §293 Die Dienstart im Klartext — „early" liest hier niemand. */
+const WUNSCHART: Record<string, string> = {
+  early: 'Frühdienst',
+  late: 'Spätdienst',
+  mid: 'Mitteldienst',
+  night: 'Nachtdienst',
+  frei: 'Freier Tag',
+}
+
 const PRIORITY_LABELS: Record<string, string> = {
   urgent: 'Dringend',
   normal: 'Normal',
@@ -46,6 +57,16 @@ export function Dienstwuensche() {
   const { user } = useAuth()
   const locationId = user?.locationId
   const [requests, setRequests] = useState<EmployeeRequest[]>([])
+  /**
+   * §293 Die Dienstwünsche selbst — sie liegen in `WishSubmission`.
+   *
+   * Diese Seite heißt „Dienstwünsche" und zeigte sie nicht. Sie las
+   * ausschließlich `EmployeeRequest`: Überstundenabbau, Urlaub,
+   * Abwesenheit — und Zeitraum-Wünsche, die dort bis §293 landeten und
+   * nirgends sonst. Ein Schichtwunsch für einen EINZELNEN Tag war hier
+   * noch nie zu sehen, obwohl der Reiter genau das verspricht.
+   */
+  const [wuensche, setWuensche] = useState<WishSubmission[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'denied'>('pending')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
@@ -55,14 +76,46 @@ export function Dienstwuensche() {
     setLoading(true)
     const params = new URLSearchParams({ locationId })
     if (filter !== 'all') params.set('status', filter)
-    fetch(`/api/employee-requests?${params}`)
-      .then(r => r.json())
-      .then(d => setRequests(d.requests ?? []))
-      .catch(() => {})
-      .finally(() => setLoading(false))
+    Promise.all([
+      fetch(`/api/employee-requests?${params}`)
+        .then(r => r.json()).then(d => setRequests(d.requests ?? [])).catch(() => {}),
+      fetch(`/api/wish-submissions?locationId=${locationId}`)
+        .then(r => r.json()).then(d => setWuensche(d.wishes ?? [])).catch(() => {}),
+    ]).finally(() => setLoading(false))
   }, [locationId, filter])
 
   useEffect(() => { load() }, [load])
+
+  /*
+   * §293 Gefiltert wird nach der ENTSCHEIDUNG, mit derselben Einteilung wie
+   * die Reiter oben: „Ausstehend" heißt unentschieden, nicht „noch in keinem
+   * Plan".
+   */
+  const sichtbareWuensche = wuensche.filter(w => {
+    const e = w.entscheidung ?? 'offen'
+    if (filter === 'all') return true
+    if (filter === 'pending') return e === 'offen'
+    if (filter === 'approved') return e === 'genehmigt'
+    return e === 'abgelehnt'
+  })
+
+  async function wunschBescheiden(id: string, entscheidung: 'genehmigt' | 'abgelehnt') {
+    setActionLoading(id)
+    try {
+      const r = await fetch(`/api/wish-submissions/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entscheidung }),
+      })
+      if (r.ok) {
+        setWuensche(liste => liste.map(w => (w.id === id ? { ...w, entscheidung } : w)))
+      }
+    } catch {
+      // Ohne Netz bleibt der Stand stehen — besser als ein Haken ohne Deckung.
+    } finally {
+      setActionLoading(null)
+    }
+  }
 
   async function respond(id: string, status: 'approved' | 'denied') {
     setActionLoading(id)
@@ -115,14 +168,81 @@ export function Dienstwuensche() {
         ))}
       </div>
 
+      {/*
+        §293 Die Dienstwünsche stehen oben, die sonstigen Anfragen darunter.
+        Oben, weil sie der Grund sind, aus dem jemand diesen Reiter öffnet —
+        und weil eine Genehmigung hier bedeutet, dass der Dienstplan um sie
+        herum gebaut wird.
+      */}
+      {!loading && sichtbareWuensche.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-navy">
+              Dienstwünsche ({sichtbareWuensche.length})
+            </h2>
+            <p className="text-xs text-gray-500">Genehmigte werden fest eingeplant</p>
+          </div>
+          {sichtbareWuensche.map(w => {
+            const e = w.entscheidung ?? 'offen'
+            return (
+              <div key={w.id} className="bg-white rounded-2xl border border-gray-100 p-5 flex items-start gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-semibold text-sm text-navy">{w.employeeName}</span>
+                    <Badge variant={e === 'genehmigt' ? 'success' : e === 'abgelehnt' ? 'danger' : 'warning'}>
+                      {e === 'genehmigt' ? 'Genehmigt · fest' : e === 'abgelehnt' ? 'Abgelehnt' : 'Ausstehend'}
+                    </Badge>
+                    {w.importance !== 'normal' && (
+                      <Badge variant={w.importance === 'urgent' ? 'danger' : 'info'}>
+                        {w.importance === 'urgent' ? 'Dringend' : 'Wichtig'}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1 space-y-0.5">
+                    <div>
+                      {WUNSCHART[w.preferredShiftType] ?? w.preferredShiftType} · {wunschtageText(w)}
+                    </div>
+                    {w.reason && <div>Grund: {w.reason}</div>}
+                    <div className="text-gray-400">
+                      Eingereicht: {new Date(w.submittedAt).toLocaleDateString('de-DE')}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2 flex-shrink-0">
+                  {e !== 'genehmigt' && (
+                    <button
+                      onClick={() => wunschBescheiden(w.id, 'genehmigt')}
+                      disabled={actionLoading === w.id}
+                      className="px-4 py-1.5 bg-green-600 text-white rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-green-700"
+                    >
+                      Genehmigen
+                    </button>
+                  )}
+                  {e !== 'abgelehnt' && (
+                    <button
+                      onClick={() => wunschBescheiden(w.id, 'abgelehnt')}
+                      disabled={actionLoading === w.id}
+                      className="px-4 py-1.5 bg-red-50 text-red-600 rounded-lg text-sm font-medium disabled:opacity-50 hover:bg-red-100 border border-red-200"
+                    >
+                      Ablehnen
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {loading ? (
         <div className="text-sm text-gray-400 py-8 text-center">Lade Anfragen…</div>
-      ) : requests.length === 0 ? (
+      ) : requests.length === 0 && sichtbareWuensche.length === 0 ? (
         <div className="text-sm text-gray-400 py-8 text-center bg-white rounded-2xl border border-gray-100">
           Keine Anfragen vorhanden.
         </div>
-      ) : (
+      ) : requests.length === 0 ? null : (
         <div className="space-y-3">
+          <h2 className="text-sm font-bold text-navy">Sonstige Anfragen ({requests.length})</h2>
           {requests.map(req => (
             <div key={req.id} className="bg-white rounded-2xl border border-gray-100 p-5 flex items-start gap-4">
               <div className="flex-1 min-w-0">

@@ -29,7 +29,7 @@ Zweig löst eine Auslieferung samt `prisma migrate deploy` aus).
 ## Wie hier gearbeitet wird — das ist der Kern
 
 * **Kommentare auf Deutsch, und sie erklären das Warum.** Durchnummeriert mit
-  `§`; Stand **§292**, nächste Nummer §293. Wo ein Fehler behoben wird, steht
+  `§`; Stand **§294**, nächste Nummer §295. Wo ein Fehler behoben wird, steht
   dabei, was vorher dastand und warum es falsch war — damit niemand es
   zurückbaut.
 * **Nichts behaupten, was nicht gemessen ist.** Zahlen, Preise, Fristen,
@@ -102,9 +102,9 @@ cd .. && npm run dev
 
 ```bash
 npx tsc --noEmit
-npm run test                                        # 1069 Modultests
-npm run pruefen                                     # 1750 Checks, 47 Prüfungen
-cd solver-service && /usr/bin/python3 -m pytest -q  # 158
+npm run test                                        # 1683 Modultests
+npm run pruefen                                     # 2209 Checks, 66 Prüfungen
+cd solver-service && /usr/bin/python3 -m pytest -q  # 206
 npm run build
 node pruefungen/browser/marke.mjs                   # dazu lohnverwaltung,
 node --env-file=.env pruefungen/browser/massnahmen.mjs   # massnahmen, schaufenster,

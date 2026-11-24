@@ -95,6 +95,9 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `f-dienstplan.mjs` | Rechenkern, Dienstwünsche, Schichttausch |
 | `f5-regelpakete.mjs` | Regelpakete je Kunde, Freischaltung der Dienstplanung |
 | `f6-massnahmen.mjs` | Maßnahmen entscheiden: genehmigen, ablehnen, kommentieren — und wer nicht darf |
+| `f11-wunschdienste.mjs` | §293 Dienstwünsche über einen Zeitraum: abgeben, sehen, entscheiden — und ein genehmigter Wunsch steht im erzeugten Plan. Braucht den Rechendienst; ohne ihn laufen nur die Anzeige- und Entscheidungsprüfungen und sie sagt das |
+| `../solver-service/test_feste_wuensche.py` | **Im Rechendienst** — §293 ein genehmigter Wunsch wird fest eingeplant, mit der Gegenprobe am selben Modell (`python3 -m pytest test_feste_wuensche.py -q`) |
+| `browser/wuensche-vor-dem-planen.mjs` | **Nicht im Gesamtlauf** — §293 der Zwischenschritt vor dem Planungslauf erscheint wirklich, mit Gegenprobe ohne offenen Wunsch. Braucht Playwright |
 | `g1-dsgvo.mjs` | Auskunft, Löschkonzept, Sperre statt Löschung |
 | `g2-dsgvo-dokumente.mjs` | Anmeldeschutz, Verarbeitungsverzeichnis, Maßnahmen |
 | `h-funde.mjs` | Funde melden, bewerten, freigeben, nachfragen |

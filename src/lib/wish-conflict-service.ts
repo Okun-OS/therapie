@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { notifyEmployee } from '@/lib/notify'
+import { wunschSchicht, istWunschFrei } from '@/lib/wunsch-zuordnung'
+import { wunschTage } from '@/lib/wunschtage'
 
 // §73: after a schedule is saved, resolve every wish for the saved week:
 // - mark each wish 'fulfilled' / 'not_fulfilled' based on the saved plan
@@ -13,9 +15,28 @@ export async function processWishConflicts(
   weekDates: string[],
   assignments: Record<string, Record<string, { shiftId?: string } | null | undefined>>,
 ): Promise<void> {
+  const vonTag = weekDates.reduce((a, b) => (a < b ? a : b))
+  const bisTag = weekDates.reduce((a, b) => (a > b ? a : b))
+
   const [wishes, shifts, employees] = await Promise.all([
+    /*
+     * §293 Hier stand `date: { in: weekDates }, status: { notIn: ['rejected'] }`.
+     *
+     * Zwei Fehler: Ein Wunsch über einen Zeitraum wurde nur gefunden, wenn
+     * sein ERSTER Tag in der gespeicherten Woche lag. Und `status` trägt nie
+     * den Wert „rejected" (`WishStatus` kennt ihn nicht) — das Sieb war also
+     * wirkungslos, und abgelehnte Wünsche wurden mitbewertet.
+     */
     prisma.wishSubmission.findMany({
-      where: { locationId, date: { in: weekDates }, status: { notIn: ['rejected'] } },
+      where: {
+        locationId,
+        entscheidung: { not: 'abgelehnt' },
+        date: { lte: bisTag },
+        OR: [
+          { dateTo: null, date: { gte: vonTag } },
+          { dateTo: { gte: vonTag } },
+        ],
+      },
     }),
     prisma.shift.findMany({ where: { locationId } }),
     prisma.employee.findMany({ where: { locationId }, select: { id: true, name: true } }),
@@ -23,34 +44,74 @@ export async function processWishConflicts(
   if (wishes.length === 0) return
 
   const nameById = new Map(employees.map(e => [e.id, e.name]))
-  const resolveShift = (pref: string) =>
-    shifts.find(s => s.id === pref || s.name.toLowerCase() === pref.toLowerCase())
+  /*
+   * §293 Den gewünschten Dienst finden — mit DERSELBEN Funktion wie der
+   * Planer und die Oberfläche.
+   *
+   * HIER STAND: `shifts.find(s => s.id === pref || s.name.toLowerCase() ===
+   * pref.toLowerCase())`. Das ist genau der Fehler, den §281 im Planer
+   * behoben hat, nur an einer zweiten Stelle stehen geblieben: Die App
+   * reicht eine ART ein („early"), und die ist nie eine Kennung und nie ein
+   * Name. `target` blieb also immer leer, `fulfilled` damit immer falsch —
+   * und JEDER Schichtwunsch wurde nach dem Speichern als „nicht erfüllt"
+   * markiert, auch der, den der Plan erfüllt hat.
+   *
+   * Das erklärt die zweite Hälfte der Meldung: Die Leitung sah im Plan einen
+   * Haken, der Mitarbeiter in seiner App ein rotes Kreuz. Beide hatten
+   * recht — sie rechneten verschieden.
+   */
+  const resolveShift = (pref: string) => wunschSchicht(pref, shifts)
 
   // 1) Mark fulfilled / not_fulfilled for every wish of the saved week
   for (const w of wishes) {
-    const assigned = assignments[w.employeeId]?.[w.date]?.shiftId
-    let fulfilled: boolean
-    if (w.preferredShiftType === 'frei') {
-      fulfilled = !assigned
-    } else {
-      const target = resolveShift(w.preferredShiftType)
-      fulfilled = !!target && assigned === target.id
-    }
+    /*
+     * §293 Ein Wunsch über einen Zeitraum ist erfüllt, wenn er an JEDEM
+     * seiner Tage in der gespeicherten Woche erfüllt ist.
+     *
+     * Nicht „an mindestens einem": Wer fünf Frühdienste wünscht und einen
+     * bekommt, hat seinen Wunsch nicht erfüllt bekommen. Die mildere Lesart
+     * wäre bequemer und würde das Gegenteil von dem anzeigen, was der
+     * Mitarbeiter erlebt.
+     */
+    const tage = wunschTage(w, { von: vonTag, bis: bisTag })
+      .filter(t => weekDates.includes(t))
+    if (tage.length === 0) continue
+
+    const target = istWunschFrei(w.preferredShiftType)
+      ? null
+      : resolveShift(w.preferredShiftType)
+
+    const fulfilled = tage.every(tag => {
+      const assigned = assignments[w.employeeId]?.[tag]?.shiftId
+      if (istWunschFrei(w.preferredShiftType)) return !assigned
+      return !!target && assigned === target.id
+    })
+
     const newStatus = fulfilled ? 'fulfilled' : 'not_fulfilled'
     if (w.status !== newStatus) {
       await prisma.wishSubmission.update({ where: { id: w.id }, data: { status: newStatus } }).catch(() => {})
     }
   }
 
-  // 2) Conflict groups: same (date, target shift), shift wishes only
+  /*
+   * 2) Doppelungen: derselbe Tag, derselbe Zieldienst, nur Schichtwünsche.
+   *
+   * §293 Gruppiert wird über ALLE Tage des Wunsches. Vorher stand hier
+   * `w.date` — bei einem Zeitraum also nur dessen erster Tag, und zwei
+   * Zeiträume, die sich in der Mitte überschneiden, galten als
+   * konfliktfrei.
+   */
   const groups = new Map<string, typeof wishes>()
   for (const w of wishes) {
-    if (w.preferredShiftType === 'frei') continue
+    if (istWunschFrei(w.preferredShiftType)) continue
     const shift = resolveShift(w.preferredShiftType)
     if (!shift) continue
-    const key = `${w.date}|${shift.id}`
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key)!.push(w)
+    for (const tag of wunschTage(w, { von: vonTag, bis: bisTag })) {
+      if (!weekDates.includes(tag)) continue
+      const key = `${tag}|${shift.id}`
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key)!.push(w)
+    }
   }
 
   for (const [key, group] of Array.from(groups.entries())) {

@@ -856,11 +856,30 @@ model WishSubmission {
   employeeName       String
   locationId         String
   date               String
+  // §293 Der letzte Tag eines Wunsch-Zeitraums; leer bei einem einzelnen Tag.
+  // Vorher gingen Zeitraum-Wünsche in die Liste EmployeeRequest und kamen von
+  // dort weder in der eigenen App noch im Planer an. Ein Tag ist jetzt der
+  // Sonderfall eines Zeitraums und keine eigene Bauart.
+  dateTo             String?
   preferredShiftType String
   reason             String?
   importance         String  @default("normal")
   submittedAt        String
+  // §293 ZWEI Fragen, die vorher in einem Feld steckten.
+  //
+  // `status` beantwortet: Ist der Wunsch im gespeicherten Plan aufgegangen?
+  //   pending | fulfilled | not_fulfilled
+  // `entscheidung` beantwortet: Was hat die Leitung dazu gesagt?
+  //   offen | genehmigt | abgelehnt
+  //
+  // Vorher schrieb der Zwischenschritt „approved"/„rejected" in `status` —
+  // Werte, die dort nie vorgesehen waren. Die Mitarbeiter-App suchte dazu ein
+  // Symbol, fand keines und brach die ganze Wunschliste ab. Und sobald ein
+  // Plan gespeichert war, überschrieb der Abgleich die Entscheidung mit
+  // „fulfilled", womit der Planer den Wunsch beim nächsten Lauf nicht mehr
+  // lud: Eine Genehmigung hielt genau einen Planungslauf.
   status             String  @default("pending")
+  entscheidung       String  @default("offen")
   conflictInfo       Json?
 }
 

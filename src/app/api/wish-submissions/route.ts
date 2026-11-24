@@ -3,6 +3,7 @@ import { getWishSubmissionsByEmployee, getWishSubmissionsByLocation, addWishSubm
 import { requireRole } from '@/lib/session'
 import { locationFilter, assertEmployeeAccess } from '@/lib/scope'
 import { prisma } from '@/lib/prisma'
+import { wunschspanneFehler } from '@/lib/wunschtage'
 
 export async function GET(req: NextRequest) {
   const session = requireRole(req)
@@ -33,9 +34,22 @@ export async function POST(req: NextRequest) {
   if (session instanceof NextResponse) return session
 
   const body = await req.json()
-  const { employeeId, employeeName, locationId, date, preferredShiftType, reason, importance } = body
+  const { employeeId, employeeName, locationId, date, dateTo, preferredShiftType, reason, importance } = body
   if (!employeeId || !locationId || !date || !preferredShiftType || !importance) {
     return NextResponse.json({ error: 'Erforderliche Felder fehlen' }, { status: 400 })
+  }
+
+  /*
+   * §293 Der Zeitraum wird HIER geprüft und nicht nur in der App.
+   *
+   * Nicht aus Misstrauen gegen die App, sondern weil ein umgekehrter oder
+   * unlesbarer Zeitraum sonst in der Datenbank steht und von dort aus jede
+   * Ansicht und jede Planung begleitet. Der Grund kommt im Klartext zurück:
+   * „ungültig" lässt den Mitarbeiter raten, was er falsch gemacht hat.
+   */
+  const spannenFehler = wunschspanneFehler(date, dateTo)
+  if (spannenFehler) {
+    return NextResponse.json({ error: spannenFehler }, { status: 400 })
   }
 
   // §112 Ein Dienstwunsch liess sich auf fremden Namen eintragen.
@@ -50,6 +64,11 @@ export async function POST(req: NextRequest) {
     }, { status: 403 })
   }
 
-  const wish = await addWishSubmission({ employeeId, employeeName, locationId, date, preferredShiftType, reason, importance })
+  const wish = await addWishSubmission({
+    employeeId, employeeName, locationId, date,
+    // §293 Ein Zeitraum, der genauso lang ist wie ein Tag, ist ein Tag.
+    dateTo: dateTo && dateTo > date ? dateTo : null,
+    preferredShiftType, reason, importance,
+  })
   return NextResponse.json({ wish })
 }
