@@ -65,6 +65,68 @@ Form annehmen. Das Schema ist das von Indeed, das verbreitetste; Börsen
 überlesen, was sie nicht kennen. Welche Abweichung eine von ihnen verlangt,
 sagt uns erst ihre Rückmeldung auf den ersten Testfeed — dafür ist er da.
 
+### §296 Vor dem Absenden: „Feed prüfen"
+
+Unter **Recruiting → Karriereseite** steht ein Knopf **„Jetzt prüfen"**. Er
+beantwortet die beiden Fragen getrennt, die sonst beide als „nichts
+passiert" enden:
+
+| Frage | Antwort |
+|---|---|
+| Kann der Feed überhaupt abgerufen werden? | Sonst: welche der vier Voraussetzungen fehlt, und was dagegen zu tun ist |
+| Lohnt sich, was drinsteht? | Je Anzeige: fehlendes Gehalt, zu kurze Beschreibung, fehlender Ort, überlanger Titel |
+
+Das erste ist ein **Hindernis**, das zweite ein **Rat** — die Trennung ist
+der Zweck. Beides in einen Topf zu werfen hieße „3 Probleme" zu melden, wo
+zwei davon Geschmacksfragen sind, und beim dritten Mal liest es niemand mehr.
+
+Dazu zeigt er auf Wunsch den erzeugten Feed im Wortlaut („Zeigen, was die
+Börse bekommt") und legt ein **fertiges Anschreiben** bei, das die Adresse
+enthält und ausdrücklich darum bittet, unsere `<referencenumber>` als externe
+Bestellnummer zu übernehmen — daran hängt die automatische Zuordnung der
+Tracking-Daten weiter oben.
+
+## Der Schlüssel — was die Spezifikation dazu sagt
+
+Nachgelesen am **29.11.2026**, wörtlich aus der Beschreibung:
+
+```json
+"securitySchemes": {
+  "bearer": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "API key obtained from account settings.
+                    The API key is used to both authenticate and identify the user."
+  }
+}
+```
+
+Also: **ein einziger Schlüssel, als `Authorization: Bearer <schlüssel>`.** Kein
+Benutzername, kein Passwort, kein Token-Endpunkt, kein OAuth. Der Schlüssel
+beweist zugleich, WER fragt — deshalb ist er streng genommen auch die
+Kontokennung und gehört entsprechend behandelt (bei uns: verschlüsselt, nie
+wieder ausgegeben, siehe unten).
+
+**Woher der Schlüssel kommt, sagt die Beschreibung ebenfalls — und es ist
+nichts, was sich hier erzeugen ließe:**
+
+> „Ihren persönlichen API-Key finden Sie im Kundenportal und können diesen
+> dort direkt kopieren."
+
+Der Ablauf, wieder wörtlich:
+
+> „Die Nutzung erfolgt in zwei einfachen Schritten:
+> - Rufen Sie zunächst über den Endpoint „Accounts abrufen" Ihre Account ID ab.
+> - Verwenden Sie anschließend diese Account-ID zusammen mit Ihrem API Key, um
+>   Ihre Stellenanzeigen und Tracking-Daten abzurufen."
+
+Genau so macht es `jobboerse-abruf.ts`: erst `/accounts`, dann
+`/job-ads-with-tracking?accountId=…`. `accountId` ist der **einzige
+Pflichtparameter**; `page`, `itemsPerPage` (höchstens 100), `jobTitle`,
+`fromDate`, `toDate`, `company`, `location`, `jobId` und `jobIds[]` sind
+freiwillige Filter. Wir benutzen `page` und `itemsPerPage` — wer alles holt,
+braucht keine Filter.
+
 ## Die Zähler
 
 Je Anzeige fünf, unter `trackingDataByPortal.onlyPortal` — mit Leerzeichen im
@@ -106,12 +168,23 @@ Dokumentationsseite selbst (Stoplight Elements,
 `docs.apiDescriptionDocument`).
 
 **Lesbar war von hier aus nur `regio-jobanzeiger.de`.** Die beiden anderen
-antworten aus diesem Land nicht:
+antworten aus diesem Land nicht — **am 29.11.2026 noch einmal nachgemessen,
+unverändert**:
 
 ```
-$ curl https://www.stellenanzeigen.de/kundenportal/api-docs/
-Unfortunately, our service is not available in your country. :(
+$ curl -o /dev/null -w "%{http_code}" https://www.stellenanzeigen.de/kundenportal/api-docs/
+403   Unfortunately, our service is not available in your country. :(
+
+$ curl -o /dev/null -w "%{http_code}" https://www.yourfirm.de/kundenportal/api-docs/
+403   Unfortunately, our service is not available in your country. :(
+
+$ curl -o /dev/null -w "%{http_code}" https://www.regio-jobanzeiger.de/kundenportal/api-docs/
+200   (Stoplight-Seite mit eingebetteter Beschreibung)
 ```
+
+Es ist eine Sperre nach Herkunftsland, keine Störung: Dieselbe Adresse
+antwortet, sobald jemand sie aus Deutschland abruft. Wer dort hineinsehen
+kann, braucht dafür nichts weiter als einen Browser in Deutschland.
 
 Daraus folgt, was offen ist:
 
@@ -175,9 +248,10 @@ niemals an einen fremden Server schicken kann, gleich wer sie setzt.
 npx vitest run src/lib/__tests__/jobboerse.test.ts    # 49, ohne Netz
 npx vitest run src/lib/__tests__/geheimnis.test.ts    # 14
 npx vitest run src/lib/__tests__/stellenfeed.test.ts  # 36, der Feed hinaus
+npx vitest run src/lib/__tests__/feedpruefung.test.ts # 28, der Befund davor
 node pruefungen/z-jobboersen.mjs                      # 26, gegen eine
                                                       # nachgebaute Börse
-node pruefungen/j-recruiting.mjs                      # 85, darin der Feed
+node pruefungen/j-recruiting.mjs                      # 96, darin der Feed
                                                       # am laufenden System
 ```
 

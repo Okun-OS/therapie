@@ -279,6 +279,64 @@ check('Der Feed trägt kein Ablaufdatum',
   !feedText.includes('<expirationdate>'),
   'es gibt kein Feld „Anzeige läuft bis" — eines zu erfinden wäre falsch')
 
+// ── §296 Die Feedprüfung vor dem Absenden ─────────────────────────────────
+console.log('\n=== §296 Den Feed prüfen, bevor er zur Börse geht ===')
+
+const pruefung = await hole(gf, '/api/karriere-einstellungen/feed-pruefung')
+check('Die Feedprüfung antwortet', pruefung.status === 200,
+  pruefung.body.error ?? `HTTP ${pruefung.status}`)
+check('Sie sagt, dass der Feed abrufbar ist', pruefung.body.bereit === true,
+  JSON.stringify(pruefung.body.hindernisse ?? []).slice(0, 140))
+check('Sie nennt die Adresse des Feeds',
+  (pruefung.body.feedUrl ?? '').endsWith(`/karriere/${SLUG}/stellen.xml`),
+  pruefung.body.feedUrl ?? '—')
+check('Sie zählt die Anzeigen', pruefung.body.anzahl >= 1,
+  `${pruefung.body.anzahl} Anzeigen`)
+check('Sie zeigt, was die Börse bekommt',
+  (pruefung.body.vorschau ?? '').includes('<job>'),
+  `${(pruefung.body.vorschau ?? '').length} Zeichen Vorschau`)
+check('Sie legt ein Anschreiben bei, das die Adresse enthält',
+  (pruefung.body.anschreiben ?? '').includes(pruefung.body.feedUrl ?? 'xxx'),
+  (pruefung.body.anschreiben ?? '').split('\n')[0])
+check('Und das darum bittet, unsere Referenznummer zu übernehmen',
+  (pruefung.body.anschreiben ?? '').includes('referencenumber'),
+  'daran hängt die Zuordnung der Tracking-Daten aus §292')
+
+/*
+ * GEGENPROBE ZUR TRENNUNG: Ein Mangel an einer Anzeige darf den Feed nicht
+ * für unbereit erklären. Die hier angelegte Anzeige hat ein Gehalt, also
+ * wird eine zweite ohne eines veröffentlicht — der Feed muss danach
+ * weiterhin „bereit" melden und zusätzlich einen Hinweis tragen.
+ */
+const ohneGeld = await sende(gf, '/api/stellen', 'POST', {
+  titel: `${EIGEN} Hauswirtschaft`, locationId: meinStandort, umfang: 'minijob',
+})
+await sende(gf, '/api/stellen', 'PATCH', {
+  id: ohneGeld.body.stelle?.id, status: 'veroeffentlicht',
+  beschreibung: 'Unterstützung in der Hauswirtschaft unseres Hauses mit '
+    + 'fünfundzwanzig Plätzen, vormittags, in einem festen kleinen Team.',
+  aufgaben: ['Wäsche'], profil: ['Zuverlässigkeit'], wirBieten: ['Feste Zeiten'],
+})
+const pruefungDanach = await hole(gf, '/api/karriere-einstellungen/feed-pruefung')
+check('Eine Anzeige ohne Gehalt macht den Feed NICHT unbereit',
+  pruefungDanach.body.bereit === true,
+  JSON.stringify(pruefungDanach.body.hindernisse ?? []).slice(0, 140))
+check('Aber sie wird als Hinweis genannt — mit dem Titel der Anzeige',
+  (pruefungDanach.body.hinweise ?? []).some(h =>
+    h.titel?.includes('Hauswirtschaft') && /Gehalt/.test(h.hinweis)),
+  JSON.stringify((pruefungDanach.body.hinweise ?? []).map(h => h.titel)))
+
+/* Und die Zugangsgrenzen — der Befund nennt Anzeigen beim Namen. */
+const fremdePruefung = await hole(fremdeLeitung, '/api/karriere-einstellungen/feed-pruefung')
+check('Ein fremder Betrieb sieht unseren Befund nicht',
+  fremdePruefung.status !== 200
+    || !JSON.stringify(fremdePruefung.body).includes(EIGEN),
+  `HTTP ${fremdePruefung.status}`)
+const mitarbeiterPruefung = await hole(anna, '/api/karriere-einstellungen/feed-pruefung')
+check('Ein Mitarbeiter kommt an die Feedprüfung NICHT heran',
+  mitarbeiterPruefung.status === 403,
+  `HTTP ${mitarbeiterPruefung.status}`)
+
 const fremdeSeite = await sende(fremdeLeitung, '/api/karriere-einstellungen', 'PATCH', {
   karriereSlug: SLUG,
 })

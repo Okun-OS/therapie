@@ -209,6 +209,172 @@ Teil über die Bewerbungsdaten steht schon fest drin."
           </p>
         </div>
       )}
+
+      {/*
+        §296 Der Feed prüfen, BEVOR er zur Börse geht.
+        Ein Feed scheitert nicht laut: Er antwortet mit „nicht gefunden",
+        weil das Impressum fehlt, oder er ist leer, weil alles noch Entwurf
+        ist, oder er enthält Anzeigen ohne Gehalt, die niemand anklickt. In
+        allen drei Fällen sieht man dasselbe — nichts.
+      */}
+      <Feedpruefung />
+    </div>
+  )
+}
+
+interface Befund {
+  bereit: boolean
+  hindernisse: { was: string; abhilfe: string }[]
+  anzahl: number
+  hinweise: { stelleId: string; titel: string; hinweis: string }[]
+  feedUrl: string | null
+  vorschau: string | null
+  vorschauGekuerzt: boolean
+  groesseBytes: number
+  anschreiben: string | null
+}
+
+function Feedpruefung() {
+  const [befund, setBefund] = useState<Befund | null>(null)
+  const [laeuft, setLaeuft] = useState(false)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [zeigeVorschau, setZeigeVorschau] = useState(false)
+  const [kopiert, setKopiert] = useState<string | null>(null)
+
+  function kopieren(text: string, was: string) {
+    navigator.clipboard?.writeText(text).then(() => {
+      setKopiert(was)
+      setTimeout(() => setKopiert(null), 2000)
+    }).catch(() => undefined)
+  }
+
+  async function pruefen() {
+    setLaeuft(true); setFehler(null)
+    try {
+      const r = await fetch('/api/karriere-einstellungen/feed-pruefung')
+      const d = await r.json()
+      if (!r.ok) throw new Error(d.error ?? 'Die Prüfung ist fehlgeschlagen.')
+      setBefund(d)
+    } catch (f) {
+      setFehler(f instanceof Error ? f.message : 'Die Prüfung ist fehlgeschlagen.')
+    } finally {
+      setLaeuft(false)
+    }
+  }
+
+  /* Nach Anzeige gebündelt — sonst steht derselbe Titel fünfmal untereinander. */
+  const jeAnzeige = new Map<string, { titel: string; hinweise: string[] }>()
+  for (const h of befund?.hinweise ?? []) {
+    const e = jeAnzeige.get(h.stelleId) ?? { titel: h.titel, hinweise: [] }
+    e.hinweise.push(h.hinweis)
+    jeAnzeige.set(h.stelleId, e)
+  }
+
+  return (
+    <div className="bg-white border border-gray-200 rounded-2xl p-5 space-y-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-navy flex items-center gap-2">
+            <Rss size={15} className="text-teal-600" /> Feed prüfen
+          </p>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Vor dem ersten Testfeed an eine Börse: Geht er überhaupt raus, und
+            steht etwas Brauchbares drin?
+          </p>
+        </div>
+        <button
+          onClick={pruefen} disabled={laeuft}
+          className="shrink-0 text-sm font-semibold px-4 py-2 rounded-xl bg-navy
+                     text-white disabled:opacity-50 hover:bg-navy/90"
+        >
+          {laeuft ? 'Prüft…' : 'Jetzt prüfen'}
+        </button>
+      </div>
+
+      {fehler && <p className="text-xs text-red-600">{fehler}</p>}
+
+      {befund && (
+        <div className="space-y-3 pt-1">
+          {/*
+            §296 Hindernis und Rat werden getrennt gezeigt. Beides in einen
+            Topf zu werfen hieße „3 Probleme" zu melden, wo zwei davon
+            Geschmacksfragen sind — und beim dritten Mal liest es niemand.
+          */}
+          {befund.bereit ? (
+            <p className="text-sm font-semibold text-teal-700 flex items-center gap-2">
+              <Check size={15} />
+              Der Feed ist abrufbar — {befund.anzahl}{' '}
+              {befund.anzahl === 1 ? 'Anzeige' : 'Anzeigen'}, {befund.groesseBytes} Bytes.
+            </p>
+          ) : (
+            <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 space-y-2">
+              <p className="text-sm font-semibold text-amber-900">
+                So kann der Feed nicht abgerufen werden.
+              </p>
+              {befund.hindernisse.map((h, i) => (
+                <div key={i} className="text-xs text-amber-900">
+                  <span className="font-semibold">{h.was}</span>{' '}
+                  <span className="text-amber-800">{h.abhilfe}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {jeAnzeige.size > 0 && (
+            <div className="rounded-xl border border-gray-200 p-3 space-y-2">
+              <p className="text-xs font-semibold text-gray-600">
+                Das würde ich vorher noch ändern — der Feed geht auch so raus:
+              </p>
+              {Array.from(jeAnzeige.entries()).map(([id, a]) => (
+                <div key={id}>
+                  <p className="text-xs font-semibold text-navy">{a.titel}</p>
+                  <ul className="list-disc ml-4">
+                    {a.hinweise.map((h, i) => (
+                      <li key={i} className="text-xs text-gray-600">{h}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {befund.bereit && jeAnzeige.size === 0 && befund.anzahl > 0 && (
+            <p className="text-xs text-gray-500">
+              An den Anzeigen ist nichts zu beanstanden.
+            </p>
+          )}
+
+          {befund.vorschau && (
+            <div>
+              <button
+                onClick={() => setZeigeVorschau(v => !v)}
+                className="text-xs font-semibold text-teal-700 underline"
+              >
+                {zeigeVorschau ? 'Vorschau ausblenden' : 'Zeigen, was die Börse bekommt'}
+              </button>
+              {zeigeVorschau && (
+                <pre className="mt-2 text-[10px] leading-relaxed bg-gray-50 border
+                                border-gray-200 rounded-lg p-3 overflow-x-auto
+                                max-h-72 whitespace-pre-wrap break-all">
+{befund.vorschau}{befund.vorschauGekuerzt ? '\n…' : ''}
+                </pre>
+              )}
+            </div>
+          )}
+
+          {befund.anschreiben && (
+            <button
+              onClick={() => kopieren(befund.anschreiben!, 'brief')}
+              className="text-xs font-semibold text-teal-700 underline flex items-center gap-1.5"
+            >
+              {kopiert === 'brief' ? <Check size={13} /> : <Copy size={13} />}
+              {kopiert === 'brief'
+                ? 'Anschreiben kopiert'
+                : 'Anschreiben an die Börse kopieren'}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }
