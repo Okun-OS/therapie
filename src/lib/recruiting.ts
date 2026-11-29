@@ -34,13 +34,31 @@ export const UMFAENGE = {
 
 export type Umfang = keyof typeof UMFAENGE
 
-/** Wie Google for Jobs die Beschäftigungsart nennt (schema.org employmentType). */
+/**
+ * Wie Google for Jobs die Beschäftigungsart nennt (schema.org employmentType).
+ *
+ * §295 Google dokumentiert GENAU ACHT Werte, nachgelesen am 29.11.2026 unter
+ * developers.google.com/search/docs/appearance/structured-data/job-posting:
+ * FULL_TIME, PART_TIME, CONTRACTOR, TEMPORARY, INTERN, VOLUNTEER, PER_DIEM,
+ * OTHER. Einen Wert für die deutsche Ausbildung gibt es nicht; OTHER ist
+ * dort ausdrücklich als Auffangwert beschrieben („a different type of
+ * position that's not covered by the other possible values").
+ *
+ * HIER STAND `ausbildung: 'INTERN'`, und das ist falsch. INTERN heißt
+ * „internship position" — ein Praktikum. Eine dreijährige, vergütete
+ * duale Ausbildung ist etwas anderes: Sie landete damit in den
+ * Praktikumsfiltern und fiel aus den Stellenfiltern heraus. Aufgefallen
+ * ist es, als die Beschäftigungsart mit §295 in den Börsenfeed wanderte
+ * und dort „INTERN" neben „ab 1.340 € pro Monat" stand.
+ *
+ * `praktikum: 'INTERN'` bleibt — das ist genau der Fall, den Google meint.
+ */
 export const UMFANG_SCHEMA: Record<Umfang, string> = {
   vollzeit: 'FULL_TIME',
   teilzeit: 'PART_TIME',
   minijob: 'PART_TIME',
   aushilfe: 'PART_TIME',
-  ausbildung: 'INTERN',
+  ausbildung: 'OTHER',
   praktikum: 'INTERN',
 }
 

@@ -221,6 +221,64 @@ check('Und nicht den Entwurf',
     === (seite.body.stellen ?? []).length,
   `${((feed.text ?? '').match(/<job>/g) ?? []).length} Anzeigen im Feed`)
 
+/*
+ * §295 Was im Feed stehen MUSS, bevor man ihn einer Börse schickt.
+ *
+ * Der Feed lief seit §148 und ließ sechs Angaben weg, die in den Daten
+ * längst standen — Gehalt, Wochenstunden, Vertragsart, Beginn, Straße und
+ * die maschinenlesbare Beschäftigungsart. Das fällt niemandem auf: Die
+ * Börse zeigt die Anzeige einfach ohne Gehalt, und man hält es für normal.
+ * Deshalb steht hier jede Angabe einzeln.
+ *
+ * Die angelegte Anzeige trägt 3.200–3.800 € im Monat, 30 Wochenstunden,
+ * Teilzeit und keine Befristung — genau das muss unten herauskommen.
+ */
+const feedText = feed.text ?? ''
+check('Der Feed trägt das Gehalt',
+  /<salary><!\[CDATA\[3\.200 – 3\.800 € pro Monat\]\]><\/salary>/.test(feedText),
+  (feedText.match(/<salary>.*/)?.[0] ?? 'kein salary-Element').slice(0, 90))
+check('Der Feed trägt die Wochenstunden',
+  feedText.includes('<hoursperweek>30</hoursperweek>'),
+  (feedText.match(/<hoursperweek>.*/)?.[0] ?? 'kein hoursperweek-Element'))
+check('Der Feed trägt die Vertragsart',
+  /<contracttype><!\[CDATA\[unbefristet\]\]><\/contracttype>/.test(feedText),
+  (feedText.match(/<contracttype>.*/)?.[0] ?? 'kein contracttype-Element').slice(0, 90))
+check('Der Feed trägt den Beginn — leer heißt „ab sofort"',
+  /<startdate><!\[CDATA\[ab sofort\]\]><\/startdate>/.test(feedText),
+  (feedText.match(/<startdate>.*/)?.[0] ?? 'kein startdate-Element').slice(0, 90))
+check('Der Feed trägt die Beschäftigungsart deutsch UND maschinenlesbar',
+  feedText.includes('<jobtype><![CDATA[Teilzeit]]></jobtype>')
+    && feedText.includes('<employmenttype>PART_TIME</employmenttype>'),
+  (feedText.match(/<employmenttype>.*/)?.[0] ?? 'kein employmenttype-Element'))
+
+/*
+ * GEGENPROBE: Der Ansprechpartner darf NICHT hinausgehen.
+ *
+ * Die Felder gibt es an der Anzeige, aber sie standen nie öffentlich. Sie
+ * an fremde Portale zu schicken wäre eine neue Weitergabe personenbezogener
+ * Daten, die niemand entschieden hat. Ohne diese Zeile ist es eine Frage
+ * der Zeit, bis jemand sie „der Vollständigkeit halber" ergänzt.
+ */
+const mitKontakt = await sende(gf, '/api/stellen', 'PATCH', {
+  id: stelleId, kontaktName: 'Frau Nachweis', kontaktEmail: 'nachweis@example.org',
+})
+const feedMitKontakt = mitKontakt.status === 200
+  ? await oeffentlich(`/karriere/${SLUG}/stellen.xml`)
+  : { text: '' }
+check('Ansprechpartner und Kontakt-E-Mail gehen NICHT in den Feed',
+  !(feedMitKontakt.text ?? '').includes('Frau Nachweis')
+    && !(feedMitKontakt.text ?? '').includes('nachweis@example.org'),
+  'am Feed darf davon nichts stehen')
+
+/*
+ * GEGENPROBE: Kein Ablaufdatum aus der Befristung. Eine Ausbildung bis 2030
+ * stünde sonst bis 2030 online. Eine geschlossene Anzeige verschwindet
+ * statt dessen aus dem Feed — so lesen Börsen einen Feed.
+ */
+check('Der Feed trägt kein Ablaufdatum',
+  !feedText.includes('<expirationdate>'),
+  'es gibt kein Feld „Anzeige läuft bis" — eines zu erfinden wäre falsch')
+
 const fremdeSeite = await sende(fremdeLeitung, '/api/karriere-einstellungen', 'PATCH', {
   karriereSlug: SLUG,
 })

@@ -21,6 +21,50 @@ in dieser Umsetzung, sondern der Umfang der Schnittstelle. Geschaltet wird
 weiterhin im Kundenportal der jeweiligen Börse. Es steht hier und in der
 Oberfläche, damit niemand sucht, wo das Veröffentlichen geblieben ist.
 
+## Der Weg HINAUS: der Stellenfeed
+
+§148/§295. Anzeigen gehen nicht über die Schnittstelle oben hinaus, sondern
+über einen **XML-Feed**, den die Börse sich selbst abholt. Das ist der
+übliche Weg und der einzige, der ohne Vertrag funktioniert.
+
+```
+https://okun-workforce.com/karriere/<adresse-des-betriebs>/stellen.xml
+```
+
+Die Adresse steht im Programm unter **Recruiting → Karriereseite**, direkt
+unter dem Link zur Seite. Der Börse schickt man genau diese eine Zeile; sie
+trägt sie bei sich ein und holt den Feed ab da mehrmals täglich.
+
+**Drei Voraussetzungen, sonst antwortet der Feed mit 404.** Sie gelten alle
+schon für die Karriereseite selbst, sind also meist erfüllt:
+
+1. Der Betrieb hat eine Adresse für die Karriereseite vergeben.
+2. Die Seite ist eingeschaltet **und** hat ein Impressum (§5 DDG).
+3. Mindestens eine Anzeige steht auf „veröffentlicht".
+
+**Was im Feed steht** — Titel, Datum, unsere Stellen-Kennung, Adresse der
+Anzeige, Betrieb, Straße, Ort, PLZ, Land, Beschäftigungsart (deutsch **und**
+als schema.org-Wert), Gehalt, Wochenstunden, Vertragsart, Beginn und der
+Fließtext mit Aufgaben, Profil und Angebot.
+
+**Was bewusst NICHT drinsteht, und warum:**
+
+| | Grund |
+|---|---|
+| Ansprechpartner, Kontakt-E-Mail | Die Felder gibt es, standen aber nie öffentlich. Sie jetzt an drei fremde Portale zu schicken wäre eine neue Weitergabe personenbezogener Daten, die niemand entschieden hat. Beworben wird über unsere Karriereseite. |
+| Ablaufdatum | Es gibt kein Feld „Anzeige läuft bis". Das Ende einer **Befristung** dafür zu nehmen wäre falsch — eine Ausbildung bis 2030 stünde bis 2030 online. Eine geschlossene Anzeige verschwindet statt dessen aus dem Feed; so lesen Börsen einen Feed. |
+
+**Der Kreis schließt sich:** `<referencenumber>` im Feed ist unsere
+Stellen-Kennung, und die Tracking-Schnittstelle oben ordnet eine Anzeige über
+`externalOrderNr` derselben Stelle zu. Trägt die Börse die Nummer aus dem
+Feed dorthin durch, läuft die Zuordnung ohne Handarbeit — veröffentlicht über
+den Feed, gemessen über die Schnittstelle.
+
+**Was am Feed nicht geprüft ist:** ob diese drei Börsen ihn in genau dieser
+Form annehmen. Das Schema ist das von Indeed, das verbreitetste; Börsen
+überlesen, was sie nicht kennen. Welche Abweichung eine von ihnen verlangt,
+sagt uns erst ihre Rückmeldung auf den ersten Testfeed — dafür ist er da.
+
 ## Die Zähler
 
 Je Anzeige fünf, unter `trackingDataByPortal.onlyPortal` — mit Leerzeichen im
@@ -130,8 +174,11 @@ niemals an einen fremden Server schicken kann, gleich wer sie setzt.
 ```bash
 npx vitest run src/lib/__tests__/jobboerse.test.ts    # 49, ohne Netz
 npx vitest run src/lib/__tests__/geheimnis.test.ts    # 14
+npx vitest run src/lib/__tests__/stellenfeed.test.ts  # 36, der Feed hinaus
 node pruefungen/z-jobboersen.mjs                      # 26, gegen eine
                                                       # nachgebaute Börse
+node pruefungen/j-recruiting.mjs                      # 85, darin der Feed
+                                                      # am laufenden System
 ```
 
 Die letzte braucht einen Server, der mit
