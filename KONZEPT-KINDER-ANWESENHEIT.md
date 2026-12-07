@@ -23,6 +23,21 @@ sollten und nicht irgendwer: §1.
 
 ---
 
+## 0.5 Entscheidungen vom 07.12.2026
+
+| Frage | Entscheidung |
+|---|---|
+| Erstkunde / Bundesland | **offen** — siehe §12 |
+| Meldung oder Bestätigung | **Die Fachkraft bestätigt.** |
+| Womit bestätigt sie | **Mit der App, die sie ohnehin für die Zeiterfassung hat.** Kein Tablet nötig. |
+| Was sie dabei sehen darf | **Nichts im Privaten.** Ausgearbeitet in §5.1 — mit einem Einwand. |
+| Aufkleber | **Einer pro Tür.** |
+| Zugang | **Einer je Erwachsenem**, nicht je Familie. |
+| Tablet | **Wahlweise je Einrichtung** — Grundbetrieb ohne, Tablet-Betrieb für die, die wollen. §5.2 |
+| Abholberechtigte | **Sofort, Stufe 1.** |
+
+---
+
 ## 1. Warum das zu OKUN Workforce gehört
 
 Es gibt ein Dutzend Kita-Apps, die Anwesenheit erfassen. Keine davon plant
@@ -223,6 +238,93 @@ belegt und was in die Jahresmeldung einfließt.
 Kosten: **ein Tipp pro Gruppe pro Tag.** Nutzen: Die Zahlen halten einer
 Prüfung stand.
 
+### 5.1 Was die Fachkraft auf ihrem privaten Handy sieht
+
+Die Vorgabe: Die Fachkraft bestätigt mit der App, die sie ohnehin für die
+Zeiterfassung hat — **kein Tablet muss angeschafft werden**. Und sie soll
+auf ihrem privaten Gerät **keine Kinderdaten durchblättern** können, sondern
+nur bestätigen, dass ein gemeldetes Kind wirklich angekommen ist.
+
+Der erste Teil ist richtig und macht das Produkt verkäuflich. Beim zweiten
+muss ich widersprechen, und zwar aus einem Grund, der schwerer wiegt als
+Datensparsamkeit:
+
+**Eine Fachkraft, die nur Pop-ups sieht, kann bei einem Feueralarm nicht
+sagen, wer in ihrer Gruppe ist.**
+
+Fünf Lagen, in denen die Liste gebraucht wird und ein Pop-up nicht reicht:
+
+| | |
+|---|---|
+| **Räumung** | Wer muss draußen stehen? Ohne Liste gibt es keine Antwort. Das ist der Grund, aus dem ich hier nicht nachgebe. |
+| **Schlüssel** | Wie viele Kinder sind um 9:30 da? Danach richtet sich, ob eine Kraft gehen kann. |
+| **Nicht erschienen** | Ein Kind ist weder da noch abgemeldet. Dem muss jemand nachgehen. |
+| **Ohne App gebracht** | Oma bringt Leon. Die Fachkraft muss ihn finden können, um ihn einzutragen. |
+| **Abholung** | Wer darf das Kind mitnehmen? |
+
+**Der Vorschlag: nicht das Gerät entscheidet, sondern der Dienst.**
+
+| Zustand | Was auf dem Handy zu sehen ist |
+|---|---|
+| **Nicht eingestempelt** | Nichts. Das Kinder-Fenster existiert nicht, es gibt keinen Namen zu sehen und nichts auf dem Gerät. |
+| **Eingestempelt, einer Gruppe zugeteilt** | Die Liste dieser einen Gruppe, für diesen Tag — solange der Dienst läuft. |
+| **Ausgestempelt** | Die Liste wird vom Gerät geräumt. Was bleibt, liegt auf dem Server. |
+
+Das löst beide Sorgen getrennt, die in „privat nichts sehen" zusammenstecken:
+
+* **Unbefugtes Nachsehen** — unmöglich, weil außerhalb des Dienstes nichts da
+  ist. Nicht verborgen: nicht abrufbar.
+* **Daten auf dem privaten Gerät** — nichts wird über das Dienstende hinaus
+  zwischengespeichert. Handy verloren heißt: keine Kinderdaten verloren.
+
+**Und das Schönste daran: Welche Gruppe das ist, sagt der Dienstplan.** Das
+System weiß längst, wer heute in welcher Gruppe arbeitet — der Rechendienst
+teilt jedem Eintrag seine Einheit zu, Springer eingeschlossen. Wer heute in
+Gruppe 3 aushilft, sieht heute Gruppe 3. **Niemand muss eine zweite
+Berechtigungsliste pflegen, und sie kann deshalb auch nicht veralten.**
+
+Was trotzdem von der ursprünglichen Idee bleibt: **Die Bestätigung kommt zur
+Fachkraft, nicht die Fachkraft zur Bestätigung.** Meldet ein Elternteil ein
+Kind, erscheint die Meldung in der laufenden Dienstansicht. Sie muss keine
+Liste suchen, um ihre Arbeit zu tun — sie kann sie nur, wenn sie sie braucht.
+
+Protokolliert werden **Bestätigungen und Korrekturen** mit Person und
+Uhrzeit — die braucht der Nachweis ohnehin. Das bloße Öffnen der Liste
+protokollieren wir nicht: Der Zugriff ist schon an den Dienst gebunden, und
+ein Protokoll, das jeden Blick festhält, erzeugt mehr Daten über die
+Fachkraft, als es an Schutz für die Kinder bringt. *Das ist eine Abwägung
+und keine Selbstverständlichkeit — sie gehört in die Besprechung.*
+
+### 5.2 Zwei Betriebsarten, je Einrichtung wählbar
+
+| | **Grundbetrieb** (Standard) | **Gruppengerät** |
+|---|---|---|
+| Eltern melden | eigenes Handy: Aufkleber, QR oder Knopf | genauso |
+| Fachkraft bestätigt | eigenes Handy, eingestempelt | am Tablet im Gruppenraum, mit PIN |
+| Anschaffung | **keine** | ein Tablet je Gruppe |
+| Hürde beim Verkauf | keine | Hardware muss erst gekauft werden |
+
+Der Grundbetrieb ist das, womit wir verkaufen: **kein Gerät, keine
+Installation, kein Hygienekonzept.** Das Gruppengerät ist eine Einstellung
+am Standort für die, die es wollen.
+
+**Zwei Dinge am Tablet, die man vorher wissen muss:**
+
+1. **Ein Tablet ist ein geteiltes Gerät.** Es darf nicht als Person angemeldet
+   sein, sonst steht unter jeder Bestätigung derselbe Name, und „wer hat
+   bestätigt" ist wertlos. Es meldet sich als **Gerät einer Gruppe** an, und
+   wer bestätigt, weist sich mit einer kurzen PIN aus.
+2. **Ein Tablet im Flur ist ein Bildschirm, den fremde Eltern lesen können.**
+   Eine Liste mit Kindernamen an der Garderobe ist ein Datenleck mit
+   Standfuß — das Handy hat dieses Problem nicht. Deshalb: Das Gruppengerät
+   steht **im Gruppenraum**, zeigt im Ruhezustand nichts und gibt die Liste
+   erst nach PIN frei.
+
+**Was ich nicht bauen würde: einen Eltern-Kiosk an der Tür.** Damit ein
+Elternteil dort sein Kind auswählen kann, müsste der Bildschirm Namen
+zeigen — und damit sieht sie jeder, der ansteht. Dafür ist das eigene Handy
+da.
+
 ---
 
 ## 6. Datenschutz — die vier Stellen, an denen es schiefgeht
@@ -281,16 +383,40 @@ diese Prüfung gebaut wurde.
 **Erste Aufgabe vor dem ersten Modell: den Wächter auf `kindId` und
 `sorgeberechtigterId` erweitern.** Dann erzwingt er den Rest von selbst.
 
-### 6.5 Aufbewahrung und Löschung
+### 6.5 Aufbewahrung — „dauerhaft speichern" geht so nicht, aber fast
 
-| Daten | Frist | Grundlage |
+Der Wunsch war, die Anwesenheiten dauerhaft zu behalten. Das geht in dieser
+Form nicht. **Art. 5 Abs. 1 lit. e DSGVO**, wörtlich (abgerufen 07.12.2026,
+`dsgvo-gesetz.de/art-5-dsgvo/`):
+
+> personenbezogene Daten müssen „in einer Form gespeichert werden, die die
+> **Identifizierung** der betroffenen Personen nur so lange ermöglicht, wie es
+> für die Zwecke, für die sie verarbeitet werden, erforderlich ist …
+> („Speicherbegrenzung")"
+
+Das Entscheidende steht im Wort **Identifizierung**. Begrenzt ist nicht, wie
+lange Daten da sein dürfen, sondern wie lange sie einer Person zuzuordnen
+sein dürfen. Und derselbe Artikel nennt die Ausnahme gleich mit: länger
+speichern ist erlaubt, wenn es „ausschließlich … für statistische Zwecke
+gemäß Artikel 89 Absatz 1" geschieht.
+
+**Daraus wird der Vorschlag: Zahlen bleiben, Namen gehen.**
+
+| | Wie lange | Warum |
 |---|---|---|
-| Anwesenheit, Belegung | **mindestens 5 Jahre** | §47 Abs. 2 SGB VIII, wörtlich oben |
-| Abwesenheitsgründe (freiwillig) | kurz — Vorschlag: mit dem Betreuungsende weg | kein Dokumentationszweck |
-| Stammdaten Kind, Sorgeberechtigte | nach Betreuungsende + Frist | zu klären mit dem Träger |
+| **Wer wann da war** (mit Namen) | die Frist aus §47 Abs. 2 SGB VIII — **mindestens 5 Jahre**, danach weg | gesetzliche Dokumentationspflicht; länger gibt es keinen Zweck |
+| **Wie viele wann da waren** (ohne Namen) | **dauerhaft** | Nach der Anonymisierung sind es keine personenbezogenen Daten mehr. Für Belegungsverläufe, Jahresmeldung und Dienstplanung braucht es ohnehin nur die Zahl. |
+| **Abwesenheitsgründe** (freiwillig) | mit dem Betreuungsende weg | kein Dokumentationszweck — und bei „krank" ein Gesundheitsdatum |
+| **Stammdaten Kind, Sorgeberechtigte** | Betreuungsende + Frist | mit dem Träger zu klären |
+
+Das ist kein Kompromiss, der etwas wegnimmt: Für alles, wofür man die
+Vergangenheit wirklich braucht — „wie voll war der September in den letzten
+sechs Jahren" —, reicht die Zahl. Den Namen eines Kindes, das 2031 längst in
+der Schule ist, braucht niemand mehr; ihn zu behalten schafft nur Haftung.
 
 Die Fristen gehören in `dsgvo-katalog.ts`, der Rest folgt dann automatisch —
-Auskunft, Löschlauf, Verzeichnis, Fristenprüfung sind schon gebaut.
+Auskunft, Löschlauf, Verzeichnis, Fristenprüfung sind schon gebaut. Die
+Anonymisierung gibt es dort als Behandlung bereits (`anonymisieren`).
 
 **Ausdrücklich nicht in diesem Modul:** Fotos von Kindern. Das ist der Punkt,
 an dem Kita-Apps regelmäßig Ärger bekommen, und es hat mit Anwesenheit nichts
@@ -380,14 +506,16 @@ Jede Stufe ist für sich nützlich. Keine braucht die nächste, um Sinn zu
 ergeben — das ist die Bedingung dafür, dass wir nach jeder aufhören könnten.
 
 **Stufe 1 — Die Liste.**
-Kinder, Gruppenzugehörigkeit, Betreuungszeiten. Eltern melden Abwesenheiten
-(Standard „nicht da", Grund freiwillig). Erzieher sehen die Tagesliste ihrer
-Gruppe und tragen Kommen/Gehen selbst ein.
-*Schon ohne alles Weitere ersetzt das die Kladde an der Tür.*
+Kinder, Gruppenzugehörigkeit, Betreuungszeiten, **Abholberechtigte**. Die
+Tagesliste der Gruppe auf dem Handy der Fachkraft, an den Dienst gebunden
+(§5.1); Kommen und Gehen trägt sie selbst ein.
+*Schon ohne alles Weitere ersetzt das die Kladde an der Tür — und die
+Abholberechtigten sind das, was eine Kita als Erstes verlangt.*
 
 **Stufe 2 — Die Eltern melden selbst.**
-Zugang für Sorgeberechtigte (§7, Weg B). Knopf in der App: „Mia ist da".
-Bestätigung durch die Fachkraft (§5). Offline-Warteschlange.
+Zugang für Sorgeberechtigte (§7, Weg B), einer je Erwachsenem. Knopf in der
+App: „Mia ist da", dazu die Abwesenheitsmeldung (Standard „nicht da", Grund
+freiwillig). Bestätigung durch die Fachkraft (§5). Offline-Warteschlange.
 
 **Stufe 3 — Die Tür.**
 NFC-Aufkleber und QR-Code je Gruppenraum, `Tuerschild`-Verwaltung,
@@ -418,25 +546,27 @@ unserem Dienstplan zusammenhängt — der Rest nicht.
 
 ---
 
-## 12. Woran ich hängenbleibe — Fragen an Sie
+## 12. Was noch offen ist
 
-1. **Welche Einrichtung ist der Erstkunde, und in welchem Bundesland?** Die
-   Fünfjahresfrist steht im Bundesrecht, alles Weitere (ob tagesgenaue
-   Anwesenheit verlangt ist, wie der Schlüssel gerechnet wird) ist
-   Landesrecht. Ohne das Land kann ich die Nachweise nicht richtig bauen.
-2. **Meldung oder Bestätigung** (§5): Reicht der Tipp der Eltern, oder
-   bestätigt die Fachkraft? Ich bin klar für Bestätigen, aber es ist Ihre
-   Entscheidung — sie kostet einen Tipp pro Gruppe und Tag.
-3. **Ein Aufkleber oder zwei** pro Tür (§4)?
-4. **Ein Zugang pro Erwachsenem oder pro Familie?** Pro Erwachsenem ist
-   sauberer (wer hat gemeldet?) und mehr Verwaltung.
-5. **Gibt es an der Tür ein Tablet?** Falls ja, ändert das vieles: Ein
-   Tablet, das die Fachkraft bedient, ist zuverlässiger als dreißig
-   Elternhandys — aber es macht Schlangen und muss gewischt werden. Ihr Weg
-   über die Eltern-Handys hat hier den besseren Grundgedanken; ich frage nur,
-   ob beides nebeneinander stehen soll.
-6. **Abholberechtigte** — sollen die in Stufe 1 oder später? Das ist der Teil,
-   bei dem eine Kita am ehesten sagt „das brauchen wir sofort".
+Die sechs Fragen aus der ersten Fassung sind beantwortet (§0.5). Übrig
+bleiben drei:
+
+1. **Welche Einrichtung ist der Erstkunde, und in welchem Bundesland?**
+   *Die einzige Frage, die mich wirklich aufhält.* Die Fünfjahresfrist steht
+   im Bundesrecht, alles Weitere ist Landesrecht: ob tagesgenaue Anwesenheit
+   je Kind verlangt ist, wie der Fachkraft-Kind-Schlüssel gerechnet wird, ob
+   die Betreuungszeit in Stunden oder Blöcken vereinbart wird. Das ist genau
+   das, woran Stufe 4 und 5 hängen — und ich kann es nicht raten, weil es
+   sechzehn verschiedene Antworten gibt.
+
+2. **Dürfen wir Bestätigungen protokollieren, das Öffnen der Liste aber
+   nicht?** (§5.1) Mein Vorschlag, aber eine Abwägung: Mehr Protokoll heißt
+   mehr Überwachung der Fachkraft.
+
+3. **Was passiert, wenn ein Kind nicht erscheint und nicht abgemeldet ist?**
+   Die Kita muss dem nachgehen — aber ab wann, und meldet das System von
+   selbst? Das ist eine pädagogische und keine technische Frage; ich brauche
+   dazu die Gepflogenheit der Einrichtung.
 
 ---
 
