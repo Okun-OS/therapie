@@ -40,6 +40,9 @@ sollten und nicht irgendwer: §1.
 | Zugang | **Einer je Erwachsenem**, nicht je Familie. |
 | Tablet | **Wahlweise je Einrichtung** — Grundbetrieb ohne, Tablet-Betrieb für die, die wollen. §5.2 |
 | Abholberechtigte | **Sofort, Stufe 1.** |
+| **Umfang** | **Voller Umfang als „OKUN Workforce — Kita-Edition"**, je Kunde freischaltbar. Alles, was HortPRO kann, außer Portfolio. §10.6 |
+| **Hort** | **Wird mitgebaut** — Chip und Lesegerät für Kinder, die allein kommen. §10.6.3 |
+| **Hardware** | **Wir stellen sie, zur monatlichen Miete.** §10.6.4 |
 
 ---
 
@@ -884,6 +887,30 @@ belegbar.
 **Wallet** steht bewusst in keiner Stufe. Erst muss jemand mit einem iPhone
 nachsehen, was ein Pass auf dem Sperrbildschirm heute noch tut (§3).
 
+### 10.4 Die Stufen nach der Entscheidung zur Kita-Edition
+
+Die fünf Stufen oben bleiben der **Kern** — sie führen zum Kreis aus §1 und
+sind der Teil, der ohne den Rest schon trägt. Der volle Umfang aus §10.6
+kommt danach, und zwar in dieser Reihenfolge:
+
+| | | Warum hier |
+|---|---|---|
+| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. |
+| **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
+| **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
+| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
+
+**Die Edition ist ab Stufe 6 verkaufbar**, vollständig ab Stufe 10. Stufe
+1–5 verkauft sich schon vorher — an Träger, deren Problem der Dienstplan
+ist (§10.5.4).
+
+**Was sich dadurch NICHT ändert:** Die Reihenfolge innerhalb der ersten fünf
+Stufen. Der Kreis aus §1 ist weiterhin das, was uns von einem
+Anwesenheitsprodukt unterscheidet — er darf nicht hinter das Gruppenbuch
+rutschen, nur weil das Gruppenbuch billiger zu bauen ist.
+
 ---
 
 ## 10.5 Der Vergleich mit HortPRO
@@ -1092,7 +1119,171 @@ mehreren Häusern**, nicht bei der einzelnen Kita.
 
 ---
 
+## 10.6 Entschieden: die Kita-Edition
+
+**Entscheidung vom 07.12.2026.** Mein Einwand aus §10.5.3 ist gehört und
+überstimmt — ausdrücklich und mit Begründung. Gebaut wird der volle Umfang,
+und zwar als **eigenes Produkt neben dem bestehenden**:
+
+> **OKUN Workforce — Kita-Edition**
+
+Dazu gehört: alles, was HortPRO kann, **außer dem Portfolio**. Plus der
+Hort-Fall mit Chips. Plus Hardware zur Miete.
+
+Damit ist §11 unten weitgehend überholt; was dort noch gilt, steht in
+§10.6.6.
+
+### 10.6.1 Was „Edition" technisch heißt
+
+Ein Schalter je Kunde, den OKUN umlegt. **Das Muster gibt es im Programm
+schon:** `dienstplanungFrei` am Standort, geprüft in `planungsstart.ts`, mit
+Übersteuerung für die Rolle `okun`. Dasselbe noch einmal, eine Ebene höher.
+
+**Eine Bedingung, und sie ist nicht verhandelbar:** Der Schalter gehört in
+die **Schnittstelle**, nicht ins Menü. Die Lehre steht schon zweimal im
+Programm (§112, §289): *„Eine Sperre, die nur die Oberfläche verdeckt, ließe
+jede Adresse offen."* Ein Kunde ohne Kita-Edition muss auf jeder Adresse des
+Moduls 403 bekommen — nicht nur den Menüpunkt vermissen. Dafür eine Prüfung
+mit Gegenprobe, wie bei den Eltern-Zugängen in §7.
+
+### 10.6.2 Der volle Umfang, Punkt für Punkt
+
+Aufgestellt gegen das, was HortPRO auf seiner Seite nennt — damit „alles,
+was die können" eine prüfbare Bedeutung hat und keine Stimmung ist.
+
+| Was sie nennen | Bei uns | Anmerkung |
+|---|---|---|
+| Anwesenheit, Einzel- und Gruppenanmeldung | **ja** | §5 |
+| Schnellanmeldung per RFID | **ja** | §10.6.3 — und zusätzlich NFC/QR übers Elternhandy, das haben sie nicht |
+| Protokollierte Echtzeiterfassung | **ja** | §5 |
+| Abgleich mit der vereinbarten Betreuungszeit, Mehrbetreuung, Vertragsüberschreitung | **ja** | Fällt bei uns fast ab: Die Betreuungszeit steht ohnehin im Modell (§8), und Berlin rechnet in vier Umfängen (§12.1.1) |
+| Digitale Kinderakte: Kontakte, Notfallkontakte, Hinweise, freie Felder | **ja** | |
+| Abholberechtigungen, Dauer- und Einzelvollmachten | **ja** | §5.4, mit Zwei-Augen-Prinzip — strenger als deren |
+| Digitales Gruppenbuch mit Anwesenheitsstatus | **ja** | §5.1 |
+| Kommunikation mit allen Eltern einer Gruppe | **ja** | Der Chat ist gebaut; es geht um Empfängerkreise, nicht um ein neues System |
+| Termine: Geburtstage, Alleingeher, Mittagskinder, Serientermine, AGs | **ja** | |
+| Dokumentation mit Historie, geschützte Einträge, Teamkommentare | **ja** | |
+| Vorfälle und Verletzungen dokumentieren | **ja** | Gehört zur Aufsichtspflicht, nicht zum Portfolio |
+| **Digitales Portfolio** | **nein** | Einzige Ausnahme. Wird am Rechner geschrieben (§10.5.1) |
+| Abstimmungen und Umfragen, verschachtelte Fragen | **ja** | |
+| Eltern-Portal: abmelden, Vollmachten, Status, Termine | **ja** | §5 |
+| Digitale Unterschriften | **ja** | |
+| Essen-Planer: SOLL-IST an den Caterer, bestellen/abbestellen, Gerichte, Allergene, Auswertung | **ja** | **Achtung Art. 9 DSGVO** — siehe §10.6.5 |
+| Kiosk für Kinder: autarkes An-, Um- und Abmelden, Raumbelegung, Ampel | **ja** | §10.6.3 |
+| Kiosk für Eltern: letzter Aufenthaltsort | **ja**, aber | Deren eigener Hinweis „minimal gehaltene Kinderdaten" ist richtig — ein Bildschirm im Flur bleibt ein Bildschirm im Flur (§5.2) |
+| Automatische Gruppenprotokolle für die Aufbewahrungspflicht | **ja** | §47 Abs. 2 SGB VIII, §6.5 |
+| Import/Export Excel, REST-Schnittstelle | **ja** | |
+| Statistik und Auswertungen | **ja** | |
+| Geräte-Authentifizierung, Passwortrichtlinie, SSO, 2FA fürs Elternportal | **teils vorhanden** | 2FA gibt es (§289), Passwortrichtlinie und Gerätebindung sind zu prüfen; SSO ist neu |
+| Benachrichtigungssystem | **vorhanden** | Push ist gebaut |
+
+**Und obendrauf, was sie nicht haben:** Dienstplan mit Rechenkern,
+Zeiterfassung, Lohnabrechnung, Personalakte, Nachweise und Fristen,
+Belehrungen, Bewerbermanagement, Mitarbeiterchat — und der Kreis aus §1.
+
+### 10.6.3 Der Hort: Chip und Lesegerät
+
+Der blinde Fleck aus §10.5 wird geschlossen. Für Kinder, die allein kommen,
+ist das Telefon der Eltern der falsche Weg.
+
+**Drei Wege, und alle drei müssen nebeneinander laufen:**
+
+| Weg | Für wen |
+|---|---|
+| **Chip + Lesegerät** am Gruppenraum | Hortkinder, die allein kommen |
+| **Aufkleber/QR + Elternhandy** | Krippe und Kita, wo Eltern bringen |
+| **Fachkraft trägt ein** | immer, als Rückfall |
+
+**Was ein Chip datenschutzrechtlich ist:** eine pseudonyme Kennung, die auf
+ein bestimmtes Kind zeigt. Daraus folgen drei Pflichten, die in den Entwurf
+gehören:
+
+1. **Auf dem Chip steht nichts** außer einer zufälligen Nummer. Kein Name,
+   kein Geburtsdatum, keine Gruppe. Wer ihn findet, hält ein Stück Plastik.
+2. **Ein verlorener Chip wird sofort gesperrt** und ein neuer ausgegeben —
+   dieselbe Dringlichkeit wie der Widerruf einer Vollmacht (§5.4).
+3. **Die Zuordnung Chip → Kind liegt bei uns**, nie auf dem Chip, und sie
+   gehört ins Löschkonzept wie alles andere.
+
+**Was ein Chip NICHT ist: ein Beweis.** Er kann weitergegeben, verloren oder
+getauscht werden. Es bleibt bei §5: Die Fachkraft bestätigt. Ein Kind, das
+den Chip eines anderen vorhält, ist nicht dieses Kind — und nur ein Mensch
+merkt das.
+
+### 10.6.4 Hardware zur Miete
+
+Chips und Lesegeräte stellen wir, gegen monatliche Miete. Das ist
+kaufmännisch attraktiv und ändert etwas Grundsätzliches: **Wir werden damit
+vom Softwarehaus zum Vermieter.** Drei Dinge, die daran hängen und die man
+vorher wissen sollte:
+
+* **Es ist ein Dauerschuldverhältnis mit eigenen Pflichten** — Mängelhaftung,
+  Ersatz bei Defekt, Rückgabe bei Kündigung. Das gehört in einen eigenen
+  Vertragsteil, nicht in die AGB der Software.
+* **Nachschub ist ein Prozess, kein Vorgang.** Kinder verlieren Chips. Eine
+  Einrichtung mit 120 Kindern verliert im Jahr etliche. Wer liefert nach, wie
+  schnell, auf wessen Kosten?
+* **Die Lesegeräte sind ein Gerätebestand**, der gewartet, getauscht und
+  inventarisiert werden will.
+
+Keines davon ist ein Hindernis. Sie gehören nur in die Kalkulation, bevor ein
+Preis genannt wird — eine Miete, die den Ersatz nicht einpreist, verliert
+nach achtzehn Monaten Geld.
+
+### 10.6.5 Zwei Dinge im vollen Umfang, die Art. 9 berühren
+
+Damit sie nicht unterwegs verloren gehen:
+
+**Allergene im Essen-Planer sind Gesundheitsdaten.** „Mia verträgt keine
+Laktose" ist Art. 9 DSGVO, genauso wie eine Krankmeldung. Das ist kein Grund,
+es nicht zu bauen — es ist der Grund, es *anders* zu bauen als die übrigen
+Felder: eigene Rechtsgrundlage (ausdrückliche Einwilligung der Eltern),
+verschlüsselt nach §6.6, und sichtbar nur für die, die das Essen ausgeben.
+
+**Vorfälle und Verletzungen ebenso.** Ein Dokumentationseintrag „Sturz vom
+Klettergerüst, Platzwunde" ist ein Gesundheitsdatum. Gleiche Behandlung.
+
+### 10.6.6 Was weiterhin NICHT gebaut wird
+
+Die Liste aus §11 schrumpft auf zwei Punkte — aber die halten:
+
+* **Digitales Portfolio / Entwicklungsdokumentation.** Ausdrücklich
+  entschieden.
+* **Elternbeiträge, Rechnungen, SEPA, Mahnwesen.** Hat HortPRO auch nicht,
+  und es ist ein eigenes Produkt — Buchhaltung, keine Betreuung.
+
+### 10.6.7 Was das kostet, ehrlich
+
+Damit niemand später überrascht ist: **Das Modul ist jetzt ungefähr so groß
+wie alles, was bis heute an Personalfunktionen im Programm steht.** Die fünf
+Stufen aus §10 waren die Anwesenheit. Kinderakte, Gruppenbuch, Termine,
+Dokumentation, Abstimmungen, Essen-Planer, Kiosk, Chips, Hardwareverwaltung
+und das Elternportal sind noch einmal dasselbe.
+
+Das ist kein Einwand mehr — die Entscheidung ist gefallen und sie hat gute
+Gründe. Es ist eine Zahl für die Planung: **nicht Wochen, sondern Monate**,
+und der Pilot sollte früh dabei sein (§10.5.1: Betriebsjahre holt man nur
+mit einem echten Kunden auf).
+
+### 10.6.8 Und dann stimmt der Satz
+
+Mit der Kita-Edition steht gegenüber: Anwesenheit, Gruppenbuch, Kinderakte,
+Termine, Dokumentation, Elternportal, Essen, Kiosk, Chips — **und dazu**
+Dienstplan mit Rechenkern, Zeiterfassung, Lohnabrechnung, Personalakte,
+Nachweise und Fristen, Belehrungen, Recruiting, Mitarbeiterchat.
+
+Das ist dann kein Vergleich mehr zwischen einem Produkt und einem Nebenmodul.
+**Das ist ein Haus gegen zwei Produkte und ein Lohnbüro** — und genau so
+sollte es auch verkauft werden (§10.5.4).
+
+---
+
 ## 11. Was ich nicht bauen würde
+
+> *Überholt durch §10.6. Was davon noch gilt, steht in §10.6.6: Portfolio
+> und Elternbeiträge. Der Rest dieses Abschnitts ist der Stand vor der
+> Entscheidung vom 07.12.2026 und bleibt nur stehen, damit nachvollziehbar
+> ist, wogegen entschieden wurde.*
 
 Damit der Umfang hält: Fotos und Portfolio, Elternbriefe und Aushänge,
 Essensbestellung, Abrechnung der Elternbeiträge, Entwicklungsdokumentation.
