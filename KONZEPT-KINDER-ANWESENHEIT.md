@@ -886,6 +886,108 @@ nachsehen, was ein Pass auf dem Sperrbildschirm heute noch tut (§3).
 
 ---
 
+## 10.5 Der Vergleich mit HortPRO
+
+Nachgelesen am 07.12.2026 auf `hortpro.de`. Alles Folgende stammt von dort;
+was ich nicht gefunden habe, steht als „nicht erwähnt" da und nicht als
+„gibt es nicht" — die Seite wurde erkennbar gerade umgebaut (die Seite
+„Über uns" enthält noch Platzhaltertexte).
+
+### Zuerst: Ich lag falsch
+
+Ich hatte angenommen, HortPRO sei ein **Kita-Verwaltungssystem** — Plätze,
+Warteliste, Elternbeiträge — und wir wären Ergänzung statt Wettbewerb. Das
+stimmt nicht. Die Eigenbeschreibung:
+
+> „HortPRO – das **digitale Anwesenheits- und Gruppenbuch**"
+> „Digitale Anwesenheit und Gruppenverwaltung … für Kita, Hort und
+> Ganztagesbetreuung."
+
+**Anwesenheit ist deren Kernprodukt, nicht deren Nebenfunktion.** Das hier
+geplante Modul trifft sie mitten ins Zentrum. Gleichzeitig fehlt ihnen genau
+das, worauf unser Modul aufsetzt: **Dienstplan, Zeiterfassung, Lohn und
+Personalakte kommen auf der ganzen Seite nicht vor** — das ist bei ihnen ein
+Schwesterprodukt (HarmonyPlan), also ein zweiter Kauf.
+
+Interessanterweise fehlt ihnen auch, was ich ihnen zugeschrieben hatte:
+Platzverwaltung, Warteliste, Elternbeiträge, Rechnungen, SEPA — nichts davon
+wird erwähnt. CSV-Export „in führende Verwaltungsprogramme" ist deren
+Antwort darauf.
+
+### Wo sie besser sind
+
+| | |
+|---|---|
+| **Es existiert** | Das ist kein Nebensatz, sondern im Augenblick der ganze Unterschied. Sie haben Referenzen in genau diesem Feld, darunter ein Berliner Träger. |
+| **Tiefe im Kind-Bereich** | Kinderakte, Gruppenbuch, Termine (Alleingeher, Mittagskinder), Dokumentation mit digitalem Portfolio, Abstimmungen und Umfragen, Essen-Planer. Fast alles davon haben wir in §11 ausdrücklich **nicht** vorgesehen — und eine Kita will es täglich. |
+| **Digitale Unterschriften** im Eltern-Portal | An Vollmachten (§5.4) hatte ich das nicht gedacht. |
+| **Kiosk für Kinder** | „Autarkes An-, Um- und Abmelden" samt Ampelsystem für die Raumbelegung. Siehe den nächsten Abschnitt — das ist mein blinder Fleck. |
+| **Preismodell** | Monatlich **je Kind**, Hardware über den Anbieter beziehbar, Schulung kostenfrei. Niedrige Einstiegshürde. Unser Modell (Einrichtungsgebühr + Betreuung + handprogrammierte Dienstplanlogik) ist schwerer. |
+| **Aufbewahrung gelöst** | „Automatisches Anlegen von Gruppenprotokollen (gesetzliche Aufbewahrungspflicht)" — die §47-Frage haben sie abgehakt. |
+
+### Mein blinder Fleck: Im Hort kommen die Kinder allein
+
+Das ganze Konzept bis hierher geht davon aus, **dass ein Elternteil das Kind
+bringt und dabei ein Handy hat**. Für eine Krippe stimmt das. Für einen
+Hort stimmt es nicht: Da kommt das Kind nach der Schule allein, und es hat
+kein Telefon — und soll auch keines brauchen.
+
+HortPRO löst das mit einem **RFID-Chip am Schlüsselbund und einem Lesegerät
+an der Tür**. Für dieses Szenario ist das schlicht besser als alles, was in
+§4 steht. Unser Aufkleber-Modell hat dort nichts zu suchen.
+
+**Das ist eine echte Lücke im Entwurf**, und sie betrifft die Hälfte der
+Zielgruppe aus der ursprünglichen Idee („Kitas oder ein Hort"). Zu
+entscheiden: Bauen wir den Hort-Fall mit (Chip + Lesegerät, also doch
+Hardware), oder sagen wir ehrlich „wir sind für Kita, nicht für Hort"?
+
+### Wo wir besser wären
+
+| | |
+|---|---|
+| **Dienstplanung** | Sie haben **keine**. Wir haben einen echten Rechenkern mit Regelpaketen je Kunde. Das ist kein Gradunterschied. |
+| **Lohnabrechnung** | Sie haben weder Lohn noch einen Lohn-Export. Wir rechnen im selben System ab. |
+| **Zeiterfassung der Beschäftigten** | Nicht vorhanden. |
+| **Personalakte, Nachweise & Fristen, BEM, Belehrungen, Zuschläge, Pfändung/bAV/Umlagen** | Nicht vorhanden. |
+| **Der Kreis** (§1) | Ihr einziger Satz dazu ist „Optimierung des tatsächlichen Personalbedarfs" — als **Auswertung**, ohne genanntes Verfahren, ohne Schlüsselparameter, ohne Rechtsgrundlage. Wir würden rechnen, nicht auswerten. |
+| **App und Offline** | Sie sind **ausdrücklich** eine reine Webanwendung („Warum ist HortPRO eine Webanwendung und keine separate App?") und verlangen „eine stabile Internetverbindung". Wir haben eine echte App und eine Warteschlange, die ohne Netz annimmt. Genau an der Gruppentür um 7:42 ist das der Unterschied. |
+| **Eltern melden selbst an** | Bei ihnen melden **die Betreuer** an; Eltern übermitteln nur Abwesenheiten und Vollmachten, das Info-Terminal für Eltern ist reine Anzeige. Unser Modell nimmt der Fachkraft Arbeit ab, ihres nicht. |
+
+### Was ich jemandem raten würde
+
+**Einer Kita oder einem Hort, deren Problem die Anwesenheit und das
+Gruppenbuch ist: HortPRO.** Ohne Zögern. Es gibt das Produkt, es ist genau
+dafür gebaut, es kostet wenig im Einstieg, und wir hätten nur ein Konzept
+anzubieten. Alles andere wäre unredlich.
+
+**Einem Träger, dessen Problem das Personal ist** — Dienstplan, der nicht
+aufgeht; Lohn, der auswärts teuer eingekauft wird; Nachweise, die niemand
+findet —: **uns.** Da tritt HortPRO gar nicht an; dafür müsste er ein
+zweites Produkt desselben Hauses kaufen.
+
+**Und wer beides will?** Heute: beides kaufen. Das ist keine Ausrede,
+sondern der nüchterne Stand.
+
+### Die strategische Folgerung
+
+**Nicht gegen HortPRO antreten.** Feature gegen Feature verlieren wir: Die
+haben ein zu hundert Prozent auf diesen Zweck gebautes Produkt mit
+Referenzen, wir hätten ein Nebenmodul. Unser Modul hat eine andere Aufgabe —
+**den Dienstplan füttern**, nicht das Gruppenbuch ersetzen. Genau so steht
+es in §1 und §11, und dieser Vergleich bestätigt es.
+
+**Die interessantere Möglichkeit: anschließen statt verdrängen.** HortPRO
+nennt eine „Webschnittstelle (REST-API)" und CSV-Export. Ein Träger, der
+HortPRO für das Gruppenbuch nutzt, könnte seine Anwesenheitszahlen zu uns
+fließen lassen — und bekommt den Kreis aus §1, ohne irgendetwas zu wechseln.
+Das ist ein ungleich leichterer Verkauf („Sie behalten, was Sie haben") und
+liefert genau den Wert, auf den es uns ankommt.
+
+**Das wäre dann Stufe 0 statt Stufe 5** — und es würde den Rest dieses
+Konzepts nicht überflüssig machen, sondern finanzieren.
+
+---
+
 ## 11. Was ich nicht bauen würde
 
 Damit der Umfang hält: Fotos und Portfolio, Elternbriefe und Aushänge,
