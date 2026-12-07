@@ -17,25 +17,108 @@ import {
 
 const SCHEMA = readFileSync(join(process.cwd(), 'prisma/schema.prisma'), 'utf8')
 
-/** Alle Modelle, die einen direkten Personenbezug über employeeId haben. */
-function modelleMitPersonenbezug(): string[] {
-  const zeilen = SCHEMA.split('\n')
+/**
+ * §298 Die Felder, an denen ein Modell als personenbezogen erkannt wird.
+ *
+ * HIER STAND NUR `employeeId` — und das war so lange richtig, wie jeder
+ * Mensch im System ein Beschäftigter war. Mit der Kita-Edition kommen Kinder
+ * dazu, und deren Modelle tragen `kindId`. Die Prüfung hätte sie nicht
+ * gefunden: Das ganze neue Modul wäre für Auskunft und Löschung unsichtbar
+ * geblieben, ohne dass eine einzige Zeile rot geworden wäre. Genau die Art
+ * Fehler, gegen die diese Prüfung gebaut wurde — nur eine Tabellenspalte
+ * daneben.
+ *
+ * Erweitert, BEVOR das erste Kind-Modell entsteht. Danach erzwingt die
+ * Prüfung den Rest von selbst.
+ */
+const PERSONEN_KENNUNGEN = ['employeeId', 'kindId'] as const
+
+/**
+ * Modelle, die selbst der Mensch SIND und deshalb keine solche Kennung
+ * tragen. `Kind` hat kein `kindId` — es wäre der Prüfung sonst entgangen,
+ * ausgerechnet der Kern.
+ */
+const PERSONEN_MODELLE = ['Kind'] as const
+
+/** Alle Modelle mit direktem Personenbezug. Nimmt das Schema als Text, damit
+ *  sich die Erkennung selbst prüfen lässt. */
+function modelleMitPersonenbezug(schema: string = SCHEMA): string[] {
+  const zeilen = schema.split('\n')
   const gefunden: string[] = []
   let aktuell: string | null = null
+  const kennung = new RegExp(`^\\s*(${PERSONEN_KENNUNGEN.join('|')})\\s`)
   for (const zeile of zeilen) {
     const modell = zeile.match(/^model\s+(\w+)\s*\{/)
-    if (modell) { aktuell = modell[1]; continue }
+    if (modell) {
+      aktuell = modell[1]
+      if ((PERSONEN_MODELLE as readonly string[]).includes(aktuell)
+        && !gefunden.includes(aktuell)) gefunden.push(aktuell)
+      continue
+    }
     if (zeile.startsWith('}')) { aktuell = null; continue }
     if (!aktuell) continue
-    if (/^\s*employeeId\s/.test(zeile) && !gefunden.includes(aktuell)) {
+    if (kennung.test(zeile) && !gefunden.includes(aktuell)) {
       gefunden.push(aktuell)
     }
   }
   return gefunden.sort()
 }
 
+describe('Die Erkennung selbst', () => {
+  /*
+   * §298 Eine Prüfung, die Modelle sucht, muss zeigen, dass sie welche
+   * findet. Sonst ist „nichts fehlt" auch dann das Ergebnis, wenn die Suche
+   * gar nichts mehr erkennt.
+   */
+  const PROBE = `
+model Lohnzettel {
+  id         String @id
+  employeeId String
+}
+
+model KindAnwesenheit {
+  id     String @id
+  kindId String
+  datum  String
+}
+
+model Kind {
+  id      String @id
+  vorname String
+}
+
+model Schicht {
+  id   String @id
+  name String
+}
+`
+
+  it('findet ein Modell mit employeeId', () => {
+    expect(modelleMitPersonenbezug(PROBE)).toContain('Lohnzettel')
+  })
+
+  it('findet ein Modell mit kindId', () => {
+    // Vor §298 fiel genau dieses Modell durch.
+    expect(modelleMitPersonenbezug(PROBE)).toContain('KindAnwesenheit')
+  })
+
+  it('findet das Modell Kind, obwohl es keine Kennung trägt', () => {
+    expect(modelleMitPersonenbezug(PROBE)).toContain('Kind')
+  })
+
+  it('GEGENPROBE: ein Modell ohne Personenbezug wird nicht gemeldet', () => {
+    // Sonst müsste jede Tabelle ins Löschkonzept, und es würde unlesbar.
+    expect(modelleMitPersonenbezug(PROBE)).not.toContain('Schicht')
+  })
+
+  it('ein Feld, das nur so ähnlich heißt, zählt nicht', () => {
+    const aehnlich = 'model X {\n  id String @id\n  kindIdAlt String\n  employeeIdent String\n}\n'
+    expect(modelleMitPersonenbezug(aehnlich)).toEqual([])
+  })
+})
+
 describe('Vollständigkeit des Katalogs', () => {
-  it('erfasst jedes Modell mit einer employeeId', () => {
+  it('erfasst jedes Modell mit Personenbezug — Beschäftigte wie Kinder', () => {
     const imSchema = modelleMitPersonenbezug()
     const imKatalog = new Set(erfassteModelle())
     const fehlend = imSchema.filter(m => !imKatalog.has(m))
@@ -43,9 +126,10 @@ describe('Vollständigkeit des Katalogs', () => {
     expect(fehlend,
       `Diese Modelle enthalten Personendaten, stehen aber nicht im Löschkonzept:\n`
       + `  ${fehlend.join('\n  ')}\n\n`
-      + `Jedes neue Modell mit employeeId muss in src/lib/dsgvo-katalog.ts eingetragen `
-      + `werden — mit Behandlung, Frist und Begründung. Sonst bleibt es bei einer `
-      + `Auskunft unsichtbar und bei einer Löschung liegen.`,
+      + `Jedes neue Modell mit employeeId oder kindId muss in `
+      + `src/lib/dsgvo-katalog.ts eingetragen werden — mit Behandlung, Frist und `
+      + `Begründung. Sonst bleibt es bei einer Auskunft unsichtbar und bei einer `
+      + `Löschung liegen.`,
     ).toEqual([])
   })
 
