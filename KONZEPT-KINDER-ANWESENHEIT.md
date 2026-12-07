@@ -955,36 +955,140 @@ Hardware), oder sagen wir ehrlich „wir sind für Kita, nicht für Hort"?
 
 ### Was ich jemandem raten würde
 
-**Einer Kita oder einem Hort, deren Problem die Anwesenheit und das
-Gruppenbuch ist: HortPRO.** Ohne Zögern. Es gibt das Produkt, es ist genau
-dafür gebaut, es kostet wenig im Einstieg, und wir hätten nur ein Konzept
-anzubieten. Alles andere wäre unredlich.
+*Überarbeitet nach dem Einwand in §10.5.1 — ohne das Argument „es gibt es
+schon".*
 
-**Einem Träger, dessen Problem das Personal ist** — Dienstplan, der nicht
-aufgeht; Lohn, der auswärts teuer eingekauft wird; Nachweise, die niemand
-findet —: **uns.** Da tritt HortPRO gar nicht an; dafür müsste er ein
-zweites Produkt desselben Hauses kaufen.
+**Einer einzelnen Kita, deren Problem allein die Anwesenheit und das
+Gruppenbuch ist: HortPRO.** Sie ist auf keine Dienstplanung angewiesen, die
+sich rechnen lässt, zahlt je Kind wenig, und der Rest unseres Systems wäre
+für sie Ballast, den sie mitbezahlt.
 
-**Und wer beides will?** Heute: beides kaufen. Das ist keine Ausrede,
-sondern der nüchterne Stand.
+**Einem Träger mit mehreren Häusern: uns** — und das deutlich. Dort kostet
+„je Kind" am meisten, dort ist der Dienstplan am schwersten, dort wird Lohn
+extern teuer eingekauft, und dort tritt HortPRO beim Personal gar nicht an.
+Er müsste drei Verträge schließen, wo wir einen anbieten.
 
-### Die strategische Folgerung
+**Einem Hort: heute HortPRO**, solange der Fall „Kind kommt allein, ohne
+Telefon" bei uns nicht gelöst ist. Siehe den blinden Fleck oben.
 
-**Nicht gegen HortPRO antreten.** Feature gegen Feature verlieren wir: Die
-haben ein zu hundert Prozent auf diesen Zweck gebautes Produkt mit
-Referenzen, wir hätten ein Nebenmodul. Unser Modul hat eine andere Aufgabe —
-**den Dienstplan füttern**, nicht das Gruppenbuch ersetzen. Genau so steht
-es in §1 und §11, und dieser Vergleich bestätigt es.
+### 10.5.1 Zwei Punkte, in denen ich mich korrigieren muss
 
-**Die interessantere Möglichkeit: anschließen statt verdrängen.** HortPRO
-nennt eine „Webschnittstelle (REST-API)" und CSV-Export. Ein Träger, der
-HortPRO für das Gruppenbuch nutzt, könnte seine Anwesenheitszahlen zu uns
-fließen lassen — und bekommt den Kreis aus §1, ohne irgendetwas zu wechseln.
-Das ist ein ungleich leichterer Verkauf („Sie behalten, was Sie haben") und
-liefert genau den Wert, auf den es uns ankommt.
+**„Es existiert" war kein zulässiges Argument.** Die Frage lautete
+ausdrücklich: rein das Angebot, nicht wer größer oder bekannter ist. Ich habe
+trotzdem damit angefangen. Das gehört in eine Kaufentscheidung **von heute**,
+nicht in einen Produktvergleich — zurückgenommen.
 
-**Das wäre dann Stufe 0 statt Stufe 5** — und es würde den Rest dieses
-Konzepts nicht überflüssig machen, sondern finanzieren.
+Was davon bleibt, ist etwas anderes und gehört sauber benannt:
+**Betriebsjahre, nicht Firmengröße.** Ein Produkt, das seit Jahren bei
+großen Trägern läuft, hat Sonderfälle gefressen, die wir noch nicht kennen —
+das Kind, das mittags zum Arzt geht und wiederkommt; zusammengelegte Gruppen
+in den Ferien; der Ferienhort mit Anmeldung je Woche. Der einzige Weg, das
+aufzuholen, ist ein echter Erstkunde, der uns seine Sonderfälle zeigt.
+Deshalb ist der Pilot keine Verkaufsfrage, sondern eine Entwicklungsfrage.
+
+**Das digitale Portfolio streiche ich als deren Vorteil.** Einwand aus der
+Praxis: Portfolios werden ohnehin am Rechner geschrieben, dafür braucht
+niemand eine Kita-Software. Das überzeugt mich. (Davon unberührt: Das
+Berliner **Sprachlerntagebuch** ist eine echte Pflicht — die
+Rahmenvereinbarung verpflichtet den Träger, die Lerndokumentation daraus an
+die Grundschule weiterzuleiten. Nur folgt daraus nicht, dass es in einer
+Software geschehen muss.)
+
+### 10.5.2 Die Anbindung — drei Wege, und nur einer kommt ohne sie aus
+
+| Weg | Braucht HortPRO | Taugt für den täglichen Abgleich |
+|---|---|---|
+| Der **Kunde exportiert CSV** und lädt es hoch | **Nein** | Nein — jemand müsste jeden Morgen klicken |
+| **REST-Schnittstelle** mit Zugangsdaten des Kunden | Wahrscheinlich ja | Ja |
+| **Partnerschaft** | Ja | Ja |
+
+Es gibt **keine öffentliche Entwicklerdokumentation** und keine öffentlichen
+Nutzungsbedingungen; die „Webschnittstelle (REST-API)" wird als Import-/
+Export-Funktion für Kunden genannt, nicht als offene Schnittstelle. Ob ein
+Kunde Zugangsdaten bekommt und weitergeben darf, steht nirgends — **das ist
+eine Frage an den ersten Interessenten, nicht an HortPRO.**
+
+**Und hier muss ich meine eigene Idee aus der letzten Fassung abschwächen.**
+Ich hatte „anschließen statt verdrängen" vorgeschlagen. Dabei hatte ich
+übersehen, was auf deren Seite „Über uns" steht: Dasselbe Haus verkauft mit
+**HarmonyPlan ein Zeiterfassungs- und Dienstplantool**. Wir sind für sie
+also kein Ergänzer, sondern Wettbewerb — und zwar genau dort, wo wir stark
+sind. Die Wahrscheinlichkeit, dass sie uns eine Schnittstelle aufmachen, ist
+entsprechend gering.
+
+Was bleibt: **der Weg über den Kunden, nicht über den Anbieter.** Der Träger
+ist Verantwortlicher, der Anbieter Auftragsverarbeiter — der Träger kommt an
+seine Daten. Rechtlich ist das kein technisches Detail: Wir würden damit
+Daten über Kinder verarbeiten und bräuchten einen eigenen AV-Vertrag und
+einen eigenen Eintrag im Verzeichnis.
+
+### 10.5.3 „Das können wir auch bauen" — stimmt, und genau da ist die Gefahr
+
+Kinderakte, Gruppenbuch, Termine, digitale Unterschriften, Abstimmungen:
+alles baubar, nichts davon schwer, die Daten liegen größtenteils schon da.
+
+**Aber wenn wir das alles bauen, bauen wir ein Gruppenbuch.** Dann gilt §1
+nicht mehr: Wir wären nicht „der Dienstplan, der weiß, wie viele Kinder da
+sind", sondern „ein Kita-System, das auch Dienstpläne kann". Das ist eine
+andere Firma, mit anderem Vertrieb und anderem Wettbewerb.
+
+Die Größenordnung: Das Anwesenheitsmodul allein sind die fünf Stufen aus
+§10. Kinderakte + Gruppenbuch + Termine + Unterschriften + Abstimmungen +
+Elternportal ist **noch einmal ungefähr dasselbe**. Nicht unmöglich — aber
+eine Entscheidung, kein Zusatz.
+
+**Vorschlag für die Reihenfolge, mit Halt nach jedem Schritt:**
+
+1. Anwesenheit, Abwesenheit, Abholberechtigte (Stufen 1–3) — **das braucht
+   der Dienstplan**
+2. Gruppenbuch und Termine — billig, weil die Daten schon liegen
+3. Kinderakte — erst wenn ein Kunde sie verlangt
+4. Portfolio, Essen, Elternbeiträge — **nie**
+
+### 10.5.4 Der Preis ist unser stärkster Hebel, nicht die Funktionsliste
+
+HortPRO rechnet **monatlich je Kind**, bei 24 Monaten Mindestlaufzeit. Das
+skaliert gegen den Kunden: Eine Kita mit 120 Kindern zahlt doppelt so viel
+wie eine mit 60, für dieselbe Software. Ein Träger mit acht Häusern zahlt
+das Achtfache.
+
+**Wir können etwas, das ein Einzelprodukt-Anbieter nicht kann:
+quersubventionieren.** Wir verdienen an der Personalseite — Dienstplan,
+Zeiterfassung, Lohn. Das Kindermodul kann im Festpreis mitlaufen und den
+Kunden faktisch nichts kosten.
+
+Die Rechnung, die ein Träger aufmacht:
+
+| | heute | mit uns |
+|---|---|---|
+| Anwesenheit/Gruppenbuch | je Kind und Monat | im Festpreis |
+| Dienstplan und Zeiterfassung | zweites Produkt | im Festpreis |
+| Lohnabrechnung | Lohnbüro, extern | im Festpreis |
+
+**Das ist kein Funktionsvergleich mehr, sondern eine Rechnung — und die
+gewinnen wir, je größer der Träger ist.** Daraus folgt der Zielkunde: nicht
+die einzelne Kita mit vierzig Kindern, sondern der **Träger mit mehreren
+Häusern, der heute drei Verträge hat**. Genau dort ist auch der Dienstplan am
+schwersten und unser Rechenkern am meisten wert.
+
+Schulung kostenfrei können wir ebenfalls — das ist kein Unterschied.
+
+### 10.5.5 Weniger ist ein Argument, wenn man es aushält
+
+Nicht jede Einrichtung will alles digital. Wer Portfolios bewusst auf Papier
+führt, kauft kein System, das ihm ein digitales Portfolio verkauft.
+
+**„Wir machen Anwesenheit und Personal. Ihr Portfolio bleibt, wo es ist."**
+Das ist ein Satz, der Türen öffnet — aber nur, solange er stimmt. Er ist das
+Gegenteil einer Ausrede: Er gilt nur, wenn wir §10.5.3 Punkt 4 wirklich
+einhalten.
+
+### 10.5.6 Die strategische Folgerung
+
+**Nicht Feature gegen Feature antreten.** Dort gewinnen wir nicht und müssen
+es auch nicht: Unser Modul hat die Aufgabe, den Dienstplan zu füttern. Der
+Wettbewerb findet auf der **Rechnung** statt (§10.5.4) und beim **Träger mit
+mehreren Häusern**, nicht bei der einzelnen Kita.
 
 ---
 
