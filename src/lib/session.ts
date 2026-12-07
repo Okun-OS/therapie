@@ -6,7 +6,37 @@ import { oeffnungSperre, OEFFNUNG_KEKS } from './oeffnungssiegel'
 const SESSION_COOKIE = 'okun_session'
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30 // 30 days
 
-export type SessionRole = 'employee' | 'admin' | 'company' | 'okun'
+/**
+ * Die Rollen einer Sitzung.
+ *
+ * §297 `sorgeberechtigt` ist die erste Rolle, die NICHT zur Beschäftigten-
+ * Seite gehört: Eltern in der Kita-Edition. Sie steht hier, bevor es den
+ * ersten solchen Zugang gibt — und zwar zusammen mit der Sperre weiter unten
+ * in `requireRole`, nicht nach ihr. Erst die Tür, dann der Schlüssel.
+ */
+export type SessionRole = 'employee' | 'admin' | 'company' | 'okun' | 'sorgeberechtigt'
+
+/**
+ * §297 Die Rollen der Beschäftigten-Seite — als POSITIVLISTE.
+ *
+ * WOFÜR DAS GUT IST
+ * `requireRole(req)` ohne Rollenliste hieß bisher: jeder Angemeldete. Das
+ * war richtig, solange jeder Angemeldete ein Beschäftigter war. Nachgezählt
+ * am 01.12.2026: 213 Schnittstellen rufen `requireRole` auf, 101 davon ohne
+ * Liste — darunter `time-tracking/clock-in`. Mit der ersten Eltern-Rolle
+ * hätten sich diese 101 von selbst für Eltern geöffnet, ohne dass sich eine
+ * einzige Zeile geändert hätte: Ein Elternteil hätte sich als Mitarbeiter
+ * einstempeln können.
+ *
+ * WARUM EINE POSITIVLISTE UND KEIN „ALLE AUSSER ELTERN"
+ * Weil die nächste neue Rolle dieselbe Lücke wieder aufrisse. Hier steht,
+ * wer hinein darf; alles, was später dazukommt, bleibt draußen, bis es
+ * jemand ausdrücklich hineinschreibt. Das ist dieselbe Lehre wie §112 und
+ * §289: Die Sperre gehört an die eine Stelle, durch die alle müssen — nicht
+ * an 101 Stellen, von denen eine vergessen wird.
+ */
+export const BESCHAEFTIGTEN_ROLLEN: readonly SessionRole[] =
+  ['employee', 'admin', 'company', 'okun']
 
 export interface SessionPayload {
   userId: string
@@ -157,6 +187,10 @@ export function clearSessionCookie(res: NextResponse): void {
  * Per-route guard. Call at the top of a route handler:
  *   const session = requireRole(req, ['admin', 'okun'])
  *   if (session instanceof NextResponse) return session
+ *
+ * §297 OHNE Rollenliste heißt: alle BESCHÄFTIGTEN — nicht mehr „jeder
+ * Angemeldete". Wer Eltern hereinlassen will, schreibt `'sorgeberechtigt'`
+ * ausdrücklich in die Liste. Siehe `BESCHAEFTIGTEN_ROLLEN`.
  */
 export function requireRole(
   req: NextRequest,
@@ -166,7 +200,19 @@ export function requireRole(
   if (!session) {
     return NextResponse.json({ error: 'Nicht angemeldet' }, { status: 401 })
   }
-  if (roles && roles.length > 0 && !roles.includes(session.role)) {
+  /*
+   * §297 HIER STAND:
+   *
+   *   if (roles && roles.length > 0 && !roles.includes(session.role)) → 403
+   *
+   * Eine fehlende Liste ließ also jede Rolle durch. Jetzt gilt für die
+   * fehlende Liste die Positivliste der Beschäftigten. Für die vier
+   * bisherigen Rollen ändert sich dadurch nichts — sie stehen alle darin.
+   * Geändert hat sich nur, was mit einer Rolle geschieht, die es bisher
+   * nicht gab.
+   */
+  const erlaubt = roles && roles.length > 0 ? roles : BESCHAEFTIGTEN_ROLLEN
+  if (!erlaubt.includes(session.role)) {
     return NextResponse.json({ error: 'Keine Berechtigung' }, { status: 403 })
   }
 
