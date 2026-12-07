@@ -27,7 +27,12 @@ sollten und nicht irgendwer: §1.
 
 | Frage | Entscheidung |
 |---|---|
-| Erstkunde / Bundesland | **offen** — siehe §12 |
+| Erstkunde / Bundesland | **Berlin zuerst**, verkaufen wollen wir überall. Folge: §12.1 |
+| Einstempeln ohne Dienst | **Öffnet nichts** — der Dienstplan ist das Tor, nicht die Stechuhr. §5.1.1 |
+| Wer die App ablehnt | **Gruppengerät.** Es bestätigt ohnehin nur einer je Gruppe. §5.3 |
+| Zugriffsprotokoll | **Ja, auch das Öffnen der Liste** — gegen meinen ersten Rat, überzeugend. §5.1.2 |
+| Dauervollmacht | **Eltern tragen ein, die Einrichtung bestätigt.** Passwort allein reicht nicht. §5.4 |
+| „Kind nicht erschienen" | **Uhrzeit stellt die Einrichtung ein**, Meldung an Gruppe **und** Eltern. §5.5 |
 | Meldung oder Bestätigung | **Die Fachkraft bestätigt.** |
 | Womit bestätigt sie | **Mit der App, die sie ohnehin für die Zeiterfassung hat.** Kein Tablet nötig. |
 | Was sie dabei sehen darf | **Nichts im Privaten.** Ausgearbeitet in §5.1 — mit einem Einwand. |
@@ -288,12 +293,65 @@ Fachkraft, nicht die Fachkraft zur Bestätigung.** Meldet ein Elternteil ein
 Kind, erscheint die Meldung in der laufenden Dienstansicht. Sie muss keine
 Liste suchen, um ihre Arbeit zu tun — sie kann sie nur, wenn sie sie braucht.
 
-Protokolliert werden **Bestätigungen und Korrekturen** mit Person und
-Uhrzeit — die braucht der Nachweis ohnehin. Das bloße Öffnen der Liste
-protokollieren wir nicht: Der Zugriff ist schon an den Dienst gebunden, und
-ein Protokoll, das jeden Blick festhält, erzeugt mehr Daten über die
-Fachkraft, als es an Schutz für die Kinder bringt. *Das ist eine Abwägung
-und keine Selbstverständlichkeit — sie gehört in die Besprechung.*
+### 5.1.1 „Und wenn ich mich zu Hause einstempele?"
+
+Die Frage trifft genau die Schwachstelle — und die Antwort steht schon im
+Programm. **Einstempeln allein öffnet gar nichts.** Drei Bedingungen, alle
+drei:
+
+| | |
+|---|---|
+| **1. Der Dienstplan weist mich heute dieser Gruppe zu** | Das ist das Tor. |
+| **2. Ich bin eingestempelt** | Das ist der Schalter. |
+| **3. Es ist innerhalb meiner Dienstzeit** (mit Karenz) | Das ist das Fenster. |
+
+Wer **ohne Dienst** einstempelt, hat keine Gruppe — und sieht deshalb nichts.
+Kein Sonderfall, keine zusätzliche Sperre: Es gibt schlicht nichts, was sich
+öffnen ließe. Das Programm erlaubt das Einstempeln ohne Dienst ausdrücklich
+(§203: „Ohne geplanten Dienst wird gefragt, nicht gesperrt") und fragt nach
+einem Grund, den die Leitung sieht. Das bleibt so — es ist richtig, denn
+manchmal arbeitet jemand wirklich ungeplant.
+
+**Zwei verschiedene Probleme, die man nicht verwechseln darf:**
+
+* *Zu Hause einstempeln, um Zeit zu schinden* → ein Problem der
+  Zeiterfassung. Dafür gibt es §203 und die Rückfrage.
+* *Zu Hause einstempeln, um Kinderdaten zu lesen* → ein Problem des
+  Datenschutzes. Dafür gibt es die drei Bedingungen oben.
+
+Übrig bleibt ein schmaler Fall: Ich habe heute wirklich Dienst in Gruppe 3
+und stempele um 5 Uhr vom Sofa aus ein, um die Liste zu lesen. Den fängt
+Bedingung 3 größtenteils ab — und den Rest fängt **das Zugriffsprotokoll**
+(§5.1.2). Ortsdaten der Mitarbeiter erheben wir dafür **nicht**: Wo eine
+Fachkraft sich gerade aufhält, geht uns nichts an, und eine
+Standortüberwachung von Beschäftigten wäre ein ungleich größerer Eingriff als
+der Schaden, den sie verhindert.
+
+**Ein Notausgang muss sein.** Wenn das Einstempeln nicht durchgeht, weil an
+der Tür kein Netz ist, öffnet der Dienst allein die Liste — und das wird
+protokolliert. Eine Fachkraft, die um 6:30 mit zwanzig ankommenden Kindern
+vor einer leeren App steht, ist das schlechtere Ergebnis.
+
+### 5.1.2 Das Zugriffsprotokoll
+
+**Entschieden: Auch das Öffnen der Liste wird protokolliert.** Ich hatte
+dagegen geraten; der Einwand überzeugt mich — es ist die einzige Stelle, an
+der sich ein Missbrauch überhaupt nachweisen ließe, und es schließt genau den
+schmalen Fall aus §5.1.1.
+
+Drei Bedingungen, damit daraus keine Mitarbeiterüberwachung wird:
+
+1. **Das Protokoll ist selbst personenbezogene Beschäftigtendatenverarbeitung.**
+   Wo es einen Betriebsrat gibt, ist es mitbestimmungspflichtig (§87 Abs. 1
+   Nr. 6 BetrVG — eine technische Einrichtung, die zur Überwachung von
+   Verhalten und Leistung geeignet ist). **Das gehört in den Vertrag mit dem
+   Träger, nicht in eine Fußnote.**
+2. **Lesen darf es nicht jeder.** Die Leitung aus gegebenem Anlass und die
+   oder der Datenschutzbeauftragte — nicht die Gruppenleitung im Alltag und
+   erst recht keine Auswertung „wer schaut wie oft".
+3. **Es hat eine eigene, kurze Frist** und einen eigenen Eintrag im
+   Löschkonzept. Ein Protokoll ohne Frist ist in drei Jahren das größte
+   Datenpaket im Haus.
 
 ### 5.2 Zwei Betriebsarten, je Einrichtung wählbar
 
@@ -324,6 +382,112 @@ am Standort für die, die es wollen.
 Elternteil dort sein Kind auswählen kann, müsste der Bildschirm Namen
 zeigen — und damit sieht sie jeder, der ansteht. Dafür ist das eigene Handy
 da.
+
+**Die Eltern-App bleibt in beiden Betriebsarten.** Urlaube, Abmeldungen und
+Vollmachten liegen bei den Eltern, nicht am Tablet — das Tablet ersetzt nur
+das Handy der Fachkraft.
+
+### 5.3 Wer die App nicht aufs private Handy nehmen will
+
+Das ist kein Randfall und keine Störrigkeit. **Ein Arbeitgeber kann nicht
+verlangen, dass jemand sein privates Telefon für die Arbeit hergibt** — wer
+das Gerät verlangt, muss es stellen. Eine Lösung, die darauf baut, dass alle
+mitmachen, steht auf Sand.
+
+Zwei Dinge entschärfen das, und zusammen reichen sie:
+
+**1. Es müssen gar nicht alle.** Bestätigt wird **je Gruppe**, nicht je
+Person. Eine Fachkraft pro Gruppe und Schicht genügt — in einer Gruppe mit
+drei Kräften reicht ein Gerät. Das ist ein ganz anderer Satz gegenüber dem
+Träger als „jede Erzieherin braucht die App".
+
+**2. Das Gruppengerät ist der Ausweg, nicht nur die Kür.** Darum steht es in
+§5.2 als wählbare Betriebsart und nicht als Sonderwunsch: Eine Einrichtung,
+in der jemand ablehnt, braucht ein Tablet je Gruppe — und das ist eine
+Anschaffung von unter 200 €, keine Infrastruktur.
+
+*Nebenbei, und das ist ein Verkaufsargument:* Dieses Gerät löst dasselbe
+Problem auch für die **Zeiterfassung**. Wer heute die App ablehnt, stempelt
+gar nicht; mit einem Gruppengerät geht beides. Ein Gerät, zwei gelöste
+Probleme.
+
+### 5.4 Dauervollmacht — wie sicher muss das sein?
+
+Das ist die **sicherheitskritischste Stelle des ganzen Moduls.** Überall
+sonst geht es um Zahlen; hier geht es darum, wem ein Kind mitgegeben wird.
+
+Die Frage war: Reicht Passwort, vielleicht mit zweitem Faktor? **Nein — und
+zwar nicht, weil die Anmeldung zu schwach wäre, sondern weil Anmeldung hier
+die falsche Art von Schutz ist.** Wer ein unbeaufsichtigtes, entsperrtes
+Handy in die Hand bekommt, ist angemeldet. Ein zweiter Faktor beim Öffnen
+(§289) hilft dagegen, aber er ist ein einzelnes Schloss an einer Tür, hinter
+der ein Kind steht.
+
+**Vorschlag: dasselbe Zwei-Augen-Prinzip wie bei der Anwesenheit.**
+
+| Schritt | Wer |
+|---|---|
+| Vollmacht **eintragen** | Sorgeberechtigte:r — mit erneuter Passworteingabe |
+| Vollmacht **gültig machen** | Die Einrichtung bestätigt sie |
+
+Der zweite Schritt ist der eigentliche Schutz: **Selbst wer die App
+vollständig übernimmt, bekommt kein Kind mit — die Kita gibt niemanden an
+jemanden heraus, den sie nicht bestätigt hat.** Das ist ein Schutz, den kein
+Passwort der Welt ersetzt, und er kostet die Einrichtung einen Blick auf eine
+Meldung.
+
+Dazu vier Dinge, die sich aus der Sache ergeben:
+
+* **Erneute Passworteingabe beim Eintragen.** Dafür gibt es das Muster im
+  Programm schon zweimal — das Lohnsiegel (§201) und das Öffnungssiegel
+  (§289): ein kurzlebiges, signiertes Siegel nach erneuter Bestätigung. Ein
+  drittes derselben Bauart, kein neues Verfahren.
+* **Alle Sorgeberechtigten werden benachrichtigt**, wenn eine Vollmacht
+  hinzukommt. Bei getrennt lebenden Eltern ist das keine Nebensache, sondern
+  der Punkt.
+* **Jede Vollmacht hat ein Ende.** Auch die „Dauer"-Vollmacht — das Programm
+  hat die Lehre schon an zwei Stellen stehen: „Eine Sperre ohne Ende steht in
+  zwei Jahren noch da." Vorschlag: höchstens bis zum Ende des
+  Betreuungsjahres, danach bestätigen.
+* **Widerruf wirkt sofort.** Das ist der kritische Weg des ganzen Moduls: Ein
+  „ab sofort nicht mehr" muss in Sekunden am Gruppengerät sein, nicht beim
+  nächsten Abgleich. Dafür die Push-Zustellung, die es schon gibt.
+
+**Was das System nicht leistet:** Es sagt der Fachkraft, **wer** abholen
+darf — nicht, **ob der Mensch vor ihr diese Person ist**. Die Identifizierung
+an der Tür bleibt analog (nachfragen, Ausweis). Ein Foto der abholenden
+Person wäre denkbar, ist aber die Einwilligung eines Dritten und gehört nicht
+in Stufe 1.
+
+### 5.5 Wenn ein Kind nicht kommt und nicht abgemeldet ist
+
+**Die Einrichtung stellt die Uhrzeit selbst ein** — jede Kita hat da ihre
+eigene Gepflogenheit, und eine fest eingebaute Neun Uhr wäre für den Hort
+sinnlos.
+
+Eine Verfeinerung, die ich vorschlagen würde: **Nicht eine Uhrzeit fürs ganze
+Haus, sondern die vereinbarte Bringzeit des Kindes plus Karenz.** Ein Kind,
+das vertraglich ab 12:00 kommt, darf um 9:00 nicht als vermisst gemeldet
+werden. Also: vereinbarter Beginn + eingestellte Karenz; für Kinder ohne
+vereinbarte Zeit die Hausuhrzeit als Rückfall.
+
+**Die Meldung geht an beide Seiten** — an die Gruppe **und** an die
+Sorgeberechtigten. Die Eltern können aus der Meldung heraus direkt
+antworten:
+
+> **Mia ist noch nicht angekommen.**
+> [ Wir kommen später ] [ Mia ist heute nicht da ]
+
+Zwei Gedanken zur Formulierung: Die Nachricht muss **ruhig und sachlich**
+sein — ein Elternteil, das am Arbeitsplatz eine Alarmmeldung über sein Kind
+bekommt, erschrickt. Und sie darf **nicht nach Vorwurf klingen**: Der
+häufigste Grund ist, dass jemand das Abmelden vergessen hat.
+
+*Nebenwirkung, die man wissen muss:* Diese Meldung sagt den Eltern, dass ihr
+Kind **nicht** da ist. Bei getrennt lebenden Eltern, bei denen einer bringt
+und der andere nicht Bescheid weiß, kann das Streit auslösen, der nichts mit
+der Kita zu tun hat. Keine Einwendung gegen die Funktion — aber die
+Einrichtung sollte sie abschalten können.
 
 ---
 
@@ -421,6 +585,189 @@ Anonymisierung gibt es dort als Behandlung bereits (`anonymisieren`).
 **Ausdrücklich nicht in diesem Modul:** Fotos von Kindern. Das ist der Punkt,
 an dem Kita-Apps regelmäßig Ärger bekommen, und es hat mit Anwesenheit nichts
 zu tun.
+
+### 6.6 Schutz über die Pflicht hinaus — was wirklich wirkt
+
+Die Frage war, wie wir die Daten über das Verlangte hinaus schützen, und ob
+wir sie verschlüsselt speichern. **Verschlüsselung ist die bekannteste
+Antwort und selten die wirksamste.** Was das Gesetz dazu sagt, ist
+bemerkenswert zurückhaltend — Art. 32 Abs. 1 DSGVO, wörtlich (abgerufen
+07.12.2026, `dsgvo-gesetz.de/art-32-dsgvo/`):
+
+> „… treffen der Verantwortliche und der Auftragsverarbeiter **geeignete**
+> technische und organisatorische Maßnahmen, um ein **dem Risiko
+> angemessenes** Schutzniveau zu gewährleisten; diese Maßnahmen schließen
+> **gegebenenfalls** unter anderem Folgendes ein: die **Pseudonymisierung und
+> Verschlüsselung** personenbezogener Daten; …"
+
+Drei Wörter tragen die ganze Vorschrift: *geeignet*, *angemessen*,
+*gegebenenfalls*. Verschlüsselung ist ein **Beispiel**, keine Pflicht — und
+sie steht gleichberechtigt neben der Pseudonymisierung. Gefordert ist, dass
+die Maßnahme zum Risiko passt. Also muss man erst sagen, **welches Risiko**.
+
+#### Die fünf Wege, auf denen diese Daten wirklich abhandenkommen
+
+| | Weg | Wie wahrscheinlich |
+|---|---|---|
+| **1** | Jemand mit berechtigtem Zugang sieht nach, was ihn nichts angeht | **Der häufigste Fall, mit Abstand** |
+| **2** | Ein Fehler im Programm zeigt Daten dem Falschen (Gruppenliste an ein Elternteil) | hoch, und selbst verschuldet |
+| **3** | Eine Sicherungskopie oder ein Datenbankauszug landet, wo er nicht hingehört | selten, dann aber alles auf einmal |
+| **4** | Ein Gerät geht verloren | mittel |
+| **5** | Einbruch in den laufenden Server | selten |
+
+#### Was wogegen hilft — und was nicht
+
+| Maßnahme | Hilft gegen | Hilft **nicht** gegen |
+|---|---|---|
+| Festplattenverschlüsselung beim Anbieter | gestohlene Festplatte | **1, 2, 3, 5** — der laufende Server entschlüsselt ja selbst |
+| Feldverschlüsselung in der Anwendung | 3, teilweise 5 | 1, 2 |
+| **Pseudonymisierung**: Namen hier, Anwesenheiten dort | 3, teilweise 5 | 1, 2 |
+| **Zugriff an den Dienst gebunden** (§5.1) | **1** | 3 |
+| **Zugriffsprotokoll** (§5.1.2) | 1, im Nachhinein | 2, 3 |
+| **Nichts auf dem Gerät** (§5.1) | **4** | 1, 3 |
+| **Gegenprobe in den Nachweisen** (§6.3) | **2** | 3 |
+| **Frühe Anonymisierung** (§6.5) | alle, mit der Zeit | nichts von heute |
+
+**Daraus die unbequeme Erkenntnis:** Die beiden wirksamsten Maßnahmen in
+diesem Modul sind nicht Verschlüsselung, sondern die Bindung des Zugriffs an
+den Dienst und die Gegenprobe in den Prüfungen. Beide sind schon
+beschlossen. Wer „wir speichern verschlüsselt" sagt und Nummer 1 und 2 offen
+lässt, hat das Teure getan und das Wirksame gelassen.
+
+#### Was wir trotzdem verschlüsseln sollten — und was nicht
+
+Die Regel, die ich vorschlage: **Verschlüsseln, was weh tut und nicht
+durchsucht werden muss.**
+
+| | Verschlüsseln? | Warum |
+|---|---|---|
+| **Grund einer Abwesenheit** (Freitext) | **Ja** | Hier steht, wenn überhaupt, ein Gesundheitsdatum. Wird nie durchsucht. Der perfekte Fall. |
+| **Abholberechtigte** (Namen Dritter) | **Ja** | Menschen, die nicht einmal Vertragspartner sind. Wird nur je Kind gelesen. |
+| **Notizen der Fachkraft**, falls es sie je gibt | **Ja** | Dasselbe. |
+| **Name des Kindes** | **Nein** | Die Gruppenliste muss sortieren und suchen. Verschlüsselt wäre das Produkt kaputt — und die Namen stehen ohnehin an der Garderobe. |
+| **Anwesenheitszeiten** | **Nein, aber pseudonymisiert** | Eine Tabelle aus Kennung + Uhrzeit ist ohne die Namenstabelle wertlos. Das ist hier mehr wert als Verschlüsselung. |
+
+Das Werkzeug dafür gibt es schon: `geheimnis.ts` aus §292, AES-256-GCM.
+
+#### Zwei Warnungen, die mir wichtiger sind als alles davor
+
+**1. Ein eigener Schlüssel, nicht der von `SESSION_SECRET`.**
+`geheimnis.ts` leitet den Schlüssel heute aus `SESSION_SECRET` ab. Für einen
+Börsen-Zugangsschlüssel ist das richtig begründet (wer `SESSION_SECRET` hat,
+kann ohnehin jede Sitzung fälschen). Für Kinderdaten gilt das nicht: Da wäre
+ein einziges Geheimnis der Schlüssel zu allem. **Vorschlag: eine eigene
+Umgebungsvariable.** Kostet eine Zeile und trennt zwei Schadensfälle.
+
+**2. Verschlüsselte Daten können unlesbar werden — und hier wäre das ein
+Rechtsverstoß.**
+In §292 steht der Fall schon im Programm: „Der hinterlegte Schlüssel lässt
+sich nicht mehr lesen. Bitte neu eintragen." Bei einem Börsenschlüssel ist
+das ärgerlich. Bei einer Anwesenheitsdokumentation, die nach §47 Abs. 2 SGB
+VIII **fünf Jahre lesbar bleiben muss**, ist ein verlorener Schlüssel eine
+verletzte Aufbewahrungspflicht — und niemand merkt es, bis die Behörde fragt.
+
+**Genau deshalb verschlüsseln wir die Anwesenheiten selbst NICHT.** Sie sind
+der Teil mit der gesetzlichen Pflicht und dem geringsten Schadenspotenzial
+(eine Uhrzeit ohne Namen sagt nichts). Verschlüsselt wird das Freiwillige und
+Empfindliche — da ist Verlust ärgerlich, aber nicht rechtswidrig.
+
+#### Was sonst noch über die Pflicht hinausgeht, ohne weh zu tun
+
+* **Den Grund gar nicht erst erheben** (§6.2). Die wirksamste Verschlüsselung
+  ist das Feld, das es nicht gibt.
+* **Früher löschen als erlaubt**, wo es keinen Zweck gibt: Gründe mit dem
+  Betreuungsende, Protokolle nach Monaten.
+* **Die Gegenprobe zur Pflicht machen**: Ein Elternteil fragt die
+  Gruppenansicht ab und bekommt 403 — als Prüfung, die bei jedem Lauf mitgeht,
+  nicht als Vorsatz.
+* **Kein zweiter Weg hinein.** Keine Auswertung „alle Kinder aller
+  Einrichtungen" für uns selbst, auch nicht zur Fehlersuche.
+
+### 6.7 Die Prüfliste, an der wir gemessen werden
+
+Es gibt für Berliner Kitas eine eigene Datenschutz-FAQ, die die
+Senatsverwaltung für Bildung, Jugend und Familie fördert und die **in
+Partnerschaft mit der Berliner Beauftragten für Datenschutz und
+Informationsfreiheit** entstanden ist: `datenschutzwegweiser-kita.de`
+(abgerufen 07.12.2026).
+
+Das ist kein beliebiger Ratgeber. **Das ist die Liste, mit der eine Berliner
+Kita unser Modul prüfen wird**, bevor sie es kauft. Wörtlich, aus
+„Datenschutzkonformer Einsatz von digitalen Medien":
+
+> „Vor dem Einsatz sollte geprüft werden, **welche personenbezogenen Daten
+> verarbeitet werden, zu welchem Zweck, auf welcher Rechtsgrundlage und wo
+> die Daten gespeichert werden.** Besonders wichtig ist es, zu klären, ob
+> Daten **außerhalb der EU** übermittelt werden und ob ein
+> **Auftragsverarbeitungsvertrag** mit dem Dienstleister nötig ist."
+
+> „Es ist sicherer, Daten innerhalb der EU und in Deutschland zu speichern
+> als außerhalb."
+
+> „Der Einsatz digitaler Medien muss zudem **den Eltern transparent** gemacht
+> werden."
+
+**Daraus wird eine Lieferung, nicht nur eine Haltung.** Zum Modul gehört ein
+**Datenschutz-Datenblatt**, das diese Fragen beantwortet, bevor jemand fragt:
+welche Daten, welcher Zweck, welche Rechtsgrundlage, welcher Ort, AV-Vertrag
+beiliegend, Elterninformation beiliegend. Eine Kita, die das ihrem
+Datenschutzbeauftragten hinlegen kann, entscheidet in einer Woche statt in
+drei Monaten. Das Verzeichnis, die TOM und das Löschkonzept gibt es im
+Programm schon — das Datenblatt ist deren Auszug für draußen.
+
+**Eine Sache müssen wir dafür klären, und zwar vorher:** *Wo* liegt die
+Datenbank? Für die Dateien ist der Rechtsraum „EU" seit §256 ausdrücklich
+festgelegt. Für die Datenbank weiß ich es nicht — und nach der Zeile oben ist
+das die erste Frage, die gestellt wird. **Das ist eine Aufgabe, kein
+Gedanke.**
+
+#### Und die Aufbewahrung, noch einmal — diesmal mit Berliner Quelle
+
+Aus „Wie lange dürfen persönliche Daten der Kinder gespeichert werden?",
+wörtlich:
+
+> „Personenbezogene Daten von Kindern in der KiTa **müssen gelöscht werden,
+> sobald sie für die Aufgabenerfüllung der KiTa nicht mehr benötigt werden.**
+> Falls keine gesetzlichen Vorschriften … eine konkrete Aufbewahrungsdauer
+> festlegen, kann die **KiTa-Leitung gemeinsam mit dem Träger** die
+> Aufbewahrungsfristen nach dem Grundsatz der Erforderlichkeit festlegen."
+
+Das bestätigt §6.5 — und fügt etwas hinzu, das ich so nicht vorhatte:
+**Die Frist ist nicht überall vorgegeben, sondern wird vom Träger
+festgelegt.** Also muss das Programm sie **einstellbar** machen, mit unseren
+Werten als Vorschlag:
+
+| | Vorschlag | einstellbar? |
+|---|---|---|
+| Anwesenheit mit Namen | 5 Jahre (§47 Abs. 2 SGB VIII) | **nach oben**, nicht darunter |
+| Abwesenheitsgründe | mit Betreuungsende | ja |
+| Zugriffsprotokoll | wenige Monate | ja |
+| Stammdaten | Betreuungsende + Frist des Trägers | ja |
+
+Eine fest eingebaute Zahl wäre hier genau falsch: Sie wäre für den einen
+Träger zu kurz und für den anderen zu lang, und beides ist ein Verstoß.
+
+#### Was es NICHT gibt, und das ist auch eine Auskunft
+
+Gesucht und **nicht gefunden**: eine Orientierungshilfe der
+Datenschutzkonferenz zu Kitas (die Liste von 2014 bis 26.11.2026 enthält
+keine), irgendetwas beim Bundesbeauftragten (Kitas sind Ländersache), und in
+keiner dieser Quellen eine Aussage zur **Anwesenheitsdokumentation**
+speziell.
+
+Am nächsten kommt die Berliner Handreichung zu **Lernplattformen in
+Schulen** — und ihre Bauanleitung ist auf uns übertragbar: pseudonyme
+Zugänge, Zugriff nur auf die Kinder, die man wirklich betreut, ein
+Löschkonzept mit automatischer Löschung, und für den Transport ausdrücklich
+„ausschließlich verschlüsselte Verbindungen (TLS 1.2 oder neuer)".
+
+**Bemerkenswert daran, und es stützt §6.6:** Für den *Transport* nennt die
+Behörde ein konkretes Verfahren. Für die *Speicherung* nennt sie keines —
+dort heißt es nur, lokal gespeicherte Daten müssten „durch technische und
+organisatorische Maßnahmen vor dem Zugriff durch Dritte geschützt" werden.
+Wer meint, „verschlüsselt gespeichert" sei die Erwartung der Aufsicht, findet
+das in ihren eigenen Texten nicht wieder. Erwartet wird **Zugriffsschutz** —
+und genau den liefert §5.1.
 
 ---
 
@@ -522,9 +869,11 @@ NFC-Aufkleber und QR-Code je Gruppenraum, `Tuerschild`-Verwaltung,
 Rückgängig-Fenster. Hardware: Sticker für ein paar Euro, sonst nichts.
 
 **Stufe 4 — Die Nachweise.**
-Jahresmeldung „Zahl der belegten Plätze" nach §47 Abs. 1 auf Knopfdruck.
-Belegungsauswertung. Aufbewahrung und Löschung nach §47 Abs. 2 im
-bestehenden Löschkonzept.
+Belegungsauswertung und die Jahresmeldung nach §47 Abs. 1 SGB VIII.
+Aufbewahrung und Löschung nach §47 Abs. 2 im bestehenden Löschkonzept.
+*Achtung, siehe §12.1.1: In Berlin ist die Anwesenheit **nicht** die
+Grundlage der Finanzierung. Diese Stufe belegt die Dokumentationspflicht und
+den Fachkraft-Kind-Schlüssel — nicht die Abrechnung.*
 
 **Stufe 5 — Der Kreis schließt sich.**
 Anwesenheit (ist und erwartet) speist `minStaff` der Gruppe. Der Dienstplan
@@ -548,25 +897,120 @@ unserem Dienstplan zusammenhängt — der Rest nicht.
 
 ## 12. Was noch offen ist
 
-Die sechs Fragen aus der ersten Fassung sind beantwortet (§0.5). Übrig
-bleiben drei:
+Alle Fragen aus der ersten und zweiten Runde sind beantwortet (§0.5).
 
-1. **Welche Einrichtung ist der Erstkunde, und in welchem Bundesland?**
-   *Die einzige Frage, die mich wirklich aufhält.* Die Fünfjahresfrist steht
-   im Bundesrecht, alles Weitere ist Landesrecht: ob tagesgenaue Anwesenheit
-   je Kind verlangt ist, wie der Fachkraft-Kind-Schlüssel gerechnet wird, ob
-   die Betreuungszeit in Stunden oder Blöcken vereinbart wird. Das ist genau
-   das, woran Stufe 4 und 5 hängen — und ich kann es nicht raten, weil es
-   sechzehn verschiedene Antworten gibt.
+### 12.1 Berlin zuerst, aber überall verkaufbar
 
-2. **Dürfen wir Bestätigungen protokollieren, das Öffnen der Liste aber
-   nicht?** (§5.1) Mein Vorschlag, aber eine Abwägung: Mehr Protokoll heißt
-   mehr Überwachung der Fachkraft.
+Das ist eine Bauvorgabe, keine Nebenbemerkung. „Berlin zuerst" und „überall
+verkaufen" vertragen sich nur, wenn das Landesrecht **nicht im Programm
+steht, sondern in einer Einstellung**.
 
-3. **Was passiert, wenn ein Kind nicht erscheint und nicht abgemeldet ist?**
-   Die Kita muss dem nachgehen — aber ab wann, und meldet das System von
-   selbst? Das ist eine pädagogische und keine technische Frage; ich brauche
-   dazu die Gepflogenheit der Einrichtung.
+Drei Größen sind landesabhängig, und alle drei gehören deshalb in eine
+Tabelle je Standort statt in den Code:
+
+| | |
+|---|---|
+| **Fachkraft-Kind-Schlüssel** | je Land, je Altersgruppe verschieden |
+| **Betreuungsumfang** | Berlin arbeitet mit dem Kita-Gutschein und festen Umfängen; andere Länder mit Wochenstunden |
+| **Aufbewahrung** | §47 SGB VIII gibt fünf Jahre als **Untergrenze**; Landesrecht kann mehr verlangen |
+
+Das ist dieselbe Bauart wie die Regelpakete im Dienstplan (§126): Was je
+Kunde verschieden ist, liegt als Paket vor und nicht als `if`. Wer das von
+Anfang an so baut, verkauft in Brandenburg ohne Umbau. Wer es nicht tut,
+schreibt Berlin ins Programm und merkt es beim zweiten Kunden.
+
+### 12.1.1 Was ich zu Berlin herausgefunden habe
+
+Nachgelesen am 07.12.2026. **VOKitaFöG und KitaFöG selbst waren nicht
+erreichbar** (`gesetze.berlin.de` antwortete durchgehend mit HTTP 503). Was
+ich bekommen habe, stammt aus den Seiten der Senatsverwaltung und aus der
+**RV Tag** — der Rahmenvereinbarung über Finanzierung und
+Leistungssicherstellung, Stand Januar 2026.
+
+**Die Betreuungsumfänge** (Kita-Gutschein, berlin.de):
+
+| Täglich | Bezeichnung |
+|---|---|
+| 4 bis 5 Stunden | Halbtagsförderung |
+| über 5 bis 7 Stunden | Teilzeitförderung |
+| über 7 bis 9 Stunden | Ganztagsförderung |
+| über 9 Stunden | erweiterte Ganztagsförderung |
+
+Berlin arbeitet also mit **vier Stufen**, nicht mit Wochenstunden. Das
+`Betreuungszeit`-Modell aus §8 muss beides können — ein weiteres Argument
+für §12.1.
+
+**Und jetzt die wichtige Korrektur an meinem eigenen Konzept:**
+
+> **In Berlin hängt das Geld NICHT an der täglichen Anwesenheit.**
+
+Aus der RV Tag, Abs. 9, wörtlich:
+
+> „Vertragsregistrierung; der Vertragsabschluss und der Beginn der Förderung
+> sowie das Ende einer vertraglichen Belegung sind gemäß § 8 Absatz 4
+> VOKitaFöG unverzüglich unter Verwendung der vergebenen Gutschein-Nummer zu
+> melden."
+
+> „Die Meldung der **tatsächlich belegbaren Plätze** einmal jährlich zu einem
+> definierten Stichtag … Unter angebotenen Plätzen werden die Plätze
+> verstanden, die ein Träger zur Belegung anbietet, **unabhängig davon, ob
+> sie zum Stichtag belegt waren oder nicht**."
+
+Gefördert wird also der **registrierte Vertrag**, und die Jahresmeldung
+betrifft die **angebotenen** Plätze — nicht, wer an welchem Tag da war.
+
+**Was das für uns heißt, und es ist nicht wenig:** Ich habe in §10 „Stufe 4 —
+Die Nachweise" so geschrieben, als sei die Anwesenheit der Finanzierungsbeleg.
+In Berlin ist sie das nicht. Der Wert des Moduls liegt dort auf den anderen
+drei Beinen, und die tragen:
+
+1. **Die Dokumentationspflicht nach §47 Abs. 2 SGB VIII** — Unterlagen „zur
+   Belegung", mindestens fünf Jahre. Die gilt bundesweit und unabhängig vom
+   Geld.
+2. **Der Fachkraft-Kind-Schlüssel** — der Grund, warum jemand wissen will,
+   wie viele Kinder heute da sind.
+3. **Der Dienstplan** (§1). Das bleibt der eigentliche Hebel.
+
+Ein Verkaufsgespräch in Berlin darf also **nicht** mit „damit rechnen Sie
+richtig ab" anfangen. Es fängt mit „damit planen Sie richtig" an. Gut, das
+jetzt zu wissen und nicht beim ersten Termin.
+
+**Nebenfund, der ins Modul gehört:** Die RV Tag begrenzt Schließzeiten auf
+„grundsätzlich 27 Öffnungstage (Montag bis Freitag)". Schließzeiten sind der
+Fall, in dem *alle* Kinder abwesend sind — und `PlanningUnit` kann so etwas
+schon (`unterwegsVon`/`unterwegsBis`, §182). Da muss nichts Neues gebaut
+werden.
+
+**Was offen bleibt:** Der Personalschlüssel selbst. Er steht in der
+VOKitaFöG, und die war nicht erreichbar. Das ist eine Zahl für Stufe 5, kein
+Hindernis für Stufe 1 bis 3.
+
+### 12.2 Offen geblieben
+
+1. **Darf die „Kind nicht erschienen"-Meldung an die Eltern abschaltbar
+   sein?** (§5.5) Ich meine ja — wegen der Nebenwirkung bei getrennt
+   lebenden Eltern.
+2. **Wie lange bleibt das Zugriffsprotokoll?** (§5.1.2) Vorschlag: kurz,
+   wenige Monate. Ein Protokoll ohne Frist ist in drei Jahren das größte
+   Datenpaket im Haus.
+3. **Gibt es einen Betriebsrat beim Erstkunden?** Davon hängt ab, ob das
+   Zugriffsprotokoll mitbestimmungspflichtig ist, bevor es eingeschaltet
+   werden darf.
+
+### 12.3 Aufgaben, die vor dem ersten Modell erledigt sein müssen
+
+Keine Entscheidungen mehr, sondern Arbeit:
+
+1. **Den Löschkonzept-Wächter auf `kindId` erweitern** (§6.4). Sonst
+   entsteht das ganze Modul außerhalb der Löschung, ohne dass es auffällt.
+2. **Klären, in welchem Rechtsraum die Datenbank liegt** (§6.7). Für die
+   Dateien steht „EU" seit §256 fest, für die Datenbank weiß ich es nicht —
+   und es ist die erste Frage, die ein Kita-Datenschutzbeauftragter stellt.
+3. **`requireRole` umdrehen** (§7, Weg B) — mit der Prüfung über alle 213
+   Schnittstellen, bevor die erste Eltern-Rolle existiert.
+4. **VOKitaFöG nachlesen**, sobald `gesetze.berlin.de` wieder antwortet:
+   Personalschlüssel und ob dort eine Anwesenheitsdokumentation je Kind
+   verlangt ist (§12.1.1).
 
 ---
 
