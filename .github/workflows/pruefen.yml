@@ -73,6 +73,12 @@ jobs:
       # für die Kinderdaten. Das hier ist KEIN Geheimnis, sondern ein Wert
       # nur für diesen Lauf — wie SESSION_SECRET oben.
       KITA_SCHLUESSEL: nur-fuer-die-pruefung-kein-echter-schluessel-fuer-kinderdaten
+      # Der stündliche Fundlauf meldet sich mit einem Schlüssel an. Ohne ihn
+      # prüfen `h2` und `h3` nur, dass ohne Schlüssel nichts geht, und lassen
+      # den Rest aus — 54 Checks. Sie sagen das auch; der Lauf war trotzdem
+      # „grün". Gesehen am ersten grünen Lauf vom 08.12.2026: 2353 Checks
+      # statt 2407. Auch dies ist ein Wert nur für diesen Lauf.
+      FUNDE_TOKEN: nur-fuer-die-pruefung-kein-echter-schluessel-fuer-den-fundlauf
 
     steps:
       - uses: actions/checkout@v4

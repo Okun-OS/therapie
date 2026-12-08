@@ -71,6 +71,8 @@ Nach Dringlichkeit, nicht nach Bereich.
       Prüfungen voraussetzen; die Tests des Rechendienstes laufen als eigener
       Lauf, wenn sich dort etwas ändert. **Wichtig zu wissen: Railway rollt
       unabhängig davon aus** — ein roter Lauf hält keine Auslieferung auf.
+      **Seit dem 08.12.2026 sind beide Läufe auf GitHub grün** (Hauptlauf
+      alle 67 Prüfungen, Rechendienst 206 Tests).
 
 ### Lohn — der aktuelle Schwerpunkt
 - [x] ~~Sonstige Bezüge (Weihnachts-/Urlaubsgeld, Boni)~~ — Teil 1.1 ✅

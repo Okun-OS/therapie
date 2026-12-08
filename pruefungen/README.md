@@ -48,6 +48,13 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 | `JOBBOERSE_BASIS_YOURFIRM` am Server | `z` |
 | Node 22 | `w` — das Werkzeug für die App-Hülle verlangt es |
 | `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa` — in der Entwicklung gibt es einen Ersatzschlüssel |
+| `FUNDE_TOKEN` am Server UND im Prüflauf | niemand — aber `h2` und `h3` lassen dann 54 Checks aus. Sie sagen es; die Summe des Laufs ist trotzdem „alles bestanden" |
+
+**Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
+auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
+2408 Checks in 67 Prüfungen; auf GitHub einer weniger (`d21` hat dort einen
+Zweig, der an der Größe des Testbetriebs hängt). Steht deutlich weniger da,
+fehlt eine Voraussetzung aus dieser Tabelle.
 
 So abgelesen am Lauf vom 08.12.2026, Prüfung für Prüfung — nicht geschätzt.
 Der Ablauf auf GitHub (`.github/workflows/pruefen.yml`) stellt all das her.
