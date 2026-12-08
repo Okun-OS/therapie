@@ -458,6 +458,33 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'nicht gezählt und geht nach derselben Frist.',
   },
   {
+    /*
+     * §326 Die Notizen im Gruppenbuch. Die Frist ist eine WERTUNG, und sie
+     * steht als Frage da: §47 verlangt Aufzeichnungen über den Betrieb — ob
+     * das Gruppenbuch eines Hauses dazu zählt, entscheidet nicht das Programm.
+     * (Der Wortlaut ist am 08.12.2026 auf gesetze-im-internet.de nachgelesen.)
+     */
+    id: 'kind_gruppenbuch',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Für Notizen einer Gruppe zum Tag gibt es keine eigene '
+      + 'Aufbewahrungsvorschrift. §47 Abs. 2 SGB VIII verlangt „Aufzeichnungen '
+      + 'über den Betrieb der Einrichtung und deren Ergebnisse" und ihre '
+      + 'mindestens fünfjährige Aufbewahrung; ein Gruppenbuch lässt sich dazu '
+      + 'zählen. Deshalb folgen die Notizen der Frist der Anwesenheiten und '
+      + 'werden danach GANZ gelöscht — von einem freien Satz bleibt keine Zahl '
+      + '(Art. 5 Abs. 1 lit. e DSGVO). Wird eine Notiz zurückgezogen, ist ihr '
+      + 'Text sofort gelöscht.',
+    frage:
+      'Ob das Gruppenbuch zu den Aufzeichnungen nach §47 Abs. 2 SGB VIII '
+      + 'zählt, sagt die Vorschrift nicht. Zählt es nicht dazu, gibt es für '
+      + 'fünf Jahre keinen Grund — an jeder Notiz steht, wer sie geschrieben '
+      + 'hat, und das ist ein Datum der Beschäftigten. Frage an den Träger und '
+      + 'dessen Datenschutzbeauftragten: Sollen die Notizen so lange bleiben '
+      + 'wie die Anwesenheiten, oder kürzer? Länger als die Anwesenheiten '
+      + 'bleiben sie in keinem Fall.',
+  },
+  {
     id: 'kind_elternzugang',
     sicherheit: 'auslegung',
     herleitung:

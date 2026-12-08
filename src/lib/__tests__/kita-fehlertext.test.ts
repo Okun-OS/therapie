@@ -41,6 +41,9 @@ describe('§318 Wächter: Die Oberflächen der Leitung zeigen keinen rohen Fehle
     ...readdirSync(join(wurzel, 'src/components/kita')).filter(n => n.endsWith('.tsx')).map(n => `src/components/kita/${n}`),
     'src/app/tuerschild/[id]/page.tsx',
     'src/app/jahresmeldung/[id]/page.tsx',
+    // §326 Das Monatsblatt des Gruppenbuchs und die Seite der Fachkraft, auf der es sich aufschlagen lässt.
+    'src/app/gruppenbuch/[unitId]/[monat]/page.tsx',
+    'src/app/employee/gruppe/page.tsx',
   ]
 
   it('findet die Oberflächen überhaupt (sonst prüfte er nichts)', () => {

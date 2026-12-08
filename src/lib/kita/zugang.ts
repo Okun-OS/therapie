@@ -285,7 +285,11 @@ export type Gruppenzugang =
  */
 export async function gruppenzugang(
   k: KitaSitzung,
-  opts: { unitId?: string | null; notausgang?: boolean },
+  opts: {
+    unitId?: string | null; notausgang?: boolean
+    /** Was sich hier öffnet — für den Satz, warum es zu ist. Ohne Angabe: „Die Gruppenliste". */
+    was?: string
+  },
 ): Promise<Gruppenzugang> {
   const zu = (status: number, rumpf: Record<string, unknown>): Gruppenzugang =>
     ({ offen: false, antwort: NextResponse.json(rumpf, { status }) })
@@ -295,7 +299,7 @@ export async function gruppenzugang(
       return zu(403, { error: 'Dieser Zugang ist keinem Mitarbeiter zugeordnet.' })
     }
     const { lage } = await dienstlageVon(k.session.employeeId)
-    const z = zugangZurGruppe(lage, !!opts.notausgang)
+    const z = zugangZurGruppe(lage, !!opts.notausgang, opts.was)
     if (!z.offen) {
       return zu(403, {
         error: z.text, grund: z.grund satisfies Schliessgrund,
@@ -386,7 +390,7 @@ export async function kindImZugriff(
  */
 export async function zugriffFesthalten(
   k: KitaSitzung,
-  art: 'liste' | 'notausgang' | 'kontakte' | 'uebersicht' | 'auskunft',
+  art: 'liste' | 'notausgang' | 'kontakte' | 'uebersicht' | 'auskunft' | 'gruppenbuch',
   bezug: { unitId?: string | null; kindId?: string | null } = {},
 ): Promise<void> {
   try {

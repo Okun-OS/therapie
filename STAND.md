@@ -16,10 +16,10 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 5 sind fertig (§297–§325); aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes Stufe 6: Kinderakte und Gruppenbuch |
-| **Zuletzt fertig** | §324–§325 **Kita-Edition, Stufe 5, zweiter Teil — die Besetzung im Rückblick, und ihre Zahlen bleiben**: an welchen Tagen in einer Gruppe so viele Kräfte eingestempelt waren, wie die bestätigt anwesenden Kinder gebraucht haben — eingehalten, nicht (mit Uhrzeit) oder offen, wo es nichts zu vergleichen gibt. Der laufende und der vergangene Monat werden gerechnet; alles davor ist festgeschrieben, bevor die Zeitbuchungen ausgeschiedener Beschäftigter gesperrt und alte Aufenthalte ausgedünnt werden — samt dem namenlosen Profil des Tages, aus dem sich später mit jeder Regel neu bewerten lässt. Davor §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **2992/2992 in 73 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2225 Modultests · Bauen sauber, alle 107 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 133 eingebaute Fehler (71 in der Systemprüfung, 25 in den Modultests, 37 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben zwei unentdeckt (ein Kind ohne Gehzeit zählte bis zum FRÜHESTEN statt spätesten Gehen — das übersahen Modultests und Systemprüfung gleichermaßen; ein festgeschriebener Tag wurde zusätzlich gerechnet), die Lücken in den Prüfungen sind geschlossen und die Runden wiederholt · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub für `3841988`: **2992/2992 in 73 Prüfungen, beide Läufe** (94 Dateien Modultests bestanden) · live ausgerollt und nachgesehen: Stand `3841988`; die neue Adresse (`/api/kita/besetzungsnachweis`) antwortet ohne Anmeldung mit 401; die Migration ist durch (auf Railway startet der Server nur nach gelungenem `prisma migrate deploy`) · **nicht geprüft:** ein echter Träger mit echten Stempelzeiten; die Karte auf einem echten Telefon (gemessen in Telefonbreite); der AMTLICHE Wortlaut von §47 SGB VIII (`gesetze-im-internet.de` antwortete mit 503 — gelesen sind zwei andere Quellen, die Wort für Wort übereinstimmen); ein erster Festschreiblauf über Jahre an Bestand (geprüft ist er über sieben Jahre mit einem einzigen Tag); der Erste eines Monats am Ersten selbst (die Rechnung dazu steht in den Modultests, die Karte bekommt die Antwort in der Browser-Prüfung nachgestellt) — und weiter aus den Stufen davor: der HEUTIGE Wortlaut von § 11 KitaFöG, ein echtes Telefon an einem echten Aufkleber, das Blatt auf einem echten Drucker, die Datei in einem echten Excel |
-| **Als Nächstes** | Kita-Edition Stufe 6: Kinderakte und Gruppenbuch |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 5 sind fertig (§297–§325), von Stufe 6 das Gruppenbuch (§326); aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes der zweite Teil von Stufe 6: die Kinderakte |
+| **Zuletzt fertig** | §326 **Kita-Edition, Stufe 6, erster Teil — das Gruppenbuch**: Jeder Tag einer Gruppe lässt sich aufschlagen, auch ein vergangener — wer da war und von wann bis wann, wer abgemeldet war, wer fehlte, und was die Gruppe sich zu dem Tag notiert hat; dazu je Gruppe und Monat die Anwesenheitsliste als Blatt zum Ausdrucken. Die Leitung berichtigt eine Gehzeit, trägt einen Aufenthalt nach und klärt eine nie bestätigte Meldung der Eltern — mit Begründung und ohne Frist; die Fachkraft schlägt das Buch ihrer Gruppe im Dienst auf, vierzehn Tage zurück, und schreibt Notizen zum Tag. Davor §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **3161/3161 in 74 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2302 Modultests · Bauen sauber, alle 108 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Gruppenbuch 125/125 (neu), Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 192 eingebaute Fehler (82 in der Systemprüfung, 49 in den Modultests, 61 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben drei unentdeckt (die Notiz einer Kollegin in DERSELBEN Gruppe zurückziehen; „Nachtragen" für die Fachkraft an einem vergangenen Tag; der Hinweis „Besetzung steht fest" in jedem Formular) und einer wurde nur bemerkt, weil die Prüfung abbrach statt durchzufallen; die vier Lücken in den Prüfungen sind geschlossen und die Fälle wiederholt · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub und der Stand im Netz stehen für diesen Commit noch aus und werden nachgetragen · **nachgeholt:** der AMTLICHE Wortlaut von §47 Abs. 2 SGB VIII — am 08.12.2026 auf `gesetze-im-internet.de` gelesen, er stimmt Wort für Wort mit den beiden anderen Quellen überein · **nicht geprüft:** ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon (gemessen in Telefonbreite); das Monatsblatt auf einem echten Drucker (gezählt sind Seiten und Format im Druckbild des Browsers: ein voller Monat mit 26 Kindern passt quer auf eine Seite — mit mehr Kindern läuft es auf eine zweite); ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und weiter aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
+| **Als Nächstes** | Kita-Edition Stufe 6, zweiter Teil: die Kinderakte — eine Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit eines Kindes, der Abgleich mit der Betreuungszeit; dann die freien Felder des Trägers |
 | **Danach** | Stufe 7–11 (Termine und Abstimmungen, Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 bis 5 fertig, nachgewiesen | Stufe 6: Kinderakte und Gruppenbuch. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung, vier Entscheidungen zur Besetzungsregel und fünf Dinge zum Rückblick auf die Besetzung — alles in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 5 fertig, von Stufe 6 das Gruppenbuch — nachgewiesen | Stufe 6, zweiter Teil: die Kinderakte. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung, vier Entscheidungen zur Besetzungsregel, fünf Dinge zum Rückblick auf die Besetzung und vier zum Gruppenbuch — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -123,7 +123,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 bis 5 fertig
+### Kita-Edition — Stufe 1 bis 5 fertig, Stufe 6 zur Hälfte
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -520,12 +520,130 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
     weiter ihre Mindestbesetzung verlangt. Das war vor Stufe 5 so und ist es
     noch; die Regelpakete der Kitas beachten es (§182). Es gehört in den
     Rechendienst, nicht nebenbei in diese Stufe
-- [ ] **Stufe 6–11** — Gruppenbuch, Termine und Abstimmungen, Elternportal
-      mit Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
+- [x] ~~**Stufe 6, erster Teil — das Gruppenbuch**~~ ✅ §326
+  - **Die Frage:** Was war gestern in der Gruppe — und letzten Monat? Bis
+    hierher zeigte jede Seite nur HEUTE. Unter *Kinder → Gruppenbuch* lässt
+    sich jetzt jeder Tag einer Gruppe aufschlagen: wer da war und von wann
+    bis wann, wer abgemeldet war, wer fehlte, wann zuletzt durchgezählt
+    wurde — und was die Gruppe sich zu dem Tag notiert hat. Je Gruppe und
+    Monat dasselbe als **Blatt zum Ausdrucken**: die Anwesenheitsliste, ein
+    Zeichen je Kind und Tag, mit Summen und Legende, im Querformat auf einer
+    Seite
+  - **Ein Stand je Kind und Tag, aus dem, was war.** Anwesend (auch zweimal
+    am Tag), Gehzeit fehlt, nur von den Eltern gemeldet (zählt nicht),
+    abgemeldet, nicht da. „Nicht da" steht nur an einem **Betreuungstag** —
+    nicht am Wochenende, nicht an einem Feiertag, nicht in einer Schließzeit
+    des Hauses, nicht an einem Wochentag ohne vereinbarte Zeit, nicht vor
+    Beginn der Betreuung. Wer an dem Tag in einer anderen Gruppe gebucht war,
+    fehlt hier nicht und steht dort im Buch. Tagesansicht und Monatsblatt
+    kommen aus EINER Rechnung
+  - **Was es nicht zeigt:** Hinweise zu einem Kind, Abholberechtigte, den
+    Grund einer Abmeldung. Wer zurückblättert, braucht sie nicht — sie stehen
+    in keiner Antwort dieser Seiten
+  - **Die Leitung** schlägt jede Gruppe ihres Hauses auf, zurück bis zum
+    Stichtag des Löschkonzepts (davor gibt es nur noch Zahlen, und das Buch
+    sagt das, statt jedes Kind als fehlend zu führen). Sie **berichtigt** eine
+    Gehzeit, **trägt** einen Aufenthalt **nach**, den niemand gebucht hat
+    (Quelle „nachgetragen", auch in der Auskunft an die Eltern), und **klärt**
+    eine Meldung der Eltern, die nie jemand bestätigt hat: war da —
+    bestätigen, oder war nicht da — entfernen. Alles mit Begründung, alles im
+    Protokoll, und **ohne Frist** (Art. 16 DSGVO). Steht die Besetzung des
+    Tages im Rückblick schon fest, sagt das Formular, dass sie sich nicht mehr
+    mitändert
+  - **Die Fachkraft** schlägt das Buch der Gruppe ihres heutigen Dienstes auf
+    — eingestempelt, ohne Notausgang, **vierzehn Tage** zurück. Auf ihrer Seite
+    „Gruppe" steht es zugeklappt unter der Tagesliste; geladen (und
+    protokolliert) wird erst, wenn sie es aufschlägt
+  - **Notizen zum Tag:** zur Gruppe, nicht zu einem Kind. Die Gruppe schreibt
+    für heute, die Leitung trägt im laufenden und im vergangenen Monat nach.
+    Steht der Nachname eines Kindes der Gruppe im Text, fragt das Programm
+    nach und speichert erst auf „Trotzdem speichern". Zurückziehen statt
+    ändern: die eigene zehn Minuten lang (im Dienst), die Leitung jederzeit
+    mit Grund — der Text ist danach gelöscht, die Zeile bleibt. Verschlüsselt
+    gespeichert; gelöscht mit den Anwesenheiten desselben Jahres
+  - **Im Verzeichnis und im Löschkonzept** steht das Gruppenbuch als eigene
+    Zeile — mit den Beschäftigten als Betroffenen, weil an jeder Notiz ein
+    Name steht. Die Rechtsgrundlage ist ein Vorschlag
+  - **Nebenbei an einer Stelle zusammengeführt:** wann ein Haus nicht offen
+    ist (Feiertag, Schließzeit) — der Personalbedarf und das Gruppenbuch
+    rechnen es jetzt mit derselben Funktion
+  - **Nachgewiesen:** `pruefungen/ah-kita-gruppenbuch.mjs` (169 Checks, in
+    eigenen Häusern, mit einer eigenen Rechnung für jede Zelle des
+    Monatsblatts), die Browser-Prüfung `browser/kita-gruppenbuch.mjs` (125
+    Checks am Rechner und in Telefonbreite, mit Druckbild), 77 neue
+    Modultests. Gegenprobe: 192 eingebaute Fehler (82 in der Systemprüfung,
+    49 in den Modultests, 61 im Browser) — auf dem endgültigen Stand alle
+    gefunden; unterwegs haben sie vier Lücken in den Prüfungen gezeigt
+  - **Eigene Fehler in diesem Schritt — und wie sie aufgefallen sind:**
+    1. **Das Berichtigen hatte zuerst eine Frist.** Ich hatte es auf den
+       laufenden und den vergangenen Monat begrenzt, weil die Besetzung im
+       Rückblick danach feststeht. Eine Anwesenheit ist aber ein Datum des
+       Kindes, und das Recht auf Berichtigung hat keine Frist (Art. 16 DSGVO).
+       Das Programm hätte den Träger nach zwei Monaten daran gehindert, es zu
+       erfüllen. Aufgefallen beim Durchdenken, bevor die Oberfläche stand
+    2. **Jedes Kind ohne eingetragene Betreuungszeit hätte an jedem Samstag
+       und Sonntag „gefehlt"** — und an jedem Feiertag und in jeder
+       Schließzeit. Die erste Fassung nahm die Regel der Tagesliste (ohne
+       Zeiten gilt jeder Tag); die stimmt für eine Liste, die nur an offenen
+       Tagen jemand aufschlägt, und nicht für ein Monatsblatt. Jetzt gilt die
+       Regel des Personalbedarfs, und ein Test hält beide gegeneinander
+    3. **Wer an dem Tag in einer anderen Gruppe gebucht war, hätte hier
+       „gefehlt".** Die erste Fassung las nur die Aufenthalte der eigenen
+       Gruppe
+    4. **Tage jenseits der Aufbewahrungsfrist ließen sich aufschlagen** — und
+       hätten jedes Kind als fehlend gezeigt, weil die Aufenthalte dort schon
+       zu Zahlen geworden sind
+    5. **Die Browser-Prüfung war beim ersten Lauf grün, und auf den Bildern
+       standen sechs Dinge, die nicht stimmten.** Unter „Das Gruppenbuch ist
+       geschlossen" stand „Die GruppenLISTE öffnet sich nur im Dienst" (die
+       Prüfung hatte nur nach der Überschrift gefragt). Über der Liste stand
+       „Beides lässt sich unten berichtigen", auch wenn nur eines offen war.
+       Für eine nie bestätigte Meldung der Eltern stimmte der Satz gar nicht:
+       „Berichtigen" änderte ihre Uhrzeit, bestätigt war sie danach so wenig
+       wie vorher — daraus ist „Klären" entstanden. Auf dem Monatsblatt nahm
+       die Namensspalte drei Viertel der Breite. „Aufenthalt nachtragen" stand
+       in jeder Zeile so laut wie „Berichtigen". Und der Knopf „Entfernen"
+       sagte nicht, was er entfernt
+    6. **Das Zurückziehen der eigenen Notiz war nicht an den Dienst
+       gebunden** — die eine Stelle im Gruppenbuch, an der „nur im Dienst"
+       nicht galt. Geöffnet hat das nichts (die eigene Notiz, zehn Minuten);
+       gefunden beim Durchlesen, nicht in einer Prüfung
+    7. **In den Prüfungen selbst:** Die Systemprüfung war beim ersten Lauf an
+       acht Stellen rot — aus einer einzigen Ursache in ihrer eigenen
+       Einrichtung (ein Abholberechtigter ohne Enddatum der Vollmacht), und
+       weil drei Aufrufe mit „und" verkettet waren, stand nicht da, welcher
+       gescheitert war. Zwei Checks wären am Monatsletzten und in den ersten
+       Tagen eines Monats rot geworden, ohne dass am Programm etwas falsch
+       wäre. Eine der eingebauten Gegenproben war so gebaut, dass sie
+       nichts änderte. Und die Gegenproben haben vier Lücken gezeigt: Ob eine
+       Fachkraft die Notiz einer Kollegin in DERSELBEN Gruppe zurückziehen
+       kann, war nirgends geprüft (nur über Gruppengrenzen, und dort weist
+       schon die Dienstbindung ab); „kein Nachtragen für die Fachkraft" war
+       nur für heute geprüft, wo es niemandem angeboten wird; „der Hinweis
+       fehlt, wenn die Besetzung nicht feststeht" bei geschlossenem Formular,
+       wo er immer fehlt; und fehlte der Reiter ganz, brach die
+       Browser-Prüfung ab, statt durchzufallen
+    8. **Ein voller Monat mit 26 Kindern brauchte im Druck zwei Seiten** —
+       die zweite für die letzten drei Kinder und die Legende. Gemessen im
+       Druckbild, nachdem ich die Prüfung um eine volle Gruppe ergänzt
+       hatte; am Bildschirm gibt es keine zweite Seite
+    9. **Der Wächter für die geprüften Fristen schlug erst im Gesamtlauf der
+       Modultests an:** Die neue Datenart „Notizen im Gruppenbuch" stand im
+       Katalog, aber ohne hergeleitete Frist. Ich hatte bis dahin nur die
+       Tests der Dateien laufen lassen, die ich angefasst hatte
+- [ ] **Stufe 6, zweiter Teil — die Kinderakte:** freie Felder des Trägers,
+      der Verlauf der Anwesenheit eines Kindes, der Abgleich mit der
+      Betreuungszeit (Mehrbetreuung) — und dafür eine Geschichte der
+      Betreuungszeiten: Heute rechnet das Gruppenbuch vergangene Tage mit den
+      Zeiten, wie sie HEUTE in der Akte stehen, und sagt das auch
+- [ ] **Stufe 7–11** — Termine und Abstimmungen, Elternportal mit
+      Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
       Vorfälle. Reihenfolge und Begründung: Konzept §10.4
-- [ ] **Noch nicht in der Oberfläche:** einen Aufenthalt an einem
-      *vergangenen* Tag berichtigen (die Schnittstelle kann es, mit
-      Begründung; die Seite zeigt nur heute). Gruppen-Tablet mit PIN. Die
+- [ ] **Vier Dinge zum Gruppenbuch, die ich gesetzt habe** (`DEINE-LISTE.md`):
+      vierzehn Tage für die Fachkraft; „nichts über ein einzelnes Kind" mit
+      Rückfrage beim Nachnamen; die Notizen bleiben so lange wie die
+      Anwesenheiten; ein Zeichen je Tag auf dem Monatsblatt
+- [ ] **Noch nicht in der Oberfläche:** Gruppen-Tablet mit PIN. Die
       Gruppenliste der Fachkraft geht nicht ohne Netz (Eltern-Meldungen
       schon, seit §313)
 - [ ] **Offen und nicht von mir zu beantworten:** die drei Fragen an den

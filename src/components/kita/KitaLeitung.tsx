@@ -11,11 +11,12 @@ import { KitaFristen } from './KitaFristen'
 import { KitaEinstellungen } from './KitaEinstellungen'
 import { KitaNachweise } from './KitaNachweise'
 import { KitaBedarf } from './KitaBedarf'
+import { KitaGruppenbuch } from './KitaGruppenbuch'
 import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
- * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Kinder,
- * Einstellungen, Fristen.
+ * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Gruppenbuch (§326),
+ * Kinder, Personalbedarf, Nachweise, Einstellungen, Fristen.
  *
  * Dieselbe Ansicht für Standortleitung und Träger-Ebene. Was ein Haus für
  * sich einstellt (§307), steht auf dem dritten Reiter. Was nur der Träger
@@ -49,7 +50,7 @@ interface Uebersicht {
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
+type Reiter = 'heute' | 'gruppenbuch' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -73,11 +74,12 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      {/* Sechs Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+      {/* Sieben Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
           lässt sich dann wischen, statt die Seite breiter zu machen. */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
         {([
-          ['heute', 'Heute'], ['kinder', 'Kinder'], ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
+          // „Gruppenbuch" gleich nach „Heute": Es ist dieselbe Frage für einen anderen Tag.
+          ['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['kinder', 'Kinder'], ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
           ['einstellungen', 'Einstellungen'], ['fristen', 'Datenschutz & Fristen'],
         ] as const).map(([id, text]) => (
           <button
@@ -94,6 +96,7 @@ export function KitaLeitung() {
       {reiter === 'heute' && (
         <Heute onKindOeffnen={id => { setOeffneKind(id); setReiter('kinder') }} />
       )}
+      {reiter === 'gruppenbuch' && <KitaGruppenbuch />}
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}

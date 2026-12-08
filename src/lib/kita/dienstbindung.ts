@@ -122,8 +122,14 @@ export function fenster(
  * `notausgangVerlangt` ist die ausdrückliche Handlung der Fachkraft („Trotzdem
  * öffnen"). Sie wirkt nur dort, wo `notausgangMoeglich` wahr wäre — also
  * allein beim fehlenden Einstempeln, nie bei fehlendem Dienst.
+ *
+ * `was` ist das, was sich öffnet oder nicht — mit Artikel, als Satzanfang.
+ * §326 Seit dieselbe Bindung auch für das Gruppenbuch gilt: Dessen Karte sagte
+ * zuerst „Das Gruppenbuch ist geschlossen" und darunter „Die GRUPPENLISTE
+ * öffnet sich nur im Dienst". Gesehen auf dem Bildschirmfoto; die Prüfung
+ * dazu hatte nur nach der Überschrift gefragt.
  */
-export function zugangZurGruppe(lage: Dienstlage, notausgangVerlangt = false): Zugang {
+export function zugangZurGruppe(lage: Dienstlage, notausgangVerlangt = false, was = 'Die Gruppenliste'): Zugang {
   const jetzt = minuten(lage.jetzt)
 
   const kandidaten: Plandienst[] = []
@@ -142,14 +148,12 @@ export function zugangZurGruppe(lage: Dienstlage, notausgangVerlangt = false): Z
     if (!hatDienst) {
       return {
         offen: false, grund: 'kein_dienst', notausgangMoeglich: false,
-        text: 'Für heute ist kein Dienst für dich geplant. Die Gruppenliste '
-          + 'öffnet sich nur im Dienst.',
+        text: `Für heute ist kein Dienst für dich geplant. ${was} öffnet sich nur im Dienst.`,
       }
     }
     return {
       offen: false, grund: 'ausserhalb', notausgangMoeglich: false,
-      text: 'Die Gruppenliste öffnet sich eine halbe Stunde vor Dienstbeginn '
-        + 'und schließt eine halbe Stunde nach Dienstende.',
+      text: `${was} öffnet sich eine halbe Stunde vor Dienstbeginn und schließt eine halbe Stunde nach Dienstende.`,
     }
   }
 
@@ -172,8 +176,7 @@ export function zugangZurGruppe(lage: Dienstlage, notausgangVerlangt = false): Z
   }
   return {
     offen: false, grund: 'nicht_eingestempelt', notausgangMoeglich: true,
-    text: 'Du bist noch nicht eingestempelt. Die Gruppenliste öffnet sich mit '
-      + 'dem Einstempeln.',
+    text: `Du bist noch nicht eingestempelt. ${was} öffnet sich mit dem Einstempeln.`,
   }
 }
 

@@ -3076,8 +3076,9 @@ model KindAufenthalt {
   unitId               String
   datum                String
   kommen               String
-  /// fachkraft | eltern | tuer | chip — wer die Meldung ausgeloest hat.
+  /// fachkraft | eltern | tuer | chip | nachtrag — wer die Meldung ausgeloest hat.
   /// „tuer": von Eltern am Tuerschild gemeldet (§312).
+  /// „nachtrag": von der Leitung fuer einen vergangenen Tag nachgetragen (§326).
   kommenQuelle         String
   kommenVon            String
   gehen                String?
@@ -3184,7 +3185,7 @@ model KitaZugriff {
   id         String   @id @default(cuid())
   customerId String
   userId     String
-  /// liste | notausgang | kontakte | uebersicht | auskunft
+  /// liste | notausgang | kontakte | uebersicht | auskunft | gruppenbuch
   art        String
   unitId     String?
   kindId     String?
@@ -3278,6 +3279,43 @@ model KitaBesetzungstag {
   festgeschriebenAm DateTime @default(now())
 
   @@unique([locationId, datum])
+  @@index([customerId, datum])
+}
+
+/// §326 Eine Notiz im Gruppenbuch: was an einem Tag in einer GRUPPE war —
+/// der Ausflug, die Brandschutzuebung, der Tag ohne Garten.
+///
+/// NICHTS UEBER EIN EINZELNES KIND. Was ein Kind betrifft, gehoert in seine
+/// Akte und spaeter in die Dokumentation (Stufe 11) — dort haengt es am Kind,
+/// steht in seiner Auskunft und geht mit seinen Fristen. Eine Notiz haengt an
+/// Gruppe und Tag; in der Auskunft eines Kindes kann sie nicht stehen, weil
+/// niemand weiss, von wem sie handelt. Deshalb nimmt die Schnittstelle keine
+/// Notiz an, in der der Nachname eines Kindes der Gruppe steht — und der
+/// Text liegt trotzdem verschluesselt: Eine Regel haelt nicht jeden Satz auf.
+///
+/// NUR ANHAENGEN. Eine Notiz wird nicht geaendert. Wer sich vertippt hat,
+/// zieht sie zurueck (zehn Minuten lang selbst, danach die Leitung mit
+/// Grund) — dann bleibt die Zeile stehen und der Text ist weg. So laesst sich
+/// sehen, dass etwas da stand, ohne dass es weiter da steht.
+///
+/// DIE FRIST ist die der Anwesenheiten (§47 Abs. 2 SGB VIII): Danach geht
+/// die Notiz ganz. Anders als ein Aufenthalt laesst sich Freitext nicht zu
+/// einer Zahl machen.
+model KitaGruppenbuchnotiz {
+  id                 String    @id @default(cuid())
+  customerId         String
+  locationId         String
+  unitId             String
+  datum              String
+  /// Der Text, verschluesselt. Leer, wenn die Notiz zurueckgezogen wurde.
+  textVerschluesselt String?
+  /// Das Konto, das geschrieben hat — der Name wird beim Lesen dazugeholt.
+  verfasstVon        String
+  verfasstAm         DateTime  @default(now())
+  zurueckgezogenVon  String?
+  zurueckgezogenAm   DateTime?
+
+  @@index([unitId, datum])
   @@index([customerId, datum])
 }
 

@@ -1,7 +1,9 @@
 'use client'
 
-import { Blocks } from 'lucide-react'
+import { useState } from 'react'
+import { Blocks, BookOpen, ChevronRight } from 'lucide-react'
 import { Gruppenliste } from '@/components/kita/Gruppenliste'
+import { Gruppenbuch } from '@/components/kita/Gruppenbuch'
 
 /**
  * §302 „Gruppe" — die Tagesliste der Fachkraft.
@@ -14,8 +16,14 @@ import { Gruppenliste } from '@/components/kita/Gruppenliste'
  * Außerhalb des Dienstes zeigt die Seite keine Kinder, sondern sagt, warum
  * sie zu ist. Das ist Absicht und kein Fehler: Das private Telefon trägt
  * die Namen der Kinder nur, solange die Fachkraft für sie da ist.
+ *
+ * §326 DAS GRUPPENBUCH DARUNTER
+ * Zugeklappt. Es öffnet sich erst, wenn jemand es aufschlägt: Jedes Öffnen
+ * steht im Zugriffsprotokoll, und wer nur ein Kind anmelden will, soll dort
+ * nicht jedes Mal auch als Leserin des Gruppenbuchs stehen.
  */
 export default function MeineGruppe() {
+  const [buch, setBuch] = useState(false)
   return (
     <div className="px-4 pt-4 pb-2 space-y-4 max-w-2xl mx-auto">
       <div>
@@ -27,6 +35,18 @@ export default function MeineGruppe() {
         </p>
       </div>
       <Gruppenliste />
+
+      {buch ? <Gruppenbuch /> : (
+        <button type="button" data-kita="buch-aufschlagen" onClick={() => setBuch(true)}
+          className="w-full bg-white rounded-2xl border border-gray-100 p-4 flex items-center gap-3 text-left">
+          <BookOpen size={20} className="text-teal-600 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-navy">Gruppenbuch</span>
+            <span className="block text-xs text-gray-500">Eine Notiz zum Tag schreiben — und nachlesen, was in den letzten Tagen war.</span>
+          </span>
+          <ChevronRight size={18} className="text-gray-400 shrink-0" />
+        </button>
+      )}
     </div>
   )
 }

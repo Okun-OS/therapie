@@ -20,6 +20,9 @@
  *
  *     WER wann da war       → die Frist aus §47 Abs. 2 SGB VIII, dann weg
  *     WIE VIELE da waren    → dauerhaft (`KitaTagesbelegung`)
+ *     WAS die Gruppe sich notiert hat → dieselbe Frist, dann weg
+ *                             (`KitaGruppenbuchnotiz`, §326): Freitext lässt
+ *                             sich nicht zu einer Zahl machen
  *     WIE die Gruppen besetzt waren → dauerhaft, als Zahl je Gruppe und Tag
  *                             (`KitaBesetzungstag`, §325) — festgeschrieben,
  *                             BEVOR hier etwas ausgedünnt wird
@@ -69,7 +72,8 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     id: 'anwesenheit',
     bezeichnung: 'Anwesenheiten',
     beschreibung: 'Wann Ihr Kind gekommen und gegangen ist, wer es abgeholt hat — und wie es '
-      + 'erfasst wurde: von der Einrichtung, von Ihnen in der App oder von Ihnen am Türschild.',
+      + 'erfasst wurde: von der Einrichtung, von Ihnen in der App oder von Ihnen am Türschild, '
+      + 'oder ob die Einrichtung es nachgetragen hat.',
     modelle: ['KindAufenthalt'],
     behandlung: 'anonymisieren',
     wann: 'Nach Ablauf der Aufbewahrungsfrist — mindestens fünf Jahre nach '
@@ -149,6 +153,33 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'genügt dieselbe kurze Frist wie beim Zugriffsprotokoll.',
   },
   {
+    id: 'gruppenbuch',
+    bezeichnung: 'Notizen im Gruppenbuch',
+    beschreibung: 'Was sich die Gruppe zu einem Tag notiert hat — ein Ausflug, ein Handwerker im Haus, '
+      + 'ein Elternabend. Zur Gruppe und zum Tag, nicht zu einem einzelnen Kind; dazu der Name der '
+      + 'Person, die es geschrieben hat.',
+    /*
+     * KEIN Modell am Kind: Eine Notiz gehört zu einer Gruppe und einem Tag
+     * (`KitaGruppenbuchnotiz` hat keine `kindId`). Deshalb steht sie in keiner
+     * Auskunft zu einem Kind — das Programm kann nicht wissen, ob in einem
+     * freien Satz doch eines gemeint ist. Es fragt beim Schreiben nach, wenn
+     * der Nachname eines Kindes der Gruppe im Text steht (§326); mehr als
+     * nachfragen kann es nicht. Dass die Notizen trotzdem auf jedem Weg
+     * verschwinden, halten eigene Prüfungen fest (`kita-loeschkonzept.test.ts`,
+     * „Notizen im Gruppenbuch").
+     */
+    modelle: [],
+    behandlung: 'loeschen',
+    wann: 'Mit den Anwesenheiten desselben Jahres — nach Ablauf der Aufbewahrungsfrist. '
+      + 'Wird eine Notiz zurückgezogen, ist ihr Text sofort gelöscht.',
+    grundlage: '§47 Abs. 2 SGB VIII (Aufzeichnungen über den Betrieb der Einrichtung, mindestens fünf Jahre) — '
+      + 'ob das Gruppenbuch dazu zählt, entscheidet der Träger',
+    begruendung:
+      'Das Gruppenbuch ist eine Aufzeichnung über den Betrieb der Einrichtung und folgt deshalb der Frist '
+      + 'der Anwesenheiten. Anders als von einer Anwesenheit bleibt von einer Notiz keine Zahl: Ein freier '
+      + 'Satz lässt sich nicht anonymisieren, also geht er ganz.',
+  },
+  {
     id: 'elternzugang',
     bezeichnung: 'Eltern-Zugänge',
     beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
@@ -221,6 +252,8 @@ export interface Aufraeumbericht {
   aufenthalteAnonymisiert: number
   /** Tage × Gruppen, für die eine Belegungszahl geschrieben wurde. */
   belegungstage: number
+  /** §326 Notizen im Gruppenbuch aus demselben Zeitraum. */
+  notizenGeloescht: number
   abmeldungenGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
@@ -286,7 +319,7 @@ export async function kitaAufraeumen(
 
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
-      aufenthalteAnonymisiert: 0, belegungstage: 0, abmeldungenGeloescht: 0,
+      aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, abmeldungenGeloescht: 0,
       gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, elternkontenEntfernt: 0,
@@ -342,8 +375,9 @@ export async function kitaAufraeumen(
        * zu hoch sein, wenn dasselbe Kind an dem Tag schon gezählt war — das
        * lässt sich ohne Namen nicht mehr unterscheiden, und dass es sich
        * nicht mehr unterscheiden lässt, ist der Sinn der Sache. Über die
-       * Schnittstelle entsteht der Fall nicht: Sie trägt Aufenthalte nur
-       * für heute ein.
+       * Schnittstelle entsteht der Fall nicht: Sie trägt Aufenthalte für
+       * heute ein — und nachgetragen wird (§326) nur für Tage NACH dem
+       * Stichtag (`fruehesterTagVon`).
        */
       await db.kitaTagesbelegung.upsert({
         where: { unitId_datum: { unitId: e.unitId, datum: e.datum } },
@@ -358,6 +392,18 @@ export async function kitaAufraeumen(
       bericht.belegungstage++
     }
     bericht.aufenthalteAnonymisiert = (await db.kindAufenthalt.deleteMany({
+      where: { customerId, datum: { lte: grenze } },
+    })).count
+
+    /*
+     * 1b ── §326 Die Notizen im Gruppenbuch desselben Zeitraums.
+     *
+     * Mit den Aufenthalten, und GANZ: Von einem Aufenthalt bleibt die Zahl,
+     * von einer Notiz bliebe ein Satz — und in dem kann trotz der Regel ein
+     * Name stehen. Auch die zurückgezogenen Zeilen gehen; an ihnen hängt nur
+     * noch, wer wann etwas zurückgezogen hat.
+     */
+    bericht.notizenGeloescht = (await db.kitaGruppenbuchnotiz.deleteMany({
       where: { customerId, datum: { lte: grenze } },
     })).count
 
@@ -833,6 +879,10 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
       where: { customerId },
     })).count
     entfernt.KitaTagesbelegung = (await db.kitaTagesbelegung.deleteMany({
+      where: { customerId },
+    })).count
+    // §326 Die Notizen im Gruppenbuch — Freitext der Gruppen.
+    entfernt.KitaGruppenbuchnotiz = (await db.kitaGruppenbuchnotiz.deleteMany({
       where: { customerId },
     })).count
     // §325 Die festgeschriebenen Zahlen des Rückblicks. Keine Personen — aber

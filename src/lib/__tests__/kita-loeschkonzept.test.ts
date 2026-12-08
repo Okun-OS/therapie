@@ -295,6 +295,58 @@ describe('§309 Was nie bestätigt wurde, zählt nicht', () => {
   })
 })
 
+describe('§326 Notizen im Gruppenbuch fallen auf jedem Weg', () => {
+  /*
+   * Eine Notiz hängt an einer Gruppe und einem Tag, nicht an einem Kind — die
+   * Wächter, die Modelle mit `kindId` zählen, sehen sie nicht. Was sie nicht
+   * sehen können, wird hier eigens festgehalten. Dass die Notizen dann
+   * wirklich weg sind, prüft `pruefungen/ah-kita-gruppenbuch` gegen eine
+   * echte Datenbank.
+   */
+  const quelle = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const stueck = (anfang: string, ende: string) => {
+    const a = quelle.indexOf(anfang)
+    const e = quelle.indexOf(ende, a + anfang.length)
+    expect(a, `„${anfang}" nicht gefunden`).toBeGreaterThan(0)
+    expect(e, `„${ende}" nicht gefunden`).toBeGreaterThan(a)
+    return quelle.slice(a, e)
+  }
+  const aufraeumen = stueck('export async function kitaAufraeumen', 'const unterwegs = new Set')
+  const alles = stueck('export async function kitaDatenEntfernen', '\n}\n')
+  const d = KINDER_DATENARTEN.find(x => x.id === 'gruppenbuch')!
+
+  it('stehen im Katalog — ohne Modell am Kind, mit der Frist der Anwesenheiten', () => {
+    expect(d).toBeDefined()
+    expect(d.modelle).toEqual([])
+    expect(d.behandlung).toBe('loeschen')
+    expect(d.wann).toMatch(/Aufbewahrungsfrist/)
+    expect(d.grundlage).toMatch(/§47 Abs\. 2 SGB VIII/)
+  })
+
+  it('der Katalog verspricht nichts über ein einzelnes Kind — und sagt, dass der Text beim Zurückziehen sofort geht', () => {
+    expect(d.beschreibung).toMatch(/nicht zu einem einzelnen Kind/)
+    expect(d.wann).toMatch(/zurückgezogen[^.]*sofort gelöscht/)
+    // Wer geschrieben hat, steht dabei — das gehört in die Beschreibung, sonst fehlte es im Verzeichnis.
+    expect(d.beschreibung).toMatch(/Name der\s+Person, die es geschrieben hat/)
+  })
+
+  it('das tägliche Aufräumen löscht sie bis zum Stichtag — in der Transaktion, nach den Aufenthalten', () => {
+    expect(aufraeumen).toMatch(/db\.kitaGruppenbuchnotiz\.deleteMany\(\{\s*where: \{ customerId, datum: \{ lte: grenze \} \},?\s*\}\)/)
+    expect(aufraeumen.indexOf('db.kitaGruppenbuchnotiz.deleteMany('))
+      .toBeGreaterThan(aufraeumen.indexOf('bericht.aufenthalteAnonymisiert = '))
+  })
+
+  it('GEGENPROBE: Mit einer anderen Grenze oder ohne den Träger fiele es auf', () => {
+    const muster = /db\.kitaGruppenbuchnotiz\.deleteMany\(\{\s*where: \{ customerId, datum: \{ lte: grenze \} \},?\s*\}\)/
+    expect(muster.test(aufraeumen.replace('datum: { lte: grenze } },\n    })).count\n\n    // 2', 'datum: { lt: grenze } },\n    })).count\n\n    // 2'))).toBe(false)
+    expect(muster.test('db.kitaGruppenbuchnotiz.deleteMany({ where: { datum: { lte: grenze } } })')).toBe(false)
+  })
+
+  it('wird der Bestand eines Trägers entfernt, gehen alle', () => {
+    expect(alles).toMatch(/db\.kitaGruppenbuchnotiz\.deleteMany\(\{\s*where: \{ customerId \},?\s*\}\)/)
+  })
+})
+
 describe('§313 Was auf dem Telefon der Eltern liegt, steht im Verzeichnis', () => {
   const zugang = KINDER_DATENARTEN.find(d => d.id === 'elternzugang')!
   const anwesenheit = KINDER_DATENARTEN.find(d => d.id === 'anwesenheit')!

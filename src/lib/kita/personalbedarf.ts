@@ -56,6 +56,40 @@ export function istUnterwegs(gruppe: { unterwegsVon: string | null; unterwegsBis
 }
 
 /**
+ * Die Tage im Zeitraum, an denen das Haus nicht offen ist — mit dem Grund:
+ * ein gesetzlicher Feiertag (im Land des Standorts) oder eine Schließzeit des
+ * Hauses (`ClosurePeriod` — Betriebsferien, Brückentage).
+ *
+ * §326 Eine eigene Funktion, seit es zwei Stellen gibt, die das wissen
+ * müssen: der Personalbedarf (an so einem Tag wird niemand erwartet) und das
+ * Gruppenbuch (an so einem Tag fehlt niemand). Vorher stand die Rechnung in
+ * `bedarfDesHauses` — eine zweite Fassung daneben hätte früher oder später
+ * einen Brückentag gekannt, den die erste nicht kennt.
+ *
+ * Für ein Haus, das es bei diesem Träger nicht gibt, ist die Antwort leer.
+ */
+export async function tageOhneBetrieb(
+  customerId: string, locationId: string, von: string, bis: string,
+): Promise<Record<string, string>> {
+  const [ort, schliesszeiten] = await Promise.all([
+    prisma.location.findFirst({ where: { id: locationId, customerId }, select: { state: true } }),
+    prisma.closurePeriod.findMany({
+      where: { locationId, startDate: { lte: bis }, endDate: { gte: von } },
+      select: { name: true, startDate: true, endDate: true },
+    }),
+  ])
+  const ohneBetrieb: Record<string, string> = {}
+  if (!ort) return ohneBetrieb
+  for (const tag of tageZwischen(von, bis)) {
+    const feiertag = getPublicHolidayName(tag, ort.state)
+    const zu = schliesszeiten.find(z => z.startDate <= tag && tag <= z.endDate)
+    if (feiertag) ohneBetrieb[tag] = feiertag
+    else if (zu) ohneBetrieb[tag] = `Schließzeit: ${zu.name}`
+  }
+  return ohneBetrieb
+}
+
+/**
  * Was jede Gruppe des Hauses an jedem Tag des Zeitraums braucht.
  *
  * Ohne eingestellte Regel kommt eine leere Liste zurück — kein Bedarf von 0.
@@ -79,29 +113,17 @@ export function istUnterwegs(gruppe: { unterwegsVon: string | null; unterwegsBis
 export async function bedarfDesHauses(
   customerId: string, locationId: string, von: string, bis: string,
 ): Promise<Hausbedarf> {
-  const [ort, gruppen, einstellung, schliesszeiten] = await Promise.all([
-    prisma.location.findFirst({ where: { id: locationId, customerId }, select: { state: true } }),
+  const [ort, gruppen, einstellung, ohneBetrieb] = await Promise.all([
+    prisma.location.findFirst({ where: { id: locationId, customerId }, select: { id: true } }),
     prisma.planningUnit.findMany({
       where: { locationId, type: 'gruppe' },
       select: { id: true, name: true, unterwegsVon: true, unterwegsBis: true },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     }),
     prisma.kitaStandort.findUnique({ where: { locationId }, select: { besetzung: true } }),
-    prisma.closurePeriod.findMany({
-      where: { locationId, startDate: { lte: bis }, endDate: { gte: von } },
-      select: { name: true, startDate: true, endDate: true },
-    }),
+    tageOhneBetrieb(customerId, locationId, von, bis),
   ])
   const regel = besetzungsregelAus(einstellung?.besetzung)
-  const ohneBetrieb: Record<string, string> = {}
-  if (ort) {
-    for (const tag of tageZwischen(von, bis)) {
-      const feiertag = getPublicHolidayName(tag, ort.state)
-      const zu = schliesszeiten.find(z => z.startDate <= tag && tag <= z.endDate)
-      if (feiertag) ohneBetrieb[tag] = feiertag
-      else if (zu) ohneBetrieb[tag] = `Schließzeit: ${zu.name}`
-    }
-  }
   if (!ort || !regel) return { regel: null, gruppen, tage: [], ohneGruppe: {}, ohneBetrieb }
 
   const kinder = await prisma.kind.findMany({

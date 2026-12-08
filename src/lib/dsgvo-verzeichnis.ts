@@ -636,6 +636,35 @@ const KINDER_ZWECKE: Record<string, {
       'Die Sorgeberechtigten mit Eltern-Zugang (nur wenn eingeschaltet)',
     ],
   },
+  /*
+   * §326 Die Notizen im Gruppenbuch. Betroffen sind zuerst die BESCHÄFTIGTEN:
+   * An jeder Notiz steht, wer sie geschrieben hat. Kinder sollen darin nicht
+   * vorkommen — das Verzeichnis sagt trotzdem, dass es geschehen kann, denn
+   * ein freies Textfeld ist ein freies Textfeld.
+   *
+   * Die Rechtsgrundlage ist ein VORSCHLAG, wie beim Nachweis der Besetzung:
+   * Ob das Gruppenbuch zu den Aufzeichnungen nach §47 Abs. 2 SGB VIII zählt
+   * (dann lit. c) oder der Übergabe im Haus dient (dann lit. f), entscheidet
+   * der Träger mit seinem Datenschutzbeauftragten.
+   */
+  gruppenbuch: {
+    zweck:
+      'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '
+      + 'Einrichtung: was an einem Tag in der Gruppe war.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer geordneten '
+      + 'Übergabe); soweit das Gruppenbuch zu den Aufzeichnungen über den '
+      + 'Betrieb der Einrichtung zählt, Art. 6 Abs. 1 lit. c DSGVO in Verbindung '
+      + 'mit §47 Abs. 2 SGB VIII',
+    betroffene:
+      'Beschäftigte (als Verfasser der Notizen). Kinder und Dritte nur, wenn '
+      + 'eine Notiz sie entgegen der Regel nennt — das Programm fragt nach, wenn '
+      + 'der Nachname eines Kindes der Gruppe im Text steht.',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes (vierzehn Tage zurück)',
+      'Die Leitung der Einrichtung',
+    ],
+  },
   elternzugang: {
     zweck:
       'Sorgeberechtigte melden die Anwesenheit ihres Kindes selbst, tragen '

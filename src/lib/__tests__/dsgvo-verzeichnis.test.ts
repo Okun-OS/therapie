@@ -297,6 +297,25 @@ describe('§300 Das Verzeichnis eines Trägers mit Kita-Edition', () => {
     }
   })
 
+  it('§326 führt die Notizen im Gruppenbuch — mit den Beschäftigten als Betroffenen, weil an jeder Notiz ein Name steht', () => {
+    const buch = mit.taetigkeiten.find(t => t.id === 'kind_gruppenbuch')!
+    expect(buch).toBeDefined()
+    expect(buch.bezeichnung).toBe('Kinder — Notizen im Gruppenbuch')
+    expect(buch.betroffene).toMatch(/^Beschäftigte \(als Verfasser der Notizen\)/)
+    // Kinder sollen nicht vorkommen — das Verzeichnis verschweigt trotzdem nicht, dass ein freies Feld frei ist.
+    expect(buch.betroffene).toMatch(/Kinder und Dritte nur, wenn eine Notiz sie entgegen der Regel nennt/)
+    expect(buch.zweck).toMatch(/Übergabe innerhalb der Gruppe/)
+    expect(buch.rechtsgrundlage).toMatch(/Art\. 6 Abs\. 1 lit\. f DSGVO/)
+    expect(buch.rechtsgrundlage).toMatch(/§47 Abs\. 2 SGB VIII/)
+    expect(buch.empfaenger.join(' ')).toMatch(/vierzehn Tage zurück/)
+    expect(buch.loeschung).toMatch(/Aufbewahrungsfrist/)
+    expect(buch.loeschung).toMatch(/zurückgezogen/)
+  })
+
+  it('GEGENPROBE: ohne Edition gibt es keine Zeile zum Gruppenbuch', () => {
+    expect(ohne.taetigkeiten.find(t => t.id === 'kind_gruppenbuch')).toBeUndefined()
+  })
+
   it('stützt die Anwesenheit auf den Vertrag UND auf §47 SGB VIII', () => {
     const a = kinder.find(t => t.id === 'kind_anwesenheit')!
     expect(a.rechtsgrundlage).toMatch(/lit\. b/)

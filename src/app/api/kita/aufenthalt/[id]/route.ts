@@ -24,8 +24,22 @@ function begruendung(wert: unknown): string | null {
 /**
  * §301 Einen Aufenthalt berichtigen — nur die Leitung, nur mit Begründung.
  *
- *   PATCH  { kommen?, gehen?, grund }   Zeiten berichtigen (gehen: null öffnet wieder)
+ *   PATCH  { kommen?, gehen?, grund, bestaetigen? }
+ *                                       Zeiten berichtigen (gehen: null öffnet wieder)
  *   DELETE { grund }                    ein Aufenthalt, den es nie gab
+ *
+ * §326 EINE MELDUNG DER ELTERN, DIE NIE JEMAND BESTÄTIGT HAT
+ * Sie ist keine Anwesenheit (§306) — und an einem vergangenen Tag konnte
+ * daraus bisher auch keine mehr werden: Die Fachkraft bestätigt nur heute, und
+ * eine Berichtigung änderte die Zeiten, nicht den Stand. Im Gruppenbuch steht
+ * so ein Tag jetzt sichtbar da („nur gemeldet"), und die Leitung muss ihn
+ * klären können: War das Kind da, bestätigt sie mit `bestaetigen: true` — mit
+ * Gehzeit und Begründung, wie jede Berichtigung. War es nicht da, entfernt
+ * sie die Meldung (DELETE).
+ *
+ * Ausdrücklich, nicht stillschweigend: Wer nur eine Uhrzeit berichtigt,
+ * bestätigt damit nichts. Sonst würde aus einem Tippfehler in der Kommzeit
+ * eine Anwesenheit, für die die Einrichtung einsteht.
  *
  * WARUM DAS NICHT JEDE FACHKRAFT KANN
  * Die Aufenthalte sind die Unterlagen über die Belegung (§47 Abs. 2
@@ -46,6 +60,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   const grund = begruendung(b.grund)
   if (!grund) return fehler('Bitte begründen Sie die Berichtigung (mindestens fünf Zeichen).')
+
+  const bestaetigen = b.bestaetigen === true
+  if (bestaetigen && a.bestaetigtAm !== null) return fehler('Dieser Aufenthalt ist schon bestätigt.', 409)
 
   let kommen = a.kommen
   let gehen = a.gehen
@@ -88,6 +105,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     where: { id: a.id },
     data: {
       kommen, gehen,
+      // §326 Die Leitung steht dafür ein, dass das Kind da war — der Aufenthalt zählt ab jetzt zur Belegung.
+      ...(bestaetigen ? { bestaetigtVon: k.session.userId, bestaetigtAm: new Date() } : {}),
       ...(gehen === null
         ? { gehenQuelle: null, gehenVon: null, abgeholtVonKontaktId: null }
         : a.gehen === null ? { gehenQuelle: 'fachkraft', gehenVon: k.session.userId } : {}),
@@ -101,6 +120,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       kindId: a.kindId, datum: a.datum, grund,
       vorher: { kommen: a.kommen, gehen: a.gehen },
       jetzt: { kommen, gehen },
+      ...(bestaetigen ? { bestaetigt: true } : {}),
     },
   })
   return NextResponse.json({ ok: true })

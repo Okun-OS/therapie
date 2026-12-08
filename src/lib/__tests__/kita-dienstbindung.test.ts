@@ -40,6 +40,33 @@ describe('zugangZurGruppe — die drei Bedingungen', () => {
     }
   })
 
+  /*
+   * §326 Dieselbe Bindung gilt für das Gruppenbuch — und der Satz, warum es zu
+   * ist, muss dann auch vom Gruppenbuch sprechen. Zuerst stand unter „Das
+   * Gruppenbuch ist geschlossen": „Die Gruppenliste öffnet sich nur im Dienst."
+   */
+  it('nennt in jedem Satz, WAS sich öffnet — ohne Angabe die Gruppenliste', () => {
+    const lagen = [
+      { heute: null, eingestempelt: true, jetzt: '09:00' },
+      { heute: FRUEH, eingestempelt: true, jetzt: '05:00' },
+      { heute: FRUEH, eingestempelt: false, jetzt: '09:00' },
+    ]
+    const texte = (was?: string) => lagen.map(l => {
+      const z = zugangZurGruppe(l, false, was)
+      return z.offen ? '(offen)' : z.text
+    })
+    expect(texte()).toEqual([
+      'Für heute ist kein Dienst für dich geplant. Die Gruppenliste öffnet sich nur im Dienst.',
+      'Die Gruppenliste öffnet sich eine halbe Stunde vor Dienstbeginn und schließt eine halbe Stunde nach Dienstende.',
+      'Du bist noch nicht eingestempelt. Die Gruppenliste öffnet sich mit dem Einstempeln.',
+    ])
+    expect(texte('Das Gruppenbuch')).toEqual([
+      'Für heute ist kein Dienst für dich geplant. Das Gruppenbuch öffnet sich nur im Dienst.',
+      'Das Gruppenbuch öffnet sich eine halbe Stunde vor Dienstbeginn und schließt eine halbe Stunde nach Dienstende.',
+      'Du bist noch nicht eingestempelt. Das Gruppenbuch öffnet sich mit dem Einstempeln.',
+    ])
+  })
+
   it('ohne Dienst hilft auch der ausdrückliche Notausgang nicht', () => {
     // Der Notausgang überbrückt eine technische Panne beim Einstempeln —
     // keine fehlende Berechtigung.

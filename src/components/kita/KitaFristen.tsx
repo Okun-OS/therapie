@@ -52,12 +52,14 @@ const ART_TEXT: Record<string, string> = {
   notausgang: 'über den Notausgang geöffnet',
   kontakte: 'Kontakte eines Kindes geöffnet',
   uebersicht: 'Übersicht der Leitung geöffnet',
+  gruppenbuch: 'Gruppenbuch geöffnet',
   auskunft: 'Auskunft erstellt',
 }
 
 const BERICHT_TEXT: Record<string, string> = {
   aufenthalteAnonymisiert: 'Anwesenheiten, deren Namen entfernt wurden',
   belegungstage: 'Tage, für die eine Belegungszahl geschrieben wurde',
+  notizenGeloescht: 'Notizen im Gruppenbuch gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',
   gruendeGeloescht: 'Abwesenheitsgründe gelöscht',
   kontakteGeloescht: 'Kontakte gelöscht',

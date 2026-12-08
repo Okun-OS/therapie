@@ -1018,7 +1018,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 
 | | | Warum hier |
 |---|---|---|
-| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. |
+| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4); die Kinderakte folgt.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
@@ -1673,6 +1673,109 @@ sagt „niemand eingestempelt" aber sehr wohl etwas über diese eine Person. Wo
 es einen Betriebsrat gibt, gehört das in die Vereinbarung zur Zeiterfassung
 (§87 Abs. 1 Nr. 6 BetrVG). Im Verzeichnis der Verarbeitungstätigkeiten des
 Trägers steht der Zweck dabei.
+
+### 12.1.4 Das Gruppenbuch — was es zeigt, was nicht, und wer was darf
+
+*Gebaut in Stufe 6, erster Teil (§326).*
+
+Bis hierher zeigte jede Seite nur HEUTE. Was gestern in der Gruppe war, stand
+in der Datenbank und nirgends auf dem Bildschirm. Das Gruppenbuch ist der Ort
+dafür: je Gruppe und Tag, wer da war und von wann bis wann, wer abgemeldet
+war, wer fehlte — und was die Gruppe sich zu dem Tag notiert hat. Je Monat
+dasselbe als Blatt zum Ausdrucken: die Anwesenheitsliste (in §10.6.2 als
+„automatische Gruppenprotokolle für die Aufbewahrungspflicht" geführt).
+
+**Ein Stand je Kind und Tag — und was vor was geht.**
+
+1. Ein Aufenthalt in DIESER Gruppe: *anwesend* (heute, solange offen: *da*);
+   an einem vergangenen Tag ohne Gehzeit: *Gehzeit fehlt*. Bestätigtes geht
+   vor Gemeldetem.
+2. Nur eine Meldung der Eltern, die nie jemand bestätigt hat: *nur gemeldet*
+   — keine Anwesenheit (§5), aber sichtbar.
+3. An dem Tag in einer ANDEREN Gruppe gebucht: *andere Gruppe*. Das Kind
+   gehört nach den heutigen Angaben hierher, der Aufenthalt trägt aber die
+   Gruppe des Tages (die Zugehörigkeit ist seither berichtigt worden).
+   „Fehlt" wäre gelogen. Es steht dort im Buch, wo es gebucht war.
+4. Eine Abmeldung: *abgemeldet* — auch an einem Tag, der nach den heutigen
+   Betreuungszeiten keiner wäre. Sie ist eingetragen worden, also steht sie da.
+5. Sonst an einem Betreuungstag: *nicht da* (heute: *noch nicht da*). Kein
+   Betreuungstag: leer.
+
+**Ein Betreuungstag** ist ein Tag, an dem das Kind zur Gruppe gehört und
+betreut wird, das Haus offen ist (kein gesetzlicher Feiertag im Land des
+Standorts, keine Schließzeit) und für den Wochentag eine Betreuungszeit
+vereinbart ist — ohne eingetragene Zeiten: Montag bis Freitag. Dieselbe Regel
+wie im Personalbedarf (§12.1.2), an einer Stelle gerechnet; ein Test hält
+beide gegeneinander.
+
+**Was es NICHT zeigt:** Hinweise zu einem Kind, Abholberechtigte, den Grund
+einer Abmeldung. Wer zurückblättert, braucht sie nicht — sie stehen in keiner
+Antwort dieser Seiten. Dafür gibt es die Tagesliste und die Kinderakte.
+
+**Tag und Monat aus einer Rechnung.** Die Tagesansicht ist ein Zeitraum von
+einem Tag, das Monatsblatt einer von bis zu einunddreißig. Die Zelle eines
+Kindes an einem Tag IST der Stand, den der Tag zeigt.
+
+**Wer was darf.**
+
+| | Leitung | Fachkraft |
+|---|---|---|
+| Aufschlagen | jede Gruppe ihrer Häuser, zurück bis zum Stichtag des Löschkonzepts | die Gruppe ihres heutigen Dienstes, eingestempelt, **14 Tage** zurück — kein Notausgang |
+| Monatsblatt | ja | nein |
+| Notiz schreiben | laufender und vergangener Monat | für heute |
+| Notiz zurückziehen | jede ihres Hauses, mit Grund (Protokoll: Grund, Gruppe, Tag — nicht der Text) | die eigene, zehn Minuten lang, im Dienst |
+| Aufenthalt berichtigen, nachtragen, Meldung klären | ja, mit Begründung, **ohne Frist** | nein |
+
+**Berichtigen ohne Frist — eine Korrektur am eigenen Entwurf.** Zuerst war das
+Berichtigen auf den laufenden und den vergangenen Monat begrenzt, mit der
+Begründung, dass die Besetzung im Rückblick danach feststeht (§12.1.3). Eine
+Anwesenheit ist aber ein personenbezogenes Datum des Kindes, und das Recht auf
+Berichtigung hat keine Frist (Art. 16 DSGVO — Satz 2: auch die
+Vervollständigung). Ein Programm, das nach zwei Monaten keine Berichtigung
+mehr zulässt, hindert den Träger daran, dieses Recht zu erfüllen. Deshalb:
+berichtigen und nachtragen, solange es den Tag im Buch gibt; und wo die
+Besetzung des Tages schon feststeht, sagt das Formular, dass sie sich nicht
+mehr mitändert. Die Grenze nach hinten ist der Stichtag des Löschkonzepts:
+Davor sind die Aufenthalte zu Zahlen geworden, ein einzelner mit Namen
+dazwischen stünde neben einer Zahl, die ihn nicht kennt.
+
+**Ein nachgetragener Aufenthalt** trägt die Quelle `nachtrag` (Kommen und
+Gehen), ist bestätigt und liegt in der Gruppe DES TAGES und in deren Haus.
+Nur für einen vergangenen Tag, mit Gehzeit, ohne Überschneidung. Für heute
+wird gebucht.
+
+**Eine Meldung der Eltern klären.** An einem vergangenen Tag konnte aus einer
+unbestätigten Meldung bisher keine Anwesenheit mehr werden. Die Leitung
+entscheidet jetzt: *War da — bestätigen* (ausdrücklich, mit Gehzeit und
+Grund) oder *War nicht da — Meldung entfernen*. Wer nur eine Uhrzeit
+berichtigt, bestätigt damit nichts — sonst würde aus einem Tippfehler eine
+Anwesenheit, für die die Einrichtung einsteht.
+
+**Die Notizen.** Zur Gruppe und zum Tag, nicht zu einem Kind. Nur angehängt;
+zurückgezogen wird, statt zu ändern — der Text ist danach gelöscht, die Zeile
+bleibt. Steht der Nachname eines Kindes der Gruppe im Text, fragt das
+Programm nach (es kann nicht wissen, ob „Herr Fischer vom Gesundheitsamt" das
+Kind meint) und speichert auf ausdrücklichen Wunsch trotzdem. Verschlüsselt
+gespeichert wie die Hinweise (§6.6). Gelöscht mit den Anwesenheiten desselben
+Jahres — ganz, denn ein freier Satz lässt sich nicht zu einer Zahl machen.
+
+**Was das Gruppenbuch NICHT ist und nicht weiß:**
+
+1. **Die Betreuungszeiten haben keine Geschichte.** Ob ein vergangener Tag
+   ein Betreuungstag war, rechnet das Buch mit den Zeiten von HEUTE. Kam ein
+   Kind im März an fünf Tagen und heute an dreien, steht ein versäumter
+   Donnerstag im März als „kein Betreuungstag" da. So steht es auf dem
+   Bildschirm und auf dem Blatt. (Die Geschichte kommt mit dem Abgleich der
+   Betreuungszeit — er braucht sie ohnehin.)
+2. **Das Monatsblatt steht nicht fest.** Es zeigt, was im Buch steht, wenn es
+   erstellt wird; nach einer Berichtigung zeigt ein neues Blatt den
+   berichtigten Stand. Deshalb steht unten, wann es erstellt ist.
+3. **Kein Formular einer Behörde, keine Abrechnung.** Ein Zeichen je Tag,
+   keine Stunden.
+4. **Vornamen prüft die Rückfrage nicht** — Rose, Kai und Ole stehen in zu
+   vielen Sätzen, die von keinem Kind handeln.
+5. **Vierzehn Tage, zehn Minuten** sind gesetzt, nicht hergeleitet
+   (`DEINE-LISTE.md`).
 
 ### 12.2 Offen geblieben
 

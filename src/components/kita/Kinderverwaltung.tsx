@@ -805,6 +805,8 @@ function lesbar(feld: string, wert: unknown): string {
   if (wert === 'fachkraft') return 'die Einrichtung'
   if (wert === 'eltern') return 'Eltern'
   if (wert === 'tuer') return 'Eltern, am Türschild'
+  // §326 Von der Leitung für einen vergangenen Tag nachgetragen — nicht an dem Tag gebucht.
+  if (wert === 'nachtrag') return 'die Einrichtung, nachgetragen'
   return String(wert)
 }
 

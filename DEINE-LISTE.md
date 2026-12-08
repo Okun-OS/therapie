@@ -1010,6 +1010,86 @@ Zum Wissen — so entscheidet die Karte, und so steht es auch auf ihr:
 - **Es ist nicht der Personalschlüssel des Landes** — sondern die Regel, die
   der Träger für das Haus eingestellt hat (siehe den Punkt davor).
 
+### 🟢 Kita-Edition: das Gruppenbuch — vier Zahlen und Regeln, die ich gesetzt habe
+
+Stufe 6 (erster Teil) ist gebaut: Unter *Kinder → Gruppenbuch* lässt sich
+jeder Tag einer Gruppe aufschlagen, auch ein vergangener — wer da war und von
+wann bis wann, wer abgemeldet war, wer fehlte, und was die Gruppe sich zu dem
+Tag notiert hat. Die Leitung berichtigt dort eine vergessene Gehzeit, trägt
+einen Aufenthalt nach, den niemand gebucht hat, und klärt eine Meldung der
+Eltern, die nie jemand bestätigt hat. Dazu je Gruppe und Monat ein Blatt zum
+Ausdrucken — die Anwesenheitsliste. Die Fachkraft schlägt das Buch ihrer
+Gruppe im Dienst auf, schreibt eine Notiz zum Tag und liest nach, was war.
+Vier Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- [ ] **Vierzehn Tage.** So weit liest eine Fachkraft im Dienst zurück — in
+      der Gruppe, in der sie HEUTE Dienst hat (auch als Springerin). Ohne
+      Hinweise, ohne Abholberechtigte, ohne den Grund einer Abmeldung; nur
+      Namen und Zeiten. Gedacht für die Übergabe („was war, während ich frei
+      hatte"). Passt die Zahl — oder soll es eine Woche sein, oder ein Monat?
+- [ ] **Nichts über ein einzelnes Kind.** Eine Notiz gehört zur Gruppe und zum
+      Tag („Ausflug zum Spielplatz", „Rauchmelder im Flur piept"). Steht der
+      Nachname eines Kindes der Gruppe im Text, fragt das Programm nach und
+      speichert erst auf „Trotzdem speichern" — es kann nicht wissen, ob
+      „Herr Fischer vom Gesundheitsamt" das Kind meint. Vornamen prüft es
+      nicht (Rose, Kai, Ole stehen in zu vielen Sätzen). Was ein Kind
+      betrifft, gehört in seine Akte (der Hinweis dort; geschützte
+      Einträge und Vorfälle kommen in einer späteren Stufe). Ist die Regel so
+      gewollt — oder braucht ihr Notizen ZU einem Kind schon jetzt?
+- [ ] **Wie lange die Notizen bleiben.** Ich habe sie an die Frist der
+      Anwesenheiten gehängt (mindestens fünf Jahre nach Ende des Jahres),
+      weil §47 Abs. 2 SGB VIII „Aufzeichnungen über den Betrieb der
+      Einrichtung" verlangt — ob euer Gruppenbuch dazu zählt, ist eine Frage
+      für euren Datenschutzbeauftragten. An jeder Notiz steht, wer sie
+      geschrieben hat; das ist ein Datum der Beschäftigten und steht so im
+      Verzeichnis der Verarbeitungstätigkeiten (mit dem berechtigten Interesse
+      als Grundlage — ein Vorschlag, wie beim Rückblick). Wollt ihr eine
+      kürzere Frist, sag sie mir; länger als die Anwesenheiten bleiben sie in
+      keinem Fall.
+- [ ] **Das Monatsblatt — reicht ein Zeichen je Tag?** Auf dem Blatt steht je
+      Kind und Tag ein Zeichen (x anwesend, a abgemeldet, – nicht da, ? nur
+      von den Eltern gemeldet), rechts die Summen, unten die Zahl der
+      Anwesenden je Tag. Keine Uhrzeiten, keine Stunden. Wenn eine Behörde
+      oder euer Träger eine bestimmte Form will (andere Zeichen, Stunden je
+      Kind, eine Datei statt eines Blatts), brauche ich ein Muster.
+
+Zum Wissen — so entscheidet das Gruppenbuch, und so steht es auch darin:
+
+- **Berichtigen und nachtragen: nur die Leitung, nur mit Begründung — und
+  ohne Frist.** Zuerst hatte ich das Berichtigen auf den laufenden und den
+  vergangenen Monat begrenzt, weil die Besetzung im Rückblick danach
+  feststeht. Das war falsch herum gedacht: Eltern haben ein Recht darauf, dass
+  eine falsche Anwesenheit ihres Kindes berichtigt wird, und dieses Recht hat
+  keine Frist (Art. 16 DSGVO). Berichtigt wird deshalb, solange es den
+  Aufenthalt gibt; die Begründung, der alte und der neue Stand stehen im
+  Protokoll. Steht die Besetzung des Tages im Rückblick schon fest, sagt das
+  Formular es dazu: Die Anwesenheit und die Belegung ändern sich, die
+  Besetzung nicht mehr.
+- **Ein nachgetragener Aufenthalt** trägt als Quelle „nachgetragen" — am
+  Aufenthalt selbst, im Gruppenbuch und in der Auskunft an die Eltern. Für
+  heute wird nicht nachgetragen, sondern gebucht.
+- **Eine Meldung der Eltern, die nie jemand bestätigt hat,** zählt nicht als
+  anwesend (so war es schon). Neu ist, dass die Leitung sie an einem
+  vergangenen Tag klären kann: „War da — bestätigen" (mit Gehzeit und Grund)
+  oder „War nicht da — Meldung entfernen". Wer nur eine Uhrzeit berichtigt,
+  bestätigt damit nichts.
+- **„Nicht da" steht nur an einem Betreuungstag:** nicht am Wochenende, nicht
+  an einem Feiertag, nicht in einer Schließzeit des Hauses, nicht an einem
+  Wochentag, für den nichts vereinbart ist. Ohne eingetragene
+  Betreuungszeiten gilt Montag bis Freitag. **Gerechnet wird mit den
+  Betreuungszeiten, wie sie HEUTE in der Akte stehen** — sie haben noch keine
+  Geschichte. Die bekommen sie mit dem nächsten Schritt (der Abgleich mit der
+  Betreuungszeit braucht sie ohnehin).
+- **Wie weit zurück:** bis zum Stichtag des Löschkonzepts. Was davor liegt,
+  hat seine Namen verloren; dafür gibt es kein Gruppenbuch mehr, nur die
+  Zahlen unter *Nachweise*.
+- **Zurückziehen statt ändern.** Die eigene Notiz zieht die Fachkraft zehn
+  Minuten lang zurück (im Dienst), die Leitung jede Notiz ihres Hauses
+  jederzeit, mit Grund. Der Text ist danach gelöscht; stehen bleibt, dass
+  hier eine Notiz stand, wer sie schrieb und wer sie zurückzog.
+- **Jedes Aufschlagen eines Tages und jedes Monatsblatt steht im
+  Zugriffsprotokoll.** Die Auswahl der Gruppe nicht — sie zeigt kein Kind.
+
 ### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
 
 Stufe 4 ist gebaut: Die Leitung sieht die Belegung eines Jahres (je Monat,
