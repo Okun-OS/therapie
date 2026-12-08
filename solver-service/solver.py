@@ -27,7 +27,7 @@ import logging
 from datetime import date, datetime, timedelta
 
 from rulepacks import apply_pack, verfuegbare_pakete
-from rulepacks.context import PlanKontext
+from rulepacks.context import PlanKontext, bedarf_am
 
 log = logging.getLogger("solver")
 
@@ -905,10 +905,19 @@ def solve(rule_model: dict) -> dict:
     # b) every ETAGE needs minStaff people per Früh- and Spät-shift (someone
     #    opens and closes each floor), drawn from its child groups.
     # Both soft with the heavy understaffing penalty (always solvable).
+    #
+    # §323 Wo die Kita-Edition fuer eine Gruppe und einen Tag einen Bedarf
+    # gerechnet hat (`bedarfJeTag`), ERSETZT er die feste Zahl — nach oben wie
+    # nach unten. `mindestbesetzung` ist „eine feste Zahl, die jemand
+    # geschaetzt hat"; die gerechnete weiss, dass montags neun Kinder
+    # abgemeldet sind. Fuer Tage ohne gerechneten Bedarf bleibt alles beim
+    # Alten. (Die Regelpakete halten es anders: Dort ist die eigene Zahl eine
+    # bewusste Untergrenze — siehe `PlanKontext.besetzung_am`.)
     if group_active and not besetzung_aus_paket:
         for d in range(n_days):
             for gi, grp in enumerate(gruppen):
-                min_staff_g = int(grp.get("mindestbesetzung", 1) or 0)
+                gerechnet = bedarf_am(grp, days[d])
+                min_staff_g = gerechnet if gerechnet is not None else int(grp.get("mindestbesetzung", 1) or 0)
                 if min_staff_g <= 0:
                     continue
                 short_g = model.new_int_var(0, min_staff_g, f"gshort_{d}_{gi}")

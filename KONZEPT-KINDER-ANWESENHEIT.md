@@ -12,9 +12,11 @@
 > beim Öffnen meldet, und das Fenster für „War ein Versehen". Stufe 4
 > (§315–§318): die Nachweise — die Belegung eines Jahres je Haus und Gruppe
 > (auch als Datei) und die Jahresmeldung nach §47 Abs. 1 SGB VIII, die sich
-> festhalten und ausdrucken lässt. Was genau es gibt und was offen ist, steht
-> in `STAND.md` unter „Kita-Edition"; dieses Dokument bleibt das Konzept
-> dahinter.
+> festhalten und ausdrucken lässt. Stufe 5, erster Teil (§320–§323): die
+> Besetzungsregel je Haus, der Personalbedarf je Gruppe und Tag aus dem, was
+> vereinbart ist, und der Dienstplan, der damit rechnet. Was genau es gibt
+> und was offen ist, steht in `STAND.md` unter „Kita-Edition"; dieses
+> Dokument bleibt das Konzept dahinter.
 >
 > **Nicht nachgewiesen ist, was nur ein Telefon zeigen kann:** ob beim
 > Dranhalten ein neuer Tab entsteht (dann meldet die Seite von selbst) oder
@@ -97,6 +99,16 @@
 >   (§318, stand im Konzept nicht): Die Seite schickt die Zahl mit, die sie
 >   zeigt, und der Server hält nichts fest, wenn er inzwischen anders zählt.
 >   Gespeichert wird trotzdem immer SEINE Zählung, nie die mitgeschickte.
+> - **§1 und §10 Stufe 5 „der Fachkraft-Kind-Schlüssel wird belegbar … pro
+>   Tag, pro Gruppe"** — das hat ZWEI Dinge unter einem Wort geführt, und der
+>   Wortlaut des Gesetzes hat es gezeigt (§12.1.2, gelesen am 08.12.2026).
+>   Der Personalschlüssel des Landes ist eine STELLENBEMESSUNG über das Jahr,
+>   mit allen Ausfallzeiten darin; er sagt nicht, wie viele Erwachsene um zehn
+>   Uhr in einem Raum stehen, und er lässt sich nicht „je Tag und Gruppe"
+>   belegen. Was der Dienstplan braucht und was sich je Tag belegen lässt, ist
+>   die BESETZUNG IM RAUM — die legt der Träger fest. Gebaut ist deshalb eine
+>   Besetzungsregel je Haus als Einstellung, OHNE mitgelieferte Zahlen. Die
+>   Zahlen des Landes stehen nirgends im Programm.
 > - **§6.5 „Zahlen bleiben, Namen gehen"** hat eine Folge, die dort nicht
 >   stand: Von einem Tag hinter der Aufbewahrungsfrist bleibt, wie viele
 >   Kinder DA waren — nicht, wie viele Plätze belegt waren. Die Kinder, an
@@ -1485,6 +1497,62 @@ werden.
 **Was offen bleibt:** Der Personalschlüssel selbst. Er steht in der
 VOKitaFöG, und die war nicht erreichbar. Das ist eine Zahl für Stufe 5, kein
 Hindernis für Stufe 1 bis 3.
+
+### 12.1.2 Der Berliner Personalschlüssel im Wortlaut — und was daraus folgt
+
+Nachgelesen am 08.12.2026 für Stufe 5. `gesetze.berlin.de` antwortete wieder
+mit HTTP 503; gelesen ist deshalb die **Lesefassung des KitaFöG vom Bezirksamt
+Reinickendorf, Stand 13.07.2011**. Sie ist ALT — aber sie zeigt, wie die
+Vorschrift gebaut ist. § 11 Abs. 1 Satz 3 und Abs. 2, wörtlich:
+
+> „In den Vorgaben für die Personalausstattung nach Absatz 2 sind alle
+> Ausfallzeiten bereits abschließend berücksichtigt."
+>
+> „(2) Bei der Personalbemessung für das sozialpädagogische Fachpersonal
+> sollen folgende Grundsätze gelten:
+> 1. 38,5 Wochenarbeitsstunden pädagogischen Fachpersonals sind vorzusehen
+>    a) bei Kindern vor Vollendung des zweiten Lebensjahres – für jeweils fünf
+>       Kinder bei Ganztagsförderung, – für jeweils sechs Kinder bei
+>       Teilzeitförderung, – für jeweils acht Kinder bei Halbtagsförderung;
+>    b) bei Kindern nach Vollendung des zweiten und vor Vollendung des dritten
+>       Lebensjahres – für jeweils sechs … sieben … neun Kinder …;
+>    c) bei Kindern nach Vollendung des dritten Lebensjahres bis zum
+>       Schuleintritt – für jeweils neun … 11 … 14 Kinder ….
+> 2. Für Kinder, die länger als neun Stunden gefördert werden, sind
+>    Personalzuschläge zu gewähren. …
+> 4. Für die Leitung der Tageseinrichtung sind zusätzliche Personalzuschläge
+>    zu gewähren, die bei 120 Kindern mit 38,5 Wochenarbeitsstunden zu
+>    bemessen sind."
+
+**Die Zahlen darin gelten nicht mehr.** Dieselbe Lesefassung nennt für 2010
+noch 5,5/6,5/8,5; seither wurde mehrfach verbessert, und die
+Senatsverwaltung hat am 04.12.2025 eine zweistufige Verbesserung für die
+unter Dreijährigen angekündigt (ab 01.01.2026 und ab August 2026, „im
+Ergebnis ein Kind weniger" je Fachkraft). Den heutigen Wortlaut habe ich
+NICHT gesehen.
+
+**Was daraus folgt — und das ist eine Korrektur an diesem Konzept:**
+
+1. Der Schlüssel des Landes ist eine **Stellenbemessung**: Wochenstunden
+   Fachpersonal je Zahl von Kindern, nach Alter und Betreuungsumfang, mit
+   Urlaub, Krankheit und Vorbereitung darin. Er beantwortet „wie viele
+   Stellen braucht dieses Haus" — nicht „wie viele Erwachsene stehen um zehn
+   Uhr in Gruppe 3". Wer ihn als Besetzung im Raum liest, plant zu knapp: Die
+   Ausfallzeiten stecken schon drin.
+2. Was der Dienstplan braucht, ist die **Besetzung im Raum**: so viele Kinder
+   dieses Alters je anwesender Fachkraft. Das legt der Träger fest; Grenzen
+   setzt die Betriebserlaubnis. Nur das lässt sich je Tag und Gruppe rechnen
+   und belegen.
+3. Deshalb ist die Besetzungsregel eine **Einstellung je Haus ohne
+   mitgelieferte Zahlen** (§320). Eine vorbelegte Zahl sähe aus wie Recht und
+   wäre eine Schätzung — und die Zahlen des Landes ändern sich, 2026 gleich
+   zweimal.
+4. **Nicht gebaut** ist die Stellenbemessung selbst („Soll-Stunden nach
+   Landesschlüssel gegen Ist-Stunden"). Sie wäre für einen Träger wertvoll,
+   braucht aber den heutigen Wortlaut, die Zuschläge und die Regeln dazu, wer
+   mit wie vielen Stunden angerechnet wird (Quereinstieg, Teilanrechnung —
+   „Fachkräfte in Tageseinrichtungen für Kinder", SenBJF, Stand März 2026).
+   Das steht als Frage in `DEINE-LISTE.md`.
 
 ### 12.2 Offen geblieben
 

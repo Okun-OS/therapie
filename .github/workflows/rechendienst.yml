@@ -2,7 +2,7 @@
 #
 # WARUM EIN EIGENER LAUF
 # Der Rechendienst wird von Railway getrennt ausgerollt, sobald sich unter
-# `solver-service/` etwas ändert. Seine 206 Tests — jede Regel jedes
+# `solver-service/` etwas ändert. Seine 237 Tests — jede Regel jedes
 # Regelpakets, mit Gegenprobe — liefen bisher nur dort, wo jemand daran
 # dachte, sie zu starten. Im automatischen Lauf kamen sie nicht vor.
 #

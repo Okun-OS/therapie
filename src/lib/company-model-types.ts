@@ -41,6 +41,15 @@ export interface PlanungsEinheit {
   name: string
   typ: EinheitTyp
   mindestbesetzung: number
+  /**
+   * §323 Was diese Gruppe an einzelnen Tagen nach der BELEGUNG braucht —
+   * `{ "2026-03-02": 3 }`. Gerechnet von der Kita-Edition aus Verträgen,
+   * Betreuungszeiten und Abmeldungen, nach der Besetzungsregel des Hauses.
+   *
+   * Fehlt das Feld oder ein Tag darin, gilt `mindestbesetzung` wie bisher.
+   * `0` heißt: An dem Tag wird in der Gruppe niemand erwartet.
+   */
+  bedarfJeTag?: Record<string, number>
   maximalbesetzung?: number
   erforderlicheQualifikationen: string[]
   aufgaben: string[]

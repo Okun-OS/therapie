@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarChart3, Loader2, Download, FileCheck2, Printer, AlertTriangle, RefreshCw } from 'lucide-react'
+import { BarChart3, Loader2, Download, FileCheck2, Printer, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
+import { Gescheitert } from './Gescheitert'
 
 /**
  * §317 Die Nachweise — Belegung des Jahres und die Jahresmeldung.
@@ -88,20 +89,6 @@ async function lies(pfad: string) {
   } catch {
     return { ok: false, body: { error: KEINE_VERBINDUNG } as Record<string, any> }
   }
-}
-
-/** Statt der Zahlen, wenn sie sich nicht laden ließen: der Grund und ein zweiter Versuch. */
-function Gescheitert({ text, nochmal }: { text: string; nochmal: () => void }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-5 space-y-3" data-kita="nachweise-fehler" role="alert">
-      <p className="text-sm text-red-700 flex items-start gap-2">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5" /> <span>{text}</span>
-      </p>
-      <Button variant="secondary" onClick={nochmal} data-kita="nachweise-nochmal">
-        <RefreshCw size={15} /> Noch einmal versuchen
-      </Button>
-    </div>
-  )
 }
 
 export function KitaNachweise() {

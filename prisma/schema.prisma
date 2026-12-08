@@ -3221,6 +3221,17 @@ model KitaStandort {
   /// Ob auch die ELTERN eine Nachricht bekommen. Von Haus aus NEIN: Eine
   /// Nachricht nach aussen schaltet das Programm nicht von sich aus ein.
   nichtErschienenEltern Boolean  @default(false)
+  /// §320 Die Besetzungsregel dieses Hauses: wie viele Kinder welchen Alters
+  /// auf EINE Fachkraft im Raum kommen, und wie viele mindestens da sind,
+  /// solange ein Kind da ist — `{ stufen: [{ bisUnterJahre, kinderJeFachkraft }],
+  /// mindestens }`.
+  ///
+  /// Leer heisst: nicht eingestellt. Dann rechnet das Programm keinen Bedarf,
+  /// und der Dienstplan bleibt bei seinen festen Zahlen. Eine Regel bringt
+  /// das Programm NICHT mit: Der Personalschluessel des Landes ist eine
+  /// Stellenbemessung ueber das Jahr, keine Besetzung im Raum — und er
+  /// aendert sich (siehe `kita/bedarf.ts`).
+  besetzung             Json?
   updatedAt             DateTime @updatedAt
 
   @@index([customerId])

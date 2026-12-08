@@ -873,6 +873,49 @@ Und vier Dinge zum Wissen, ohne dass du etwas tun musst:
   ein Tipp noch nicht „wird abgeholt" heißt, sondern fragt. Beide sind je
   eine Zeile im Programm.
 
+### 🟢 Kita-Edition: die Besetzungsregel — welche Zahlen gelten bei euch?
+
+Stufe 5 (erster Teil) ist gebaut: Das Programm rechnet für jede Gruppe und
+jeden Tag, wie viele Kinder erwartet werden (aus Verträgen, Betreuungszeiten
+und Abmeldungen) und wie viele Fachkräfte das braucht — und der Dienstplan
+plant damit. Dafür muss feststehen, wie viele Kinder auf eine Fachkraft **im
+Raum** kommen. **Das Programm bringt dafür keine Zahlen mit**, und das ist
+Absicht (siehe unten). Vier Dinge weiß nur der Träger:
+
+- [ ] **Welche Besetzung fährt das Haus?** Einzustellen unter *Kinder →
+      Einstellungen → Besetzung in der Gruppe*, je Haus, nur von der
+      Träger-Ebene: Kinder je Fachkraft nach Alter (etwa „unter 3" und „ab
+      3"), dazu „mindestens so viele, solange ein Kind da ist". Solange nichts
+      eingestellt ist, ändert sich am Dienstplan nichts.
+- [ ] **Wer zählt als Fachkraft im Raum?** Gezählt wird, wer im Dienstplan an
+      dem Tag für die Gruppe eingeteilt ist — nicht die Ausbildung. Sollen
+      Auszubildende oder Praktikantinnen nicht mitzählen, brauche ich die
+      Regel dazu.
+- [ ] **Bleibt die Zahl des Regelpakets die Untergrenze?** In der Kita
+      Regenbogen steht im Paket „Gruppe 1 nie mit weniger als zwei, jede
+      Gruppe mindestens eine". Das bleibt die Untergrenze, solange Kinder
+      erwartet werden; die Rechnung hebt nur an — und setzt auf 0, wenn in
+      einer Gruppe an einem Tag niemand erwartet wird. Wenn die Rechnung die
+      Paketzahl auch unterschreiten dürfen soll, sag es.
+- [ ] **Soll das Programm auch die STELLEN nach dem Landesschlüssel rechnen?**
+      Das ist etwas anderes als die Besetzung im Raum: Der Berliner
+      Personalschlüssel (§ 11 Abs. 2 KitaFöG) bemisst Wochenstunden
+      Fachpersonal je Zahl von Kindern, nach Alter und Betreuungsumfang, mit
+      Urlaub und Krankheit darin. „Soll-Stunden nach Schlüssel gegen
+      Ist-Stunden" ließe sich bauen — ich brauche dafür den HEUTIGEN Wortlaut
+      (das Portal des Landes war an zwei Tagen nicht erreichbar; gelesen habe
+      ich nur die Fassung von 2011, und seither hat sich der Schlüssel
+      mehrfach geändert, 2026 zweimal) und die Regeln, wer mit wie vielen
+      Stunden angerechnet wird.
+
+Zum Wissen: Im Konzept stand „der Fachkraft-Kind-Schlüssel wird belegbar, pro
+Tag, pro Gruppe". Das war ungenau, und es ist jetzt berichtigt: Je Tag und
+Gruppe lässt sich die Besetzung im Raum rechnen und belegen — der Schlüssel
+des Landes ist eine Stellenzahl für ein Haus über ein Jahr. Deshalb steht
+keine Zahl des Landes im Programm. Der rückwirkende Nachweis („an welchen
+Tagen war die Besetzung eingehalten") ist der zweite Teil von Stufe 5 und
+noch nicht gebaut.
+
 ### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
 
 Stufe 4 ist gebaut: Die Leitung sieht die Belegung eines Jahres (je Monat,

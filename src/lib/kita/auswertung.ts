@@ -77,7 +77,7 @@ export function wirdBetreut(kind: { betreuungVon: string; betreuungBis: string |
  * In welcher Gruppe ist das Kind an dem Tag? Dieselbe Regel wie in der
  * Tagesliste (`gruppeAm`): Gibt es zwei gleichzeitig, gilt die jüngere.
  */
-function gruppeVon(zugehoerigkeiten: ZugehoerigkeitZahl[], tag: string): string {
+export function gruppeVon(zugehoerigkeiten: ZugehoerigkeitZahl[], tag: string): string {
   const passend = zugehoerigkeiten
     .filter(z => z.von <= tag && (!z.bis || tag <= z.bis))
     .sort((a, b) => b.von.localeCompare(a.von))

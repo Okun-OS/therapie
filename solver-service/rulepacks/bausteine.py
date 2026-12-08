@@ -866,14 +866,20 @@ def mindestens_in_gruppe(ctx: PlanKontext, gruppe_teil: str, anzahl: int,
         # zwar die am schwersten wiegende, die dieses Paket kennt.
         if ctx.ist_unterwegs(gi, ctx.days[di]):
             continue
-        fehlt = ctx.model.new_int_var(0, anzahl, f"g1fehlt_{di}_{gi}")
+        # §323 Was die Belegung an diesem Tag verlangt. Die Zahl des Pakets
+        # bleibt die Untergrenze; wird niemand erwartet, braucht es niemanden.
+        braucht, aus_belegung = ctx.besetzung_am(gi, ctx.days[di], anzahl)
+        if braucht <= 0:
+            continue
+        fehlt = ctx.model.new_int_var(0, braucht, f"g1fehlt_{di}_{gi}")
         ctx.model.add(
-            sum(ctx.G[ei, di, gi] for ei in range(ctx.n_emp)) + fehlt >= anzahl
+            sum(ctx.G[ei, di, gi] for ei in range(ctx.n_emp)) + fehlt >= braucht
         )
         ctx.strafe(gewicht, fehlt)
         ctx.melde_wenn(
             fehlt, "hart",
-            f"{name} am {ctx.days[di]} unter der Mindestbesetzung von {anzahl}.",
+            f"{name} am {ctx.days[di]} unter der Mindestbesetzung von {braucht}"
+            + (" (nach der Belegung)." if aus_belegung and braucht != anzahl else "."),
         )
     ctx.notiere(f"„{name}“ ist immer mit mindestens {anzahl} Personen besetzt.")
 
@@ -1399,6 +1405,7 @@ def jede_gruppe_besetzt(ctx: PlanKontext, anzahl: int = 1,
     Kraefte auf dieser Etage ueberhaupt zur Verfuegung standen. Aus „unbesetzt"
     wird damit eine Rechnung, aus der sich etwas ableiten laesst.
     """
+    aus_der_belegung: set[str] = set()
     for gi, g in enumerate(ctx.gruppen):
         name = g.get("name", g.get("id"))
         etage_id = g.get("etageId")
@@ -1419,9 +1426,21 @@ def jede_gruppe_besetzt(ctx: PlanKontext, anzahl: int = 1,
             if ctx.ist_unterwegs(gi, tag):
                 continue
 
-            fehlt = ctx.model.new_int_var(0, anzahl, f"grp_fehlt_{di}_{gi}")
+            # §323 Was die Belegung an diesem Tag verlangt — mit der Zahl des
+            # Pakets als Untergrenze. Wird in der Gruppe niemand erwartet
+            # (alle abgemeldet, Schliesstag), braucht sie niemanden: Das ist
+            # der Fall, in dem eine Kraft woanders einspringen kann, statt
+            # dass jemand aus dem Frei geholt wird.
+            braucht, aus_belegung = ctx.besetzung_am(gi, tag, anzahl)
+            if braucht <= 0:
+                ctx.notiere(f"„{name}“ erwartet am {tag} kein Kind — keine Besetzung nötig.")
+                continue
+            if aus_belegung:
+                aus_der_belegung.add(name)
+
+            fehlt = ctx.model.new_int_var(0, braucht, f"grp_fehlt_{di}_{gi}")
             ctx.model.add(
-                sum(ctx.G[ei, di, gi] for ei in range(ctx.n_emp)) + fehlt >= anzahl
+                sum(ctx.G[ei, di, gi] for ei in range(ctx.n_emp)) + fehlt >= braucht
             )
             ctx.strafe(gewicht, fehlt)
 
@@ -1431,9 +1450,17 @@ def jede_gruppe_besetzt(ctx: PlanKontext, anzahl: int = 1,
             ctx.model.add(auf_etage == sum(
                 ctx.G[ei, di, gj] for ei in range(ctx.n_emp) for gj in gleiche_etage
             ))
+            # „Unbesetzt" stimmt nur, wenn EINE gebraucht wird. Verlangt die
+            # Belegung drei und stehen zwei da, ist die Gruppe nicht leer —
+            # und die Meldung muss sagen, wie viele gebraucht wurden.
+            was_fehlt = (
+                f"{name} am {tag} unbesetzt" if braucht == 1
+                else f"{name} am {tag} mit weniger als {braucht} Kräften besetzt"
+                     + (" (so viele verlangt die Belegung)" if aus_belegung else "")
+            )
             ctx.melde_wenn(
                 fehlt, "hart",
-                f"{name} am {tag} unbesetzt — auf dieser Etage waren "
+                f"{was_fehlt} — auf dieser Etage waren "
                 f"{{da}} Kräfte eingeteilt für {len(gleiche_etage)} Gruppen.",
                 zahlen={"da": auf_etage},
                 massnahme={
@@ -1449,6 +1476,12 @@ def jede_gruppe_besetzt(ctx: PlanKontext, anzahl: int = 1,
         f"{anzahl} Person besetzt — und eine Lücke wird mit der Rechnung dazu "
         "gemeldet."
     )
+    if aus_der_belegung:
+        ctx.notiere(
+            f"Für {len(aus_der_belegung)} Gruppen kommt der Bedarf je Tag aus der "
+            "Belegung (Kita-Edition): erwartete Kinder nach der Besetzungsregel "
+            "des Hauses. Die Zahl des Pakets bleibt die Untergrenze."
+        )
 
 
 def unterwegs_beachten(ctx: PlanKontext) -> None:

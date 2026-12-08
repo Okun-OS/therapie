@@ -16,10 +16,10 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 4 sind fertig (§297–§318); als Nächstes Stufe 5, der Personalbedarf aus der Belegung |
-| **Zuletzt fertig** | §315–§318 **Kita-Edition, Stufe 4 — die Nachweise**: die Belegung eines Jahres je Haus und Gruppe (Öffnungstage, belegte Plätze, anwesende Kinder, Quote, Betreuungsstunden — auch tageweise als Datei) und die Jahresmeldung nach §47 Abs. 1 SGB VIII zum Festhalten und Ausdrucken. Festgehalten wird nur, was die Leitung vor sich hatte; was festgehalten ist, bleibt; und was auf der Seite steht, gehört zur Auswahl. Dazu §319: zwei Prüfungen repariert, die anschlugen, ohne dass am Programm etwas falsch war — eine davon jeden Tag von 11 bis 15 Uhr. Davor §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **2844/2844 in 70 Prüfungen** — hier, im Produktionsmodus, beim DRITTEN Lauf in Folge gegen denselben Server (auf frischer Datenbank sind es 2843; `d21` zählt auf einer älteren einen mehr) · 2126 Modultests · Bauen sauber, alle Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Nachweise 61/61, Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 31 eingebaute Fehler in der Systemprüfung der Nachweise und 40 in ihrer Browser-Prüfung, alle gefunden — einer davon erst, nachdem ich die Prüfung berichtigt hatte: Sie hatte durch meine eigene Änderung am selben Tag ihren Biss verloren, und nur der zweite Durchgang der Gegenproben hat es gezeigt · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) · der automatische Lauf auf GitHub für `59d4980`: **2843/2843 in 70 Prüfungen, beide Läufe** — gestartet um 12:08 Uhr, mitten in den vier Stunden, in denen `b5` bis heute rot gewesen wäre · live ausgerollt und nachgesehen: Stand `59d4980`; die neuen Adressen antworten ohne Anmeldung mit 401, das Blatt der Jahresmeldung trägt „nicht aufnehmen"; die Migration ist durch (auf Railway startet der Server nur nach gelungenem `prisma migrate deploy`) · **nicht geprüft:** das Blatt auf einem echten Drucker (gemessen ist: eine Seite A4 als PDF), die Datei in einem echten Excel (geprüft sind die Bytes), die Tabelle auf einem echten Telefon (gemessen in Telefonbreite), `b5` kurz nach Mitternacht (dafür steht die Rechnung) — und weiter: ein echtes Telefon an einem echten Aufkleber (Stufe 3) |
-| **Als Nächstes** | Kita-Edition Stufe 5: Anwesenheit und Betreuungszeiten als Personalbedarf im Dienstplan — der Fachkraft-Kind-Schlüssel, je Land einstellbar |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 4 und der erste Teil von Stufe 5 sind fertig (§297–§323); als Nächstes der zweite Teil: der Nachweis der Besetzung im Rückblick |
+| **Zuletzt fertig** | §320–§323 **Kita-Edition, Stufe 5, erster Teil — der Personalbedarf und der Dienstplan**: die Besetzungsregel je Haus (eine Einstellung, ohne mitgelieferte Zahlen), der Bedarf je Gruppe und Tag aus dem, was vereinbart ist — mit der Uhrzeit, zu der jemand fehlt —, und der Dienstplan, der damit rechnet: Sind die Kinder einer Gruppe abgemeldet, verlangt er dort niemanden. Dazu eine Korrektur am Konzept: Der Personalschlüssel des Landes ist eine Stellenbemessung über das Jahr, keine Besetzung im Raum. Davor §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **2920/2920 in 72 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2189 Modultests · 237 Tests im Rechendienst (206 unverändert, 31 neu) · Bauen sauber, alle Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Bedarf 41/41, Kita-Nachweise 61/61, Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 71 eingebaute Fehler (34 in der Systemprüfung, 3 in der Kette bis in den Dienstplan, 8 im Rechendienst, 26 im Browser), alle gefunden — die erste Runde war allerdings aus dem FALSCHEN Grund rot, weil die Systemprüfung ihren Ausgangszustand nicht vollständig hergestellt hatte; sie ist berichtigt und die Runde wiederholt · **der Lauf auf GitHub und der Stand live: stehen im Nachtrag nach dem Push** · **nicht geprüft:** der HEUTIGE Wortlaut von § 11 KitaFöG (gelesen ist die Fassung von 2011; das Portal des Landes war nicht erreichbar); ein echter Träger mit echten Zahlen; die Karten auf einem echten Telefon (gemessen in Telefonbreite) — und weiter aus den Stufen davor: ein echtes Telefon an einem echten Aufkleber, das Blatt auf einem echten Drucker, die Datei in einem echten Excel |
+| **Als Nächstes** | Kita-Edition Stufe 5, zweiter Teil: der Nachweis der Besetzung im Rückblick — an welchen Tagen sie in welcher Gruppe eingehalten war, gegen die Kinder, die wirklich da waren |
 | **Danach** | Stufe 6–11 (Gruppenbuch, Termine, Elternportal, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 bis 4 fertig, nachgewiesen | Stufe 5: der Personalbedarf aus der Belegung. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren, zwei Entscheidungen und vier Fragen zur Jahresmeldung an den ersten Träger — alles in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 4 und der erste Teil von Stufe 5 fertig, nachgewiesen | Stufe 5, zweiter Teil: der Nachweis im Rückblick. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung und vier Entscheidungen zur Besetzungsregel — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -123,7 +123,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 bis 4 fertig, sieben Stufen offen
+### Kita-Edition — Stufe 1 bis 4 und der erste Teil von Stufe 5 fertig
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -307,8 +307,82 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       lässt sich nicht unterscheiden; die Sicherung ist, dass die Gruppe
       bestätigt und die Seite groß zeigt, was sie getan hat. Gespeichert wird
       außerdem, DASS an einer Tür gemeldet wurde, nicht an welcher
-- [ ] **Stufe 5 — Anwesenheit und Betreuungszeiten als Personalbedarf im
-      Dienstplan** (der Fachkraft-Kind-Schlüssel, je Land einstellbar)
+- [x] ~~**Stufe 5, erster Teil — der Personalbedarf und der Dienstplan**~~ ✅ §320–§323
+  - **Die Besetzungsregel je Haus** (§320): wie viele Kinder welchen Alters
+    auf eine Fachkraft IM RAUM kommen, und wie viele mindestens da sind,
+    solange ein Kind da ist. Die Träger-Ebene stellt sie, die Standortleitung
+    sieht sie. Das Formular gibt KEINE Zahlen vor und rechnet vor dem
+    Speichern vor, was die Regel heißt. Ohne Regel rechnet das Programm
+    nichts — auch keinen Bedarf von 0
+  - **Der Personalbedarf** (§321/§322): je Gruppe und Tag, wie viele Kinder
+    erwartet werden — aus Vertrag, Gruppe, Betreuungszeit je Wochentag und
+    Abmeldung —, wie viele Fachkräfte das zur stärksten Zeit braucht und wie
+    viele im Dienstplan stehen. Wo am Tag genug Menschen eingeteilt sind,
+    aber zur falschen Zeit, steht die Uhrzeit da („08:00–10:00: 2 gebraucht,
+    1 eingeteilt"). Ein Kind ohne Betreuungszeit zählt den ganzen Tag, eines
+    ohne Geburtsdatum nach der strengsten Stufe, eines ohne Gruppe in keinem
+    Bedarf — und alle drei Fälle stehen auf der Seite, damit niemand über die
+    Zahl rätselt. Kein Kind in irgendeiner Antwort
+  - **Der Dienstplan rechnet damit** (§323): Der Bedarf je Gruppe und Tag
+    geht ins Regelmodell. Im Rechendienst ERSETZT er die feste
+    Mindestbesetzung (nach oben wie nach unten); in den Regelpaketen bleibt
+    die Zahl des Pakets die Untergrenze, solange Kinder erwartet werden
+    („Gruppe 1 nie mit weniger als zwei"). Wird in einer Gruppe niemand
+    erwartet, braucht sie niemanden — das ist der Fall aus dem Konzept: Die
+    Kraft kann woanders einspringen, statt dass jemand aus dem Frei geholt
+    wird. Nachgewiesen mit dem echten Rechendienst, in der Kita Regenbogen
+  - **Eine Korrektur am Konzept** (`KONZEPT-KINDER-ANWESENHEIT.md` §12.1.2):
+    Dort stand „der Fachkraft-Kind-Schlüssel wird belegbar, pro Tag, pro
+    Gruppe". Der Personalschlüssel des Landes ist aber eine STELLENBEMESSUNG
+    über das Jahr (§ 11 Abs. 2 KitaFöG: „38,5 Wochenarbeitsstunden … für
+    jeweils fünf Kinder", mit allen Ausfallzeiten darin) — er sagt nicht, wie
+    viele Erwachsene um zehn Uhr im Raum stehen. Gebaut ist deshalb die
+    Besetzung im Raum als Einstellung; die Zahlen des Landes stehen nirgends
+    im Programm. **Gelesen habe ich nur die Fassung von 2011** — das Portal
+    des Landes war wieder nicht erreichbar
+  - **Fünf eigene Fehler, vor dem Abschluss gefunden und behoben:**
+    1. Blättern rechnete von der GELADENEN Woche aus statt von der gewählten:
+       Zweimal schnell „weiter" kam eine Woche weit, „weiter, zurück" endete
+       eine Woche vor dem Ausgang. Gefunden von der Browser-Prüfung.
+    2. Wochen, für die noch niemand geplant hatte, standen komplett in Rot da
+       („fehlt 2" in jeder Zeile, darunter jede Stunde des Tages als Lücke).
+       Das stimmte und war unbrauchbar. Gesehen auf dem Bildschirmfoto — die
+       Prüfung war grün. Jetzt heißt es „noch kein Dienstplan", ohne Rot.
+    3. Die Systemprüfung stellte ihren Ausgangszustand nur für ihre eigenen
+       Häuser her. Ein eingebauter Fehler der Gegenprobe hinterließ im Haus
+       der Standortleitung eine Regel — und von da an war jeder weitere Lauf
+       rot, aus dem falschen Grund.
+    4. Die Schließzeiten des Hauses (Betriebsferien, Brückentage) kannte die
+       Rechnung nicht: Zwischen den Jahren hätte sie für jede Gruppe Kinder
+       erwartet und „fehlt" gemeldet, und der Dienstplan hätte für ein
+       geschlossenes Haus Besetzung verlangt. Keine Prüfung kannte
+       Schließzeiten — aufgefallen ist es beim Durchdenken.
+    5. Wer im Urlaub oder krank gemeldet war und noch im Plan stand, zählte
+       als „eingeteilt" — bei einer Gruppe stand „reicht", in der am Morgen
+       jemand krank geworden war. Jetzt zählt nur, wer nicht abwesend
+       gemeldet ist; so rechnet auch der Dienstplan selbst
+- [ ] **Stufe 5, zweiter Teil — offen:**
+  - **Der Nachweis im Rückblick** (§324): an welchen Tagen die Besetzung in
+    welcher Gruppe eingehalten war — gegen die Kinder, die wirklich da waren
+    (bestätigt), nicht gegen die erwarteten. Offen ist auch die Frage, was
+    dabei als „Fachkraft war da" zählt: der Dienstplan oder die Stempeluhr
+  - **Die Stellenbemessung nach dem Landesschlüssel** (Soll-Stunden gegen
+    Ist-Stunden). Braucht den heutigen Wortlaut und die Anrechnungsregeln —
+    steht als Frage in `DEINE-LISTE.md`
+  - **Vier Entscheidungen des Trägers** (`DEINE-LISTE.md`): welche Zahlen in
+    die Regel gehören, wer als Fachkraft im Raum zählt, ob die Zahl des
+    Regelpakets die Untergrenze bleibt, ob die Stellen gerechnet werden sollen
+  - **Bewusst so, und zum Wissen:** Der Bedarf ist je TAG im Dienstplan, nicht
+    je Stunde — der Rechendienst weiß, wie viele Menschen eine Gruppe am Tag
+    braucht, nicht, wann. Ob sie zur richtigen Zeit da sind, zeigt die Seite
+    „Personalbedarf" hinterher. An Feiertagen und in Schließzeiten des Hauses
+    wird kein Bedarf gerechnet; dort gilt für den Dienstplan, was vorher galt
+  - **Beim Bauen gefunden und NICHT geändert:** Der Rechendienst selbst (ohne
+    Regelpaket, oder mit einem Paket, das die Besetzung dem Standort
+    überlässt) kennt „unterwegs" nicht — eine Gruppe auf Fahrt bekommt dort
+    weiter ihre Mindestbesetzung verlangt. Das war vor Stufe 5 so und ist es
+    noch; die Regelpakete der Kitas beachten es (§182). Es gehört in den
+    Rechendienst, nicht nebenbei in diese Stufe
 - [ ] **Stufe 6–11** — Gruppenbuch, Termine und Abstimmungen, Elternportal
       mit Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
       Vorfälle. Reihenfolge und Begründung: Konzept §10.4

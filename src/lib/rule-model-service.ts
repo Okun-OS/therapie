@@ -18,6 +18,7 @@ import type {
 import { letzterDienst } from './belastung'
 import { wunschSchicht, istWunschFrei } from './wunsch-zuordnung'
 import { wunschTage, wunschtageText } from './wunschtage'
+import { bedarfFuerDenDienstplan } from './kita/personalbedarf'
 
 const DAY_NAME_TO_DOW: Record<string, number> = {
   Mo: 1, Di: 2, Mi: 3, Do: 4, Fr: 5, Sa: 6, So: 0,
@@ -241,6 +242,17 @@ export async function buildRuleModel(
     unterwegsBis: u.unterwegsBis ?? undefined,
     unterwegsGrund: u.unterwegsGrund ?? undefined,
   }))
+
+  // §323 Der Kreis schließt sich: Wo die Kita-Edition rechnet, wie viele
+  // Kinder an einem Tag erwartet werden, bekommt die Gruppe ihren Bedarf je
+  // Tag mit — statt nur der festen Zahl, die jemand geschätzt hat. Ohne
+  // Edition, ohne Besetzungsregel oder ohne geführte Kinder kommt hier nichts
+  // dazu, und das Regelmodell ist dasselbe wie vorher.
+  const bedarfJeGruppe = await bedarfFuerDenDienstplan(customerId, locationId, von, bis)
+  for (const einheit of einheiten) {
+    const jeTag = bedarfJeGruppe.get(einheit.id)
+    if (jeTag) einheit.bedarfJeTag = jeTag
+  }
 
   // §169 Genehmigte Maßnahmen für diesen Zeitraum. Sie stehen nicht am
   // Rechenlauf, sondern am Tag: Wird nach einer Krankmeldung neu gerechnet,

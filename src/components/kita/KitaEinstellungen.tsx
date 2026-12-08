@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { KitaTuerschilder } from './KitaTuerschilder'
+import { KitaBesetzung } from './KitaBesetzung'
 import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
@@ -232,6 +233,10 @@ export function KitaEinstellungen() {
           {speichert ? 'Wird gespeichert …' : 'Speichern'}
         </Button>
       </div>
+
+      {/* §320 Die Besetzungsregel — für das oben gewählte Haus. Mit `key`,
+          damit ein angefangenes Formular nicht ins nächste Haus mitwandert. */}
+      <KitaBesetzung key={haus} haus={haus} />
 
       {/* §311 Die Türschilder — für alle Häuser, die diese Sitzung sieht. */}
       <KitaTuerschilder />

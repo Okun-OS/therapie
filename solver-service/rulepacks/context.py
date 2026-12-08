@@ -21,6 +21,33 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 
+def bedarf_am(gruppe: dict, tag: str) -> int | None:
+    """
+    §323 Was diese Gruppe an diesem Tag nach der BELEGUNG braucht.
+
+    Die Kita-Edition rechnet aus Vertraegen, Betreuungszeiten und Abmeldungen,
+    wie viele Kinder an einem Tag erwartet werden, und daraus — nach der
+    Besetzungsregel des Hauses — wie viele Kraefte die Gruppe braucht. Das
+    kommt im Regelmodell als `bedarfJeTag` an: {"2026-03-02": 3, …}.
+
+    `None` heisst: Fuer diesen Tag ist nichts gerechnet. Das ist der
+    Normalfall — kein Kita-Kunde, keine Besetzungsregel, in der Gruppe sind
+    keine Kinder gefuehrt, oder der Tag ist ein Feiertag. Dann gilt, was
+    vorher galt. `0` heisst etwas anderes: An dem Tag wird in der Gruppe
+    niemand erwartet.
+
+    Eine Zahl, die keine ist, zaehlt als „nichts gerechnet" — nie als 0. Aus
+    einem kaputten Eintrag darf keine unbesetzte Gruppe werden.
+    """
+    je_tag = gruppe.get("bedarfJeTag")
+    if not isinstance(je_tag, dict) or tag not in je_tag:
+        return None
+    wert = je_tag[tag]
+    if isinstance(wert, bool) or not isinstance(wert, (int, float)) or wert != int(wert) or wert < 0:
+        return None
+    return int(wert)
+
+
 class RegelFehler(Exception):
     """Ein Regelpaket passt nicht zu den Daten des Standorts."""
 
@@ -385,6 +412,31 @@ class PlanKontext:
         if not von or not bis:
             return False
         return str(von) <= tag <= str(bis)
+
+    def besetzung_am(self, gi: int, tag: str, fest: int) -> tuple[int, bool]:
+        """
+        §323 Wie viele Kraefte diese Gruppe an diesem Tag braucht — und ob die
+        Zahl aus der Belegung kommt.
+
+        `fest` ist die Zahl, die das Paket von sich aus verlangt („jede Gruppe
+        eine", „Gruppe 1 immer zwei"). Sie ist eine Entscheidung des Hauses und
+        bleibt die UNTERGRENZE, solange Kinder erwartet werden:
+
+            nichts gerechnet            → `fest`, wie bisher
+            niemand wird erwartet (0)   → 0: Die Gruppe braucht niemanden
+            sonst                       → das Groessere von beidem
+
+        Warum nicht einfach die gerechnete Zahl: „Gruppe 1 nie mit weniger als
+        zwei" steht im Paket, weil dort die Juengsten sind — das hebt eine
+        Rechnung nicht auf, die an einem ruhigen Tag auf eine Kraft kaeme.
+        Nach OBEN gilt die Rechnung dagegen immer; dafuer ist sie da.
+        """
+        gerechnet = bedarf_am(self.gruppen[gi], tag)
+        if gerechnet is None:
+            return fest, False
+        if gerechnet == 0:
+            return 0, True
+        return max(fest, gerechnet), True
 
     def gibt_niemanden_ab(self, gi: int, tag: str) -> bool:
         """

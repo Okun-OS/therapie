@@ -10,6 +10,7 @@ import { Kinderverwaltung } from './Kinderverwaltung'
 import { KitaFristen } from './KitaFristen'
 import { KitaEinstellungen } from './KitaEinstellungen'
 import { KitaNachweise } from './KitaNachweise'
+import { KitaBedarf } from './KitaBedarf'
 import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
@@ -48,7 +49,7 @@ interface Uebersicht {
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'kinder' | 'nachweise' | 'einstellungen' | 'fristen'
+type Reiter = 'heute' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -72,11 +73,11 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      {/* Fünf Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+      {/* Sechs Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
           lässt sich dann wischen, statt die Seite breiter zu machen. */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
         {([
-          ['heute', 'Heute'], ['kinder', 'Kinder'], ['nachweise', 'Nachweise'],
+          ['heute', 'Heute'], ['kinder', 'Kinder'], ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
           ['einstellungen', 'Einstellungen'], ['fristen', 'Datenschutz & Fristen'],
         ] as const).map(([id, text]) => (
           <button
@@ -96,6 +97,7 @@ export function KitaLeitung() {
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}
+      {reiter === 'bedarf' && <KitaBedarf onEinstellen={() => setReiter('einstellungen')} />}
       {reiter === 'nachweise' && <KitaNachweise />}
       {reiter === 'einstellungen' && <KitaEinstellungen />}
       {reiter === 'fristen' && <KitaFristen />}
