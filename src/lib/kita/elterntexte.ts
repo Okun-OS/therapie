@@ -136,6 +136,14 @@ export function meldungAnGruppe(): Nachricht {
   }
 }
 
+/** §310 Eltern haben die Abholung eines Kindes gemeldet. */
+export function abholungAnGruppe(): Nachricht {
+  return {
+    titel: 'Eine Abholung wartet',
+    text: 'In deiner Gruppe wurde ein Kind als abgeholt gemeldet. Bitte bestätigen.',
+  }
+}
+
 /** Ein Kind ist weder da noch abgemeldet. */
 export function nichtErschienenAnGruppe(): Nachricht {
   return {

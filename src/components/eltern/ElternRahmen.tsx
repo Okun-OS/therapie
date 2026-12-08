@@ -6,6 +6,7 @@ import { Blocks, UserRound, Briefcase } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { Logo } from '@/components/ui/Logo'
 import { AppRahmen } from '@/components/app/AppRahmen'
+import { Warteschlange } from '@/components/offline/Warteschlange'
 import { startpfad } from '@/lib/startpfad'
 
 /**
@@ -39,7 +40,9 @@ export function ElternRahmen({ children }: { children: React.ReactNode }) {
     { href: '/eltern', text: 'Meine Kinder', icon: Blocks, aktiv: pfad === '/eltern' },
     imDienst
       ? { href: startpfad(user!.role), text: 'Zur Arbeit', icon: Briefcase, aktiv: false }
-      : { href: '/eltern/konto', text: 'Konto', icon: UserRound, aktiv: pfad !== '/eltern' },
+      // Aktiv NUR auf der Kontoseite. Hier stand „alles außer /eltern" — an
+      // der Tür (`/t/…`), die denselben Rahmen trägt, leuchtete damit „Konto".
+      : { href: '/eltern/konto', text: 'Konto', icon: UserRound, aktiv: pfad.startsWith('/eltern/konto') },
   ]
 
   return (
@@ -60,6 +63,15 @@ export function ElternRahmen({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </header>
+
+      {/*
+        §313 Die Warteschlange. Kein Netz an der Tür ist in einer Kita der
+        Normalfall: Was Eltern dann melden, wird auf dem Telefon gemerkt und
+        nachgereicht — und hier steht, dass etwas wartet, auf jeder Seite des
+        Bereichs. Eine Meldung, die still im Telefon liegt, wäre schlimmer
+        als eine Fehlermeldung.
+      */}
+      <div className="max-w-xl mx-auto"><Warteschlange anrede="sie" /></div>
 
       <main
         className="max-w-xl mx-auto px-4 py-5"

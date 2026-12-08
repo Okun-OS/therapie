@@ -27,6 +27,8 @@ interface Zahlen {
   gemeldet: number
   /** §307 Von den Erwarteten: wie viele schon als nicht erschienen gelten. */
   nichtErschienen: number
+  /** §310 Von den Anwesenden: für wie viele die Abholung gemeldet, aber nicht bestätigt ist. */
+  abholungGemeldet: number
 }
 
 interface Uebersicht {
@@ -158,12 +160,19 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
             </div>
           ))}
         </div>
-        {(daten.summe.gemeldet > 0 || daten.summe.nichtErschienen > 0) && (
+        {(daten.summe.gemeldet > 0 || daten.summe.nichtErschienen > 0 || daten.summe.abholungGemeldet > 0) && (
           <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3"
             data-kita="summe-hinweis">
             {[
               daten.summe.gemeldet > 0
                 ? `${daten.summe.gemeldet} von den Eltern gemeldet, von der Gruppe noch nicht bestätigt`
+                : null,
+              // §310 Diese Kinder zählen oben unter „da" — zu Recht, bis die
+              // Gruppe die Abholung bestätigt. Dass eine Meldung wartet,
+              // steht hier.
+              // Jeder Teil muss für sich stehen können — oft ist er der einzige.
+              daten.summe.abholungGemeldet > 0
+                ? `${daten.summe.abholungGemeldet} ${daten.summe.abholungGemeldet === 1 ? 'Abholung' : 'Abholungen'} gemeldet, von der Gruppe noch nicht bestätigt`
                 : null,
               daten.summe.nichtErschienen > 0
                 ? `${daten.summe.nichtErschienen} nicht erschienen und nicht abgemeldet`
@@ -253,6 +262,11 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
                   {g.zahlen.gemeldet > 0 && (
                     <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800" data-kita="gruppe-gemeldet">
                       {g.zahlen.gemeldet} gemeldet
+                    </span>
+                  )}
+                  {g.zahlen.abholungGemeldet > 0 && (
+                    <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800" data-kita="gruppe-abholung">
+                      {g.zahlen.abholungGemeldet} Abholung gemeldet
                     </span>
                   )}
                   {g.zahlen.nichtErschienen > 0 && (

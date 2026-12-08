@@ -135,6 +135,7 @@ export async function GET(req: NextRequest) {
 
   const summe = {
     gesamt: 0, da: 0, gemeldet: 0, gegangen: 0, abgemeldet: 0, erwartet: 0, nichtErschienen: 0,
+    abholungGemeldet: 0,
   }
   for (const g of gruppen) {
     summe.gesamt += g.zahlen.gesamt
@@ -144,6 +145,7 @@ export async function GET(req: NextRequest) {
     summe.abgemeldet += g.zahlen.abgemeldet
     summe.erwartet += g.zahlen.erwartet
     summe.nichtErschienen += g.zahlen.nichtErschienen
+    summe.abholungGemeldet += g.zahlen.abholungGemeldet
   }
 
   return NextResponse.json({

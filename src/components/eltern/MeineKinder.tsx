@@ -1,15 +1,21 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Loader2, RefreshCw, Check, Clock, CalendarOff, Undo2, UserPlus, Phone,
-  ShieldCheck, Hourglass, X, LogIn, Smartphone,
+  ShieldCheck, Hourglass, X, LogIn, LogOut, Smartphone, CloudOff,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/lib/auth-context'
 import { startpfad } from '@/lib/startpfad'
+import {
+  elternMelden, kinderMerken, gemerkteKinder, wartendeMeldungen, KINDER_SCHLUESSEL,
+  OHNE_NETZ_HINWEIS, type GemerktesKind,
+} from '@/lib/kita/elternmeldung'
+import { entfernen } from '@/lib/warteschlange'
+import { schlangeGeaendert, SCHLANGE_EREIGNIS } from '@/components/offline/Warteschlange'
 
 /**
  * §305–§308 „Meine Kinder" — was Eltern sehen und tun.
@@ -52,6 +58,8 @@ interface Kind {
     aufenthalte: { kommen: string; gehen: string | null; bestaetigt: boolean }[]
     /** Die EIGENE, noch unbestätigte Meldung — sie lässt sich zurücknehmen. */
     gemeldet: boolean
+    /** §310 Die Abholung ist gemeldet, die Gruppe hat noch nicht bestätigt. */
+    abholungGemeldet: { um: string; vonMir: boolean } | null
     abgemeldet: Abwesenheit | null
     nichtErschienen: { antwort: 'spaeter' | 'abgemeldet' | null } | null
   }
@@ -87,9 +95,23 @@ async function anfrage(pfad: string, methode: string, daten?: unknown) {
   }
 }
 
+/** Kam auf diese Anfrage keine Antwort, weil kein Netz da ist? */
+const keinNetz = (r: { status: number; body: Record<string, any> }) =>
+  r.status === 0 || (r.status === 503 && r.body.error === 'offline')
+
 export function MeineKinder() {
-  const { user, logout } = useAuth()
+  const { user, logout, aktualisieren } = useAuth()
   const [daten, setDaten] = useState<Daten | null>(null)
+  /**
+   * §313 Der Stand lässt sich gerade nicht abrufen. Dann zeigt die Seite
+   * nicht den Stand von vorhin (der kann von gestern sein), sondern bietet
+   * je Kind beide Meldungen an und merkt, was getippt wird.
+   */
+  const [ohneNetz, setOhneNetz] = useState(false)
+  /** Die Kinder vom letzten Besuch mit Netz — nur Kennung und Vorname. */
+  const [gemerkt, setGemerkt] = useState<GemerktesKind[]>([])
+  /** Was noch im Telefon wartet. */
+  const [wartend, setWartend] = useState<ReturnType<typeof wartendeMeldungen>>([])
   /** Warum der Bereich nichts zeigt: kein Kind zugeordnet, Edition aus, Fehler. */
   const [zu, setZu] = useState<{ text: string; code?: string } | null>(null)
   const [laedt, setLaedt] = useState(true)
@@ -101,14 +123,48 @@ export function MeineKinder() {
   const laden = useCallback(async () => {
     setLaedt(true)
     const r = await anfrage('/api/eltern/kinder', 'GET')
-    if (r.ok) { setDaten(r.body as Daten); setZu(null) }
-    else {
-      setDaten(null)
+    if (r.ok) {
+      setDaten(r.body as Daten); setZu(null); setOhneNetz(false)
+      kinderMerken(KINDER_SCHLUESSEL, (r.body as Daten).kinder)
+    } else if (keinNetz(r)) {
+      /*
+       * Kein Netz ist kein „nicht erreichbar". Die erste Fassung warf hier
+       * die Daten weg und zeigte eine Fehlerseite — mit dem Wort „offline"
+       * als Begründung und ohne einen einzigen Knopf. Gemerkt werden konnte
+       * damit nur, wem das Netz in genau der Sekunde zwischen Laden und
+       * Tippen abhandenkam; schon der Blick aufs Telefon in der Garderobe
+       * lud die Seite neu und räumte die Knöpfe ab.
+       */
+      setOhneNetz(true); setZu(null)
+      setGemerkt(gemerkteKinder(KINDER_SCHLUESSEL))
+    } else {
+      setDaten(null); setOhneNetz(false)
       setZu({ text: r.body.error ?? 'Die Seite konnte nicht geladen werden.', code: r.body.code })
     }
+    setWartend(wartendeMeldungen())
     setLaedt(false)
   }, [])
   useEffect(() => { void laden() }, [laden])
+
+  // `aktualisieren` ist bei jedem Zeichnen eine neue Funktion — für den
+  // Lauscher zählt nur die jeweils letzte.
+  const kontoNeu = useRef(aktualisieren)
+  kontoNeu.current = aktualisieren
+  /*
+   * §313 Das Netz ist wieder da, oder die Warteschlange hat etwas übertragen
+   * (oder verworfen): den Stand neu holen. Ohne das stünde die Seite weiter
+   * auf „kein Netz", während die Meldung längst angekommen ist.
+   */
+  useEffect(() => {
+    const wiederDa = () => { void kontoNeu.current(); void laden() }
+    const schlange = () => { void laden() }
+    window.addEventListener('online', wiederDa)
+    window.addEventListener(SCHLANGE_EREIGNIS, schlange)
+    return () => {
+      window.removeEventListener('online', wiederDa)
+      window.removeEventListener(SCHLANGE_EREIGNIS, schlange)
+    }
+  }, [laden])
 
   // Zurück in der App: Der Stand von vorhin gilt nicht mehr.
   useEffect(() => {
@@ -129,6 +185,120 @@ export function MeineKinder() {
       : { text: r.body.error ?? 'Das hat nicht geklappt.', gut: false })
     await laden()
     return r.ok
+  }
+
+  /**
+   * §313 „Ist da" und „ist weg" — mit Netz sofort, ohne Netz gemerkt.
+   *
+   * Eigener Weg neben `tun`: Nur diese beiden Meldungen bleiben ohne
+   * Rückfrage gültig (die Gruppe bestätigt sie ohnehin). Eine Abholperson
+   * oder eine Abmeldung für nächste Woche wird NICHT gemerkt — dort soll,
+   * wer tippt, sofort wissen, ob es angekommen ist.
+   */
+  const melden = async (kindId: string, aktion: 'da' | 'weg', gut: string) => {
+    setArbeitet(true); setMeldung(null)
+    const a = await elternMelden({ kindId, aktion })
+    setArbeitet(false)
+    if (a.art === 'gesendet') {
+      setMeldung(a.ok
+        ? { text: a.body.text ?? gut, gut: true }
+        : { text: a.body.error ?? 'Das hat nicht geklappt.', gut: false })
+      await laden()
+    } else if (a.art === 'gemerkt') {
+      // Ab jetzt gilt: kein Netz. Die Ansicht wechselt, und dort steht bei
+      // dem Kind, was gemerkt ist — mit Uhrzeit und „Doch nicht".
+      setOhneNetz(true)
+      setGemerkt(gemerkteKinder(KINDER_SCHLUESSEL))
+      setWartend(wartendeMeldungen())
+      schlangeGeaendert()
+    } else {
+      setMeldung({
+        text: 'Kein Netz — und die Meldung ließ sich auch nicht merken. Bitte sagen Sie in der Gruppe Bescheid.',
+        gut: false,
+      })
+    }
+  }
+
+  if (ohneNetz) {
+    // Die Kinder: aus dem letzten Stand, wenn die Seite ihn noch hat — sonst
+    // aus dem, was das Telefon sich gemerkt hat.
+    const kinder: GemerktesKind[] = daten
+      ? daten.kinder.map(k => ({ id: k.id, vorname: k.vorname })) : gemerkt
+    return (
+      <div className="space-y-4" data-eltern="ohne-netz">
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-bold text-navy min-w-0 flex-1">
+            {kinder.length === 1 ? 'Mein Kind' : 'Meine Kinder'}
+          </h1>
+          <button
+            onClick={() => void laden()} aria-label="Erneut versuchen"
+            className="w-10 h-10 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-gray-500"
+          >
+            <RefreshCw size={16} className={laedt ? 'animate-spin' : ''} />
+          </button>
+        </div>
+        <div className="rounded-2xl bg-white border border-gray-200 p-4 flex items-start gap-3" data-eltern="ohne-netz-hinweis">
+          <CloudOff size={18} className="shrink-0 mt-0.5 text-gray-600" />
+          <p className="text-sm text-gray-700">{OHNE_NETZ_HINWEIS}</p>
+        </div>
+
+        {meldung && (
+          <p role="status" data-eltern="meldung" data-gut={meldung.gut ? '1' : '0'}
+            className={`text-sm rounded-xl px-3 py-2 border ${meldung.gut
+              ? 'text-teal-900 bg-teal-50 border-teal-200' : 'text-red-700 bg-red-50 border-red-200'}`}>
+            {meldung.text}
+          </p>
+        )}
+
+        {kinder.length === 0 && (
+          <p className="text-sm text-gray-600 bg-white rounded-2xl border border-gray-100 p-4" data-eltern="ohne-netz-leer">
+            Dieses Telefon war hier noch nie mit Netz — es kennt Ihre Kinder noch nicht. Bitte
+            sagen Sie in der Gruppe Bescheid.
+          </p>
+        )}
+        {kinder.map(kind => {
+          const offen = wartend.filter(w => w.kindId === kind.id)
+          return (
+            <section key={kind.id} className="bg-white rounded-2xl border border-gray-100 p-4 space-y-3"
+              data-eltern-kind={kind.id}>
+              <p className="font-bold text-navy text-lg">{kind.vorname}</p>
+              {offen.map(w => (
+                <div key={w.vorgangId} className="rounded-xl bg-gray-800 text-white px-3.5 py-3 space-y-1.5" data-eltern="gemerkt">
+                  <p className="text-sm font-semibold flex items-center gap-2">
+                    <CloudOff size={15} className="shrink-0" />
+                    Gemerkt um {w.um}: {w.aktion === 'da' ? 'ist da' : 'wird abgeholt'}
+                  </p>
+                  <p className="text-xs text-gray-200">
+                    Wird gesendet, sobald das Telefon wieder Netz hat. Die Gruppe bestätigt dann.
+                  </p>
+                  <button data-eltern="gemerkt-zurueck"
+                    onClick={() => { entfernen(w.vorgangId); setWartend(wartendeMeldungen()); schlangeGeaendert() }}
+                    className="text-xs font-semibold underline underline-offset-2 flex items-center gap-1.5">
+                    <Undo2 size={13} /> Doch nicht — nicht senden
+                  </button>
+                </div>
+              ))}
+              <div className="grid grid-cols-2 gap-2">
+                <Button className="h-12" disabled={arbeitet || offen.some(w => w.aktion === 'da')}
+                  data-eltern="ist-da"
+                  onClick={() => melden(kind.id, 'da', `Gemeldet. Die Gruppe bestätigt, dass ${kind.vorname} da ist.`)}>
+                  <LogIn size={16} /> Ist da
+                </Button>
+                <Button variant="ghost" className={UMRISSKNOPF} disabled={arbeitet || offen.some(w => w.aktion === 'weg')}
+                  data-eltern="ist-weg"
+                  onClick={() => melden(kind.id, 'weg', `Gemeldet. Die Gruppe bestätigt, dass ${kind.vorname} abgeholt ist.`)}>
+                  <LogOut size={16} /> Wird abgeholt
+                </Button>
+              </div>
+            </section>
+          )
+        })}
+        <p className="text-xs text-gray-500">
+          Abmelden für einen Tag und Abholpersonen eintragen geht erst wieder mit Netz — dort
+          soll sofort feststehen, ob es angekommen ist.
+        </p>
+      </div>
+    )
   }
 
   if (!daten) {
@@ -188,7 +358,7 @@ export function MeineKinder() {
 
       {daten.kinder.map(kind => (
         <Kindkarte
-          key={kind.id} kind={kind} arbeitet={arbeitet} tun={tun}
+          key={kind.id} kind={kind} arbeitet={arbeitet} tun={tun} melden={melden}
           onAbmelden={() => { setMeldung(null); setAbmeldenFuer(kind.id) }}
           onAbholer={() => { setMeldung(null); setAbholerFuer(kind.id) }}
         />
@@ -219,6 +389,12 @@ const ANTWORTKNOPF = 'h-11 border border-amber-300 bg-white text-amber-900 hover
 function standtext(k: Kind): { text: string; farbe: string; icon: typeof Check } {
   const h = k.heute
   const offen = h.aufenthalte.find(a => !a.gehen)
+  if (h.stand === 'da' && h.abholungGemeldet) {
+    return {
+      text: `Abholung um ${h.abholungGemeldet.um} gemeldet — die Gruppe bestätigt noch`,
+      farbe: 'bg-amber-50 text-amber-900', icon: Hourglass,
+    }
+  }
   if (h.stand === 'da') {
     return { text: `Ist da — seit ${offen?.kommen ?? ''}`, farbe: 'bg-teal-50 text-teal-800', icon: Check }
   }
@@ -243,9 +419,10 @@ function standtext(k: Kind): { text: string; farbe: string; icon: typeof Check }
   return { text: 'Noch nicht da', farbe: 'bg-gray-100 text-navy', icon: Clock }
 }
 
-function Kindkarte({ kind, arbeitet, tun, onAbmelden, onAbholer }: {
+function Kindkarte({ kind, arbeitet, tun, melden, onAbmelden, onAbholer }: {
   kind: Kind; arbeitet: boolean
   tun: (pfad: string, methode: string, body: unknown, gut: string) => Promise<boolean>
+  melden: (kindId: string, aktion: 'da' | 'weg', gut: string) => Promise<void>
   onAbmelden: () => void; onAbholer: () => void
 }) {
   const h = kind.heute
@@ -318,8 +495,7 @@ function Kindkarte({ kind, arbeitet, tun, onAbmelden, onAbholer }: {
           <div className="space-y-2">
             <div className="grid grid-cols-2 gap-2">
               <Button className="h-12" disabled={arbeitet} data-eltern="ist-da"
-                onClick={() => tun('/api/eltern/meldung', 'POST',
-                  { kindId: kind.id, aktion: 'da' }, `Gemeldet. Die Gruppe bestätigt, dass ${kind.vorname} da ist.`)}>
+                onClick={() => melden(kind.id, 'da', `Gemeldet. Die Gruppe bestätigt, dass ${kind.vorname} da ist.`)}>
                 <LogIn size={16} /> Ist da
               </Button>
               <Button variant="ghost" className={UMRISSKNOPF} disabled={arbeitet} data-eltern="abmelden"
@@ -332,6 +508,24 @@ function Kindkarte({ kind, arbeitet, tun, onAbmelden, onAbholer }: {
               Aufsicht beginnt, wenn die Gruppe {kind.vorname} gesehen hat.
             </p>
           </div>
+        )}
+        {/* §310 Ist das Kind da, lässt sich die Abholung melden — auch ohne
+            Schild an der Tür. Die Gruppe bestätigt sie. */}
+        {h.stand === 'da' && !h.abholungGemeldet && (
+          <div className="space-y-2">
+            <Button variant="ghost" className={`w-full ${UMRISSKNOPF}`} disabled={arbeitet} data-eltern="ist-weg"
+              onClick={() => melden(kind.id, 'weg', `Gemeldet. Die Gruppe bestätigt, dass ${kind.vorname} abgeholt ist.`)}>
+              <LogOut size={16} /> Wird jetzt abgeholt
+            </Button>
+          </div>
+        )}
+        {h.stand === 'da' && h.abholungGemeldet?.vonMir && (
+          <button disabled={arbeitet} data-eltern="abholung-zurueck"
+            onClick={() => tun('/api/eltern/meldung', 'POST',
+              { kindId: kind.id, aktion: 'zurueck' }, 'Die Meldung ist zurückgenommen.')}
+            className="text-sm text-gray-600 font-semibold flex items-center gap-1.5 disabled:opacity-50">
+            <Undo2 size={14} /> Meldung zurücknehmen — {kind.vorname} bleibt noch
+          </button>
         )}
         {h.stand === 'gemeldet' && h.gemeldet && (
           <button disabled={arbeitet} data-eltern="meldung-zurueck"

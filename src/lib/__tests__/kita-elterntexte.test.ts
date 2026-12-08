@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   einladungstext, eintragungAnEltern, eintragungAnLeitung, bestaetigungAnEltern,
   ruecknahmeAnEltern, ruecknahmeAnLeitung, ruecknahmeAnGruppe, meldungAnGruppe,
-  nichtErschienenAnGruppe, type Nachricht,
+  nichtErschienenAnGruppe, abholungAnGruppe, type Nachricht,
 } from '../kita/elterntexte'
 import { nachrichtAnEltern } from '../kita/nichterschienen'
 
@@ -35,6 +35,7 @@ const OHNE_NAMEN: [string, Nachricht][] = [
   ['Rücknahme an die Leitung', ruecknahmeAnLeitung()],
   ['Rücknahme an die Gruppe', ruecknahmeAnGruppe()],
   ['Meldung an die Gruppe', meldungAnGruppe()],
+  ['Abholung an die Gruppe', abholungAnGruppe()],
   ['Nicht erschienen an die Gruppe', nichtErschienenAnGruppe()],
 ]
 
@@ -115,7 +116,7 @@ describe('Was NICHT darin steht', () => {
 
   it('was aufs Telefon oder an die Leitung geht, nimmt gar keinen Namen entgegen', () => {
     for (const f of [eintragungAnLeitung, ruecknahmeAnLeitung, ruecknahmeAnGruppe,
-      meldungAnGruppe, nichtErschienenAnGruppe]) {
+      meldungAnGruppe, abholungAnGruppe, nichtErschienenAnGruppe]) {
       expect(f.length, f.name).toBe(0)
     }
     // … und nennt „ein Kind", nicht dieses.

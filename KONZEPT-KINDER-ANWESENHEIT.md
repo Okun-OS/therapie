@@ -1,19 +1,26 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Stand 08.12.2026: Stufe 1 ist gebaut und nachgewiesen, Stufe 2 bis auf
-> zwei Punkte** — „ist weg" als Meldung der Eltern und die Warteschlange ohne
-> Netz stehen in §10 unter Stufe 2 und sind noch nicht gebaut; sie kommen mit
-> Stufe 3.
+> **Stand 08.12.2026: Die Stufen 1 bis 3 sind gebaut und nachgewiesen.**
 > Stufe 1 (§297–§302): der Schalter je Kunde, Kinder und Abholberechtigte,
 > die Tagesliste der Fachkraft mit Dienstbindung, Kommen und Gehen, das
-> Löschkonzept, die Oberflächen. Stufe 2 (§305–§309): der Zugang der Eltern —
-> Einladung, „ist da" mit Bestätigung durch die Gruppe, Abmelden, „nicht
-> erschienen" je Haus eingestellt, Abholpersonen mit Kennwort und
-> Bestätigung durch die Einrichtung. Was genau es gibt und was offen ist,
-> steht in `STAND.md` unter „Kita-Edition"; dieses Dokument bleibt das
-> Konzept dahinter.
+> Löschkonzept, die Oberflächen. Stufe 2 (§305–§309, vollständig seit
+> §310/§313): der Zugang der Eltern — Einladung, „ist da" UND „ist weg" mit
+> Bestätigung durch die Gruppe, Abmelden, „nicht erschienen" je Haus
+> eingestellt, Abholpersonen mit Kennwort und Bestätigung durch die
+> Einrichtung, die Warteschlange ohne Netz. Stufe 3 (§311–§312): das
+> Türschild — ein Schild je Tür als NFC-Adresse und QR-Code, die Seite, die
+> beim Öffnen meldet, und das Fenster für „War ein Versehen". Was genau es
+> gibt und was offen ist, steht in `STAND.md` unter „Kita-Edition"; dieses
+> Dokument bleibt das Konzept dahinter.
 >
-> **Sieben Stellen sind anders gebaut als hier beschrieben** — jeweils
+> **Nicht nachgewiesen ist, was nur ein Telefon zeigen kann:** ob beim
+> Dranhalten ein neuer Tab entsteht (dann meldet die Seite von selbst) oder
+> ein alter wiederverwendet wird (dann zeigt sie den Knopf), und was ein
+> Telefon tut, das den Tab aus dem Speicher geworfen hat. Die Seite ist so
+> gebaut, dass sie im Zweifel fragt statt meldet — der Versuch am Gerät
+> steht in `DEINE-LISTE.md`.
+>
+> **Elf Stellen sind anders gebaut als hier beschrieben** — jeweils
 > bewusst, und hier vermerkt, damit Konzept und Programm nicht still
 > auseinanderlaufen:
 >
@@ -51,6 +58,30 @@
 >   Protokollfrist (90 Tage) gelöscht statt nach fünf Jahren.
 > - **Eltern werden mit „Sie" angesprochen**, die Beschäftigten weiter mit
 >   „du". Ob eine Kita ihre Eltern duzt, entscheidet sie, nicht ihre Software.
+> - **§4 „Das System … schaltet um"** — gebaut, aber nur in den zwei Lagen,
+>   in denen es nichts zu deuten gibt (erwartet → „ist da"; da → „ist weg").
+>   In jeder anderen FRAGT die Seite: bei mehreren eigenen Kindern an der
+>   Tür, wenn schon eine Meldung wartet, wenn das Kind heute schon gegangen
+>   oder abgemeldet ist — und in den ersten zehn Minuten nach dem Kommen.
+>   Das Letzte stand nicht im Konzept: Beide Eltern halten ihr Telefon dran,
+>   die Fachkraft hat die erste Meldung schon bestätigt, und der zweite Tipp
+>   wäre eine Abholung zwanzig Sekunden nach der Ankunft.
+> - **§4 „… beim Öffnen"** — die Seite meldet nur, wenn der Aufruf ein
+>   frischer Tipp war. Ein neu geladener oder vom Telefon wiederhergestellter
+>   Tab, eine Seite im Hintergrund, eine vom Browser vorausgeladene Seite und
+>   ein Umweg über die Anmeldung von mehr als zehn Minuten melden nichts. Das
+>   Konzept kannte diese Fälle nicht; ohne die Regel meldete der Tab vom
+>   Morgen mittags eine Abholung, die niemand abgegeben hat.
+> - **§4 „Er sagt, an welcher Tür jemand steht"** — gespeichert wird, DASS
+>   an einer Tür gemeldet wurde, nicht an welcher. Für eine Kita mit einem
+>   Schild je Gruppenraum trägt die Tür nichts bei, was die Gruppe des Kindes
+>   nicht schon sagt. Im Hort (Stufe 9: Kind wechselt zwischen Räumen) wird
+>   die Tür zur Information — dann kommt sie dazu.
+> - **§4 erwog zwei Aufkleber für den Fall ohne Netz.** Gebaut ist einer:
+>   Ohne Netz kennt die Seite den Stand nicht und bietet deshalb BEIDE
+>   Meldungen an; getippt wird, was zutrifft, und nachgereicht mit der
+>   Uhrzeit des Tippens. Eine Meldung von gestern wird abgewiesen, nicht
+>   umgedeutet.
 >
 > Alles ab hier ist der Vorschlag zur Besprechung vom 01.12.2026, mit den
 > Entscheidungen vom 07.12. Wo ich etwas nachgelesen habe, steht die Quelle

@@ -8,9 +8,7 @@
 
 import { describe, it, expect } from 'vitest'
 import {
-  tagesstand, istUhrzeit, kommenPruefen, gehenPruefen, darfAbholen,
-  vollmachtFehler, gruppeAm, betreuungAm, wochentagVon, heuteVereinbart, nurGemeldet,
-  HOECHSTE_VOLLMACHT_TAGE, type KontaktKurz,
+  tagesstand, istUhrzeit, kommenPruefen, gehenPruefen, darfAbholen, vollmachtFehler, gruppeAm, betreuungAm, wochentagVon, heuteVereinbart, nurGemeldet, HOECHSTE_VOLLMACHT_TAGE, type KontaktKurz, abholungGemeldet, tuerschritt, minutenZwischen, TUER_BEDENKZEIT_MINUTEN,
 } from '../kita/tagesliste'
 
 const TAG = '2026-12-07'
@@ -357,3 +355,95 @@ describe('§306 Gemeldet ist nicht da', () => {
   })
 })
 
+
+describe('§310 Eine gemeldete Abholung ist noch kein Gehen', () => {
+  const bestaetigt = new Date('2026-12-08T07:50:00Z')
+
+  it('wartet nur an einem offenen Aufenthalt', () => {
+    expect(abholungGemeldet({ kommen: '07:42', gehen: null, bestaetigtAm: bestaetigt, gehenGemeldet: '15:02' })).toBe(true)
+    expect(abholungGemeldet({ kommen: '07:42', gehen: null, bestaetigtAm: bestaetigt, gehenGemeldet: null })).toBe(false)
+    expect(abholungGemeldet({ kommen: '07:42', gehen: null, bestaetigtAm: bestaetigt })).toBe(false)
+  })
+
+  it('GEGENPROBE: Ist das Gehen gebucht, wartet nichts mehr — gleich, was im Feld steht', () => {
+    expect(abholungGemeldet({ kommen: '07:42', gehen: '15:05', bestaetigtAm: bestaetigt, gehenGemeldet: '15:02' })).toBe(false)
+  })
+
+  it('das Kind bleibt DA, solange die Gruppe die Abholung nicht bestätigt hat', () => {
+    // Die Aufsicht endet nicht, wenn ein Elternteil auf einen Aufkleber tippt.
+    expect(tagesstand(
+      [{ kommen: '07:42', gehen: null, bestaetigtAm: bestaetigt, gehenGemeldet: '15:02' }], [], '2026-12-08',
+    )).toBe('da')
+  })
+
+  it('GEGENPROBE: Erst mit dem gebuchten Gehen ist es gegangen', () => {
+    expect(tagesstand(
+      [{ kommen: '07:42', gehen: '15:02', bestaetigtAm: bestaetigt, gehenGemeldet: null }], [], '2026-12-08',
+    )).toBe('gegangen')
+  })
+})
+
+describe('§312 Was ein Tipp an der Tür bedeutet', () => {
+  // Seit dem Morgen da — weit über der Bedenkzeit.
+  const LANGE = 8 * 60
+
+  it('erwartet → „ist da"', () => {
+    expect(tuerschritt('erwartet', false, 0)).toBe('da')
+  })
+
+  it('da → „ist weg"', () => {
+    expect(tuerschritt('da', false, LANGE)).toBe('weg')
+  })
+
+  it('in jeder anderen Lage wird gefragt, nicht gehandelt', () => {
+    expect(tuerschritt('gemeldet', false, LANGE)).toBe('fragen')     // Ankunft gemeldet, nicht bestätigt
+    expect(tuerschritt('da', true, LANGE)).toBe('fragen')            // Abholung schon gemeldet
+    expect(tuerschritt('gegangen', false, LANGE)).toBe('fragen')     // war da und ist weg
+    expect(tuerschritt('abgemeldet', false, LANGE)).toBe('fragen')   // abgemeldet und steht doch da
+  })
+
+  it('zweimal tippen meldet nicht hin und her', () => {
+    // Nach „ist da" ist der Stand „gemeldet": Der zweite Tipp fragt.
+    expect(tuerschritt('erwartet', false, 0)).toBe('da')
+    expect(tuerschritt('gemeldet', false, 0)).toBe('fragen')
+    // Nach „ist weg" wartet die Abholung: Der zweite Tipp fragt.
+    expect(tuerschritt('da', false, LANGE)).toBe('weg')
+    expect(tuerschritt('da', true, LANGE)).toBe('fragen')
+  })
+
+  it('wer gerade erst gekommen ist, wird nicht mit dem zweiten Tipp abgeholt', () => {
+    // Beide Eltern tippen, die Fachkraft hat die erste Meldung schon bestätigt.
+    expect(tuerschritt('da', false, 0)).toBe('fragen')
+    expect(tuerschritt('da', false, TUER_BEDENKZEIT_MINUTEN - 1)).toBe('fragen')
+  })
+
+  it('GEGENPROBE: nach der Bedenkzeit ist ein Tipp wieder eine Abholung', () => {
+    expect(tuerschritt('da', false, TUER_BEDENKZEIT_MINUTEN)).toBe('weg')
+    // Und sie ist kurz: Eine Eingewöhnung von einer halben Stunde liegt darüber.
+    expect(TUER_BEDENKZEIT_MINUTEN).toBeLessThanOrEqual(15)
+  })
+
+  it('eine unlesbare Dauer heißt fragen, nicht handeln', () => {
+    expect(tuerschritt('da', false, NaN)).toBe('fragen')
+  })
+
+  it('die Bedenkzeit berührt „ist da" nicht', () => {
+    expect(tuerschritt('erwartet', false, NaN)).toBe('da')
+  })
+
+  it('kennt genau diese drei Ausgänge — für jede Lage einen', () => {
+    for (const stand of ['da', 'gemeldet', 'gegangen', 'abgemeldet', 'erwartet'] as const) {
+      for (const wartet of [true, false]) {
+        for (const minuten of [0, LANGE]) {
+          expect(['da', 'weg', 'fragen']).toContain(tuerschritt(stand, wartet, minuten))
+        }
+      }
+    }
+  })
+
+  it('Minuten zwischen zwei Uhrzeiten', () => {
+    expect(minutenZwischen('07:42', '07:50')).toBe(8)
+    expect(minutenZwischen('07:42', '16:05')).toBe(8 * 60 + 23)
+    expect(minutenZwischen('07:42', '07:42')).toBe(0)
+  })
+})

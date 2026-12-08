@@ -239,6 +239,8 @@ async function wegraeumen() {
   // §307 Was ein Haus für sich eingestellt hat — sonst erbte ein Lauf die
   // Regel „nicht erschienen" vom vorigen.
   await prisma.kitaStandort.deleteMany({ where: { customerId: { in: [A, B, C] } } })
+  // §311 Türschilder — Abschnitt 14 zählt sie je Träger ab.
+  await prisma.kitaTuerschild.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.scheduleEntry.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.timeLog.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.orgSettings.updateMany({
@@ -1149,6 +1151,8 @@ const zaehle = async customerId => ({
   meldungen: await prisma.kindMeldung.count({ where: { customerId } }),
   hausregeln: await prisma.kitaStandort.count({ where: { customerId } }),
   elternkonten: await prisma.user.count({ where: { customerId, role: 'sorgeberechtigt' } }),
+  // §311 Was mit Stufe 3 dazukam.
+  schilder: await prisma.kitaTuerschild.count({ where: { customerId } }),
 })
 
 const fremdKontakt = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
@@ -1188,6 +1192,19 @@ const leitungAlsMutter = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakt
 })).body.kontakt?.id
 await prisma.kindKontakt.update({ where: { id: leitungAlsMutter }, data: { userId: leitungC.id } })
 
+/*
+ * §311 Und was Stufe 3 hinterlässt: ein Türschild. Es hängt danach noch an
+ * der Tür — aber seine Adresse darf nichts mehr öffnen, und in der Datenbank
+ * hat es nichts mehr verloren. Je eines bei beiden Trägern: das von C geht
+ * mit, das von A ist die Gegenprobe.
+ */
+const schildC = (await sende(fremd, '/api/kita/tuerschilder', 'POST', {
+  locationId: C_ORT, bezeichnung: 'Prüftür Entfernen C',
+})).body.schild?.id
+const schildA = (await sende(leitung, '/api/kita/tuerschilder', 'POST', {
+  locationId: A_ORT, bezeichnung: 'Prüftür Entfernen A',
+})).body.schild?.id
+
 const vorC = await zaehle(C)
 const vorA = await zaehle(A)
 check('Ausgangslage: Beide Träger haben Kinderdaten',
@@ -1196,6 +1213,9 @@ check('Ausgangslage: Beide Träger haben Kinderdaten',
 check('§309 Ausgangslage: C hat eine Meldung, eine Hausregel und einen Eltern-Zugang; A hat seinen eigenen',
   vorC.meldungen === 1 && vorC.hausregeln === 1 && vorC.elternkonten === 1 && vorA.elternkonten === 1,
   `C: ${JSON.stringify(vorC)} · A: ${JSON.stringify(vorA)}`)
+check('§311 Ausgangslage: Beide Träger haben je ein Türschild',
+  !!schildC && !!schildA && vorC.schilder === 1 && vorA.schilder === 1,
+  `C: ${vorC.schilder} · A: ${vorA.schilder}`)
 
 const standOkun = await hole(okun, '/api/okun/kita-edition')
 check('OKUN sieht je Kunde die ZAHL der Kinder — und sonst nichts über sie',
@@ -1231,6 +1251,11 @@ check('§309 Mitgegangen sind auch: die Meldung, die Hausregel und der reine Elt
     && r.body.entfernt?.Elternzugang === 1
     && !(await prisma.user.findUnique({ where: { id: elternC.id } })),
   JSON.stringify(r.body.entfernt))
+check('§311 Mitgegangen ist auch das Türschild von C — das von A hängt weiter',
+  r.body.entfernt?.KitaTuerschild === 1
+    && !(await prisma.kitaTuerschild.findUnique({ where: { id: schildC } }))
+    && (await prisma.kitaTuerschild.findUnique({ where: { id: schildA } }))?.aktiv === true,
+  JSON.stringify(r.body.entfernt?.KitaTuerschild))
 const spurDanach = await prisma.auditLog.findUnique({ where: { id: spurC.id } })
 check('… sein Eintrag im Protokoll BLEIBT — aber ohne seine Adresse',
   !!spurDanach && spurDanach.userEmail === '(Eltern-Zugang entfernt)'

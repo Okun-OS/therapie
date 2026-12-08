@@ -803,6 +803,7 @@ function lesbar(feld: string, wert: unknown): string {
   if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)) return datumKurz(wert)
   if (wert === 'fachkraft') return 'die Einrichtung'
   if (wert === 'eltern') return 'Eltern'
+  if (wert === 'tuer') return 'Eltern, am Türschild'
   return String(wert)
 }
 

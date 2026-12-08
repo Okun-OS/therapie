@@ -18,11 +18,87 @@ export interface AufenthaltKurz {
    * wurde und nur `kommen`/`gehen` kennt, was es war.
    */
   bestaetigtAm?: Date | string | null
+  /**
+   * §310 Die Uhrzeit, zu der Eltern „ist weg" gemeldet haben — solange die
+   * Gruppe die Abholung noch nicht bestätigt hat. Leer, wenn nichts wartet.
+   */
+  gehenGemeldet?: string | null
 }
 
 /** Ist das bisher nur eine Meldung der Eltern, die noch niemand bestätigt hat? */
 export function nurGemeldet(a: AufenthaltKurz): boolean {
   return a.bestaetigtAm === null
+}
+
+/**
+ * §310 Wartet an diesem Aufenthalt eine gemeldete Abholung auf Bestätigung?
+ *
+ * Nur an einem OFFENEN Aufenthalt. Ist das Gehen gebucht, ist die Frage
+ * erledigt — gleich, was in dem Feld noch stünde.
+ */
+export function abholungGemeldet(a: AufenthaltKurz): boolean {
+  return !a.gehen && !!a.gehenGemeldet
+}
+
+/**
+ * §312 Was ein Tipp an der Tür bedeutet.
+ *
+ * EIN Schild je Tür — das Programm weiß, ob das Kind gerade da ist, und
+ * schaltet um. Aber nur in den beiden Lagen, in denen es nichts zu deuten
+ * gibt:
+ *
+ *   erwartet                       → „ist da" melden
+ *   da, keine Abholung gemeldet    → „ist weg" melden
+ *
+ * In jeder anderen Lage wird NICHTS gemeldet, sondern gezeigt und gefragt.
+ * Ein Tipp ist schnell getan — auch aus Versehen, auch zweimal. Wo er zwei
+ * Dinge heißen kann, entscheidet nicht das Programm, welches gemeint war:
+ *
+ *   gemeldet     Die Ankunft ist gemeldet, die Gruppe hat noch nicht
+ *                bestätigt. Ein zweiter Tipp heißt entweder „doch nicht"
+ *                oder „wird schon wieder abgeholt".
+ *   da, Abholung gemeldet   Dasselbe von der anderen Seite.
+ *   gegangen     War da und ist weg. Kommt es wieder — oder wurde nur noch
+ *                einmal gegen das Schild gekommen?
+ *   abgemeldet   Für heute abgemeldet und steht doch an der Tür? Dann sagt
+ *                es jemand ausdrücklich.
+ *   da, aber erst seit Minuten   Beide Eltern bringen das Kind, beide halten
+ *                ihr Telefon ans Schild — „sicher ist sicher". Hat die
+ *                Fachkraft an der Tür die erste Meldung schon bestätigt, wäre
+ *                der zweite Tipp eine Abholung, zwanzig Sekunden nach der
+ *                Ankunft. In der Bringzeit ist das der wahrscheinlichste
+ *                Doppeltipp überhaupt, und er sähe aus wie eine echte Meldung.
+ *                Wer sein Kind wirklich nach fünf Minuten wieder mitnimmt,
+ *                tippt einmal mehr.
+ */
+export type Tuerschritt = 'da' | 'weg' | 'fragen'
+
+/** So lange nach dem Kommen heißt ein Tipp an der Tür noch nicht „wird abgeholt". */
+export const TUER_BEDENKZEIT_MINUTEN = 10
+
+/**
+ * `minutenDa`: wie lange der offene Aufenthalt schon läuft. Nur in der Lage
+ * „da" von Belang; überall sonst wird ohnehin gefragt oder „ist da" gemeldet.
+ */
+export function tuerschritt(
+  stand: Tagesstand, wartendeAbholung: boolean, minutenDa: number,
+): Tuerschritt {
+  if (stand === 'erwartet') return 'da'
+  if (stand === 'da' && !wartendeAbholung) {
+    // Eine unlesbare Dauer (NaN) fällt mit Absicht auf „fragen": Im Zweifel
+    // handelt das Programm nicht.
+    return minutenDa >= TUER_BEDENKZEIT_MINUTEN ? 'weg' : 'fragen'
+  }
+  return 'fragen'
+}
+
+/** Minuten zwischen zwei Uhrzeiten desselben Tages („HH:MM"). */
+export function minutenZwischen(von: string, bis: string): number {
+  const m = (uhr: string) => {
+    const [h, min] = uhr.split(':').map(Number)
+    return h * 60 + min
+  }
+  return m(bis) - m(von)
 }
 
 export interface AbwesenheitKurz {

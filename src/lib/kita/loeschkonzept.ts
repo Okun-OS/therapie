@@ -64,7 +64,8 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
   {
     id: 'anwesenheit',
     bezeichnung: 'Anwesenheiten',
-    beschreibung: 'Wann Ihr Kind gekommen und gegangen ist, und wer es abgeholt hat.',
+    beschreibung: 'Wann Ihr Kind gekommen und gegangen ist, wer es abgeholt hat — und wie es '
+      + 'erfasst wurde: von der Einrichtung, von Ihnen in der App oder von Ihnen am Türschild.',
     modelle: ['KindAufenthalt'],
     behandlung: 'anonymisieren',
     wann: 'Nach Ablauf der Aufbewahrungsfrist — mindestens fünf Jahre nach '
@@ -147,7 +148,10 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     id: 'elternzugang',
     bezeichnung: 'Eltern-Zugänge',
     beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
-      + '(nur als Prüfwert, nie lesbar).',
+      + '(nur als Prüfwert, nie lesbar). Auf IHREM Telefon merkt sich die App außerdem die '
+      + 'Vornamen Ihrer Kinder und Meldungen, die noch nicht übertragen sind — damit sich '
+      + 'auch ohne Netz melden lässt. Beides liegt nur auf Ihrem Gerät: die Vornamen bis '
+      + 'zum Abmelden, eine Meldung, bis sie übertragen oder abgewiesen ist.',
     /*
      * KEIN eigenes Modell: Der Zugang ist eine Zeile in der Kontentabelle,
      * die es für die Beschäftigten ohnehin gibt (Rolle `sorgeberechtigt`).
@@ -613,6 +617,9 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       // §306 Von der Einrichtung bestätigt — oder nur von Eltern gemeldet.
       bestaetigt: z.bestaetigtAm !== null, bestaetigtAm: z.bestaetigtAm,
       gehen: z.gehen, gehenErfasstDurch: z.gehenQuelle,
+      // §310 Eine Abholung, die Eltern gemeldet haben und die niemand
+      // bestätigt hat — nur solange der Aufenthalt offen ist.
+      abholungGemeldetUm: z.gehen ? null : z.gehenGemeldet,
       abgeholtVon: z.abgeholtVonKontaktId
         ? kitaEntschluesseln(
           kontakte.find(c => c.id === z.abgeholtVonKontaktId)?.nameVerschluesselt) : null,
@@ -814,6 +821,9 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // §307 Was die Häuser für sich eingestellt haben — keine Personendaten,
     // aber Daten des Trägers, die ohne die Edition niemand mehr braucht.
     entfernt.KitaStandort = (await db.kitaStandort.deleteMany({ where: { customerId } })).count
+    // §311 Die Türschilder. Ihre Kennungen hängen danach noch an den Türen —
+    // sie öffnen dann nichts mehr.
+    entfernt.KitaTuerschild = (await db.kitaTuerschild.deleteMany({ where: { customerId } })).count
     entfernt.Kind = (await db.kind.deleteMany({ where: { customerId } })).count
 
     /*

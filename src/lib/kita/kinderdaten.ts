@@ -3,7 +3,7 @@ import { tagIn, uhrzeitIn } from '../zeitzone'
 import { kitaEntschluesseln } from './kinderschluessel'
 import {
   tagesstand, gruppeAm, betreuungAm, darfAbholen, heuteVereinbart, nurGemeldet,
-  type Tagesstand,
+  abholungGemeldet, type Tagesstand,
 } from './tagesliste'
 import {
   faelligAb, istNichtErschienen, type NichtErschienenRegel,
@@ -112,6 +112,19 @@ export interface Listenkind {
   nichtErschienen: { seit: string; antwort: string | null } | null
   abgemeldet: { id: string; von: string; bis: string; grund: string | null } | null
   hinweis: string | null
+  /**
+   * §310 Eltern haben „ist weg" gemeldet, die Gruppe hat die Abholung noch
+   * nicht bestätigt. Das Kind steht weiter unter „da". `von` ist, wer nach
+   * eigener Angabe abholt — der Name steht hier, weil die Fachkraft genau
+   * diese Person vor sich haben sollte.
+   *
+   * `darf`: Darf, wer gemeldet hat, das Kind JETZT noch abholen? Zwischen
+   * dem Tipp der Eltern und der Übergabe kann ein Widerruf liegen. Die erste
+   * Fassung zeigte die Meldung dann unverändert — mit Namen und einem Knopf
+   * „Abgeholt", der erst beim Antippen scheiterte. Gerade in dem einen Fall,
+   * in dem es darauf ankommt, sah die Zeile aus wie jede andere.
+   */
+  abholungGemeldet: { um: string; von: string | null; kontaktId: string | null; darf: boolean } | null
   /** Wer das Kind HEUTE abholen darf. Ohne Telefonnummern — die gibt es je Kind. */
   abholer: { id: string; name: string; verhaeltnis: string | null; sorgeberechtigt: boolean }[]
 }
@@ -126,6 +139,8 @@ export interface Tagesliste {
     gegangen: number; abgemeldet: number; erwartet: number
     /** §307 Von den Erwarteten: wie viele schon als nicht erschienen gelten. */
     nichtErschienen: number
+    /** §310 Von den Anwesenden: für wie viele eine Abholung gemeldet, aber nicht bestätigt ist. */
+    abholungGemeldet: number
   }
   /** Das letzte Durchzählen heute — oder null. */
   bestaetigt: { uhrzeit: string; anwesend: number } | null
@@ -187,6 +202,7 @@ export async function tageslisteLaden(
 
   const zahlen = {
     gesamt: 0, da: 0, gemeldet: 0, gegangen: 0, abgemeldet: 0, erwartet: 0, nichtErschienen: 0,
+    abholungGemeldet: 0,
   }
   const liste: Listenkind[] = kinder.map(kind => {
     const eigene = aufenthalte.filter(a => a.kindId === kind.id)
@@ -203,6 +219,13 @@ export async function tageslisteLaden(
     const faellig = fehlend ? faelligAb(zeitenDesKindes, tag, fehlend.regel) : null
     const vermisst = !!fehlend && istNichtErschienen(stand, faellig, fehlend.jetzt)
     if (vermisst) zahlen.nichtErschienen++
+
+    const wartet = eigene.find(abholungGemeldet)
+    // Gezählt wird nur bei ANWESENDEN. Hängt die Abholmeldung an einer
+    // Ankunft, die selbst noch niemand bestätigt hat, steht das Kind unter
+    // „von Eltern gemeldet" und ist dort schon mitgezählt — zweimal dasselbe
+    // Kind in „es warten noch Meldungen" wäre eines zu viel.
+    if (wartet && stand === 'da') zahlen.abholungGemeldet++
 
     const abmeldung = fehlt[0]
     return {
@@ -224,6 +247,13 @@ export async function tageslisteLaden(
         grund: kitaEntschluesseln(abmeldung.grundVerschluesselt),
       } : null,
       hinweis: kitaEntschluesseln(kind.hinweisVerschluesselt),
+      abholungGemeldet: wartet ? {
+        um: wartet.gehenGemeldet!,
+        von: wartet.gehenGemeldetKontakt ? namen.get(wartet.gehenGemeldetKontakt) ?? null : null,
+        kontaktId: wartet.gehenGemeldetKontakt,
+        darf: kontakte.some(kt => kt.id === wartet.gehenGemeldetKontakt
+          && kt.kindId === kind.id && darfAbholen(kt, tag)),
+      } : null,
       nichtErschienen: vermisst && faellig ? {
         seit: faellig,
         antwort: meldungen.find(m => m.kindId === kind.id)?.antwort ?? null,

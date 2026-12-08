@@ -32,7 +32,12 @@
  *   nicht durchgegangen" keine zulässige Antwort.
  */
 
-export type VorgangsArt = 'stempeln' | 'krankmeldung' | 'urlaub' | 'nachricht'
+/**
+ * §313 `kindmeldung`: Eltern melden „ist da" oder „ist weg" ohne Netz. Sie
+ * passt zu den vier anderen — sie bleibt ohne Rückfrage gültig, weil die
+ * Gruppe sie ohnehin erst bestätigen muss.
+ */
+export type VorgangsArt = 'stempeln' | 'krankmeldung' | 'urlaub' | 'nachricht' | 'kindmeldung'
 
 export interface Vorgang {
   id: string
@@ -51,6 +56,7 @@ export const ART_TEXT: Record<VorgangsArt, string> = {
   krankmeldung: 'Krankmeldung',
   urlaub: 'Urlaubsantrag',
   nachricht: 'Nachricht',
+  kindmeldung: 'Meldung an die Kita',
 }
 
 /** Wie oft ein Vorgang wiederholt wird, bevor er als aussichtslos gilt. */
@@ -221,4 +227,55 @@ export function schlangenText(vorgaenge: Vorgang[]): string {
   }
   const arten = Array.from(new Set(vorgaenge.map(v => ART_TEXT[v.art])))
   return `${vorgaenge.length} Einträge warten auf die Übertragung (${arten.join(', ')}).`
+}
+
+// ── Was verworfen wurde ────────────────────────────────────────────────────
+
+/**
+ * §313 Die Hinweise auf verworfene Vorgänge — gemerkt im Browser, bis jemand
+ * sie wegklickt.
+ *
+ * „NICHTS VERSCHWINDET STILL" stand oben schon immer, galt aber nur, solange
+ * die Leiste auf dem Bildschirm stehen blieb: Der Hinweis lag im Zustand des
+ * Bauteils. Wechselte die Seite ihren Rahmen (an der Tür: beim Wiederkommen
+ * des Netzes, wenn aus „niemand bekannt" wieder ein Konto wird) oder lud
+ * jemand neu, war er weg — und zwar genau dann, wenn die Meldung, um die es
+ * ging, gerade abgewiesen worden war. Gefunden in der Browser-Prüfung der
+ * Tür: Eine Meldung von gestern wurde abgewiesen, und nirgends stand es.
+ */
+export interface Verworfen { id: string; text: string }
+
+const VERWORFEN_SCHLUESSEL = 'okun_warteschlange_verworfen'
+/** Mehr Hinweise hebt niemand auf — die ältesten fallen heraus. */
+const HOECHSTENS_VERWORFENE = 20
+
+export function verworfene(): Verworfen[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const wert = JSON.parse(window.localStorage.getItem(VERWORFEN_SCHLUESSEL) ?? '[]')
+    return Array.isArray(wert)
+      ? wert.filter(v => v && typeof v.id === 'string' && typeof v.text === 'string')
+      : []
+  } catch { return [] }
+}
+
+function verworfeneSchreiben(liste: Verworfen[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(VERWORFEN_SCHLUESSEL, JSON.stringify(liste.slice(-HOECHSTENS_VERWORFENE)))
+  } catch { /* dann steht der Hinweis eben nur bis zum nächsten Neuladen */ }
+}
+
+export function verworfenMerken(id: string, text: string): void {
+  verworfeneSchreiben([...verworfene().filter(v => v.id !== id), { id, text }])
+}
+
+/** Jemand hat den Hinweis gelesen und weggeklickt. */
+export function verworfenErledigt(id: string): void {
+  verworfeneSchreiben(verworfene().filter(v => v.id !== id))
+}
+
+/** Beim Abmelden: Die Hinweise gehörten zu dem, der gerade geht. */
+export function verworfeneLeeren(): void {
+  verworfeneSchreiben([])
 }

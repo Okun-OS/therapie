@@ -822,6 +822,57 @@ Und zwei Dinge zum Wissen, ohne dass du etwas tun musst:
   überhaupt hineingehören, ist eine Frage für den Datenschutzbeauftragten
   des ersten Trägers — stell sie mit den drei anderen unten.
 
+### 🟡 Kita-Edition: das Türschild an einem echten Telefon ausprobieren
+
+Stufe 3 ist gebaut und im Browser nachgewiesen. Was ich nicht prüfen kann,
+ist das Telefon selbst — und an genau einer Stelle hängt davon ab, wie sich
+das Schild anfühlt.
+
+- [ ] **Aufkleber besorgen:** NTAG213 (oder größer), im Zehnerpack ein paar
+      Euro. Mit einer App zum Beschreiben („NFC Tools" o. ä.) die Adresse
+      als „URL" aufspielen — sie steht unter *Kinder → Einstellungen →
+      Türschilder → Adresse für den NFC-Aufkleber kopieren*. Daneben das
+      Blatt mit dem QR-Code ausdrucken (*Blatt zum Ausdrucken*).
+- [ ] **Vier Versuche, je einmal mit Android und mit iPhone** — mit einem
+      Eltern-Zugang, an dem genau ein Kind hängt:
+  1. **Angemeldet dranhalten.** Es muss sich die Seite öffnen und groß
+     „… ist gemeldet" mit der Uhrzeit zeigen. In der Gruppenliste steht das
+     Kind unter „gemeldet", mit dem Vermerk „an der Tür".
+  2. **Später noch einmal dranhalten** (mehr als zehn Minuten, nachdem die
+     Gruppe bestätigt hat). Öffnet das Telefon einen NEUEN Tab, meldet die
+     Seite von selbst die Abholung. Holt es den Tab vom Morgen hervor,
+     zeigt sie nur den Knopf „… wird abgeholt". **Beides ist in Ordnung —
+     ich will wissen, welches dein Telefon tut.**
+  3. **Den Browser einfach wieder öffnen, ohne Schild** — der Tab vom
+     Morgen ist noch da. Es darf NICHTS gemeldet werden. Das ist die Regel,
+     die ich hier nur nachstellen, nicht am Gerät sehen konnte.
+  4. **Flugmodus an, dranhalten.** Die Seite kommt nur, wenn sie auf diesem
+     Telefon schon einmal mit Netz offen war. Dann: tippen → „Gemerkt".
+     Flugmodus aus → die Meldung geht von selbst hinaus, mit der Uhrzeit
+     des Tippens.
+
+  Schreib mir, was nicht so ist — mit Telefon und Browser dazu.
+
+Und vier Dinge zum Wissen, ohne dass du etwas tun musst:
+
+- **Das Schild beweist nichts, und das steht auch dort, wo die Leitung es
+  anlegt.** Es lässt sich abfotografieren; wer das Foto und einen
+  Eltern-Zugang hat, meldet vom Sofa aus. Deshalb zählt nichts, bis die
+  Gruppe bestätigt — und deshalb lässt sich ein Schild *erneuern* (neue
+  Adresse, alter Aufkleber und alter Ausdruck führen zu nichts mehr).
+- **Eltern müssen auf dem Telefon angemeldet sein.** Wer es nicht ist,
+  meldet sich an und steht danach wieder an der Tür. Ohne Zugang öffnet das
+  Schild nichts.
+- **„Ist weg" gibt es jetzt auch für Eltern** — als Meldung. Das Kind steht
+  bei der Fachkraft weiter unter „da", ganz oben, mit „Abholung gemeldet";
+  sie tippt „Abgeholt" oder „Noch da". Wurde dem, der gemeldet hat,
+  inzwischen die Berechtigung entzogen, steht das rot da, und „Abgeholt"
+  gibt es dann nicht.
+- **Zwei Zahlen, die ich gewählt habe:** zwei Minuten für „War ein
+  Versehen" (aus dem Konzept) und zehn Minuten nach dem Kommen, in denen
+  ein Tipp noch nicht „wird abgeholt" heißt, sondern fragt. Beide sind je
+  eine Zeile im Programm.
+
 ### 🟢 Kita-Edition: drei Fragen an den Träger, bevor das erste Kind eingetragen wird
 
 Die Kita-Edition fragt sie nicht ab — sie stehen aber im Programm als offen

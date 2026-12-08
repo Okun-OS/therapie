@@ -5,6 +5,7 @@ import { Loader2, Clock, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
+import { KitaTuerschilder } from './KitaTuerschilder'
 
 /**
  * §307 Was ein Haus für sich einstellt — bisher: ab wann ein Kind als
@@ -230,6 +231,9 @@ export function KitaEinstellungen() {
           {speichert ? 'Wird gespeichert …' : 'Speichern'}
         </Button>
       </div>
+
+      {/* §311 Die Türschilder — für alle Häuser, die diese Sitzung sieht. */}
+      <KitaTuerschilder />
     </div>
   )
 }

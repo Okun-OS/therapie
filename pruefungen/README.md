@@ -42,17 +42,17 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 | Fehlt | Dann scheitern |
 |---|---|
-| `seed:kita` (Kita Regenbogen) | `aa`, `ab`, `f7`, `f8`, `f9` — schon an der Anmeldung |
+| `seed:kita` (Kita Regenbogen) | `aa`, `ab`, `ac`, `f7`, `f8`, `f9` — schon an der Anmeldung |
 | `seed:schaufenster` (Beispielbetrieb) | `v`, `y`, `z` |
 | der Rechendienst | `f`, `f5`, `f10`, `p` (`f11` lässt dann die Planungs-Checks aus und sagt das) |
 | `JOBBOERSE_BASIS_YOURFIRM` am Server | `z` |
 | Node 22 | `w` — das Werkzeug für die App-Hülle verlangt es |
-| `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa`, `ab` — in der Entwicklung gibt es einen Ersatzschlüssel |
+| `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa`, `ab`, `ac` — in der Entwicklung gibt es einen Ersatzschlüssel |
 | `FUNDE_TOKEN` am Server UND im Prüflauf | niemand — aber `h2` und `h3` lassen dann 54 Checks aus. Sie sagen es; die Summe des Laufs ist trotzdem „alles bestanden" |
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-2610 Checks in 68 Prüfungen — gegen eine frische Datenbank, so wie auf
+2750 Checks in 69 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -99,8 +99,9 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 |---|---|
 | `a-mitarbeiter.mjs` | Stammdaten, Rollen, Einladungen, Kollegensicht |
 | `a6-elternzugang.mjs` | §297 Ein Eltern-Zugang gegen JEDE Schnittstelle und jede Methode: 403 überall, wo `requireRole` steht. Die Liste entsteht aus dem Dateibaum — eine neue Route wird beim nächsten Lauf mitgeprüft, und eine neue Route ohne Sperre braucht einen begründeten Eintrag. Seit §305: Der Zugang dieser Prüfung hat KEIN Kind, für ihn ist deshalb auch `/api/eltern` zu; was Eltern außerhalb ihres Bereichs erreichen dürfen, steht je Methode mit Grund in `FUER_ELTERN` (zwei Einträge), und die Prüfung verlangt, dass es wirklich offen ist |
-| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Braucht `npm run seed:kita` (die Kita Regenbogen). Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält. Seit §309 auch: Was nie bestätigt wurde, zählt nicht in die dauerhafte Zahl; Meldungen „nicht erschienen", Hausregeln und reine Eltern-Zugänge gehen beim Entfernen mit — das Konto einer Leitung, die zugleich Mutter ist, bleibt |
+| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Braucht `npm run seed:kita` (die Kita Regenbogen). Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält. Seit §309 auch: Was nie bestätigt wurde, zählt nicht in die dauerhafte Zahl; Meldungen „nicht erschienen", Hausregeln und reine Eltern-Zugänge gehen beim Entfernen mit — das Konto einer Leitung, die zugleich Mutter ist, bleibt. Seit §311: Auch die Türschilder des Trägers gehen mit, die des anderen bleiben |
 | `ab-kita-eltern.mjs` | §305–§309 Die Kita-Edition, Stufe 2 — der Zugang der Eltern. Die Einladung (nur für bestätigte Sorgeberechtigte; in der Datenbank steht ein Hash; abgelaufen, widerrufen, fremder Träger; ein bestehendes Konto wird nie überschrieben und nur verknüpft, wenn seine Inhaberin angemeldet ist). Das Tor (das eigene Kind und kein anderes — auch nicht das der Nachbarn in derselben Kita; „abholberechtigt" allein gibt keinen Zugang). Melden und Bestätigen („ist da" zählt erst nach der Bestätigung durch die Gruppe; solange eine Meldung offen ist, wird nicht durchgezählt). Abmelden. „Nicht erschienen" (je Haus eingestellt; nur wo heute jemand im Dienstplan steht; die Antwort der Eltern; die Nachricht an die Eltern nur, wenn das Haus sie einschaltet). Abholpersonen (Kennwort mit der Eintragung, gilt erst nach Bestätigung durch die Einrichtung, Zurücknehmen wirkt sofort; Fehlversuche zählen mit denen im Profil zusammen). Was geschieht, wenn ein Zugang seine Grundlage verliert (das Konto geht, im Protokoll bleibt die Handlung ohne die Adresse). Was Eltern voneinander NICHT sehen (die Telefonnummer des anderen Elternteils). Legt ein zweites Haus eigens an und stellt dessen Regel so, dass sie zu jeder Tageszeit greift. **Gegenprobe am 08.12.2026: 34 eingebaute Fehler, alle gefunden** — plus 8 in `aa`. Braucht `npm run seed:kita` |
+| `ac-kita-tuer.mjs` | §310–§313 Die Kita-Edition, Stufe 3 — die Tür. Die Türschilder (nur die Leitung, nur für ihr Haus; die Kennung steht in keiner Antwort und in keinem Protokoll; abschalten, umbenennen, erneuern — die alte Adresse öffnet dann nichts mehr und sieht aus wie eine, die es nie gab; der QR-Code enthält genau die Adresse). Die Adresse lesen (ohne Anmeldung nichts; nur die eigenen Kinder, die an DIESE Tür gehören; LESEN meldet nichts — fünfzehnmal gelesen, kein Aufenthalt). Am Schild melden (eine Meldung wie jede andere: unbestätigt; nicht am Schild der Nachbargruppe, des anderen Hauses, des anderen Trägers). Die Bedenkzeit (in den ersten zehn Minuten nach dem Kommen heißt ein Tipp nicht „wird abgeholt"). „Wird abgeholt" als Meldung der Eltern (das Kind bleibt DA, bis die Gruppe bestätigt; Durchzählen ist so lange zu; „Noch da" und „Abgeholt"; bestätigt wird mit der Uhrzeit der Meldung; wurde dem Meldenden inzwischen die Berechtigung entzogen, geht „Abgeholt" nicht durch). Die Uhrzeit des Tippens (nachgereicht gilt sie; aus der Zukunft gilt jetzt; von gestern wird abgewiesen, nicht umgedeutet; eine Abholung vor dem Kommen gibt es nicht). Auskunft, Protokoll und der Schalter. Wartet in der Viertelstunde um Mitternacht, statt etwas auszulassen. **Gegenprobe am 08.12.2026: 40 eingebaute Fehler, alle gefunden.** Braucht `npm run seed:kita` |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -137,6 +138,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `browser/wuensche-vor-dem-planen.mjs` | **Nicht im Gesamtlauf** — §293 der Zwischenschritt vor dem Planungslauf erscheint wirklich, mit Gegenprobe ohne offenen Wunsch. Braucht Playwright |
 | `browser/kita-edition.mjs` | **Nicht im Gesamtlauf** — §302 die Oberflächen der Kita-Edition: Menüpunkt nur mit Edition, die geschlossene Gruppenliste nennt den Grund und kein Kind, Telefonnummern erst nach Knopfdruck am einzelnen Kind, Abholen, Kinderakte, Fristen, Zugriffsprotokoll, der Schalter bei OKUN. Braucht Playwright; mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab |
 | `browser/kita-eltern.mjs` | **Nicht im Gesamtlauf** — §305–§308 der Eltern-Bereich in Telefonbreite und was die Einrichtung davon sieht: die Einladung bis zum eigenen Kind (ohne dass die Seite vorher ein Kind nennt), Eltern nie im Rahmen der Beschäftigten (auch nicht über eine von Hand eingetippte Adresse), „Ist da" → gemeldet → von der Fachkraft bestätigt, Abmelden, Abholperson mit Kennwort und Bestätigung durch die Leitung, „nicht erschienen" mit Antwort, das Konto, die Erzieherin mit eigenem Kind. **Misst, statt nur zu lesen:** den Kontrast jedes Knopfs, ob Text abgeschnitten ist, ob eine Beschriftung umbricht — jeweils mit einer Gegenprobe, dass die Messung anschlägt. Der Anlass: Die erste Fassung war grün, und auf den Bildschirmfotos standen vier Fehler (zwei Knöpfe weiß auf weiß, ein abgeschnittener Kindername, eine abgeschnittene Antwort der Eltern, ein umbrechender Knopf). Braucht Playwright; mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab |
+| `browser/kita-tuer.mjs` | **Nicht im Gesamtlauf** — §310–§313 die Tür im Browser, in Telefonbreite: Die Seite meldet beim Öffnen — einmal, und nur nach einem frischen Aufruf. Neu geladen, im Hintergrund, vorausgeladen, vom Telefon aus dem Speicher zurückgeholt oder nach einem Umweg über die Anmeldung von mehr als zehn Minuten meldet sie NICHTS (jeweils mit dem Blick in die Datenbank). „War ein Versehen" und sein Fenster von genau zwei Minuten. Zwei Kinder an einer Tür, die falsche Tür, ein abgeschaltetes Schild. **Ohne Netz:** Die Seite kommt aus dem Zwischenspeicher, merkt die Meldung, reicht sie von selbst nach — mit der Uhrzeit des Tippens; Abgewiesenes steht rot da und übersteht ein Neuladen; eine Anfrage, die hängt, gilt nach acht Sekunden als nicht angekommen. Auch „Meine Kinder" behält ohne Netz seine Knöpfe und schickt niemanden zur Anmeldung; beim Abmelden vergisst das Telefon die Kinder. Bei der Fachkraft: „Abholung gemeldet" ganz oben, und wenn der Meldende nicht mehr abholen darf, steht das rot da und „Abgeholt" fehlt. Das Druckblatt passt auf EINE Seite, und was nur die Leitung angeht, wird nicht mitgedruckt. Braucht Playwright und den Dienst-Arbeiter (läuft gegen `npm run dev` und gegen den Bau); mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab, mit `PRUEF_SOFORT_ENDEN=1` hört sie beim ersten roten Check auf (für Gegenproben). Am Ende rechnet sie ab, ob in irgendeinem ihrer Fenster das Programm der Seite mit einer Ausnahme abgebrochen ist oder die Schnittstelle mit 5xx geantwortet hat. **Gegenprobe am 08.12.2026: 34 eingebaute Fehler, alle gefunden** |
 | `g1-dsgvo.mjs` | Auskunft, Löschkonzept, Sperre statt Löschung |
 | `g2-dsgvo-dokumente.mjs` | Anmeldeschutz, Verarbeitungsverzeichnis, Maßnahmen |
 | `h-funde.mjs` | Funde melden, bewerten, freigeben, nachfragen |
@@ -214,6 +216,36 @@ im Dokument, wenn die Darstellung ihn nicht zeigt. Deshalb:
   in wie vielen Zeilen eine Beschriftung steht (`zeilen`). Und zu jeder
   Messung die Gegenprobe, dass sie anschlägt — eine Messung, die nie etwas
   findet, sieht genauso aus wie eine Seite ohne Fehler.
+
+**Eine sechste, aus der Tür (§312):** Ein Werkzeug, das die Prüfung
+bequemer macht, kann das Programm verändern, das geprüft wird. Um das
+Zwei-Minuten-Fenster nicht abwarten zu müssen, lag die gestellte Uhr des
+Prüfwerkzeugs nahe. Sie ersetzt aber auch `performance` — und daran liest die
+Seite an der Tür ab, ob ein Aufruf ein frischer Tipp war. Mit gestellter Uhr
+meldete die Seite gar nicht mehr; die Prüfung hätte ein anderes Programm
+geprüft als das, was Eltern benutzen. Stattdessen laufen jetzt nur die LANGEN
+Fristen der Seite schneller, und die Prüfung schreibt mit, welche Frist die
+Seite gestellt hat (`SCHNELLE_FRISTEN` in `browser/kita-tuer.mjs`).
+
+Und dieselbe Lehre wie in §305–§308, noch einmal bestätigt: Die erste grüne
+Fassung dieser Prüfung hatte sechs Dinge übersehen, die auf den
+Bildschirmfotos standen — unten leuchtete an der Tür „Konto" als aktiver
+Reiter; ohne Netz stand groß „Mia ist gemeldet", obwohl nur gemerkt war;
+unter „Ben ist gemeldet" stand einen Augenblick lang „Ist noch nicht da";
+zwei dunkle Kästen sagten untereinander fast dasselbe; in der Liste der
+Leitung stand „Gruppe Gruppe 1"; und das Druckblatt hatte eine leere zweite
+Seite. Für jedes gibt es jetzt einen Check.
+
+**Eine siebte, ebenfalls aus der Tür:** Gegen den fertigen Bau prüfen, nicht
+nur gegen `npm run dev`. Die Browser-Prüfung der Tür war im Entwicklungsmodus
+grün und fand gegen den Bau einen Fehler, der dort unsichtbar bleibt: Kam das
+Netz zurück, galt für einen Augenblick „Netz da, aber noch niemand
+angemeldet" — und der Eltern-Bereich schickte genau dann zur Anmeldung. Im
+Entwicklungsmodus sind die Bilder langsamer, der Augenblick fiel nie in eines.
+Und wer dabei Server und Prüfung aus zwei Verzeichnissen startet: Prüfungen,
+die eine Datei des Servers verändern (`anmelden-und-auffrischen` schreibt in
+`public/sw.js`), müssen aus dem Verzeichnis laufen, aus dem der Server liest —
+sonst ändern sie die falsche Datei und melden einen Fehler, den es nicht gibt.
 
 **Und eine Warnung zu Gegenproben mit eingebauten Fehlern:** Ein Fehler, der
 MEHR löscht als das Programm (statt weniger zu prüfen), löscht es wirklich.

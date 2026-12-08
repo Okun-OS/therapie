@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — Stufe 1 ist fertig, Stufe 2 bis auf zwei Punkte (§297–§309); als Nächstes Stufe 3, die Tür — mit den beiden Resten aus Stufe 2 |
-| **Zuletzt fertig** | §305–§309 **Kita-Edition, Stufe 2 — der Zugang der Eltern**: Einladung durch die Leitung (ein bestehendes Konto wird nie überschrieben — die Erzieherin mit eigenem Kind bleibt Erzieherin); „ist da" durch Eltern zählt erst, wenn die Gruppe es bestätigt; Abmelden; „nicht erschienen" je Haus eingestellt, mit Antwort der Eltern; Abholpersonen mit Kennwort und Bestätigung durch die Einrichtung, Zurücknehmen wirkt sofort; Löschkonzept für alles Neue. Davor §297–§302 Stufe 1 |
-| **Nachweisstand** | **2610/2610 in 68 Prüfungen** — der automatische Lauf auf GitHub für `601c05a`, frische Datenbank, Produktionsmodus (beide Läufe). Vorher hier: der ganze Lauf mit 2606/2606 und die drei Kita-Prüfungen einzeln mit 382/382 · 1997 Modultests · Bauen sauber · Browser: Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 42 eingebaute Fehler, alle gefunden · live ausgerollt und nachgesehen: die neuen Seiten antworten, die Migration ist durch · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) |
-| **Als Nächstes** | Kita-Edition Stufe 3: Aufkleber/QR an der Tür — der Tipp am Eingang ersetzt das Suchen in der App. Dabei die zwei Reste aus Stufe 2: „ist weg" als Meldung der Eltern und die Warteschlange ohne Netz |
-| **Danach** | Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 3 sind fertig (§297–§314); als Nächstes Stufe 4, die Nachweise |
+| **Zuletzt fertig** | §310–§314 **Kita-Edition, Stufe 3 — die Tür**, mit den beiden Resten aus Stufe 2: ein Schild je Tür (NFC-Adresse und QR-Code zum Ausdrucken, abschalten, erneuern); die Seite meldet beim Öffnen — aber nur nach einem frischen Aufruf, und sie fragt, wo ein Tipp zweierlei heißen kann; „War ein Versehen" zwei Minuten lang; „wird abgeholt" als Meldung der Eltern, die die Gruppe bestätigt (übergeben wird nur an jemanden, der JETZT abholen darf); ohne Netz wird gemerkt und mit der Uhrzeit des Tippens nachgereicht. Davor §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **2750/2750 in 69 Prüfungen** — hier gelaufen, frische Datenbank, Produktionsmodus; der Lauf auf GitHub steht unten nach, sobald er durch ist · 2064 Modultests · Bauen sauber · Browser gegen den fertigen Bau: Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 40 eingebaute Fehler in der Systemprüfung der Tür und 34 in ihrer Browser-Prüfung, alle gefunden · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) · **nicht geprüft: ein echtes Telefon an einem echten Aufkleber** |
+| **Als Nächstes** | Kita-Edition Stufe 4: die Nachweise — Belegungsauswertung und Jahresmeldung nach §47 SGB VIII |
+| **Danach** | Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan), dann Stufe 6–11 — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 fertig, Stufe 2 bis auf zwei Punkte; nachgewiesen | Stufe 3: die Tür, mit den zwei Resten aus Stufe 2. Vorher: `KITA_SCHLUESSEL` in Railway setzen; zwei Entscheidungen in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 3 fertig, nachgewiesen | Stufe 4: die Nachweise. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren und zwei Entscheidungen — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -102,7 +102,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 fertig, Stufe 2 bis auf zwei Punkte, neun Stufen offen
+### Kita-Edition — Stufe 1 bis 3 fertig, acht Stufen offen
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -131,7 +131,7 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       Frist, alles im Verarbeitungsverzeichnis des Trägers
 - [x] ~~**Oberflächen**~~ ✅ §302 — „Gruppe" für die Fachkraft, „Kinder" für
       Leitung und Träger (Heute, Kinderakte, Datenschutz & Fristen)
-- [x] ~~**Stufe 2 — der Zugang der Eltern**~~ ✅ §305–§309 (zwei Punkte offen, siehe unten)
+- [x] ~~**Stufe 2 — der Zugang der Eltern**~~ ✅ §305–§309, vollständig seit §310 und §313
   - **Einladung** (§305): Die Leitung lädt einen bestätigten Sorgeberechtigten
     aus der Kinderakte ein. In der Datenbank steht nur der Hash des
     Schlüssels, in der E-Mail kein Kind. Gibt es zu der Adresse schon ein
@@ -161,31 +161,83 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
     Kontakten. Im Protokoll bleibt, was getan wurde, ohne die Adresse. Die
     Auskunft über ein Kind nennt nicht die Adresse des anderen Elternteils,
     und im Eltern-Bereich sieht niemand die Telefonnummer des anderen
-- [ ] **Aus Stufe 2 NICHT gebaut, obwohl es im Konzept unter Stufe 2 steht**
-      (§10) — beides kommt mit Stufe 3, weil es an der Tür gebraucht wird:
-  - **„Mia ist weg"** als Meldung der Eltern. Gebaut ist nur „ist da"; das
-    Gehen bucht bisher allein die Fachkraft
-  - **Die Warteschlange ohne Netz** für die Meldung der Eltern (annehmen,
-    später nachreichen, mit der Uhrzeit des Tippens)
-
-  Im Commit zu §305–§309 und in der Meldung dazu stand „Stufe 2 fertig".
-  Das war zu früh gesagt: Ich hatte gegen meine eigene Aufgabenliste
-  abgehakt statt gegen das Konzept.
+- [x] ~~**„Ist weg" als Meldung der Eltern**~~ ✅ §310 — dieselbe Regel wie
+      beim Kommen: Eltern melden, die Gruppe bestätigt. Das Kind steht bei der
+      Fachkraft weiter unter „da", ganz oben, mit „Abholung gemeldet" und dem
+      Namen dessen, der nach eigener Angabe abholt; sie tippt „Abgeholt" oder
+      „Noch da". Solange eine Abholung offen ist, wird nicht durchgezählt.
+      Bestätigt wird mit der Uhrzeit der Meldung. **Wurde dem, der gemeldet
+      hat, inzwischen die Berechtigung entzogen, steht das rot in der Zeile,
+      und „Abgeholt" gibt es dann nicht** — übergeben wird nur an jemanden,
+      der JETZT abholen darf. (Steht in §5 des Konzepts; in Stufe 2 hatte ich
+      es ausgeschlossen, ohne das als Abweichung zu vermerken.)
+- [x] ~~**Die Warteschlange ohne Netz**~~ ✅ §313 — stand in §10 unter Stufe 2
+      und fehlte, als ich Stufe 2 als fertig gemeldet habe. Jetzt: Was Eltern
+      ohne Netz melden, wird auf dem Telefon gemerkt und von selbst
+      nachgereicht, mit der Uhrzeit des TIPPENS. Eine Anfrage, die hängt, gilt
+      nach acht Sekunden als nicht angekommen. Eine Meldung von gestern wird
+      abgewiesen, nicht umgedeutet — und was abgewiesen wurde, steht rot da,
+      bis es jemand wegklickt (auch über ein Neuladen hinweg; das galt bisher
+      auch für die Stempel der Beschäftigten nicht). „Meine Kinder" und die
+      Seite an der Tür behalten ohne Netz ihre Knöpfe; das Telefon merkt sich
+      dafür nur die Vornamen und vergisst sie beim Abmelden
+- [x] ~~**Stufe 3 — die Tür**~~ ✅ §311–§312
+  - **Türschilder** (§311): Die Leitung legt je Tür ein Schild an (Gruppenraum
+    oder Eingang), druckt das Blatt mit dem QR-Code und kopiert dieselbe
+    Adresse für den NFC-Aufkleber. Abschalten, umbenennen, erneuern — nach dem
+    Erneuern führt die alte Adresse zu nichts mehr. Die Kennung steht in
+    keinem Protokoll. Wo die Leitung ein Schild anlegt, steht, was es ist:
+    Bequemlichkeit, kein Nachweis
+  - **Der Tipp** (§312): Die Seite meldet beim Öffnen — „ist da", wenn das
+    Kind erwartet wird, „wird abgeholt", wenn es da ist — zeigt groß, was sie
+    getan hat, und bietet zwei Minuten „War ein Versehen". Sie meldet NUR nach
+    einem frischen Aufruf: nicht beim Neuladen, nicht im Hintergrund, nicht
+    vorausgeladen, nicht über einen Verweis auf einer fremden Seite, nicht
+    nach einem Umweg über die Anmeldung von mehr als zehn Minuten. Und sie
+    FRAGT, wo ein Tipp zweierlei heißen kann: mehrere eigene Kinder an der
+    Tür, eine Meldung wartet schon, das Kind ist erst seit Minuten da
+  - **Lesen ändert nichts:** Die Adresse zu öffnen ist ein Lesen; gemeldet
+    wird mit einer eigenen Anfrage danach. Ein Schild gilt für seine Tür —
+    nicht für die Nachbargruppe, das andere Haus, einen anderen Träger
 - [ ] **Sonst offen aus Stufe 2:** Hinweise aufs TELEFON der Eltern (heute
       E-Mail — braucht Firebase und einen Umbau, die Geräte hängen am
       Mitarbeiter). Geschwister auf einen Schlag einladen (heute je Kind).
       Authenticator und SMS als zweiter Schritt für Eltern (heute nur der
       Code per E-Mail)
-- [ ] **Stufe 3 — Aufkleber/QR an der Tür.** Stufe 4 — Nachweise und
-      Jahresmeldung. Stufe 5 — Anwesenheit und Betreuungszeiten als
-      Personalbedarf im Dienstplan
+- [ ] **Aus Stufe 3 NICHT nachgewiesen — nur ein Telefon kann es zeigen:**
+      ob beim Dranhalten ein NEUER Tab entsteht (dann meldet die Seite von
+      selbst) oder ein alter wiederverwendet wird (dann zeigt sie den Knopf);
+      was ein Telefon tut, das den Tab aus dem Speicher geworfen hat; ob der
+      Aufkleber sich mit der kopierten Adresse beschreiben lässt. Die Seite
+      ist so gebaut, dass sie im Zweifel fragt statt meldet. Der Versuch
+      steht in `DEINE-LISTE.md`
+- [ ] **Beim Bauen von Stufe 3 gefunden und NICHT geändert** — beides betrifft
+      die App der Beschäftigten und gehört nicht nebenbei angefasst:
+  - Die Warteschlange gehört dem GERÄT, nicht dem Konto (§138). Stempelt A
+    ohne Netz, meldet sich ab, und B meldet sich auf demselben Tablet an,
+    geht A's Stempel unter B's Anmeldung hinaus. Für Eltern-Meldungen ist
+    das harmlos (ein fremdes Kind wird abgewiesen, und das steht dann rot
+    da); für Stempel auf einem geteilten Gerät ist es das nicht
+  - Öffnet jemand die App der Beschäftigten OHNE Netz neu, hält das
+    Programm ihn für abgemeldet und zeigt die Anmeldung. Die Warteschlange
+    hilft dort nur, solange die App schon offen war. Für den Eltern-Bereich
+    ist das mit §313 gelöst
+- [ ] **Bewusst so, und zum Wissen:** Ein Verweis auf die Adresse eines
+      Schilds in einer Nachricht (Messenger, E-Mail) sieht für die Seite aus
+      wie ein Tipp — wer ihn als angemeldeter Elternteil öffnet, meldet. Das
+      lässt sich nicht unterscheiden; die Sicherung ist, dass die Gruppe
+      bestätigt und die Seite groß zeigt, was sie getan hat. Gespeichert wird
+      außerdem, DASS an einer Tür gemeldet wurde, nicht an welcher
+- [ ] **Stufe 4 — Nachweise und Jahresmeldung.** Stufe 5 — Anwesenheit und
+      Betreuungszeiten als Personalbedarf im Dienstplan
 - [ ] **Stufe 6–11** — Gruppenbuch, Termine und Abstimmungen, Elternportal
       mit Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
       Vorfälle. Reihenfolge und Begründung: Konzept §10.4
 - [ ] **Noch nicht in der Oberfläche:** einen Aufenthalt an einem
       *vergangenen* Tag berichtigen (die Schnittstelle kann es, mit
-      Begründung; die Seite zeigt nur heute). Gruppen-Tablet mit PIN. Kein
-      Betrieb ohne Netz
+      Begründung; die Seite zeigt nur heute). Gruppen-Tablet mit PIN. Die
+      Gruppenliste der Fachkraft geht nicht ohne Netz (Eltern-Meldungen
+      schon, seit §313)
 - [ ] **Offen und nicht von mir zu beantworten:** die drei Fragen an den
       Träger und die Region der Datenbank — beides in `DEINE-LISTE.md`
 

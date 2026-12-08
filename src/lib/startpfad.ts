@@ -63,19 +63,30 @@ export const RUECKWEG_SCHLUESSEL = 'okun_nach_anmeldung'
 /**
  * Darf nach dem Anmelden dorthin zurückgeführt werden?
  *
- * GENAU EIN ZIEL ist erlaubt: die Einladung zum Eltern-Zugang. Wer schon ein
- * Konto hat — die Erzieherin mit eigenem Kind, die Mutter beim zweiten Kind —
- * muss angemeldet sein, um die Einladung anzunehmen. Ohne Rückweg hieße das:
- * E-Mail öffnen, anmelden, auf der Startseite landen, zurück in die E-Mail,
- * Verweis noch einmal antippen. Am Telefon gibt an der Stelle die Hälfte auf.
+ * GENAU ZWEI ZIELE sind erlaubt:
  *
- * Eine Positivliste mit einem Eintrag, kein „alles, was mit / beginnt":
- * Ein allgemeiner Rückweg ist die klassische Stelle, an der eine Anmeldeseite
- * zum Sprungbrett auf fremde Seiten wird. Hier kann der gemerkte Wert nur
- * auf eine Seite dieses Programms zeigen, und nur auf diese eine Art.
+ *   die Einladung zum Eltern-Zugang   Wer schon ein Konto hat — die
+ *       Erzieherin mit eigenem Kind, die Mutter beim zweiten Kind — muss
+ *       angemeldet sein, um sie anzunehmen. Ohne Rückweg hieße das: E-Mail
+ *       öffnen, anmelden, auf der Startseite landen, zurück in die E-Mail,
+ *       Verweis noch einmal antippen. Am Telefon gibt da die Hälfte auf.
+ *
+ *   das Türschild (§312)   Wer morgens das Telefon an die Tür hält und
+ *       abgemeldet ist, soll nach dem Anmelden wieder AN DER TÜR stehen —
+ *       nicht auf einer Übersicht, von der aus er die Tür noch einmal
+ *       antippen muss.
+ *
+ * Eine Positivliste, kein „alles, was mit / beginnt": Ein allgemeiner
+ * Rückweg ist die klassische Stelle, an der eine Anmeldeseite zum
+ * Sprungbrett auf fremde Seiten wird. Hier kann der gemerkte Wert nur auf
+ * eine Seite dieses Programms zeigen, und nur auf diese zwei Arten.
  */
+const RUECKWEGE = [
+  /^\/eltern\/einladung\/[A-Za-z0-9_-]{20,200}$/,
+  /^\/t\/[A-Za-z0-9_-]{22}$/,
+]
 export function rueckwegErlaubt(pfad: unknown): pfad is string {
-  return typeof pfad === 'string' && /^\/eltern\/einladung\/[A-Za-z0-9_-]{20,200}$/.test(pfad)
+  return typeof pfad === 'string' && RUECKWEGE.some(muster => muster.test(pfad))
 }
 
 /**

@@ -149,6 +149,17 @@ describe('§305 Der Rückweg nach dem Anmelden', () => {
     }
   })
 
+  it('§312 führt auch zum Türschild zurück — und nur zu einer Kennung in der richtigen Form', () => {
+    const kennung = 'AbCdEfGhIjKlMnOpQrStUv'
+    expect(rueckwegErlaubt(`/t/${kennung}`)).toBe(true)
+    for (const pfad of [
+      '/t/', '/t/kurz', `/t/${kennung}x`, `/t/${kennung}/weiter`, `/t/${kennung}?x=1`,
+      `//boese.example/t/${kennung}`, `/t/../admin/kita........`, `/tt/${kennung}`,
+    ]) {
+      expect(rueckwegErlaubt(pfad), pfad).toBe(false)
+    }
+  })
+
   it('nimmt nichts, was kein Text ist', () => {
     for (const wert of [null, undefined, 0, {}, [], true]) {
       expect(rueckwegErlaubt(wert)).toBe(false)

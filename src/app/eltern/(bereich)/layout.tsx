@@ -20,14 +20,23 @@ import { ElternRahmen } from '@/components/eltern/ElternRahmen'
  *
  * Die Einladung (`/eltern/einladung/…`) liegt bewusst AUSSERHALB dieser
  * Gruppe: Wer eingeladen wird, hat noch kein Konto.
+ *
+ * §313 OHNE NETZ
+ * Dann bleibt die Frage „wer ist angemeldet?" ohne Antwort. Die erste
+ * Fassung schickte in dem Fall zur Anmeldung — die ohne Netz niemanden
+ * anmeldet. Wer ohne Netz in der Garderobe die App öffnete, stand damit vor
+ * einer Sackgasse, und die Warteschlange dahinter hat nie jemand erreicht.
+ * Jetzt bleibt die Seite stehen: „Meine Kinder" zeigt, was das Telefon noch
+ * weiß (die Vornamen), und merkt die Meldung. Verraten wird dabei nichts —
+ * vom Server kommt ohne Netz ohnehin nichts.
  */
 export default function ElternLayout({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, ohneNetz } = useAuth()
   const router = useRouter()
 
   useEffect(() => {
-    if (!isLoading && !user) router.replace('/login')
-  }, [user, isLoading, router])
+    if (!isLoading && !user && !ohneNetz) router.replace('/login')
+  }, [user, isLoading, ohneNetz, router])
 
   if (isLoading) {
     return (
@@ -36,7 +45,7 @@ export default function ElternLayout({ children }: { children: React.ReactNode }
       </div>
     )
   }
-  if (!user) return null
+  if (!user && !ohneNetz) return null
 
   return <ElternRahmen>{children}</ElternRahmen>
 }

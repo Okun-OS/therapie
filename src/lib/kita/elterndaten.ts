@@ -1,7 +1,8 @@
 import { prisma } from '../prisma'
 import { kitaEntschluesseln } from './kinderschluessel'
 import {
-  tagesstand, gruppeAm, betreuungAm, darfAbholen, nurGemeldet, type Tagesstand,
+  tagesstand, gruppeAm, betreuungAm, darfAbholen, nurGemeldet, abholungGemeldet,
+  type Tagesstand,
 } from './tagesliste'
 import type { ElternSitzung } from './elternzugang'
 
@@ -27,6 +28,12 @@ export interface Elternkind {
     aufenthalte: { kommen: string; gehen: string | null; bestaetigt: boolean }[]
     /** Die eigene, noch unbestätigte Meldung — sie lässt sich zurücknehmen. */
     gemeldet: boolean
+    /**
+     * §310 Die Abholung ist gemeldet, die Gruppe hat noch nicht bestätigt.
+     * `vonMir`: Dann lässt sie sich zurücknehmen. Wer der andere war, steht
+     * hier nicht — nur, dass es nicht dieses Konto war.
+     */
+    abholungGemeldet: { um: string; vonMir: boolean } | null
     abgemeldet: { id: string; von: string; bis: string; grund: string | null } | null
     /** §307 Die Einrichtung vermisst das Kind — und was darauf geantwortet wurde. */
     nichtErschienen: { antwort: string | null } | null
@@ -89,6 +96,7 @@ export async function elternuebersicht(e: ElternSitzung, tag: string): Promise<E
     const stand = tagesstand(eigene, heuteFehlt, tag)
     const meldung = meldungen.find(m => m.kindId === kind.id)
     const abmeldung = heuteFehlt[0]
+    const abholung = eigene.find(abholungGemeldet)
 
     return {
       id: kind.id,
@@ -102,6 +110,9 @@ export async function elternuebersicht(e: ElternSitzung, tag: string): Promise<E
           kommen: a.kommen, gehen: a.gehen, bestaetigt: !nurGemeldet(a),
         })),
         gemeldet: eigene.some(a => !a.gehen && nurGemeldet(a) && a.kommenVon === e.session.userId),
+        abholungGemeldet: abholung ? {
+          um: abholung.gehenGemeldet!, vonMir: abholung.gehenGemeldetVon === e.session.userId,
+        } : null,
         abgemeldet: abmeldung ? {
           id: abmeldung.id, von: abmeldung.von, bis: abmeldung.bis,
           grund: kitaEntschluesseln(abmeldung.grundVerschluesselt),

@@ -294,3 +294,27 @@ describe('§309 Was nie bestätigt wurde, zählt nicht', () => {
     expect(d.wann).toMatch(/Protokollfrist/)
   })
 })
+
+describe('§313 Was auf dem Telefon der Eltern liegt, steht im Verzeichnis', () => {
+  const zugang = KINDER_DATENARTEN.find(d => d.id === 'elternzugang')!
+  const anwesenheit = KINDER_DATENARTEN.find(d => d.id === 'anwesenheit')!
+
+  it('beim Eltern-Zugang: die Vornamen und die wartenden Meldungen — und wie lange', () => {
+    expect(zugang.beschreibung).toMatch(/Telefon/)
+    expect(zugang.beschreibung).toMatch(/Vornamen/)
+    expect(zugang.beschreibung).toMatch(/noch nicht übertragen/)
+    expect(zugang.beschreibung).toMatch(/bis\s+zum Abmelden/)
+  })
+
+  it('es verspricht nicht mehr, als das Programm tut: Wartende Meldungen bleiben über das Abmelden hinaus', () => {
+    // Sie gehen erst mit der Übertragung (oder der Abweisung) — nach dem
+    // nächsten Anmelden. Stünde hier „beim Abmelden gelöscht", wäre es falsch.
+    expect(zugang.beschreibung).toMatch(/bis sie übertragen oder abgewiesen ist/)
+    expect(zugang.beschreibung).not.toMatch(/Meldungen?[^.]*beim Abmelden gelöscht/)
+  })
+
+  it('bei der Anwesenheit: dass vermerkt wird, WIE sie erfasst wurde — auch am Türschild', () => {
+    expect(anwesenheit.beschreibung).toMatch(/Türschild/)
+    expect(anwesenheit.beschreibung).toMatch(/von der Einrichtung/)
+  })
+})

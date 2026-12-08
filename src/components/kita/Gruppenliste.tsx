@@ -43,11 +43,18 @@ interface Listenkind {
     id: string; kommen: string; gehen: string | null; abgeholtVon: string | null
     /** `false`: von den Eltern gemeldet, von niemandem aus der Gruppe bestätigt. */
     bestaetigt: boolean
+    /** fachkraft | eltern | tuer — §312 „tuer": am Türschild gemeldet. */
+    kommenQuelle?: string
   }[]
   abgemeldet: { id: string; von: string; bis: string; grund: string | null } | null
   hinweis: string | null
   /** §307 Erwartet, nicht abgemeldet, und die Karenz ist um — mit der Antwort der Eltern. */
   nichtErschienen: { seit: string; antwort: 'spaeter' | 'abgemeldet' | null } | null
+  /**
+   * §310 Eltern haben „ist weg" gemeldet; die Gruppe hat die Abholung noch
+   * nicht bestätigt. Das Kind zählt weiter als da.
+   */
+  abholungGemeldet: { um: string; von: string | null; kontaktId: string | null; darf: boolean } | null
   abholer: { id: string; name: string; verhaeltnis: string | null; sorgeberechtigt: boolean }[]
 }
 
@@ -60,6 +67,7 @@ interface Liste {
   zahlen: {
     gesamt: number; da: number; gemeldet: number; gegangen: number
     abgemeldet: number; erwartet: number; nichtErschienen: number
+    abholungGemeldet: number
   }
   bestaetigt: { uhrzeit: string; anwesend: number } | null
 }
@@ -95,11 +103,14 @@ const ABSCHNITTE: {
 }[] = [
   { kennung: 'gemeldet', titel: 'Von den Eltern gemeldet', dringend: true,
     passt: k => k.stand === 'gemeldet' },
+  // §310 Die Abholung ist gemeldet — das Kind zählt noch als da, bis jemand bestätigt.
+  { kennung: 'abholung', titel: 'Abholung gemeldet', dringend: true,
+    passt: k => k.stand === 'da' && !!k.abholungGemeldet },
   { kennung: 'nicht-erschienen', titel: 'Nicht erschienen', dringend: true,
     passt: k => k.stand === 'erwartet' && !!k.nichtErschienen },
   { kennung: 'erwartet', titel: 'Noch nicht da',
     passt: k => k.stand === 'erwartet' && k.vereinbart && !k.nichtErschienen },
-  { kennung: 'da', titel: 'Da', passt: k => k.stand === 'da' },
+  { kennung: 'da', titel: 'Da', passt: k => k.stand === 'da' && !k.abholungGemeldet },
   { kennung: 'abgemeldet', titel: 'Abgemeldet', passt: k => k.stand === 'abgemeldet' },
   { kennung: 'gegangen', titel: 'Gegangen', passt: k => k.stand === 'gegangen' },
 ]
@@ -243,11 +254,16 @@ export function Gruppenliste({ unitId, onAenderung }: {
   const kind = liste.kinder.find(k => k.id === gewaehlt) ?? null
   const ohneTag = liste.kinder.filter(k =>
     k.stand === 'erwartet' && !k.vereinbart && !k.nichtErschienen)
-  const offeneMeldungen = liste.zahlen.gemeldet
-  const kommen = (kindId: string) =>
-    senden('/api/kita/aufenthalt', 'POST', { kindId, aktion: 'kommen' })
-  const ablehnen = (kindId: string) =>
-    senden('/api/kita/aufenthalt', 'POST', { kindId, aktion: 'ablehnen' })
+  // Was erst geklärt sein muss, bevor sich durchzählen lässt: gemeldete
+  // Ankünfte (ein Kopf mehr im Raum als auf dem Bildschirm) und gemeldete
+  // Abholungen (einer weniger).
+  const offeneAnkuenfte = liste.zahlen.gemeldet
+  const offeneAbholungen = liste.zahlen.abholungGemeldet
+  const offeneMeldungen = offeneAnkuenfte + offeneAbholungen
+  const buche = (kindId: string, aktion: string) =>
+    senden('/api/kita/aufenthalt', 'POST', { kindId, aktion })
+  const kommen = (kindId: string) => buche(kindId, 'kommen')
+  const ablehnen = (kindId: string) => buche(kindId, 'ablehnen')
 
   return (
     <div className="space-y-3" data-kita="liste">
@@ -305,9 +321,12 @@ export function Gruppenliste({ unitId, onAenderung }: {
             data-kita="erst-klaeren">
             <Smartphone size={14} className="shrink-0 mt-0.5" />
             <span>
-              {offeneMeldungen === 1
-                ? 'Ein Kind ist von den Eltern gemeldet und noch nicht bestätigt.'
-                : `${offeneMeldungen} Kinder sind von den Eltern gemeldet und noch nicht bestätigt.`}
+              {[
+                offeneAnkuenfte === 1 ? 'Ein Kind ist von den Eltern gemeldet und noch nicht bestätigt.'
+                  : offeneAnkuenfte > 1 ? `${offeneAnkuenfte} Kinder sind von den Eltern gemeldet und noch nicht bestätigt.` : null,
+                offeneAbholungen === 1 ? 'Für ein Kind ist die Abholung gemeldet und noch nicht bestätigt.'
+                  : offeneAbholungen > 1 ? `Für ${offeneAbholungen} Kinder ist die Abholung gemeldet und noch nicht bestätigt.` : null,
+              ].filter(Boolean).join(' ')}
               {' '}Erst klären, dann durchzählen — sonst geht die Zahl nicht auf.
             </span>
           </p>
@@ -344,6 +363,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
                 onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
                 onKommen={() => kommen(k.id)}
                 onAblehnen={() => ablehnen(k.id)}
+                onAbgeholt={() => buche(k.id, 'abholung_bestaetigen')}
+                onNochDa={() => buche(k.id, 'abholung_ablehnen')}
               />
             ))}
           </Abschnitt>
@@ -358,6 +379,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
               onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
               onKommen={() => kommen(k.id)}
               onAblehnen={() => ablehnen(k.id)}
+              onAbgeholt={() => buche(k.id, 'abholung_bestaetigen')}
+              onNochDa={() => buche(k.id, 'abholung_ablehnen')}
             />
           ))}
         </Abschnitt>
@@ -398,7 +421,17 @@ const ELTERNANTWORT: Record<string, string> = {
 function unterzeile(k: Listenkind): string {
   const offen = k.aufenthalte.find(a => !a.gehen)
   if (k.stand === 'gemeldet' && offen) {
-    return `um ${offen.kommen} von den Eltern gemeldet — noch nicht bestätigt`
+    // §312 Am Schild gemeldet ist ein schwaches Indiz, dass jemand wirklich
+    // an der Tür stand — es steht dabei, bestätigen muss die Gruppe trotzdem.
+    const wo = offen.kommenQuelle === 'tuer' ? 'an der Tür' : 'von den Eltern'
+    // §310 Den ganzen Tag nicht bestätigt, und jetzt ist auch die Abholung
+    // gemeldet: Beides steht da — sonst sähe die Zeile aus wie am Morgen.
+    return `um ${offen.kommen} ${wo} gemeldet — noch nicht bestätigt`
+      + (k.abholungGemeldet ? ` · Abholung um ${k.abholungGemeldet.um} gemeldet` : '')
+  }
+  if (k.stand === 'da' && k.abholungGemeldet) {
+    return `Abholung um ${k.abholungGemeldet.um} gemeldet`
+      + (k.abholungGemeldet.von ? ` — von ${k.abholungGemeldet.von}` : '')
   }
   if (k.stand === 'erwartet' && k.nichtErschienen) {
     // Die Antwort der Eltern steht NICHT hier, sondern in einer eigenen
@@ -419,11 +452,23 @@ function unterzeile(k: Listenkind): string {
   return k.betreuung ? `vereinbart ${k.betreuung.von}–${k.betreuung.bis}` : 'noch nicht gekommen'
 }
 
-function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen }: {
+/**
+ * §310 Wer die Abholung gemeldet hat, darf das Kind nicht (mehr) abholen —
+ * widerrufen, nachdem die Meldung abgegeben war. Das steht in Rot da, und
+ * „Abgeholt" gibt es dann nicht: An diese Person wird nicht übergeben.
+ */
+const NICHT_UEBERGEBEN = 'Wer gemeldet hat, darf heute NICHT abholen.'
+
+function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, onNochDa }: {
   kind: Listenkind; arbeitet: boolean
   onOeffnen: () => void; onKommen: () => void; onAblehnen: () => void
+  onAbgeholt: () => void; onNochDa: () => void
 }) {
-  const gemeldet = kind.stand === 'gemeldet'
+  const abholung = kind.stand === 'da' && !!kind.abholungGemeldet
+  const gesperrt = abholung && !kind.abholungGemeldet!.darf
+  // Beide Arten von Meldungen der Eltern haben dieselbe Form: der Name ganz
+  // zu lesen, darunter zwei Antworten.
+  const gemeldet = kind.stand === 'gemeldet' || abholung
   const antwort = kind.stand === 'erwartet' && kind.nichtErschienen?.antwort
     ? ELTERNANTWORT[kind.nichtErschienen.antwort] : null
   /*
@@ -458,6 +503,12 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen }: {
         {antwort && (
           <p className="text-xs font-semibold text-amber-900 mt-0.5" data-kita="elternantwort">{antwort}</p>
         )}
+        {gesperrt && (
+          <p className="text-xs font-semibold text-red-700 mt-0.5 flex items-start gap-1" data-kita="nicht-uebergeben">
+            <AlertTriangle size={12} className="shrink-0 mt-0.5" />
+            <span>{NICHT_UEBERGEBEN}</span>
+          </p>
+        )}
         {kind.hinweis && (
           <p className="text-xs text-amber-800 mt-0.5 flex items-start gap-1">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
@@ -465,7 +516,42 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen }: {
           </p>
         )}
       </button>
-      {gemeldet ? (
+      {gesperrt ? (
+        // Nur die eine Antwort, die immer stimmt. Holt jemand anderes ab,
+        // öffnet ein Tipp auf den Namen das Blatt mit denen, die es dürfen.
+        <div className="pr-2">
+          <button
+            onClick={onNochDa} disabled={arbeitet} data-kita="abholung-ablehnen"
+            aria-label={`${kind.vorname} ist noch da`}
+            className="w-full h-11 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <X size={15} /> Noch da
+          </button>
+        </div>
+      ) : abholung ? (
+        /*
+         * §310 Dieselben zwei Antworten von der anderen Seite: Das Kind ist
+         * übergeben — oder es steht noch im Raum. „Abgeholt" macht aus der
+         * Meldung das Gehen, mit deren Uhrzeit und der Person, die gemeldet
+         * hat. Holt jemand anderes ab, öffnet ein Tipp auf den Namen das
+         * Blatt des Kindes; dort steht, wer abholen darf.
+         */
+        <div className="grid grid-cols-2 gap-2 pr-2">
+          <button
+            onClick={onNochDa} disabled={arbeitet} data-kita="abholung-ablehnen"
+            aria-label={`${kind.vorname} ist noch da`}
+            className="h-11 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <X size={15} /> Noch da
+          </button>
+          <button
+            onClick={onAbgeholt} disabled={arbeitet} data-kita="abholung-bestaetigen"
+            className="h-11 rounded-xl bg-navy text-white text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <LogOut size={15} /> Abgeholt
+          </button>
+        </div>
+      ) : gemeldet ? (
         /*
          * §306 Zwei Antworten, beide ein Tipp: Das Kind steht vor mir — oder
          * eben nicht. „Ist da" bestätigt die Meldung der Eltern und behält
@@ -623,6 +709,39 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
           </div>
         ) : kind.stand === 'da' ? (
           <div className="space-y-2">
+            {kind.abholungGemeldet && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2" data-kita="abholmeldung">
+                <p className="text-sm text-amber-900 flex items-start gap-2">
+                  <Smartphone size={15} className="shrink-0 mt-0.5" />
+                  <span>
+                    Um {kind.abholungGemeldet.um} wurde die Abholung gemeldet
+                    {kind.abholungGemeldet.von ? ` — von ${kind.abholungGemeldet.von}` : ''}.
+                    {kind.abholungGemeldet.darf ? ' Das zählt erst, wenn es jemand aus der Gruppe bestätigt.' : ''}
+                  </span>
+                </p>
+                {!kind.abholungGemeldet.darf && (
+                  <p className="text-sm font-semibold text-red-700 flex items-start gap-2" data-kita="nicht-uebergeben">
+                    <AlertTriangle size={15} className="shrink-0 mt-0.5" />
+                    <span>{NICHT_UEBERGEBEN} Die Berechtigung wurde inzwischen entzogen.</span>
+                  </p>
+                )}
+                <div className={`grid gap-2 ${kind.abholungGemeldet.darf ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  <Button variant="ghost" className="h-11 border border-gray-300 bg-white text-gray-700" disabled={arbeitet}
+                    onClick={() => buche({ aktion: 'abholung_ablehnen' })}>
+                    <X size={15} /> Noch da
+                  </Button>
+                  {kind.abholungGemeldet.darf && (
+                    <Button variant="secondary" className="h-11" disabled={arbeitet}
+                      onClick={() => buche({ aktion: 'abholung_bestaetigen' })}>
+                      <LogOut size={15} /> Abgeholt
+                    </Button>
+                  )}
+                </div>
+                <p className="text-[11px] text-amber-900">
+                  Holt jemand anderes ab, wähle die Person unten — die Meldung ist damit erledigt.
+                </p>
+              </div>
+            )}
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
               Wer holt {kind.vorname} ab?
             </p>

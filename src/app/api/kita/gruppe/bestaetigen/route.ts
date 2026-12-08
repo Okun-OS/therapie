@@ -59,6 +59,23 @@ export async function POST(req: NextRequest) {
       gemeldet: liste.zahlen.gemeldet,
     }, { status: 409 })
   }
+  /*
+   * §310 Dasselbe von der anderen Seite: Ist eine ABHOLUNG gemeldet und
+   * nicht bestätigt, zählt das Kind noch mit — steht es schon im Mantel vor
+   * der Tür, zählt die Fachkraft einen Kopf WENIGER, als auf dem Bildschirm
+   * steht. Erst klären (abgeholt oder noch da), dann zählen.
+   */
+  if (liste.zahlen.abholungGemeldet > 0) {
+    return NextResponse.json({
+      error: liste.zahlen.abholungGemeldet === 1
+        ? 'Für ein Kind ist die Abholung gemeldet und noch nicht bestätigt. '
+          + 'Bitte zuerst bestätigen oder „Noch da" wählen.'
+        : `Für ${liste.zahlen.abholungGemeldet} Kinder ist die Abholung gemeldet und `
+          + 'noch nicht bestätigt. Bitte zuerst bestätigen oder „Noch da" wählen.',
+      grund: 'abholungen_offen',
+      abholungGemeldet: liste.zahlen.abholungGemeldet,
+    }, { status: 409 })
+  }
   if (liste.zahlen.da !== b.anwesend) {
     return NextResponse.json({
       error: 'Die Liste hat sich inzwischen geändert. Bitte noch einmal zählen.',

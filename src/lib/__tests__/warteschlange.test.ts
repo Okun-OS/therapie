@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   einreihen, alle, entfernen, aktualisieren, leeren, beurteilen,
   zustandMitWarteschlange, schlangenText, MAX_VERSUCHE, type Vorgang,
+  verworfene, verworfenMerken, verworfenErledigt, verworfeneLeeren, ART_TEXT,
 } from '../warteschlange'
 
 /**
@@ -171,5 +172,78 @@ describe('Der Satz für die Leiste', () => {
     const t = schlangenText([bau('stempeln'), bau('krankmeldung')])
     expect(t).toContain('2 Einträge')
     expect(t).toContain('Krankmeldung')
+  })
+})
+
+describe('§313 Was verworfen wurde, bleibt stehen', () => {
+  it('ein Hinweis übersteht, dass die Leiste verschwindet und neu entsteht', () => {
+    verworfenMerken('a', 'Nicht übernommen: Du bist bereits eingestempelt.')
+    // „Neu entstehen" heißt: Es wird wieder aus dem Speicher gelesen.
+    expect(verworfene()).toEqual([{ id: 'a', text: 'Nicht übernommen: Du bist bereits eingestempelt.' }])
+  })
+
+  it('mehrere stehen in der Reihenfolge, in der sie entstanden sind', () => {
+    verworfenMerken('a', 'erstens')
+    verworfenMerken('b', 'zweitens')
+    expect(verworfene().map(v => v.text)).toEqual(['erstens', 'zweitens'])
+  })
+
+  it('weg ist er erst, wenn ihn jemand weggeklickt hat — und nur dieser eine', () => {
+    verworfenMerken('a', 'erstens')
+    verworfenMerken('b', 'zweitens')
+    verworfenErledigt('a')
+    expect(verworfene().map(v => v.id)).toEqual(['b'])
+  })
+
+  it('derselbe Vorgang steht nicht zweimal da', () => {
+    verworfenMerken('a', 'erstens')
+    verworfenMerken('a', 'erstens, noch einmal')
+    expect(verworfene()).toEqual([{ id: 'a', text: 'erstens, noch einmal' }])
+  })
+
+  it('die Liste wächst nicht ohne Ende — die ältesten fallen heraus, die neuesten bleiben', () => {
+    for (let i = 0; i < 30; i++) verworfenMerken(`v${i}`, `Hinweis ${i}`)
+    const liste = verworfene()
+    expect(liste).toHaveLength(20)
+    expect(liste[liste.length - 1].id).toBe('v29')
+    expect(liste[0].id).toBe('v10')
+  })
+
+  it('beim Abmelden sind die Hinweise weg — die Warteschlange selbst nicht', () => {
+    einreihen('stempeln', '/api/x', { aktion: 'kommen' })
+    verworfenMerken('a', 'erstens')
+    verworfeneLeeren()
+    expect(verworfene()).toEqual([])
+    expect(alle()).toHaveLength(1)
+  })
+
+  it('übersteht Unsinn im Speicher', () => {
+    window.localStorage.setItem('okun_warteschlange_verworfen', 'kein json')
+    expect(verworfene()).toEqual([])
+    window.localStorage.setItem('okun_warteschlange_verworfen', '[1, {"id":"a"}, {"id":"b","text":"ja"}]')
+    expect(verworfene()).toEqual([{ id: 'b', text: 'ja' }])
+  })
+})
+
+describe('§313 Die Meldung der Eltern in der Warteschlange', () => {
+  it('heißt in der Leiste „Meldung an die Kita" — nicht „Stempel"', () => {
+    expect(ART_TEXT.kindmeldung).toBe('Meldung an die Kita')
+    const v = einreihen('kindmeldung', '/api/eltern/meldung', { kindId: 'k', aktion: 'da' }).vorgang!
+    expect(schlangenText([v])).toBe('Meldung an die Kita wartet auf die Übertragung.')
+  })
+
+  it('verstellt die Anzeige der Stempeluhr nicht', () => {
+    const v = einreihen('kindmeldung', '/api/eltern/meldung', { kindId: 'k', aktion: 'kommen' }).vorgang!
+    expect(zustandMitWarteschlange({ laeuft: false, pause: false }, [v])).toEqual({ laeuft: false, pause: false })
+  })
+
+  it('409 vom Server heißt: verworfen, MIT dem Satz des Servers — damit Eltern lesen, warum', () => {
+    const b = beurteilen(409, 'Diese Meldung stammt nicht von heute und wird nicht mehr übernommen.')
+    expect(b.ausgang).toBe('verworfen')
+    expect(b.text).toBe('Nicht übernommen: Diese Meldung stammt nicht von heute und wird nicht mehr übernommen.')
+  })
+
+  it('401 heißt: behalten — nach dem Anmelden geht sie hinaus', () => {
+    expect(beurteilen(401).ausgang).toBe('wiederholen')
   })
 })

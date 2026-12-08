@@ -3076,7 +3076,8 @@ model KindAufenthalt {
   unitId               String
   datum                String
   kommen               String
-  /// fachkraft | eltern | chip — wer die Meldung ausgeloest hat
+  /// fachkraft | eltern | tuer | chip — wer die Meldung ausgeloest hat.
+  /// „tuer": von Eltern am Tuerschild gemeldet (§312).
   kommenQuelle         String
   kommenVon            String
   gehen                String?
@@ -3089,6 +3090,17 @@ model KindAufenthalt {
   /// ist der Nachweis.
   bestaetigtVon        String?
   bestaetigtAm         DateTime?
+  /// §310 „Ist weg" — von Eltern GEMELDET, von der Gruppe noch nicht
+  /// bestaetigt. Solange diese drei Felder gefuellt sind und `gehen` leer
+  /// ist, gilt das Kind weiter als DA: Die Aufsicht endet nicht, wenn ein
+  /// Elternteil auf einen Aufkleber tippt, sondern wenn eine Fachkraft das
+  /// Kind uebergeben hat. Bestaetigt sie, wird aus der Meldung das Gehen
+  /// (mit der Uhrzeit der Meldung), und die drei Felder werden wieder leer.
+  gehenGemeldet        String?
+  gehenGemeldetVon     String?
+  /// Der Kontakt, ueber den das meldende Konto am Kind haengt — also wer
+  /// nach eigener Angabe abholt.
+  gehenGemeldetKontakt String?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
 
@@ -3212,6 +3224,43 @@ model KitaStandort {
   updatedAt             DateTime @updatedAt
 
   @@index([customerId])
+}
+
+/// §311 Ein Tuerschild: der NFC-Aufkleber und der QR-Code an einer Tuer.
+///
+/// Beide tragen dieselbe Adresse (`/t/<kennung>`). Wer sie mit dem Telefon
+/// oeffnet und als Elternteil angemeldet ist, meldet damit sein Kind — „ist
+/// da" oder „ist weg", je nachdem, was gerade gilt.
+///
+/// EIN SCHILD JE TUER, NICHT ZWEI. Das Programm weiss, ob das Kind gerade da
+/// ist, und schaltet um. Mit zwei Schildern („Kommen", „Gehen") gibt es
+/// einen falschen; mit einem gibt es keinen.
+///
+/// DIE KENNUNG IST KEIN GEHEIMNIS, ABER AUCH NICHT ZU ERRATEN. Sie haengt an
+/// der Tuer; jeder, der davorsteht, kann sie lesen und kopieren. Deshalb
+/// beweist das Schild nichts — es ist Bequemlichkeit, kein Nachweis, und die
+/// Bestaetigung durch die Gruppe bleibt, was zaehlt. Zufaellig ist die
+/// Kennung trotzdem: Niemand soll durch Hochzaehlen herausfinden, welche
+/// Einrichtungen es gibt. Ohne Anmeldung verraet die Adresse nichts.
+///
+/// `unitId` leer heisst: der Eingang des Hauses, keiner bestimmten Gruppe
+/// zugeordnet.
+model KitaTuerschild {
+  id          String   @id @default(cuid())
+  customerId  String
+  locationId  String
+  unitId      String?
+  bezeichnung String
+  kennung     String   @unique
+  /// Abgeschaltet (verloren, beschaedigt, ersetzt): Die Adresse oeffnet dann
+  /// nichts mehr. Die Zeile bleibt, damit die Kennung nie neu vergeben wird.
+  aktiv       Boolean  @default(true)
+  erstelltVon String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([locationId])
 }
 
 /// §307 Dass ein Kind an einem Tag nicht erschienen ist — und was die Eltern

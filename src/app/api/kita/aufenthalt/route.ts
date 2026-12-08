@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireKita, kindImZugriff, KITA_TEAM } from '@/lib/kita/zugang'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import {
-  kommenPruefen, gehenPruefen, darfAbholen, istUhrzeit, nurGemeldet,
+  kommenPruefen, gehenPruefen, darfAbholen, istUhrzeit, nurGemeldet, abholungGemeldet,
 } from '@/lib/kita/tagesliste'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +15,24 @@ const RUECKNAHME_MINUTEN = 10
  * §301 Kommen und Gehen buchen.
  *
  *   POST /api/kita/aufenthalt
- *     { kindId, aktion: 'kommen' | 'gehen' | 'zuruecknehmen' | 'ablehnen',
+ *     { kindId, aktion: 'kommen' | 'gehen' | 'zuruecknehmen' | 'ablehnen'
+ *                     | 'abholung_bestaetigen' | 'abholung_ablehnen',
  *       uhrzeit?, abgeholtVonKontaktId?, notausgang? }
+ *
+ * §310 EINE VON ELTERN GEMELDETE ABHOLUNG
+ * Haben die Eltern „ist weg" gemeldet, steht das Kind weiter unter „da" —
+ * mit dem Vermerk, dass die Abholung gemeldet ist. Zwei Antworten:
+ *
+ *   abholung_bestaetigen   Das Kind ist übergeben. Aus der Meldung wird das
+ *                          Gehen, mit der Uhrzeit der Meldung und der
+ *                          Person, die gemeldet hat — sofern sie JETZT noch
+ *                          abholen darf. Ist sie inzwischen widerrufen, geht
+ *                          das nicht durch.
+ *   abholung_ablehnen      Das Kind ist noch da. Die Meldung ist weg, sonst
+ *                          ändert sich nichts.
+ *
+ * Holt jemand anderes ab als gemeldet, bucht die Fachkraft wie immer „Geht"
+ * und wählt die Person; die Meldung ist damit erledigt.
  *
  * §306 MELDUNGEN DER ELTERN
  * Haben die Eltern „ist da" gemeldet, steht ein Aufenthalt ohne Bestätigung
@@ -56,9 +72,10 @@ export async function POST(req: NextRequest) {
     NextResponse.json({ error: text, ...mehr }, { status })
 
   if (typeof b.kindId !== 'string' || !b.kindId) return fehler('kindId fehlt')
-  if (b.aktion !== 'kommen' && b.aktion !== 'gehen' && b.aktion !== 'zuruecknehmen'
-    && b.aktion !== 'ablehnen') {
-    return fehler('aktion muss kommen, gehen, zuruecknehmen oder ablehnen sein')
+  const AKTIONEN = ['kommen', 'gehen', 'zuruecknehmen', 'ablehnen',
+    'abholung_bestaetigen', 'abholung_ablehnen']
+  if (typeof b.aktion !== 'string' || !AKTIONEN.includes(b.aktion)) {
+    return fehler(`aktion muss eine von diesen sein: ${AKTIONEN.join(', ')}`)
   }
 
   const { tag, uhrzeit: jetzt } = jetztImBetrieb()
@@ -103,6 +120,51 @@ export async function POST(req: NextRequest) {
       if (!meldung) return nein('Für dieses Kind wartet keine Meldung der Eltern.')
       await db.kindAufenthalt.delete({ where: { id: meldung.id } })
       return { status: 200, rumpf: { ok: true, abgelehnt: true } }
+    }
+
+    // ── §310 Eine gemeldete Abholung bestätigen oder zurückweisen ────────
+    const abholung = heute.find(abholungGemeldet)
+    if (b.aktion === 'abholung_ablehnen') {
+      if (!abholung) return nein('Für dieses Kind ist keine Abholung gemeldet.')
+      await db.kindAufenthalt.update({
+        where: { id: abholung.id },
+        data: { gehenGemeldet: null, gehenGemeldetVon: null, gehenGemeldetKontakt: null },
+      })
+      return { status: 200, rumpf: { ok: true, abgelehnt: true } }
+    }
+    if (b.aktion === 'abholung_bestaetigen') {
+      if (!abholung) return nein('Für dieses Kind ist keine Abholung gemeldet.')
+      /*
+       * Wer gemeldet hat, muss JETZT noch abholen dürfen. Zwischen dem Tipp
+       * der Eltern und dem der Fachkraft kann ein Widerruf liegen — dann
+       * wird nicht stillschweigend an die gemeldete Person übergeben.
+       */
+      const kontakt = abholung.gehenGemeldetKontakt
+        ? await db.kindKontakt.findFirst({
+          where: { id: abholung.gehenGemeldetKontakt, kindId: kind.id },
+        }) : null
+      if (!kontakt || !darfAbholen(kontakt, tag)) {
+        return nein('Wer diese Abholung gemeldet hat, darf das Kind heute nicht '
+          + '(mehr) abholen. Bitte die Liste neu laden.', 409, { grund: 'nicht_abholberechtigt' })
+      }
+      await db.kindAufenthalt.update({
+        where: { id: abholung.id },
+        data: {
+          // Die Uhrzeit der Meldung: Um die Zeit stand jemand an der Tür.
+          gehen: abholung.gehenGemeldet, gehenQuelle: 'eltern', gehenVon: nutzer,
+          abgeholtVonKontaktId: kontakt.id,
+          gehenGemeldet: null, gehenGemeldetVon: null, gehenGemeldetKontakt: null,
+          // Wer ein Kind herausgibt, hat es gesehen (§306).
+          ...(nurGemeldet(abholung) ? { bestaetigtVon: nutzer, bestaetigtAm: new Date() } : {}),
+        },
+      })
+      return {
+        status: 200,
+        rumpf: {
+          ok: true, bestaetigt: true,
+          aufenthalt: { id: abholung.id, kommen: abholung.kommen, gehen: abholung.gehenGemeldet },
+        },
+      }
     }
 
     // ── Zurücknehmen ─────────────────────────────────────────────────────
@@ -210,6 +272,9 @@ export async function POST(req: NextRequest) {
       where: { id: offen.id },
       data: {
         gehen: uhrzeit, gehenQuelle: 'fachkraft', gehenVon: nutzer, abgeholtVonKontaktId,
+        // §310 Bucht die Fachkraft das Gehen selbst, ist eine gemeldete
+        // Abholung damit erledigt — sie hat entschieden, wer abgeholt hat.
+        gehenGemeldet: null, gehenGemeldetVon: null, gehenGemeldetKontakt: null,
         // §306 Wer ein Kind herausgibt, hat es gesehen. Eine noch unbestätigte
         // Meldung der Eltern ist damit bestätigt.
         ...(nurGemeldet(offen) ? { bestaetigtVon: nutzer, bestaetigtAm: new Date() } : {}),

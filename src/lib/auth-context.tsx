@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import type { User } from './types'
 import { pushAbmelden } from './nativ'
+import { gemerkteKinderVergessen } from './kita/elternmeldung'
+import { verworfeneLeeren } from './warteschlange'
 
 export interface LoginResult {
   ok: boolean
@@ -43,6 +45,17 @@ interface AuthContextType {
    * niemand auffrischt.
    */
   aktualisieren: () => Promise<void>
+  /**
+   * §313 Die Frage „wer ist angemeldet?" blieb ohne Antwort — weil kein Netz
+   * da ist, nicht weil niemand angemeldet wäre.
+   *
+   * `user` ist in beiden Fällen leer, und für die App der Beschäftigten
+   * ändert sich daran nichts. Der Eltern-Bereich muss es aber unterscheiden
+   * können: Wer ohne Netz in der Garderobe steht, soll sein Kind melden
+   * können (die Meldung wird gemerkt und nachgereicht) und nicht auf einer
+   * Anmeldeseite landen, die ohne Netz niemanden anmeldet.
+   */
+  ohneNetz: boolean
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -50,6 +63,7 @@ const AuthContext = createContext<AuthContextType | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [ohneNetz, setOhneNetz] = useState(false)
 
   useEffect(() => {
     try {
@@ -61,7 +75,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const timeout = setTimeout(() => controller.abort(), 8000)
 
     fetch('/api/auth/me', { signal: controller.signal })
-      .then(res => (res.ok ? res.json() : { user: null }))
+      .then(res => {
+        // 503 ist die Antwort des Zwischenspeichers der App, wenn die Anfrage
+        // das Telefon gar nicht verlassen hat (oder der Server gerade nicht
+        // kann). Beides heißt: unbekannt — nicht: abgemeldet.
+        if (res.status === 503) setOhneNetz(true)
+        return res.ok ? res.json() : { user: null }
+      })
       .then(({ user: serverUser }) => {
         if (serverUser) {
           setUser(serverUser)
@@ -71,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           sessionStorage.removeItem('dienstplan_user')
         }
       })
-      .catch(() => {})
+      .catch(() => { setOhneNetz(true) })
       .finally(() => {
         clearTimeout(timeout)
         setIsLoading(false)
@@ -215,11 +235,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const aktualisieren = async () => {
     try {
       const res = await fetch('/api/auth/me')
-      if (!res.ok) return
+      // 503 bleibt „unbekannt" — es ändert sich nichts.
+      if (res.status === 503) return
+      if (!res.ok) {
+        // Der Server hat geantwortet, und zwar: niemand angemeldet. Damit
+        // steht fest, woran es liegt — am Netz nicht.
+        setOhneNetz(false)
+        return
+      }
       const { user: frisch } = await res.json()
-      if (!frisch) return
-      setUser(frisch)
-      sessionStorage.setItem('dienstplan_user', JSON.stringify(frisch))
+      /*
+       * „Netz ist wieder da" und „wer angemeldet ist" im SELBEN Augenblick.
+       *
+       * Die erste Fassung meldete „Netz da", sobald die Antwort eintraf, und
+       * setzte das Konto erst, nachdem sie gelesen war. Dazwischen lag ein
+       * Bild, in dem galt: Netz da, niemand angemeldet — und der
+       * Eltern-Bereich schickte genau in diesem Bild zur Anmeldung. Wer ohne
+       * Netz gemeldet hatte, stand beim Wiederkommen des Netzes auf der
+       * Anmeldeseite. Im Entwicklungsmodus fiel das nicht auf (dort sind die
+       * Bilder langsamer); gefunden hat es der Lauf gegen den fertigen Bau.
+       */
+      if (frisch) {
+        setUser(frisch)
+        sessionStorage.setItem('dienstplan_user', JSON.stringify(frisch))
+      }
+      setOhneNetz(false)
     } catch { /* Ohne Netz bleibt der letzte Stand stehen. */ }
   }
 
@@ -232,10 +272,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     setUser(null)
     sessionStorage.removeItem('dienstplan_user')
+    // §313 Was sich dieses Telefon für den Fall ohne Netz über Kinder gemerkt
+    // hat (Vornamen), geht mit der Abmeldung.
+    gemerkteKinderVergessen()
+    // Die Hinweise auf Verworfenes gehörten zu dem, der gerade geht.
+    verworfeneLeeren()
   }
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, loginWithTotp, loginWithSms, loginWithEmailCode, logout, aktualisieren }}>
+    <AuthContext.Provider value={{ user, isLoading, login, loginWithTotp, loginWithSms, loginWithEmailCode, logout, aktualisieren, ohneNetz }}>
       {children}
     </AuthContext.Provider>
   )
