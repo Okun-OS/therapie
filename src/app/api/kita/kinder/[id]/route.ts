@@ -10,6 +10,7 @@ import {
 import { istDatum, freitext, jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { istUhrzeit, gruppeAm, darfAbholen } from '@/lib/kita/tagesliste'
 import { kindRestlosEntfernen, tagVor } from '@/lib/kita/loeschkonzept'
+import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/kita/betreuungszeit'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +18,7 @@ export const dynamic = 'force-dynamic'
  * §301 Ein einzelnes Kind — die Kinderakte, soweit Stufe 1 sie kennt.
  *
  *   GET    alles über dieses Kind: Gruppen, Betreuungszeiten, Kontakte, Hinweis
- *   PATCH  Stammdaten, Gruppenwechsel, Betreuungszeiten
+ *   PATCH  Stammdaten, Gruppenwechsel, Betreuungszeiten (`zeiten`, `zeitenAb`)
  *   DELETE nur ein irrtümlich angelegtes Kind (ohne einen einzigen Aufenthalt)
  *
  * Das Öffnen wird je Kind festgehalten: Hier stehen die Namen und Nummern
@@ -30,10 +31,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (kind instanceof NextResponse) return kind
 
   const { tag } = jetztImBetrieb()
-  const [gruppen, zeiten, kontakte, einheiten, aufenthalte] = await Promise.all([
+  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte] = await Promise.all([
     prisma.kindGruppe.findMany({ where: { kindId: kind.id }, orderBy: { von: 'asc' } }),
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: kind.id }, orderBy: { wochentag: 'asc' },
+    }),
+    // §327 Was früher vereinbart war — die jüngste Fassung zuerst.
+    prisma.kindBetreuungsstand.findMany({
+      where: { kindId: kind.id }, orderBy: { gueltigBis: 'desc' }, select: { id: true, gueltigBis: true, zeiten: true },
     }),
     prisma.kindKontakt.findMany({ where: { kindId: kind.id }, orderBy: { createdAt: 'asc' } }),
     prisma.planningUnit.findMany({
@@ -69,6 +74,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       name: einheiten.find(e => e.id === g.unitId)?.name ?? 'Gruppe entfernt',
     })),
     zeiten: zeiten.map(z => ({ wochentag: z.wochentag, von: z.von, bis: z.bis })),
+    // §327 Seit wann die Zeiten oben gelten (`null`: seit Beginn der Betreuung) — und was davor galt.
+    zeitenSeit: staende[0] ? tagNach(staende[0].gueltigBis) : null,
+    zeitenFrueher: staende.map(st => ({ id: st.id, gueltigBis: st.gueltigBis, zeiten: zeitenAus(st.zeiten) })),
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),
@@ -85,6 +93,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     })),
   })
 }
+
+const tagNach = (tag: string) =>
+  new Date(Date.parse(`${tag}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)
 
 /**
  * §305 Wie es um den Eltern-Zugang eines Kontakts steht.
@@ -203,47 +214,107 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
   }
 
-  await prisma.$transaction(async db => {
-    if (Object.keys(daten).length > 0) {
-      await db.kind.update({ where: { id: kind.id }, data: daten })
-    }
-    if (wechsel) {
-      const bisher = await db.kindGruppe.findMany({ where: { kindId: kind.id } })
-      const aktuell = bisher
-        .filter(z => z.von <= wechsel!.ab && (!z.bis || wechsel!.ab <= z.bis))
-        .sort((a, c) => c.von.localeCompare(a.von))[0]
-      if (aktuell?.unitId !== wechsel.unitId) {
-        /*
-         * Die alte Zugehörigkeit endet am Vortag, die neue beginnt am Tag
-         * des Wechsels. Die Anwesenheiten des Vorjahres bleiben damit bei
-         * der Gruppe, in der sie stattgefunden haben.
-         *
-         * Begann die alte erst am selben Tag (ein Irrtum beim Anlegen),
-         * wird sie ersetzt statt beendet — sonst entstünde eine
-         * Zugehörigkeit, die vor ihrem Anfang endet.
-         */
-        for (const z of bisher.filter(x => x.von >= wechsel!.ab)) {
-          await db.kindGruppe.delete({ where: { id: z.id } })
+  /*
+   * §327 Die Betreuungszeit bekommt eine Geschichte.
+   *
+   * Bisher überschrieb eine Änderung die Zeiten — und alles, was über
+   * vergangene Tage rechnet (das Gruppenbuch, der Abgleich), rechnete danach
+   * mit den neuen. Jetzt wird die alte Fassung abgelegt: „galt bis
+   * einschließlich dem Tag vor `zeitenAb`". Ohne Angabe gelten die neuen
+   * Zeiten ab heute (`standardAb`).
+   *
+   * GELESEN UND GEPRÜFT WIRD IN DER TRANSAKTION, HINTER EINER SPERRE JE KIND
+   * Zwei Änderungen im selben Augenblick (zwei Fenster, ein doppelter Klick)
+   * läsen sonst beide dieselbe alte Fassung und legten sie beide ab. Die
+   * Sperre stellt sie hintereinander: Die zweite sieht, was die erste
+   * geschrieben hat. Wird die Änderung abgewiesen, ist nichts geschrieben —
+   * auch die Stammdaten aus derselben Anfrage nicht.
+   */
+  const abAngegeben = !(b.zeitenAb === undefined || b.zeitenAb === null || b.zeitenAb === '')
+  if (zeiten && abAngegeben && !istDatum(b.zeitenAb)) {
+    return fehler('Der Tag, ab dem die Zeiten gelten, ist kein gültiges Datum.')
+  }
+  const neueZeiten = zeiten
+  let geschrieben: { anzahl: number; ab: string; frueherBis: string | null } | null = null
+
+  class Abgewiesen extends Error {}
+  try {
+    await prisma.$transaction(async db => {
+      let ablegen: { bis: string; zeiten: { wochentag: number; von: string; bis: string }[] } | null = null
+      let schreiben = false
+      if (neueZeiten) {
+        await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'kita-zeiten:' + kind.id}))`
+        const [bisher, letzter] = await Promise.all([
+          db.kindBetreuungszeit.findMany({ where: { kindId: kind.id }, select: { wochentag: true, von: true, bis: true } }),
+          db.kindBetreuungsstand.findFirst({ where: { kindId: kind.id }, orderBy: { gueltigBis: 'desc' }, select: { gueltigBis: true } }),
+        ])
+        // Dieselben Zeiten noch einmal gespeichert: Es hat sich nichts geändert, also wird nichts abgelegt.
+        if (!gleicheZeiten(bisher, neueZeiten)) {
+          const ab = abAngegeben
+            ? b.zeitenAb as string
+            : standardAb({ heute: tag, betreuungVon: von, erstesMal: bisher.length === 0 && !letzter })
+          const p = aenderungPruefen({ ab, heute: tag, betreuungVon: von, letzterStandBis: letzter?.gueltigBis ?? null })
+          if (!p.ok) throw new Abgewiesen(p.text)
+          if (p.ablegenBis) ablegen = { bis: p.ablegenBis, zeiten: bisher }
+          schreiben = true
+          geschrieben = { anzahl: neueZeiten.length, ab, frueherBis: p.ablegenBis }
         }
-        if (aktuell && aktuell.von < wechsel.ab) {
-          await db.kindGruppe.update({
-            where: { id: aktuell.id }, data: { bis: tagVor(wechsel.ab, 1) },
+      }
+
+      if (Object.keys(daten).length > 0) {
+        await db.kind.update({ where: { id: kind.id }, data: daten })
+      }
+      if (wechsel) {
+        const bisher = await db.kindGruppe.findMany({ where: { kindId: kind.id } })
+        const aktuell = bisher
+          .filter(z => z.von <= wechsel!.ab && (!z.bis || wechsel!.ab <= z.bis))
+          .sort((a, c) => c.von.localeCompare(a.von))[0]
+        if (aktuell?.unitId !== wechsel.unitId) {
+          /*
+           * Die alte Zugehörigkeit endet am Vortag, die neue beginnt am Tag
+           * des Wechsels. Die Anwesenheiten des Vorjahres bleiben damit bei
+           * der Gruppe, in der sie stattgefunden haben.
+           *
+           * Begann die alte erst am selben Tag (ein Irrtum beim Anlegen),
+           * wird sie ersetzt statt beendet — sonst entstünde eine
+           * Zugehörigkeit, die vor ihrem Anfang endet.
+           */
+          for (const z of bisher.filter(x => x.von >= wechsel!.ab)) {
+            await db.kindGruppe.delete({ where: { id: z.id } })
+          }
+          if (aktuell && aktuell.von < wechsel.ab) {
+            await db.kindGruppe.update({
+              where: { id: aktuell.id }, data: { bis: tagVor(wechsel.ab, 1) },
+            })
+          }
+          await db.kindGruppe.create({
+            data: { kindId: kind.id, unitId: wechsel.unitId, von: wechsel.ab },
           })
         }
-        await db.kindGruppe.create({
-          data: { kindId: kind.id, unitId: wechsel.unitId, von: wechsel.ab },
-        })
       }
-    }
-    if (zeiten) {
-      await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
-      if (zeiten.length > 0) {
-        await db.kindBetreuungszeit.createMany({
-          data: zeiten.map(z => ({ kindId: kind.id, ...z })),
-        })
+      if (neueZeiten && schreiben) {
+        if (ablegen) {
+          await db.kindBetreuungsstand.create({
+            data: {
+              kindId: kind.id, customerId: k.customerId, gueltigBis: ablegen.bis,
+              zeiten: ablegen.zeiten, abgelegtVon: k.session.userId,
+            },
+          })
+        }
+        await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
+        if (neueZeiten.length > 0) {
+          await db.kindBetreuungszeit.createMany({
+            data: neueZeiten.map(z => ({ kindId: kind.id, ...z })),
+          })
+        }
       }
-    }
-  })
+    })
+  } catch (e) {
+    if (e instanceof Abgewiesen) return fehler(e.message, 409)
+    throw e
+  }
+  // Außerhalb der Transaktion gelesen: TypeScript sieht die Zuweisung im Rückruf nicht.
+  const zeitenGeschrieben = geschrieben as { anzahl: number; ab: string; frueherBis: string | null } | null
 
   await logAudit({
     userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
@@ -252,7 +323,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     details: {
       felder: Object.keys(daten).map(f => f.replace('Verschluesselt', '')),
       gruppenwechsel: wechsel ? { nach: wechsel.unitId, ab: wechsel.ab } : undefined,
-      betreuungszeiten: zeiten ? zeiten.length : undefined,
+      betreuungszeiten: zeitenGeschrieben?.anzahl,
+      // §327 Ab wann sie gelten — und bis wann die abgelegte Fassung galt (fehlt: Es wurde keine abgelegt).
+      betreuungszeitenAb: zeitenGeschrieben?.ab,
+      frueherBis: zeitenGeschrieben?.frueherBis ?? undefined,
     },
   })
 

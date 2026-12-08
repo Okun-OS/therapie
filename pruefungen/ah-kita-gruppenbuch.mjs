@@ -97,7 +97,7 @@ const dienstUmJetzt = jetzt => {
 let jahreVorher = null
 async function wegraeumen() {
   const ids = (await prisma.kind.findMany({ where: { locationId: { in: HAEUSER } }, select: { id: true } })).map(k => k.id)
-  for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
+  for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })

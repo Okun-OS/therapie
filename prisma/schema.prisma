@@ -2972,6 +2972,28 @@ model Kind {
 /// auf eine `PlanningUnit` vom Typ "gruppe" — dieselbe Einheit, mit der der
 /// Dienstplan rechnet. Eine zweite Gruppenverwaltung gibt es absichtlich
 /// nicht.
+/// §327 Eine FRUEHERE Fassung der Betreuungszeiten eines Kindes: was BIS zu
+/// einem Tag galt. Die geltenden Zeiten stehen weiter in `KindBetreuungszeit`
+/// — alle, die heute lesen (Tagesliste, Personalbedarf), aendern sich nicht.
+/// Wird die Woche geaendert, wandert die alte Fassung hierher; wer ueber
+/// vergangene Tage rechnet (Gruppenbuch, Abgleich), liest sie von hier.
+model KindBetreuungsstand {
+  id          String   @id @default(cuid())
+  kindId      String
+  customerId  String
+  /// Der letzte Tag, an dem diese Fassung galt.
+  gueltigBis  String
+  /// [{wochentag, von, bis}] — leer: Bis dahin waren keine Zeiten eingetragen.
+  zeiten      Json
+  /// Das Konto, das die Zeiten geaendert hat.
+  abgelegtVon String
+  createdAt   DateTime @default(now())
+
+  /// Zwei Fassungen koennen nicht am selben Tag geendet haben.
+  @@unique([kindId, gueltigBis])
+  @@index([customerId])
+}
+
 model KindGruppe {
   id        String   @id @default(cuid())
   kindId    String
@@ -3185,7 +3207,7 @@ model KitaZugriff {
   id         String   @id @default(cuid())
   customerId String
   userId     String
-  /// liste | notausgang | kontakte | uebersicht | auskunft | gruppenbuch
+  /// liste | notausgang | kontakte | uebersicht | auskunft | gruppenbuch | verlauf | abgleich
   art        String
   unitId     String?
   kindId     String?

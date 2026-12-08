@@ -32,6 +32,7 @@
 
 import { festschreibenBis, monatsende } from './bedarf'
 import { gruppeAm, nurGemeldet, wochentagVon, type BetreuungszeitKurz } from './tagesliste'
+import { zeitenAm, type Betreuungsstand } from './betreuungszeit'
 
 export const GRUPPENBUCH = {
   /**
@@ -150,11 +151,16 @@ export const ANWESEND: readonly Buchstand[] = ['da', 'anwesend', 'ohne_gehzeit']
  * aufschlägt, und falsch für ein Monatsblatt, auf dem das Kind sonst an jedem
  * Samstag und Sonntag „fehlt".
  *
- * WAS DAS NICHT WEISS
- * Die Betreuungszeit hat keine Geschichte: Es gilt die, die HEUTE eingetragen
- * ist. Kam ein Kind im März noch an fünf Tagen und heute an dreien, steht ein
- * versäumter Donnerstag im März als „kein Betreuungstag" im Buch statt als
- * „fehlt". So steht es auch auf dem Bildschirm.
+ * WELCHE ZEITEN
+ * Die, die an dem Tag GALTEN (§327, `zeitenAm`) — der Aufrufer reicht sie
+ * herein. Zuerst hatte die Betreuungszeit keine Geschichte, und das Buch
+ * rechnete jeden vergangenen Tag mit den Zeiten von heute: Kam ein Kind im
+ * März noch an fünf Tagen und heute an dreien, stand ein versäumter Donnerstag
+ * im März als „kein Betreuungstag" da statt als „fehlt". Das stand ehrlich
+ * auf dem Bildschirm; richtig war es dadurch nicht.
+ *
+ * Was auch die Geschichte nicht weiß: Änderungen aus der Zeit, bevor es sie
+ * gab. Sie sind überschrieben.
  */
 export function istBetreuungstag(zeiten: BetreuungszeitKurz[], tag: string): boolean {
   // Eine Zeit, die vor ihrem Beginn endet, ist keine — wie in `tagesbedarf`.
@@ -184,9 +190,22 @@ export interface Buchaufenthalt {
  *   2. Ein Aufenthalt in einer anderen Gruppe. Das Kind gehört nach den
  *      heutigen Angaben hierher, gebucht war es an dem Tag woanders (die
  *      Zugehörigkeit ist seither berichtigt worden). „Fehlt" wäre gelogen.
- *   3. Eine Abmeldung. Sie ist eingetragen worden, also steht sie da — auch
- *      an einem Tag, der nach den heutigen Betreuungszeiten gar keiner wäre.
- *   4. Erst dann die Frage, ob das Kind hätte kommen sollen.
+ *   3. Die Frage, ob das Kind hätte kommen sollen. An einem Tag, an dem es
+ *      nicht erwartet wurde (das Haus war zu, der Wochentag ist nicht
+ *      vereinbart), steht nichts — auch keine Abmeldung.
+ *   4. Erst dann die Abmeldung, und sonst „fehlt".
+ *
+ * WAS HIER VORHER STAND, UND WARUM ES FALSCH WAR (§327)
+ * Die Abmeldung ging vor der Frage nach dem Betreuungstag: „Sie ist
+ * eingetragen worden, also steht sie da — auch an einem Tag, der nach den
+ * heutigen Betreuungszeiten gar keiner wäre." Gedacht war das als Vorsicht,
+ * solange vergangene Tage mit den Zeiten von heute gerechnet wurden. Es hieß
+ * aber auch: Wer zwei Wochen krank gemeldet war, stand im Monatsblatt an
+ * beiden Wochenenden als abgemeldet, und in der Summe standen vierzehn Tage
+ * statt zehn. Von einem Tag, an dem niemand das Kind erwartet, kann man es
+ * nicht abmelden — so führt es auch keine Liste, die von Hand geschrieben
+ * wird. Aufgefallen ist es erst, als der Verlauf in der Kinderakte dieselbe
+ * Summe in Worten hinschrieb („abgemeldet an 14 Tagen").
  */
 export function buchstand(e: {
   /** Die Aufenthalte des Kindes an dem Tag in DIESER Gruppe. */
@@ -206,8 +225,8 @@ export function buchstand(e: {
   }
   if (e.hier.length > 0) return 'gemeldet'
   if (e.woanders) return 'woanders'
-  if (e.abgemeldet) return 'abgemeldet'
   if (!e.betreuungstag) return 'frei'
+  if (e.abgemeldet) return 'abgemeldet'
   return e.tag === e.heute ? 'erwartet' : 'fehlt'
 }
 
@@ -274,7 +293,10 @@ export function buchRechnen(e: {
   /** Die Aufenthalte dieser Kinder im Zeitraum — in ALLEN Gruppen. */
   aufenthalte: (Buchaufenthalt & { kindId: string; unitId: string; datum: string })[]
   abwesenheiten: { kindId: string; von: string; bis: string }[]
+  /** Die Betreuungszeiten, wie sie HEUTE in der Akte stehen. */
   zeiten: (BetreuungszeitKurz & { kindId: string })[]
+  /** §327 Frühere Fassungen der Betreuungszeiten: was bis zu einem Tag galt. Fehlt die Angabe, gab es keine. */
+  staende?: (Betreuungsstand & { kindId: string })[]
   /** Die Tage, an denen das Haus nicht offen war (Feiertag, Schließzeit) — mit dem Grund. */
   ohneBetrieb: Record<string, string>
 }): Buchzeile[] {
@@ -284,6 +306,7 @@ export function buchRechnen(e: {
     const eigene = e.aufenthalte.filter(a => a.kindId === kind.id)
     const weg = e.abwesenheiten.filter(a => a.kindId === kind.id)
     const zeiten = e.zeiten.filter(z => z.kindId === kind.id)
+    const staende = (e.staende ?? []).filter(s => s.kindId === kind.id)
     const tage: Record<string, Buchzelle> = {}
 
     for (const tag of e.tage) {
@@ -299,7 +322,7 @@ export function buchRechnen(e: {
           hier,
           woanders: amTag.length > hier.length,
           abgemeldet: weg.some(a => a.von <= tag && tag <= a.bis),
-          betreuungstag: gefuehrt && !e.ohneBetrieb[tag] && istBetreuungstag(zeiten, tag),
+          betreuungstag: gefuehrt && !e.ohneBetrieb[tag] && istBetreuungstag(zeitenAm(zeiten, staende, tag), tag),
           tag, heute: e.heute,
         }),
         aufenthalte: hier.map(a => ({

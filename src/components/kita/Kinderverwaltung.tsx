@@ -11,6 +11,9 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import { wocheKurz } from '@/lib/kita/betreuungszeit'
+import { Kinderverlauf } from './Kinderverlauf'
+import { KitaAbgleich } from './KitaAbgleich'
 
 /**
  * §302 Die Kinder einer Einrichtung und die Kinderakte, soweit Stufe 1 sie
@@ -40,6 +43,10 @@ interface Akte {
   gruppen: { id: string; name: string }[]
   verlauf: { id: string; unitId: string; name: string; von: string; bis: string | null }[]
   zeiten: { wochentag: number; von: string; bis: string }[]
+  /** §327 Seit wann die Zeiten oben gelten — `null`: seit Beginn der Betreuung. */
+  zeitenSeit: string | null
+  /** §327 Was davor vereinbart war, die jüngste Fassung zuerst. */
+  zeitenFrueher: { id: string; gueltigBis: string; zeiten: { wochentag: number; von: string; bis: string }[] }[]
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -93,6 +100,8 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
   const [gruppe, setGruppe] = useState('')
   const [neu, setNeu] = useState(false)
   const [akte, setAkte] = useState<string | null>(null)
+  /** §327 Aus dem Abgleich geöffnet: Die Akte schlägt die Anwesenheit in diesem Monat gleich auf. */
+  const [akteMonat, setAkteMonat] = useState<string | null>(null)
 
   const laden = useCallback(async () => {
     setLaedt(true)
@@ -108,7 +117,7 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
   useEffect(() => { void laden() }, [laden])
 
   useEffect(() => {
-    if (oeffneKind) { setAkte(oeffneKind); onGeoeffnet?.() }
+    if (oeffneKind) { setAkteMonat(null); setAkte(oeffneKind); onGeoeffnet?.() }
   }, [oeffneKind, onGeoeffnet])
 
   const gefiltert = useMemo(() => {
@@ -147,7 +156,10 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
         </Button>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+      {/* §327 Je Haus und Monat: wer länger da war als vereinbart. Ein Tipp auf ein Kind öffnet die Akte in dem Monat. */}
+      <KitaAbgleich onKind={(id, monat) => { setAkteMonat(monat); setAkte(id) }} />
+
+      <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100 overflow-hidden" data-kita="kinderliste">
         {laedt && (
           <p className="p-5 text-sm text-gray-500 flex items-center gap-2">
             <Loader2 size={16} className="animate-spin" /> Wird geladen …
@@ -164,7 +176,7 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
           </p>
         )}
         {!laedt && gefiltert.map(k => (
-          <button key={k.id} onClick={() => setAkte(k.id)} data-kind={k.id}
+          <button key={k.id} onClick={() => { setAkteMonat(null); setAkte(k.id) }} data-kind={k.id}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-gray-50">
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-navy truncate">{k.nachname}, {k.vorname}</p>
@@ -190,11 +202,11 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
       <KindAufnehmen
         open={neu} heute={heute} gruppen={gruppen} standorte={standorte}
         onClose={() => setNeu(false)}
-        onAngelegt={id => { setNeu(false); showToast('Kind aufgenommen', 'success'); void laden(); setAkte(id) }}
+        onAngelegt={id => { setNeu(false); showToast('Kind aufgenommen', 'success'); void laden(); setAkteMonat(null); setAkte(id) }}
       />
       <Kinderakte
-        kindId={akte}
-        onClose={() => { setAkte(null); void laden() }}
+        kindId={akte} verlaufMonat={akteMonat}
+        onClose={() => { setAkte(null); setAkteMonat(null); void laden() }}
       />
     </div>
   )
@@ -281,13 +293,20 @@ function KindAufnehmen({ open, heute, gruppen, standorte, onClose, onAngelegt }:
 
 // ── Die Kinderakte ──────────────────────────────────────────────────────────
 
-function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () => void }) {
+function Kinderakte({ kindId, verlaufMonat, onClose }: {
+  kindId: string | null
+  /** §327 Aus dem Abgleich geöffnet: der Monat, in dem die Anwesenheit aufgeschlagen sein soll. */
+  verlaufMonat?: string | null
+  onClose: () => void
+}) {
   const { showToast } = useToast()
   const [a, setA] = useState<Akte | null>(null)
   const [fehler, setFehler] = useState('')
   const [form, setForm] = useState({ vorname: '', nachname: '', geburtsdatum: '', betreuungVon: '', betreuungBis: '', hinweis: '' })
   const [zeiten, setZeiten] = useState<Record<number, { an: boolean; von: string; bis: string }>>({})
   const [wechsel, setWechsel] = useState({ unitId: '', ab: '' })
+  /** §327 Ab wann geänderte Betreuungszeiten gelten — vorbelegt mit heute. */
+  const [zeitenAb, setZeitenAb] = useState('')
   const [meldung, setMeldung] = useState('')
   const [auskunft, setAuskunft] = useState<Record<string, any> | null>(null)
 
@@ -325,6 +344,7 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
         z[w] = e ? { an: true, von: e.von, bis: e.bis } : { an: false, von: '08:00', bis: '16:00' }
       }
       setZeiten(z)
+      setZeitenAb(d.heute)
     }
     if (erstesMal || neu.includes('gruppe')) {
       setWechsel({ unitId: d.kind.unitId ?? '', ab: d.heute })
@@ -422,11 +442,18 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
                 Dieses Kind hat heute keine Gruppe und steht in keiner Tagesliste.
               </p>
             )}
-            <div className="grid grid-cols-[1fr_auto_auto] gap-2 items-end">
-              <Select label="Gruppe" value={wechsel.unitId} onChange={e => setWechsel(w => ({ ...w, unitId: e.target.value }))}>
-                <option value="">bitte wählen</option>
-                {a.gruppen.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </Select>
+            {/*
+              §327 Am Telefon steht die Gruppe in einer eigenen Zeile. Vorher teilten sich Gruppe, Datum und Knopf
+              EINE: Datum und Knopf nahmen sich, was sie brauchten, und für die Gruppe blieben dreißig Pixel — zu
+              sehen war ein Pfeil, kein Name (gesehen auf dem Bildschirmfoto der Prüfung zur Kinderakte).
+            */}
+            <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_auto] gap-2 items-end" data-kita="gruppenwechsel">
+              <div className="col-span-2 sm:col-span-1">
+                <Select label="Gruppe" name="akte-gruppe" value={wechsel.unitId} onChange={e => setWechsel(w => ({ ...w, unitId: e.target.value }))}>
+                  <option value="">bitte wählen</option>
+                  {a.gruppen.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </Select>
+              </div>
               <Input label="ab" type="date" value={wechsel.ab} onChange={e => setWechsel(w => ({ ...w, ab: e.target.value }))} />
               <Button size="sm" className="h-[42px]" disabled={!wechsel.unitId}
                 onClick={() => aendern({ gruppe: wechsel }, 'Gruppe geändert', 'gruppe')}>
@@ -445,8 +472,13 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
           </section>
 
           {/* ── Betreuungszeiten ── */}
-          <section className="space-y-3">
+          <section className="space-y-3" data-kita="zeiten">
             <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Vereinbarte Betreuungszeiten</h3>
+            <p className="text-xs text-gray-500" data-kita="zeiten-seit">
+              {a.zeiten.length === 0
+                ? a.zeitenSeit ? `Seit dem ${datumKurz(a.zeitenSeit)} sind keine Zeiten eingetragen.` : 'Noch keine Zeiten eingetragen.'
+                : a.zeitenSeit ? `Diese Zeiten gelten seit dem ${datumKurz(a.zeitenSeit)}.` : 'Diese Zeiten gelten seit Beginn der Betreuung.'}
+            </p>
             <p className="text-xs text-gray-500">
               An Tagen ohne Haken wird das Kind nicht erwartet. Ist gar nichts angehakt, gilt
               jeder Tag — damit kein Kind aus der Liste fällt, nur weil die Zeiten noch fehlen.
@@ -455,31 +487,84 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
               {WOCHENTAGE.map((name, i) => {
                 const w = i + 1
                 const z = zeiten[w] ?? { an: false, von: '08:00', bis: '16:00' }
+                /*
+                 * §327 Der Name des Wochentags hat eine FESTE Breite, die Uhrzeiten teilen sich am Telefon den Rest.
+                 * Vorher durfte der Name schrumpfen — bis auf die Breite seines Wortes. „Donnerstag" ist länger
+                 * als „Montag": Seine Zeile stand am Telefon nach rechts versetzt und ragte über den Rand.
+                 */
                 return (
-                  <div key={w} className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 w-32 text-sm text-navy">
-                      <input type="checkbox" checked={z.an}
+                  <div key={w} className="flex items-center gap-2 sm:gap-3" data-zeit-zeile={w}>
+                    <label className="flex items-center gap-2 w-[104px] sm:w-32 shrink-0 text-sm text-navy">
+                      <input type="checkbox" checked={z.an} name={`zeit-an-${w}`}
                         onChange={e => setZeiten(x => ({ ...x, [w]: { ...z, an: e.target.checked } }))} />
                       {name}
                     </label>
-                    <input type="time" value={z.von} disabled={!z.an}
+                    <input type="time" value={z.von} disabled={!z.an} name={`zeit-von-${w}`} aria-label={`${name} von`}
                       onChange={e => setZeiten(x => ({ ...x, [w]: { ...z, von: e.target.value } }))}
-                      className="h-9 px-2 rounded-lg border border-gray-200 text-sm text-navy disabled:opacity-40" />
+                      className="h-9 px-2 min-w-0 flex-1 sm:flex-none rounded-lg border border-gray-200 text-sm text-navy disabled:opacity-40" />
                     <span className="text-gray-400">–</span>
-                    <input type="time" value={z.bis} disabled={!z.an}
+                    <input type="time" value={z.bis} disabled={!z.an} name={`zeit-bis-${w}`} aria-label={`${name} bis`}
                       onChange={e => setZeiten(x => ({ ...x, [w]: { ...z, bis: e.target.value } }))}
-                      className="h-9 px-2 rounded-lg border border-gray-200 text-sm text-navy disabled:opacity-40" />
+                      className="h-9 px-2 min-w-0 flex-1 sm:flex-none rounded-lg border border-gray-200 text-sm text-navy disabled:opacity-40" />
                   </div>
                 )
               })}
             </div>
-            <Button size="sm" onClick={() => aendern({
-              zeiten: Object.entries(zeiten).filter(([, z]) => z.an)
-                .map(([w, z]) => ({ wochentag: Number(w), von: z.von, bis: z.bis })),
-            }, 'Betreuungszeiten gespeichert', 'zeiten')}>
-              Zeiten speichern
-            </Button>
+            {/*
+              §327 Ab wann die Änderung gilt. Beim ERSTEN Eintragen gibt es das Feld nicht: Die Zeiten gelten
+              dann seit Beginn der Betreuung — eine abgelegte Fassung „bis gestern war nichts vereinbart" wäre
+              fast immer falsch.
+            */}
+            {(() => {
+              const erstesMal = a.zeiten.length === 0 && a.zeitenFrueher.length === 0
+              return (
+                <>
+                  <div className="flex flex-wrap items-end gap-3">
+                    {!erstesMal && (
+                      <label className="block">
+                        <span className="block text-sm font-semibold text-navy mb-1.5">Geänderte Zeiten gelten ab</span>
+                        <input type="date" name="zeiten-ab" value={zeitenAb} max={a.heute}
+                          onChange={e => setZeitenAb(e.target.value)}
+                          className="h-[42px] px-3 rounded-xl border border-gray-200 text-sm text-navy" />
+                      </label>
+                    )}
+                    <Button size="sm" className="h-[42px]" data-kita="zeiten-speichern" onClick={() => aendern({
+                      zeiten: Object.entries(zeiten).filter(([, z]) => z.an)
+                        .map(([w, z]) => ({ wochentag: Number(w), von: z.von, bis: z.bis })),
+                      ...(erstesMal ? {} : { zeitenAb: zeitenAb || a.heute }),
+                    }, 'Betreuungszeiten gespeichert', 'zeiten')}>
+                      Zeiten speichern
+                    </Button>
+                  </div>
+                  <p className="text-xs text-gray-500" data-kita="zeiten-hinweis">
+                    {erstesMal
+                      ? 'Zum ersten Mal eingetragen, gelten die Zeiten seit Beginn der Betreuung.'
+                      : 'Die bisherigen Zeiten bleiben in der Akte: Das Gruppenbuch und der Abgleich rechnen für die Tage davor '
+                        + 'weiter mit ihnen. Eine Änderung für später lässt sich erst eintragen, wenn sie gilt.'}
+                  </p>
+                </>
+              )
+            })()}
+            {a.zeitenFrueher.length > 0 && (
+              <div className="space-y-1" data-kita="zeiten-frueher">
+                <p className="text-xs font-semibold text-gray-500">Früher vereinbart</p>
+                <ul className="text-xs text-gray-500 space-y-0.5">
+                  {a.zeitenFrueher.map((f, i) => {
+                    const aelter = a.zeitenFrueher[i + 1]
+                    return (
+                      <li key={f.id} data-frueher-bis={f.gueltigBis}>
+                        {aelter ? `${datumKurz(tagPlus(aelter.gueltigBis, 1))} – ${datumKurz(f.gueltigBis)}` : `bis ${datumKurz(f.gueltigBis)}`}
+                        : {wocheKurz(f.zeiten)}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
           </section>
+
+          {/* ── §327 Anwesenheit ── */}
+          <Kinderverlauf kindId={a.kind.id} startMonat={verlaufMonat} />
 
           {/* ── Kontakte ── */}
           <Kontakte akte={a} onGeaendert={() => laden()} />
@@ -780,36 +865,6 @@ function Elternzugang({ kontakt, vorname, onGeaendert }: {
 
 // ── Die Auskunft ────────────────────────────────────────────────────────────
 
-const FELDNAMEN: Record<string, string> = {
-  vorname: 'Vorname', nachname: 'Nachname', geburtsdatum: 'Geburtsdatum',
-  betreuungVon: 'Betreuung ab', betreuungBis: 'Betreuung bis', hinweis: 'Hinweis',
-  angelegtAm: 'Angelegt am', gruppe: 'Gruppe', von: 'Von', bis: 'Bis', wochentag: 'Wochentag',
-  name: 'Name', verhaeltnis: 'Verhältnis', telefon: 'Telefon',
-  sorgeberechtigt: 'Sorgeberechtigt', abholberechtigt: 'Abholberechtigt',
-  notfallkontakt: 'Notfallkontakt', abholenVon: 'Vollmacht ab', abholenBis: 'Vollmacht bis',
-  status: 'Stand', eingetragenAm: 'Eingetragen am', bestaetigtAm: 'Bestätigt am',
-  widerrufenAm: 'Widerrufen am', datum: 'Datum', kommen: 'Gekommen', gehen: 'Gegangen',
-  erfasstDurch: 'Erfasst durch', gehenErfasstDurch: 'Gehen erfasst durch',
-  abgeholtVon: 'Abgeholt von', grund: 'Grund', gemeldetAm: 'Gemeldet am',
-  art: 'Art des Zugriffs', am: 'Zeitpunkt',
-}
-
-function lesbar(feld: string, wert: unknown): string {
-  if (wert === null || wert === undefined || wert === '') return '—'
-  if (typeof wert === 'boolean') return wert ? 'ja' : 'nein'
-  if (feld === 'wochentag' && typeof wert === 'number') return WOCHENTAGE[wert - 1] ?? String(wert)
-  if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(wert)) {
-    return new Date(wert).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
-  }
-  if (typeof wert === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(wert)) return datumKurz(wert)
-  if (wert === 'fachkraft') return 'die Einrichtung'
-  if (wert === 'eltern') return 'Eltern'
-  if (wert === 'tuer') return 'Eltern, am Türschild'
-  // §326 Von der Leitung für einen vergangenen Tag nachgetragen — nicht an dem Tag gebucht.
-  if (wert === 'nachtrag') return 'die Einrichtung, nachgetragen'
-  return String(wert)
-}
-
 /**
  * Die Auskunft, lesbar und druckbar. Bewusst keine Tabelle aus
  * Datenbankspalten: Sie geht an Eltern, nicht an eine Behörde.
@@ -826,9 +881,7 @@ function Auskunftsblatt({ daten, onZurueck }: { daten: Record<string, any>; onZu
         <h3 className="text-lg font-bold text-navy">
           Auskunft nach Art. 15 DSGVO — {daten.kind?.vorname} {daten.kind?.nachname}
         </h3>
-        <p className="text-xs text-gray-500">
-          erstellt am {new Date(daten.erstelltAm).toLocaleString('de-DE', { dateStyle: 'long', timeStyle: 'short' })}
-        </p>
+        <p className="text-xs text-gray-500" data-kita="auskunft-erstellt">erstellt am {daten.erstellt}</p>
       </div>
       {(daten.bloecke ?? []).map((b: any) => (
         <section key={b.id} className="space-y-1.5 break-inside-avoid">
@@ -838,12 +891,16 @@ function Auskunftsblatt({ daten, onZurueck }: { daten: Record<string, any>; onZu
             <strong>Löschung:</strong> {b.wann}{b.grundlage ? ` (${b.grundlage})` : ''}
           </p>
           <div className="space-y-1.5">
-            {b.daten.map((zeile: Record<string, unknown>, i: number) => (
+            {/*
+              §327 Namen und Werte schreibt der Server (`auskunftsworte.ts`) — mit der Uhr des Betriebs, nicht
+              mit der Sprache und Zeitzone des Geräts, an dem die Leitung gerade sitzt.
+            */}
+            {(b.zeilen ?? []).map((zeile: { name: string; wert: string }[], i: number) => (
               <dl key={i} className="grid grid-cols-[minmax(110px,auto)_1fr] gap-x-3 gap-y-0.5 text-xs bg-gray-50 rounded-lg px-3 py-2">
-                {Object.entries(zeile).map(([feld, wert]) => (
-                  <div key={feld} className="contents">
-                    <dt className="text-gray-500">{FELDNAMEN[feld] ?? feld}</dt>
-                    <dd className="text-navy">{lesbar(feld, wert)}</dd>
+                {zeile.map((f, n) => (
+                  <div key={n} className="contents">
+                    <dt className="text-gray-500">{f.name}</dt>
+                    <dd className="text-navy">{f.wert}</dd>
                   </div>
                 ))}
               </dl>

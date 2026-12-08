@@ -65,7 +65,7 @@ const sende = async (cookie, pfad, methode, rumpf) => {
 
 async function wegraeumen() {
   const ids = (await prisma.kind.findMany({ where: { nachname: NAME }, select: { id: true } })).map(k => k.id)
-  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
+  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
     await prisma[m].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })

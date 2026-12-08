@@ -1018,7 +1018,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 
 | | | Warum hier |
 |---|---|---|
-| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4); die Kinderakte folgt.* |
+| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5); die freien Felder des Trägers folgen.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
@@ -1696,10 +1696,18 @@ dasselbe als Blatt zum Ausdrucken: die Anwesenheitsliste (in §10.6.2 als
    gehört nach den heutigen Angaben hierher, der Aufenthalt trägt aber die
    Gruppe des Tages (die Zugehörigkeit ist seither berichtigt worden).
    „Fehlt" wäre gelogen. Es steht dort im Buch, wo es gebucht war.
-4. Eine Abmeldung: *abgemeldet* — auch an einem Tag, der nach den heutigen
-   Betreuungszeiten keiner wäre. Sie ist eingetragen worden, also steht sie da.
-5. Sonst an einem Betreuungstag: *nicht da* (heute: *noch nicht da*). Kein
-   Betreuungstag: leer.
+4. Kein Betreuungstag: leer — auch wenn für den Tag eine Abmeldung
+   eingetragen ist.
+5. An einem Betreuungstag mit Abmeldung: *abgemeldet*.
+6. Sonst an einem Betreuungstag: *nicht da* (heute: *noch nicht da*).
+
+*Berichtigt in §327.* Zuerst ging die Abmeldung VOR der Frage nach dem
+Betreuungstag („sie ist eingetragen worden, also steht sie da") — gedacht als
+Vorsicht, solange vergangene Tage mit den Zeiten von heute gerechnet wurden.
+Es hieß aber auch: Wer zwei Wochen krank gemeldet war, stand im Monatsblatt an
+beiden Wochenenden als abgemeldet, und in der Summe standen vierzehn Tage
+statt zehn. Von einem Tag, an dem niemand das Kind erwartet, kann man es nicht
+abmelden — so führt es auch keine Liste, die von Hand geschrieben wird.
 
 **Ein Betreuungstag** ist ein Tag, an dem das Kind zur Gruppe gehört und
 betreut wird, das Haus offen ist (kein gesetzlicher Feiertag im Land des
@@ -1761,12 +1769,13 @@ Jahres — ganz, denn ein freier Satz lässt sich nicht zu einer Zahl machen.
 
 **Was das Gruppenbuch NICHT ist und nicht weiß:**
 
-1. **Die Betreuungszeiten haben keine Geschichte.** Ob ein vergangener Tag
-   ein Betreuungstag war, rechnet das Buch mit den Zeiten von HEUTE. Kam ein
-   Kind im März an fünf Tagen und heute an dreien, steht ein versäumter
-   Donnerstag im März als „kein Betreuungstag" da. So steht es auf dem
-   Bildschirm und auf dem Blatt. (Die Geschichte kommt mit dem Abgleich der
-   Betreuungszeit — er braucht sie ohnehin.)
+1. **Änderungen der Betreuungszeiten aus der Zeit vor §327.** Bis dahin
+   überschrieb eine Änderung die Zeiten, und das Buch rechnete jeden
+   vergangenen Tag mit denen von heute. Seit §327 haben sie eine Geschichte
+   (§12.1.5), und das Buch rechnet mit den Zeiten, die an dem Tag galten. Was
+   davor überschrieben wurde, ist weg — für jene Monate rechnet auch das Buch
+   mit dem, was seither in der Akte steht. So steht es auf dem Bildschirm und
+   auf dem Blatt.
 2. **Das Monatsblatt steht nicht fest.** Es zeigt, was im Buch steht, wenn es
    erstellt wird; nach einer Berichtigung zeigt ein neues Blatt den
    berichtigten Stand. Deshalb steht unten, wann es erstellt ist.
@@ -1776,6 +1785,109 @@ Jahres — ganz, denn ein freier Satz lässt sich nicht zu einer Zahl machen.
    vielen Sätzen, die von keinem Kind handeln.
 5. **Vierzehn Tage, zehn Minuten** sind gesetzt, nicht hergeleitet
    (`DEINE-LISTE.md`).
+
+### 12.1.5 Die Kinderakte, zweiter Teil — Zeiten mit Geschichte, der Verlauf, der Abgleich
+
+*Gebaut in Stufe 6, zweiter Teil (§327).*
+
+**Warum die Betreuungszeit eine Geschichte braucht.** `KindBetreuungszeit` ist,
+was HEUTE vereinbart ist. Wer die Zeiten änderte, überschrieb sie — und alles,
+was über vergangene Tage rechnet, rechnete danach mit den neuen. Für das
+Gruppenbuch stand das als Hinweis auf dem Bildschirm; für einen Abgleich
+reicht ein Hinweis nicht: „Im März war das Kind an zwölf Tagen länger da als
+vereinbart" ist falsch, wenn im März etwas anderes vereinbart war.
+
+**Wie.** Die geltenden Zeiten bleiben, wo sie sind — alles, was HEUTE liest
+(Tagesliste, Personalbedarf, „nicht erschienen"), ändert sich nicht. Wird die
+Woche geändert, wandert die ALTE Fassung in `KindBetreuungsstand`: „galt bis
+einschließlich …". Gelesen wird rückwärts: Für einen Tag gilt die älteste
+abgelegte Fassung, die bis zu diesem Tag oder länger galt — gibt es keine, die
+von heute.
+
+| Fall | Was geschieht |
+|---|---|
+| Die Leitung ändert die Woche, ohne einen Tag zu nennen | gilt ab heute; die alte Fassung galt bis gestern |
+| … und nennt einen vergangenen Tag | gilt ab diesem Tag; die alte Fassung galt bis zum Tag davor |
+| … einen Tag in der Zukunft | abgewiesen: Eine Änderung für später wird eingetragen, wenn sie gilt |
+| … einen Tag vor der letzten Änderung (oder an ihr) | abgewiesen, mit dem Tag der letzten Änderung |
+| Die Zeiten werden zum ERSTEN Mal eingetragen | gelten seit Beginn der Betreuung, nichts wird abgelegt (beginnt die Betreuung erst noch: ab heute) |
+| … zum ersten Mal, mit einem Tag | davor liegt eine LEERE Fassung: „bis dahin war nichts eingetragen" |
+| Zweimal am selben Tag geändert (Tippfehler nachgebessert) | die Fassung dazwischen galt keinen Tag: Sie wird ersetzt, nicht abgelegt |
+| Dieselben Zeiten noch einmal gespeichert | nichts |
+
+Zwei Fassungen eines Kindes können nicht am selben Tag geendet haben — das
+verweigert die Datenbank (eindeutiger Index), und geprüft wird in der
+Transaktion hinter einer Sperre je Kind, damit zwei Änderungen im selben
+Augenblick nicht beide dieselbe alte Fassung ablegen.
+
+**Keine Änderung für später — warum.** Tagesliste und Personalbedarf lesen
+die geltenden Zeiten; eine Fassung, die erst morgen gilt, hätte dort keinen
+Platz, ohne dass jede dieser Stellen lernt, nach dem Tag zu fragen. Das ist
+gesetzt, nicht hergeleitet (`DEINE-LISTE.md`).
+
+**Der Verlauf eines Kindes** (*Kinder → Akte → Anwesenheit*): ein Monat, Tag
+für Tag — was war (derselbe Stand und dasselbe Wort wie im Gruppenbuch, aus
+derselben Funktion), von wann bis wann, in welcher Gruppe; daneben, was für
+den Tag vereinbart WAR. Ein Stand kommt dazu, den das Buch nicht braucht:
+*ohne Gruppe* — das Kind wurde betreut, es war ein Betreuungstag, und es
+gehörte zu keiner Gruppe. Es stand in keiner Tagesliste; „nicht da" wäre eine
+Aussage über das Kind, es ist aber eine über die Akte. Zugeklappt, bis jemand
+es aufschlägt; jeder Abruf steht im Zugriffsprotokoll, je Kind. Kein Hinweis,
+kein Kontakt, kein Grund einer Abmeldung in der Antwort.
+
+**Der Abgleich mit der Betreuungszeit — zwei Zahlen, weil es zwei Fragen sind.**
+
+- *Mehr:* Wie viel LÄNGER war das Kind da, als vereinbart ist? Das ist die
+  Frage des Vertrags (in Berlin: des Betreuungsumfangs auf dem Gutschein). Wer
+  von neun bis drei kommt statt von acht bis zwei, war nicht länger da.
+- *Außerhalb:* Wie viele Minuten lagen AUSSERHALB der vereinbarten
+  Uhrzeiten? Das ist die Frage des Dienstplans: Dasselbe Kind war eine Stunde
+  da, als niemand mit ihm gerechnet hat.
+
+„Länger da als vereinbart" heißt ein Tag erst über **fünfzehn Minuten** — die
+Viertelstunde an der Garderobe. An einem Wochentag, für den nichts vereinbart
+ist, ist jede Minute mehr. Sind für das Kind gar keine Zeiten eingetragen,
+gibt es nichts abzugleichen — das wird gesagt, nicht als null gerechnet.
+Gezählt wird nur Bestätigtes mit Kommen und Gehen: Eine Meldung der Eltern,
+die niemand bestätigt hat, ist keine Anwesenheit (§5); ein Aufenthalt ohne
+Gehzeit zählt als Tag, aber ohne Dauer — er wird ausgewiesen, nicht geschätzt.
+
+**Je Haus und Monat** (*Kinder → „Länger da als vereinbart?"*): die Kinder,
+die an mindestens einem Tag über der Toleranz lagen, die meisten Minuten
+zuerst; ein Tipp öffnet die Akte in dem Monat. Dazu, was die Liste nicht
+wissen kann: für wie viele Kinder keine Zeiten eingetragen sind, an wie
+vielen Tagen eine Gehzeit fehlt. Unter den Kindern, nicht unter „Nachweise" —
+dort stehen Summen und ausdrücklich kein Kind (§10.6).
+
+**Wer was darf.** Verlauf und Abgleich: nur die Leitung, für ihr Haus; die
+Träger-Ebene für jedes. Keine Fachkraft — sie liest im Dienst vierzehn Tage im
+Gruppenbuch ihrer Gruppe; ein Monat eines einzelnen Kindes ist eine Unterlage.
+
+**Was geht, wenn es Zeit ist.** Eine frühere Fassung hat einen einzigen Zweck:
+über vergangene Tage richtig zu rechnen. Der tägliche Lauf löscht sie, sobald
+sie nur noch für Tage bis zum Stichtag galt; geht ein Kind, gehen seine
+Fassungen mit. In der Auskunft stehen sie bei den Stammdaten, in Worten.
+
+**Die Auskunft in Worten.** Beim Bauen aufgefallen: In der Auskunft für Eltern
+(Art. 15) standen Feldnamen und Werte, wie sie in der Datenbank heißen —
+„elternzugang", „abholungGemeldetUm", „Art des Zugriffs: kontakte", über der
+Meldung „nicht erschienen" stand „Art des Zugriffs". Und der BROWSER schrieb
+die Zeitpunkte, in seiner Sprache und seiner Zeitzone. Jetzt schreibt der
+Server Namen und Werte (`auskunftsworte.ts`), mit der Uhr des Betriebs. Die
+Arten des Zugriffsprotokolls stehen an einer Stelle, mit den Worten für die
+Leitung und für die Eltern (`zugriffsarten.ts`); eine neue Art ohne beide
+Texte übersetzt nicht.
+
+**Was das NICHT ist und nicht weiß:**
+
+1. **Keine Abrechnung.** Der Abgleich sagt, wo Akte und Alltag
+   auseinanderliegen — nicht, was das kostet, und nicht, ob es zu Recht
+   geschah (eine Fachkraft hat das Kind behalten, weil niemand kam).
+2. **Änderungen der Zeiten vor §327** sind überschrieben (siehe §12.1.4).
+3. **Fünfzehn Minuten** sind gesetzt, nicht hergeleitet; ebenso „Dauer vor
+   Zeitfenster" und „keine Änderung für später" (`DEINE-LISTE.md`).
+4. **Keine Datei, kein Blatt.** Die Liste des Hauses steht auf dem Bildschirm;
+   ob ein Träger sie als Datei braucht, ist eine Frage an den ersten.
 
 ### 12.2 Offen geblieben
 

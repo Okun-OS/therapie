@@ -8,6 +8,7 @@ import {
   kinderAuskunft, KINDER_DATENARTEN, aufbewahrungJahre, stichtag,
 } from '@/lib/kita/loeschkonzept'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
+import { inWorten, zeitpunkt } from '@/lib/kita/auskunftsworte'
 
 export const dynamic = 'force-dynamic'
 
@@ -66,6 +67,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       beschreibung: art.beschreibung,
       anzahl: zeilen.length,
       daten: zeilen,
+      // §327 Dasselbe in Worten — das ist, was auf dem Blatt steht.
+      zeilen: zeilen.map(z => inWorten(art.id, z as Record<string, unknown>)),
       wann: art.wann,
       grundlage: art.grundlage ?? null,
     }
@@ -73,6 +76,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   return NextResponse.json({
     erstelltAm: new Date().toISOString(),
+    // §327 Derselbe Zeitpunkt in Worten und in der Uhr des Betriebs — das steht über dem Blatt.
+    erstellt: zeitpunkt(new Date()),
     einrichtung: e?.organizationName ?? null,
     kind: { vorname: kind.vorname, nachname: kind.nachname },
     aufbewahrungJahre: jahre,

@@ -142,7 +142,7 @@ async function wegraeumen() {
     where: { nachname: { startsWith: NAME } }, select: { id: true },
   })).map(k => k.id)
   for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe',
-    'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
+    'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })

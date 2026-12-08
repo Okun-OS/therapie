@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import { zugriffFuerLeitung } from '@/lib/kita/zugriffsarten'
 
 /**
  * §302 Datenschutz & Fristen der Kita-Edition.
@@ -47,19 +48,12 @@ const datumKurz = (iso: string | null) => {
   return t && m ? `${t}.${m}.${j}` : iso
 }
 
-const ART_TEXT: Record<string, string> = {
-  liste: 'Gruppenliste geöffnet',
-  notausgang: 'über den Notausgang geöffnet',
-  kontakte: 'Kontakte eines Kindes geöffnet',
-  uebersicht: 'Übersicht der Leitung geöffnet',
-  gruppenbuch: 'Gruppenbuch geöffnet',
-  auskunft: 'Auskunft erstellt',
-}
 
 const BERICHT_TEXT: Record<string, string> = {
   aufenthalteAnonymisiert: 'Anwesenheiten, deren Namen entfernt wurden',
   belegungstage: 'Tage, für die eine Belegungszahl geschrieben wurde',
   notizenGeloescht: 'Notizen im Gruppenbuch gelöscht',
+  betreuungsstaendeGeloescht: 'Frühere Betreuungszeiten gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',
   gruendeGeloescht: 'Abwesenheitsgründe gelöscht',
   kontakteGeloescht: 'Kontakte gelöscht',
@@ -331,7 +325,7 @@ function Protokolleinsicht() {
                 </span>
                 <span className="font-semibold text-navy">{z.wer}</span>
                 <span className={z.art === 'notausgang' ? 'text-amber-800 font-semibold' : 'text-gray-600'}>
-                  {ART_TEXT[z.art] ?? z.art}
+                  {zugriffFuerLeitung(z.art)}
                 </span>
                 {z.gruppe && <span className="text-gray-500">{z.gruppe}</span>}
               </div>

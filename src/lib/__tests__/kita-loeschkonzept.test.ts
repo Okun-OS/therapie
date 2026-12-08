@@ -338,12 +338,57 @@ describe('§326 Notizen im Gruppenbuch fallen auf jedem Weg', () => {
 
   it('GEGENPROBE: Mit einer anderen Grenze oder ohne den Träger fiele es auf', () => {
     const muster = /db\.kitaGruppenbuchnotiz\.deleteMany\(\{\s*where: \{ customerId, datum: \{ lte: grenze \} \},?\s*\}\)/
-    expect(muster.test(aufraeumen.replace('datum: { lte: grenze } },\n    })).count\n\n    // 2', 'datum: { lt: grenze } },\n    })).count\n\n    // 2'))).toBe(false)
+    // Genau die Zeile der Notizen verändert — nicht „die vor Schritt 2": Ein neuer Schritt dazwischen (§327)
+    // hat diese Gegenprobe einmal ins Leere laufen lassen, und sie ist dabei rot geworden, wie sie soll.
+    const zeile = 'db.kitaGruppenbuchnotiz.deleteMany({\n      where: { customerId, datum: { lte: grenze } },'
+    expect(aufraeumen.split(zeile).length).toBe(2)
+    expect(muster.test(aufraeumen.replace(zeile, zeile.replace('lte', 'lt')))).toBe(false)
     expect(muster.test('db.kitaGruppenbuchnotiz.deleteMany({ where: { datum: { lte: grenze } } })')).toBe(false)
   })
 
   it('wird der Bestand eines Trägers entfernt, gehen alle', () => {
     expect(alles).toMatch(/db\.kitaGruppenbuchnotiz\.deleteMany\(\{\s*where: \{ customerId \},?\s*\}\)/)
+  })
+})
+
+describe('§327 Frühere Betreuungszeiten gehen mit dem, wofür sie da sind', () => {
+  const quelle = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const stueck = (anfang: string, ende: string) => {
+    const a = quelle.indexOf(anfang)
+    const e = quelle.indexOf(ende, a + anfang.length)
+    expect(a, `„${anfang}" nicht gefunden`).toBeGreaterThan(0)
+    expect(e, `„${ende}" nicht gefunden`).toBeGreaterThan(a)
+    return quelle.slice(a, e)
+  }
+  const aufraeumen = stueck('export async function kitaAufraeumen', 'const unterwegs = new Set')
+  const einKind = stueck('export async function kindRestlosEntfernen', '/**\n * Was über ein Kind')
+
+  it('stehen bei den Stammdaten im Katalog — und in der Sprache der Eltern', () => {
+    const d = KINDER_DATENARTEN.find(x => x.id === 'stammdaten')!
+    expect(d.modelle).toContain('KindBetreuungsstand')
+    expect(d.beschreibung).toMatch(/auch die früher vereinbarten/)
+  })
+
+  it('das tägliche Aufräumen löscht Fassungen, die nur für Tage bis zum Stichtag galten', () => {
+    expect(aufraeumen).toMatch(/db\.kindBetreuungsstand\.deleteMany\(\{\s*where: \{ customerId, gueltigBis: \{ lte: grenze \} \},?\s*\}\)/)
+  })
+
+  it('GEGENPROBE: Eine Fassung, die bis NACH dem Stichtag galt, träfe das Muster nicht', () => {
+    const muster = /db\.kindBetreuungsstand\.deleteMany\(\{\s*where: \{ customerId, gueltigBis: \{ lte: grenze \} \},?\s*\}\)/
+    const zeile = 'db.kindBetreuungsstand.deleteMany({\n      where: { customerId, gueltigBis: { lte: grenze } },'
+    expect(aufraeumen.split(zeile).length).toBe(2)
+    expect(muster.test(aufraeumen.replace(zeile, zeile.replace('lte: grenze', 'lte: heute')))).toBe(false)
+    expect(muster.test(aufraeumen.replace(zeile, zeile.replace('customerId, ', '')))).toBe(false)
+  })
+
+  it('geht ein Kind, gehen sie mit — beim täglichen Aufräumen und beim restlosen Entfernen', () => {
+    expect(aufraeumen).toMatch(/db\.kindBetreuungsstand\.deleteMany\(\{ where: \{ kindId: kind\.id \} \}\)/)
+    expect(einKind).toMatch(/db\.kindBetreuungsstand\.deleteMany\(\{ where: \{ kindId \} \}\)/)
+  })
+
+  it('die Auskunft nennt sie in Worten', () => {
+    expect(typeof AUSKUNFT_LESER.KindBetreuungsstand).toBe('function')
+    expect(quelle).toMatch(/keine eingetragen/)
   })
 })
 

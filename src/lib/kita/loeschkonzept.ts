@@ -45,6 +45,7 @@ import { prisma } from '../prisma'
 import { getOrgSettings } from '../okun-platform-entities'
 import { kitaEntschluesseln } from './kinderschluessel'
 import { besetzungAllerHaeuserFestschreiben } from './personalbedarf'
+import { zeitenAus } from './betreuungszeit'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -116,8 +117,9 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
   {
     id: 'stammdaten',
     bezeichnung: 'Stammdaten des Kindes',
-    beschreibung: 'Name, Gruppe, vereinbarte Betreuungszeiten und Hinweise für die Gruppe.',
-    modelle: ['Kind', 'KindGruppe', 'KindBetreuungszeit'],
+    beschreibung: 'Name, Gruppe, vereinbarte Betreuungszeiten — auch die früher vereinbarten — und Hinweise für die Gruppe.',
+    // §327 `KindBetreuungsstand`: was vor einer Änderung der Betreuungszeiten galt.
+    modelle: ['Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand'],
     behandlung: 'loeschen',
     wann: 'Die Hinweise mit dem Ende der Betreuung; der Rest, sobald keine '
       + 'namentlichen Anwesenheiten mehr aufzubewahren sind.',
@@ -254,6 +256,8 @@ export interface Aufraeumbericht {
   belegungstage: number
   /** §326 Notizen im Gruppenbuch aus demselben Zeitraum. */
   notizenGeloescht: number
+  /** §327 Frühere Fassungen von Betreuungszeiten, die nur für Tage vor dem Stichtag galten. */
+  betreuungsstaendeGeloescht: number
   abmeldungenGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
@@ -319,7 +323,7 @@ export async function kitaAufraeumen(
 
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
-      aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, abmeldungenGeloescht: 0,
+      aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
       gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, elternkontenEntfernt: 0,
@@ -407,6 +411,18 @@ export async function kitaAufraeumen(
       where: { customerId, datum: { lte: grenze } },
     })).count
 
+    /*
+     * 1c ── §327 Frühere Fassungen von Betreuungszeiten, die nur für Tage bis
+     * zum Stichtag galten.
+     *
+     * Eine frühere Fassung hat einen einzigen Zweck: über vergangene Tage
+     * richtig zu rechnen (Gruppenbuch, Abgleich). Für Tage bis zum Stichtag
+     * rechnet niemand mehr — ihre Aufenthalte sind eben zu Zahlen geworden.
+     */
+    bericht.betreuungsstaendeGeloescht = (await db.kindBetreuungsstand.deleteMany({
+      where: { customerId, gueltigBis: { lte: grenze } },
+    })).count
+
     // 2 ── Abmeldungen desselben Zeitraums.
     bericht.abmeldungenGeloescht = (await db.kindAbwesenheit.deleteMany({
       where: { customerId, bis: { lte: grenze } },
@@ -459,6 +475,7 @@ export async function kitaAufraeumen(
         if (rest > 0) continue
         await db.kindGruppe.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
+        await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
@@ -571,6 +588,7 @@ export async function kindRestlosEntfernen(
     await db.kindKontakt.deleteMany({ where: { kindId } })
     await db.kindGruppe.deleteMany({ where: { kindId } })
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
+    await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
     return { ok: true }
@@ -635,6 +653,22 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       where: { kindId: id }, orderBy: { wochentag: 'asc' },
     })
     return zeilen.map(z => ({ wochentag: z.wochentag, von: z.von, bis: z.bis }))
+  },
+  // §327 Was FRÜHER vereinbart war — in Worten, nicht als Liste von Zahlen.
+  KindBetreuungsstand: async id => {
+    const zeilen = await prisma.kindBetreuungsstand.findMany({
+      where: { kindId: id }, orderBy: { gueltigBis: 'asc' },
+    })
+    const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+    return zeilen.map(z => {
+      const zeiten = zeitenAus(z.zeiten).sort((a, b) => a.wochentag - b.wochentag)
+      return {
+        gueltigBis: z.gueltigBis,
+        betreuungszeiten: zeiten.length > 0
+          ? zeiten.map(x => `${TAGE[x.wochentag - 1]} ${x.von}–${x.bis}`).join(', ')
+          : 'keine eingetragen',
+      }
+    })
   },
   KindKontakt: async id => {
     const zeilen = await prisma.kindKontakt.findMany({
@@ -874,6 +908,10 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KindBetreuungszeit = (await db.kindBetreuungszeit.deleteMany({
       where: { kindId: { in: ids } },
     })).count
+    // §327 Auch die früheren Fassungen der Betreuungszeiten.
+    entfernt.KindBetreuungsstand = (await db.kindBetreuungsstand.deleteMany({
+      where: { customerId },
+    })).count
     entfernt.KitaZugriff = (await db.kitaZugriff.deleteMany({ where: { customerId } })).count
     entfernt.KitaGruppenbestaetigung = (await db.kitaGruppenbestaetigung.deleteMany({
       where: { customerId },
@@ -933,6 +971,6 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  * fehlt, würde nie gelöscht, und die Prüfung macht genau das sichtbar.
  */
 export const AUFGERAEUMTE_MODELLE = [
-  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindKontakt',
+  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung',
 ] as const

@@ -70,7 +70,7 @@ const sende = async (cookie, pfad, methode, rumpf) => {
 
 async function wegraeumen() {
   const ids = (await prisma.kind.findMany({ where: { locationId: H1 }, select: { id: true } })).map(k => k.id)
-  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
+  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
     await prisma[m].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
@@ -433,7 +433,7 @@ check('Durchgezählt wurde an dem Tag um 09:12 mit 2 Kindern — das steht da',
 t = await textVon(buch)
 check('Auf der Seite steht weder der Hinweis zu Anton noch der Grund von Doras Abmeldung', !t.includes(HINWEIS) && !t.includes('Nussallergie') && !t.includes(GRUND) && !t.includes('Fieber'))
 check('Unten steht, woran „Betreuungstag" hängt und was hier nicht steht',
-  /wie sie heute in der Kinderakte stehen/.test(await textVon(buch.locator('[data-kita="buch-hinweise"]')))
+  /nach den Betreuungszeiten, die an dem Tag galten \(soweit ihre Änderung in der Kinderakte eingetragen ist\)/.test(await textVon(buch.locator('[data-kita="buch-hinweise"]')))
     && /keine Hinweise zu einem Kind, keine Abholberechtigten und kein Grund einer Abmeldung/.test(await textVon(buch.locator('[data-kita="buch-hinweise"]'))))
 check('Die Leitung sieht, wie weit das Buch zurückreicht — und warum nicht weiter',
   new RegExp(`Zurück bis zum 01\\.01\\.\\d{4} — davor sind nach Ablauf der Aufbewahrungsfrist nur noch Zahlen gespeichert\\.`).test(await textVon(buch.locator('[data-kita="buch-reichweite"]'))),

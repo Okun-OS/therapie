@@ -1,0 +1,60 @@
+/**
+ * §327 Was im Zugriffsprotokoll stehen kann — an EINER Stelle, mit den Worten
+ * für die Leitung (Seite „Fristen und Zugriffe") und für die Eltern (Auskunft
+ * nach Art. 15 DSGVO).
+ *
+ * WAS HIER VORHER WAR, UND WARUM ES FALSCH WAR
+ * Die Arten standen als Aufzählung in `zugriffFesthalten`, die Worte für die
+ * Leitung in `KitaFristen.tsx` — und für die Eltern nirgends. In der Auskunft
+ * stand „Art des Zugriffs: kontakte": das Kennwort aus der Datenbank, in einem
+ * Blatt, das an Eltern geht. Aufgefallen, als mit dem Verlauf (§327) ein
+ * weiteres Kennwort dazukam, das dort genauso gestanden hätte.
+ *
+ * Die Art ist jetzt der Schlüssel dieser Tabelle. Wer eine neue festhalten
+ * will, trägt sie hier ein — mit beiden Texten —, sonst übersetzt TypeScript
+ * den Aufruf von `zugriffFesthalten` nicht.
+ */
+export const ZUGRIFFSARTEN = {
+  liste: {
+    leitung: 'Gruppenliste geöffnet',
+    eltern: 'Die Tagesliste der Gruppe wurde geöffnet',
+  },
+  notausgang: {
+    leitung: 'über den Notausgang geöffnet',
+    eltern: 'Die Daten Ihres Kindes wurden außerhalb eines Dienstes geöffnet (Zugang für den Notfall)',
+  },
+  kontakte: {
+    leitung: 'Kontakte eines Kindes geöffnet',
+    eltern: 'Die Akte oder die Kontakte Ihres Kindes wurden geöffnet',
+  },
+  uebersicht: {
+    leitung: 'Übersicht der Leitung geöffnet',
+    eltern: 'Die Übersicht der Leitung wurde geöffnet',
+  },
+  gruppenbuch: {
+    leitung: 'Gruppenbuch geöffnet',
+    eltern: 'Das Gruppenbuch der Gruppe wurde geöffnet',
+  },
+  auskunft: {
+    leitung: 'Auskunft erstellt',
+    eltern: 'Eine Auskunft wie diese wurde erstellt',
+  },
+  verlauf: {
+    leitung: 'Anwesenheit eines Kindes geöffnet',
+    eltern: 'Die Anwesenheit Ihres Kindes wurde Tag für Tag angesehen',
+  },
+  abgleich: {
+    leitung: 'Abgleich mit den Betreuungszeiten geöffnet',
+    eltern: 'Der Abgleich der Anwesenheit mit den Betreuungszeiten wurde geöffnet',
+  },
+} as const satisfies Record<string, { leitung: string; eltern: string }>
+
+export type Zugriffsart = keyof typeof ZUGRIFFSARTEN
+
+const eintrag = (art: string) => (ZUGRIFFSARTEN as Record<string, { leitung: string; eltern: string } | undefined>)[art]
+
+/** Die Art eines Zugriffs in den Worten der Leitung. Eine unbekannte bleibt stehen, wie sie ist — lieber ein Kennwort als nichts. */
+export const zugriffFuerLeitung = (art: string): string => eintrag(art)?.leitung ?? art
+
+/** Die Art eines Zugriffs in den Worten der Eltern. */
+export const zugriffFuerEltern = (art: string): string => eintrag(art)?.eltern ?? art

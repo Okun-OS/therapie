@@ -220,9 +220,14 @@ describe('§326 buchstand — was an einem Tag bei einem Kind steht', () => {
     expect(stand({ hier: [da('12:00')], woanders: true })).toBe('anwesend')
   })
 
-  it('abgemeldet — auch an einem Tag, der nach den heutigen Zeiten gar kein Betreuungstag wäre', () => {
+  it('abgemeldet — an einem Tag, an dem das Kind erwartet wurde, auch heute', () => {
     expect(stand({ abgemeldet: true })).toBe('abgemeldet')
-    expect(stand({ abgemeldet: true, betreuungstag: false })).toBe('abgemeldet')
+    expect(stand({ abgemeldet: true, tag: HEUTE })).toBe('abgemeldet')
+  })
+
+  it('§327 an einem Tag, an dem niemand das Kind erwartet, steht auch keine Abmeldung', () => {
+    expect(stand({ abgemeldet: true, betreuungstag: false })).toBe('frei')
+    expect(stand({ abgemeldet: true, betreuungstag: false, tag: HEUTE })).toBe('frei')
   })
 
   it('GEGENPROBE: Die Tatsache schlägt die Ankündigung — abgemeldet und trotzdem da ist da', () => {
@@ -366,6 +371,58 @@ describe('§326 buchRechnen — wer an welchem Tag im Buch einer Gruppe steht', 
       zeiten: [{ kindId: 'b', wochentag: 2, von: '08:00', bis: '14:00' }],
     })
     expect(z.map(k => [k.vorname, k.tage[MO].stand, k.tage[DI].stand])).toEqual([['Anton', 'fehlt', 'fehlt'], ['Berta', 'frei', 'fehlt']])
+  })
+
+  /*
+   * §327 Die Betreuungszeit hat eine Geschichte. 2026-12-01 ist ein Dienstag, der 2. ein Mittwoch, der 3. ein
+   * Donnerstag. Bis zum 2. kam das Kind an fünf Tagen; seit dem 3. nur noch montags.
+   */
+  const FUENF = [1, 2, 3, 4, 5].map(w => ({ wochentag: w, von: '08:00', bis: '14:00' }))
+  const NUR_MONTAGS = [{ kindId: 'a', wochentag: 1, von: '08:00', bis: '14:00' }]
+  const WOCHE = ['2026-12-01', '2026-12-02', '2026-12-03', FR, MO]
+
+  it('§327 gerechnet wird mit den Zeiten, die an dem Tag GALTEN — nicht mit denen von heute', () => {
+    const z = rechne({
+      tage: WOCHE, kinder: [kind('a', 'Anton')], zugehoerigkeiten: [zug('a', 'g1')],
+      zeiten: NUR_MONTAGS, staende: [{ kindId: 'a', gueltigBis: '2026-12-02', zeiten: FUENF }],
+    })
+    expect(Object.values(z[0].tage).map(t => t.stand)).toEqual(['fehlt', 'fehlt', 'frei', 'frei', 'fehlt'])
+  })
+
+  it('GEGENPROBE: ohne die frühere Fassung wären der Dienstag und der Mittwoch „kein Betreuungstag"', () => {
+    const z = rechne({ tage: WOCHE, kinder: [kind('a', 'Anton')], zugehoerigkeiten: [zug('a', 'g1')], zeiten: NUR_MONTAGS })
+    expect(Object.values(z[0].tage).map(t => t.stand)).toEqual(['frei', 'frei', 'frei', 'frei', 'fehlt'])
+  })
+
+  it('§327 die frühere Fassung eines ANDEREN Kindes gilt nicht', () => {
+    const z = rechne({
+      tage: WOCHE, kinder: [kind('a', 'Anton')], zugehoerigkeiten: [zug('a', 'g1')],
+      zeiten: NUR_MONTAGS, staende: [{ kindId: 'b', gueltigBis: '2026-12-02', zeiten: FUENF }],
+    })
+    expect(Object.values(z[0].tage).map(t => t.stand)).toEqual(['frei', 'frei', 'frei', 'frei', 'fehlt'])
+  })
+
+  it('§327 eine abgelegte LEERE Fassung heißt: Damals war nichts eingetragen — also Montag bis Freitag', () => {
+    const z = rechne({
+      tage: ['2026-12-02', '2026-12-03', SA], kinder: [kind('a', 'Anton')], zugehoerigkeiten: [zug('a', 'g1')],
+      zeiten: [{ kindId: 'a', wochentag: 6, von: '08:00', bis: '12:00' }],   // seit dem 3. nur noch samstags
+      staende: [{ kindId: 'a', gueltigBis: '2026-12-02', zeiten: [] }],
+    })
+    expect(Object.values(z[0].tage).map(t => t.stand)).toEqual(['fehlt', 'frei', 'fehlt'])
+  })
+
+  it('§327 zwei Wochen abgemeldet sind ZEHN Tage — die Wochenenden und der Feiertag dazwischen zählen nicht', () => {
+    // 2026-11-30 ist ein Montag; abgemeldet vom 30.11. bis zum 13.12., der 8.12. ist in diesem Fall ein Feiertag.
+    const tage = Array.from({ length: 14 }, (_, i) => tagPlus('2026-11-30', i))
+    const z = rechne({
+      tage, heute: '2026-12-20', kinder: [kind('a', 'Anton')], zugehoerigkeiten: [zug('a', 'g1')],
+      abwesenheiten: [{ kindId: 'a', von: '2026-11-30', bis: '2026-12-13' }],
+      ohneBetrieb: { '2026-12-08': 'Feiertag' },
+    })
+    const staende = tage.map(t => z[0].tage[t].stand)
+    expect(staende.filter(s => s === 'abgemeldet')).toHaveLength(9)
+    expect(staende.filter(s => s === 'frei')).toHaveLength(5)
+    expect(tage.filter((t, i) => staende[i] === 'frei')).toEqual(['2026-12-05', '2026-12-06', '2026-12-08', '2026-12-12', '2026-12-13'])
   })
 
   it('eine Abmeldung gilt vom ersten bis zum letzten Tag — und nur für das Kind, das abgemeldet ist', () => {

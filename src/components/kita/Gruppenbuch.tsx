@@ -599,8 +599,8 @@ export function Gruppenbuch({ unitId }: {
 
           <div className="text-[11px] text-gray-400 space-y-1 px-1" data-kita="buch-hinweise">
             <p>
-              Ob ein Tag ein Betreuungstag war, richtet sich nach den Betreuungszeiten, wie sie heute in der Kinderakte
-              stehen — ohne eingetragene Zeiten gilt Montag bis Freitag.
+              Ob ein Tag ein Betreuungstag war, richtet sich nach den Betreuungszeiten, die an dem Tag galten (soweit
+              ihre Änderung in der Kinderakte eingetragen ist) — ohne eingetragene Zeiten gilt Montag bis Freitag.
             </p>
             <p>
               Hier stehen keine Hinweise zu einem Kind, keine Abholberechtigten und kein Grund einer Abmeldung.

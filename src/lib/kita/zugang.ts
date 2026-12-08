@@ -1,3 +1,4 @@
+import type { Zugriffsart } from './zugriffsarten'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '../prisma'
 import {
@@ -390,7 +391,7 @@ export async function kindImZugriff(
  */
 export async function zugriffFesthalten(
   k: KitaSitzung,
-  art: 'liste' | 'notausgang' | 'kontakte' | 'uebersicht' | 'auskunft' | 'gruppenbuch',
+  art: Zugriffsart,
   bezug: { unitId?: string | null; kindId?: string | null } = {},
 ): Promise<void> {
   try {

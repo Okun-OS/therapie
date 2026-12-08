@@ -248,8 +248,8 @@ export default function Monatsblatt({ params }: { params: { unitId: string; mona
                 </p>
               )}
               <p>
-                Ob ein Tag ein Betreuungstag war, richtet sich nach den Betreuungszeiten, wie sie heute in der Kinderakte
-                stehen — ohne eingetragene Zeiten gilt Montag bis Freitag.
+                Ob ein Tag ein Betreuungstag war, richtet sich nach den Betreuungszeiten, die an dem Tag galten (soweit
+                ihre Änderung in der Kinderakte eingetragen ist) — ohne eingetragene Zeiten gilt Montag bis Freitag.
               </p>
             </div>
 

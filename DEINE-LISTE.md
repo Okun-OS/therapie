@@ -1077,9 +1077,15 @@ Zum Wissen — so entscheidet das Gruppenbuch, und so steht es auch darin:
   an einem Feiertag, nicht in einer Schließzeit des Hauses, nicht an einem
   Wochentag, für den nichts vereinbart ist. Ohne eingetragene
   Betreuungszeiten gilt Montag bis Freitag. **Gerechnet wird mit den
-  Betreuungszeiten, wie sie HEUTE in der Akte stehen** — sie haben noch keine
-  Geschichte. Die bekommen sie mit dem nächsten Schritt (der Abgleich mit der
-  Betreuungszeit braucht sie ohnehin).
+  Betreuungszeiten, die an dem Tag galten** — seit dem nächsten Schritt haben
+  sie eine Geschichte (siehe den Punkt darunter). Was VOR diesem Schritt
+  geändert wurde, ist überschrieben; für jene Monate rechnet das Buch mit dem,
+  was seither in der Akte steht.
+- **Abgemeldet ist ein Kind nur an einem Betreuungstag** (berichtigt mit dem
+  nächsten Schritt). Zuerst stand eine Abmeldung an jedem Tag, für den sie
+  eingetragen war — wer zwei Wochen krank gemeldet war, stand im Monatsblatt
+  auch an beiden Wochenenden als abgemeldet, und in der Summe standen
+  vierzehn Tage statt zehn.
 - **Wie weit zurück:** bis zum Stichtag des Löschkonzepts. Was davor liegt,
   hat seine Namen verloren; dafür gibt es kein Gruppenbuch mehr, nur die
   Zahlen unter *Nachweise*.
@@ -1089,6 +1095,83 @@ Zum Wissen — so entscheidet das Gruppenbuch, und so steht es auch darin:
   hier eine Notiz stand, wer sie schrieb und wer sie zurückzog.
 - **Jedes Aufschlagen eines Tages und jedes Monatsblatt steht im
   Zugriffsprotokoll.** Die Auswahl der Gruppe nicht — sie zeigt kein Kind.
+
+### 🟢 Kita-Edition: die Kinderakte — Betreuungszeiten mit Geschichte, der Verlauf, der Abgleich
+
+Stufe 6 (zweiter Teil) ist gebaut. Drei Dinge sind dazugekommen:
+
+- **Die Betreuungszeiten haben eine Geschichte.** Wer in der Akte die Woche
+  ändert, sagt, ab wann sie gilt (vorbelegt: heute) — und die alte Fassung
+  bleibt darunter stehen („bis 10.11.2026: Mo–Fr 08:00–16:00"). Das
+  Gruppenbuch, das Monatsblatt und der Abgleich rechnen für die Tage davor
+  weiter mit ihr.
+- **Der Verlauf der Anwesenheit eines Kindes** (*Kinder → ein Kind →
+  Anwesenheit zeigen*): ein Monat, Tag für Tag — war da (von wann bis wann, in
+  welcher Gruppe), abgemeldet, nicht da; daneben, was für den Tag vereinbart
+  war, und ob das Kind länger da war. Darüber die Summe des Monats.
+- **„Länger da als vereinbart?"** (eine Zeile über der Kinderliste): je Haus
+  und Monat die Kinder, die an mindestens einem Tag länger da waren als
+  vereinbart — die meisten Minuten zuerst. Ein Tipp auf ein Kind öffnet seine
+  Akte in dem Monat.
+
+Vier Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- [ ] **Fünfzehn Minuten.** Bis dahin zählt ein Tag nicht als „länger da" —
+      die Viertelstunde an der Garderobe. Sechzehn Minuten zählen, und dann
+      ganz. Passt die Zahl — oder sollen es zehn sein, oder dreißig? (Sie
+      steht an einer Stelle im Programm.)
+- [ ] **Dauer vor Zeitfenster.** „Länger da" heißt: länger als die vereinbarte
+      DAUER des Tages. Wer von neun bis drei kommt statt von acht bis zwei,
+      war nicht länger da — das Programm weist für so einen Tag aber aus, dass
+      eine Stunde AUSSERHALB der vereinbarten Zeit lag (das ist die Frage des
+      Dienstplans, nicht des Vertrags). Wenn euer Träger es andersherum
+      braucht (jede Minute außerhalb des Fensters zählt), sag es mir.
+- [ ] **Keine Änderung für später.** Neue Betreuungszeiten gelten ab heute
+      oder rückwirkend, nicht ab einem künftigen Tag: Die Tagesliste und der
+      Personalbedarf lesen, was gilt, und eine Fassung „ab nächstem Monat"
+      hätte dort keinen Platz. Die Leitung trägt die Änderung ein, wenn der
+      Monat da ist. Wenn das im Alltag stört (Verträge werden Wochen vorher
+      geändert), baue ich das Vormerken.
+- [ ] **Nur auf dem Bildschirm.** Die Liste des Hauses lässt sich ansehen,
+      nicht herunterladen oder drucken — sie ist keine Abrechnung und sagt
+      das auch. Braucht ihr sie als Datei (für das Gespräch mit dem Träger,
+      für eine Vertragsanpassung)? Dann brauche ich ein Muster, was darin
+      stehen soll.
+
+Zum Wissen — so rechnet es, und so steht es auch auf dem Bildschirm:
+
+- **Gezählt wird nur Bestätigtes.** Eine Meldung der Eltern, die niemand
+  bestätigt hat, ist keine Anwesenheit — sie steht im Verlauf als „nur
+  gemeldet" und zählt in keiner Zahl. Ein Tag ohne Gehzeit zählt als Tag,
+  aber ohne Dauer; die Summe sagt, an wie vielen Tagen das so ist, und dass
+  es sich im Gruppenbuch berichtigen lässt.
+- **Ohne eingetragene Zeiten gibt es nichts abzugleichen.** Ein Kind ohne
+  Betreuungszeiten steht in keiner Liste als „zu lang" — die Liste sagt
+  stattdessen, für wie viele Kinder das gilt. An einem Wochentag, für den bei
+  einem Kind MIT Zeiten nichts vereinbart ist, zählt jede Minute.
+- **Was die Geschichte nicht weiß:** Änderungen aus der Zeit, bevor es sie
+  gab. Wer die Zeiten im Sommer überschrieben hat, hat die alten nicht mehr.
+- **Zweimal am selben Tag geändert** (ein Tippfehler nachgebessert): Die
+  Fassung dazwischen wird nicht aufgehoben — sie hat keinen Tag gegolten.
+- **Wer es sieht:** nur die Leitung, für ihr Haus; die Träger-Ebene für
+  jedes. Keine Fachkraft. Jedes Aufschlagen steht im Zugriffsprotokoll — der
+  Verlauf mit dem Kind, der Abgleich mit dem Haus —, und die Eltern lesen in
+  ihrer Auskunft, DASS und WANN jemand die Anwesenheit ihres Kindes angesehen
+  hat (nicht wer).
+- **Wie lange die früheren Fassungen bleiben:** so lange wie die Tage, für
+  die sie galten. Der tägliche Lauf löscht eine Fassung, sobald sie nur noch
+  für Tage jenseits der Aufbewahrungsfrist galt; geht ein Kind, gehen sie
+  mit.
+- **Nebenbei gefunden und behoben — die Auskunft für Eltern.** Auf dem Blatt
+  nach Art. 15 standen an mehreren Stellen Wörter aus der Datenbank
+  („elternzugang", „abholungGemeldetUm", „Art des Zugriffs: kontakte"), und
+  die Zeitpunkte schrieb das Gerät, an dem die Leitung saß — auf einem
+  englisch eingestellten Tablet englisch. Jetzt steht alles in Worten da und
+  in der Uhr des Betriebs. **Wenn ihr schon eine Auskunft ausgehändigt habt,
+  wäre das der Anlass, sie noch einmal zu erstellen.**
+- **Nebenbei gefunden und behoben — die Akte am Telefon.** Das Feld „Gruppe"
+  war dort so schmal, dass der Name der Gruppe nicht zu lesen war, und die
+  Zeilen der Wochentage standen nicht in einer Flucht.
 
 ### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
 

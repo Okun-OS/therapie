@@ -16,6 +16,7 @@ import { kitaEntschluesseln, kitaVerschluesseln } from './kinderschluessel'
 import { kinderDerGruppe, gruppeDesKindes } from './kinderdaten'
 import { tageOhneBetrieb } from './personalbedarf'
 import { stichtag } from './loeschkonzept'
+import { zeitenAus } from './betreuungszeit'
 import {
   ANWESEND, buchRechnen, buchzahlen, fruehesterTag, ueberschneidung,
   type Buchstand, type Buchzahlen, type Buchzeile, type Buchzelle,
@@ -58,7 +59,7 @@ async function buchLaden(
   const ids = Array.from(new Set([...kandidaten, ...gebucht].map(x => x.kindId)))
   if (ids.length === 0) return { zeilen: [], ohneBetrieb }
 
-  const [kinder, zugehoerigkeiten, aufenthalte, abwesenheiten, zeiten] = await Promise.all([
+  const [kinder, zugehoerigkeiten, aufenthalte, abwesenheiten, zeiten, staende] = await Promise.all([
     prisma.kind.findMany({
       where: { id: { in: ids }, customerId },
       select: { id: true, vorname: true, nachname: true, betreuungVon: true, betreuungBis: true },
@@ -81,11 +82,16 @@ async function buchLaden(
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: { in: ids } }, select: { kindId: true, wochentag: true, von: true, bis: true },
     }),
+    // §327 Was FRÜHER vereinbart war — nur die Fassungen, die in den Zeitraum hineinreichen.
+    prisma.kindBetreuungsstand.findMany({
+      where: { kindId: { in: ids }, gueltigBis: { gte: von } }, select: { kindId: true, gueltigBis: true, zeiten: true },
+    }),
   ])
 
   return {
     zeilen: buchRechnen({
       unitId: gruppe.id, tage, heute, kinder, zugehoerigkeiten, aufenthalte, abwesenheiten, zeiten, ohneBetrieb,
+      staende: staende.map(s => ({ kindId: s.kindId, gueltigBis: s.gueltigBis, zeiten: zeitenAus(s.zeiten) })),
     }),
     ohneBetrieb,
   }
