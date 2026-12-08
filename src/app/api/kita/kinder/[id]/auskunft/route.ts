@@ -51,7 +51,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     customerId: k.customerId,
   })
 
-  const bloecke = KINDER_DATENARTEN.map(art => {
+  /*
+   * §309 Nur Datenarten, die Daten DES KINDES sind. Der Eltern-Zugang steht
+   * im Katalog (damit seine Löschung beschrieben ist), hat aber keine Zeilen
+   * am Kind — er ist das Konto eines Erwachsenen. Stünde er hier, hieße es
+   * unter „dazu ist nichts gespeichert": Eltern-Zugänge. Das wäre für jede
+   * Mutter mit Zugang schlicht falsch.
+   */
+  const bloecke = KINDER_DATENARTEN.filter(art => art.modelle.length > 0).map(art => {
     const zeilen = art.modelle.flatMap(m => daten[m] ?? [])
     return {
       id: art.id,
@@ -82,6 +89,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       `Anwesenheiten, die älter sind als die Aufbewahrungsfrist (${jahre} Jahre `
       + 'nach Ende des jeweiligen Jahres), sind anonymisiert und lassen sich '
       + 'Ihrem Kind nicht mehr zuordnen.',
+      'Haben Sie einen Eltern-Zugang, gehört er nicht zu dieser Auskunft über '
+      + 'Ihr Kind: Was zu Ihrem eigenen Zugang gespeichert ist — Name und '
+      + 'E-Mail-Adresse —, sehen Sie in der App unter „Konto". Bei den Kontakten '
+      + 'steht nur, OB jemand einen Zugang hat, nicht unter welcher Adresse.',
     ],
   })
 }

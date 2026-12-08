@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { Mail, Lock, ShieldCheck, ArrowLeft, MessageSquare, Check } from 'lucide-react'
 import { KOPF, STAERKEN, FUSS } from '@/lib/website-inhalt'
 import { fensterleiste } from '@/lib/drucken'
+import { zielNachAnmeldung } from '@/lib/startpfad'
 
 type LoginStep = 'credentials' | 'totp' | 'sms' | 'email'
 
@@ -49,7 +50,7 @@ export default function LoginPage() {
     const result = await login(email, password)
     if (result.ok) {
       const user = JSON.parse(sessionStorage.getItem('dienstplan_user') || '{}')
-      router.push(`/${user.role}`)
+      router.push(zielNachAnmeldung(user.role))
     } else if (result.requiresTOTP && result.pendingToken) {
       setPendingToken(result.pendingToken)
       setStep('totp')
@@ -88,7 +89,7 @@ export default function LoginPage() {
     const result = await loginWithTotp(pendingToken, totpCode)
     if (result.ok) {
       const user = JSON.parse(sessionStorage.getItem('dienstplan_user') || '{}')
-      router.push(`/${user.role}`)
+      router.push(zielNachAnmeldung(user.role))
     } else {
       setError(result.error ?? 'Ungültiger Code. Bitte erneut versuchen.')
     }
@@ -103,7 +104,7 @@ export default function LoginPage() {
     const result = await loginWithSms(smsUserId, smsCode)
     if (result.ok) {
       const user = JSON.parse(sessionStorage.getItem('dienstplan_user') || '{}')
-      router.push(`/${user.role}`)
+      router.push(zielNachAnmeldung(user.role))
     } else {
       setError(result.error ?? 'Ungültiger Code. Bitte erneut versuchen.')
     }
@@ -118,7 +119,7 @@ export default function LoginPage() {
     const result = await loginWithEmailCode(mailUserId, mailCode)
     if (result.ok) {
       const user = JSON.parse(sessionStorage.getItem('dienstplan_user') || '{}')
-      router.push(`/${user.role}`)
+      router.push(zielNachAnmeldung(user.role))
     } else {
       setError(result.error ?? 'Ungültiger Code. Bitte erneut versuchen.')
     }

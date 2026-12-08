@@ -7,6 +7,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
 import { ChevronUp } from 'lucide-react'
 import { getDockItems, type DockItem } from './navData'
+import { istStartpfad } from '@/lib/startpfad'
 
 // ── Ripple helper ────────────────────────────────────────────────
 /**
@@ -183,7 +184,7 @@ function DockIcon({
   const pathname = usePathname()
 
   const isPathActive = item.href
-    ? (item.href === '/admin' || item.href === '/employee' || item.href === '/company' || item.href === '/okun'
+    ? (istStartpfad(item.href)
         ? pathname === item.href
         : pathname.startsWith(item.href))
     : (item.panel?.sections.flatMap(s => s.items).some(i => pathname.startsWith(i.href)) ?? false)

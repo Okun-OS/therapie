@@ -39,6 +39,26 @@ export async function POST(req: NextRequest) {
 
   const { tag, uhrzeit } = jetztImBetrieb()
   const liste = await tageslisteLaden(z.unit.id, tag)
+  /*
+   * §306 Solange eine Meldung der Eltern offen ist, wird nicht durchgezählt.
+   *
+   * „Ist da" von zu Hause aus ist noch keine Anwesenheit — das Kind zählt
+   * nicht mit. Steht es aber im Raum, zählt die Fachkraft einen Kopf mehr,
+   * als auf dem Bildschirm steht, und der Vergleich geht nie auf. Erst
+   * klären (bestätigen oder „nicht da"), dann zählen: Sonst bestätigte sie
+   * eine Zahl, neben der ein Kind in der Schwebe hängt.
+   */
+  if (liste.zahlen.gemeldet > 0) {
+    return NextResponse.json({
+      error: liste.zahlen.gemeldet === 1
+        ? 'Ein Kind ist von den Eltern gemeldet und noch nicht bestätigt. '
+          + 'Bitte zuerst bestätigen oder „Nicht da" wählen.'
+        : `${liste.zahlen.gemeldet} Kinder sind von den Eltern gemeldet und noch `
+          + 'nicht bestätigt. Bitte zuerst bestätigen oder „Nicht da" wählen.',
+      grund: 'meldungen_offen',
+      gemeldet: liste.zahlen.gemeldet,
+    }, { status: 409 })
+  }
   if (liste.zahlen.da !== b.anwesend) {
     return NextResponse.json({
       error: 'Die Liste hat sich inzwischen geändert. Bitte noch einmal zählen.',

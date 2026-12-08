@@ -74,12 +74,14 @@ async function wegraeumen() {
   const ids = (await prisma.kind.findMany({
     where: { nachname: NAME }, select: { id: true },
   })).map(k => k.id)
-  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kitaZugriff']) {
+  for (const m of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
     await prisma[m].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
   await prisma.kitaZugriff.deleteMany({ where: { customerId: A } })
   await prisma.kitaGruppenbestaetigung.deleteMany({ where: { customerId: A } })
+  // §307 Die Regel „nicht erschienen" des Hauses — sonst erbte ein Lauf sie vom vorigen.
+  await prisma.kitaStandort.deleteMany({ where: { customerId: A } })
   await prisma.scheduleEntry.deleteMany({ where: { employeeId: F } })
   await prisma.timeLog.deleteMany({ where: { employeeId: F } })
   await prisma.orgSettings.updateMany({

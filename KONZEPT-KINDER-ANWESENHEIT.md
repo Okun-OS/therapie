@@ -1,12 +1,16 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Stand 08.12.2026: Stufe 1 ist gebaut und nachgewiesen** (§297–§302) —
-> der Schalter je Kunde, Kinder und Abholberechtigte, die Tagesliste der
-> Fachkraft mit Dienstbindung, Kommen und Gehen, das Löschkonzept, die
-> Oberflächen. Was genau es gibt und was offen ist, steht in `STAND.md`
-> unter „Kita-Edition"; dieses Dokument bleibt das Konzept dahinter.
+> **Stand 08.12.2026: Stufe 1 und Stufe 2 sind gebaut und nachgewiesen.**
+> Stufe 1 (§297–§302): der Schalter je Kunde, Kinder und Abholberechtigte,
+> die Tagesliste der Fachkraft mit Dienstbindung, Kommen und Gehen, das
+> Löschkonzept, die Oberflächen. Stufe 2 (§305–§309): der Zugang der Eltern —
+> Einladung, „ist da" mit Bestätigung durch die Gruppe, Abmelden, „nicht
+> erschienen" je Haus eingestellt, Abholpersonen mit Kennwort und
+> Bestätigung durch die Einrichtung. Was genau es gibt und was offen ist,
+> steht in `STAND.md` unter „Kita-Edition"; dieses Dokument bleibt das
+> Konzept dahinter.
 >
-> **Drei Stellen sind anders gebaut als hier beschrieben** — jeweils
+> **Sieben Stellen sind anders gebaut als hier beschrieben** — jeweils
 > bewusst, und hier vermerkt, damit Konzept und Programm nicht still
 > auseinanderlaufen:
 >
@@ -24,6 +28,26 @@
 > - **Die Kontakte** gehen 30 Tage nach dem Ende der Betreuung — das Konzept
 >   ließ die Frist offen („mit dem Träger zu klären"). Sie ist als Frage an
 >   den Träger im Programm vermerkt, nicht als Feststellung.
+> - **§5.4** sieht für die Dauervollmacht ein drittes „Siegel" vor (Kennwort
+>   bestätigen, dann eine Zeit lang frei). Gebaut ist: Das Kennwort kommt
+>   MIT der Eintragung und bestätigt genau diese eine. Ein Zeitfenster wäre
+>   die schwächere Sicherung — in den Minuten danach ließen sich auf
+>   demselben Telefon beliebig viele weitere Personen eintragen. Mehrere
+>   Geschwister gehen trotzdem in einem Schritt.
+> - **§5.5** sagt „Meldung an Gruppe und Eltern". Die Gruppe erfährt es
+>   immer. Die Nachricht an die ELTERN gibt es, aber jedes Haus schaltet sie
+>   selbst ein — von Haus aus ist sie AUS (Art. 25 Abs. 2 DSGVO:
+>   datenschutzfreundliche Voreinstellung; und bei getrennt lebenden Eltern
+>   erfährt sonst auch der davon, der an dem Morgen nicht gebracht hat). Sie
+>   geht per E-Mail, nicht aufs Telefon: Hinweise aufs Telefon hängen heute
+>   am Mitarbeiter, nicht am Konto. Die Regel selbst gilt JE HAUS, nicht je
+>   Träger.
+> - **Eine Meldung der Eltern, die nie bestätigt wird**, kam im Konzept nicht
+>   vor. Sie ist keine Anwesenheit: Sie zählt nicht mit, die Gruppe kann
+>   nicht durchzählen, solange sie offen ist, und sie wird nach der
+>   Protokollfrist (90 Tage) gelöscht statt nach fünf Jahren.
+> - **Eltern werden mit „Sie" angesprochen**, die Beschäftigten weiter mit
+>   „du". Ob eine Kita ihre Eltern duzt, entscheidet sie, nicht ihre Software.
 >
 > Alles ab hier ist der Vorschlag zur Besprechung vom 01.12.2026, mit den
 > Entscheidungen vom 07.12. Wo ich etwas nachgelesen habe, steht die Quelle

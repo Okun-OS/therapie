@@ -25,6 +25,19 @@
  * 3. Gegenproben: Der Eltern-Zugang IST angemeldet (er sieht sein eigenes
  *    Konto), und ein Beschäftigter kommt weiterhin durch. Ohne beides wäre
  *    die Prüfung auch grün, wenn schlicht alles abgeschlossen wäre.
+ *
+ * §305 SEIT STUFE 2 DER KITA-EDITION
+ * Es gibt jetzt Schnittstellen FÜR Eltern (`/api/eltern/…`) und zwei aus dem
+ * Bestand, die ihnen ausdrücklich geöffnet wurden. An der Aussage dieser
+ * Prüfung ändert das nichts — sie wird schärfer:
+ *
+ *   • Der Zugang dieser Prüfung hat KEIN Kind. Für ihn ist auch der
+ *     Eltern-Bereich zu (403): Elternrechte hängen an einem bestätigten
+ *     Kontakt in der Kinderakte, nicht an der Rolle. Dass ein Zugang MIT
+ *     Kind hineinkommt — und nur zu seinem Kind —, prüft `ab-kita-eltern`.
+ *   • Was Eltern erreichen dürfen, steht unten in `FUER_ELTERN`, je Methode
+ *     und mit Grund. Eine dritte geöffnete Schnittstelle macht die Prüfung
+ *     rot, bis sie dort steht.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
@@ -79,6 +92,8 @@ const OHNE_SPERRE = {
   '/api/setup': 'Ersteinrichtung, gesichert durch SETUP_KEY',
   '/api/okun/funde': 'Stündlicher Lauf, gesichert durch FUNDE_TOKEN',
   '/api/okun/funde/behebung': 'Stündlicher Lauf, gesichert durch FUNDE_TOKEN',
+  '/api/eltern/einladung/[token]': 'Einladung zum Eltern-Zugang — wer eingeladen wird, hat noch kein '
+    + 'Konto. Gesichert durch den Schlüssel aus der E-Mail (in der Datenbank steht nur sein Hash)',
 }
 
 /**
@@ -88,10 +103,20 @@ const OHNE_SPERRE = {
 const AUSNAHME_JE_METHODE = {}
 
 /**
- * Schnittstellen, die Eltern ausdrücklich erreichen dürfen. Bis zur Stufe 2
- * der Kita-Edition ist das keine einzige.
+ * Was Eltern AUSSERHALB ihres eigenen Bereichs erreichen dürfen — je
+ * Methode, je mit Grund. Bis zur Stufe 2 der Kita-Edition war das nichts.
+ *
+ * Beide arbeiten nur auf `session.userId`, also auf dem eigenen Konto. Der
+ * Rest rund um den zweiten Faktor (Authenticator-App, SMS, die Bestätigung
+ * beim Öffnen) bleibt für Eltern zu: Die Seite, die ihn bedient, ist die der
+ * Beschäftigten.
  */
-const FUER_ELTERN = new Set([])
+const FUER_ELTERN = {
+  'POST /api/auth/2fa/email':
+    'Den Code per E-Mail ein- und ausschalten — der zweite Schritt beim Anmelden im Eltern-Bereich',
+  'GET /api/auth/2fa/status':
+    'Ob er eingeschaltet ist — damit der Schalter im Eltern-Konto den Stand zeigt',
+}
 
 // ── Alle Routen aus dem Dateibaum ──────────────────────────────────────────
 function routenDateien(ordner) {
@@ -114,8 +139,9 @@ const routen = routenDateien(API).map(datei => {
       new RegExp(`export\\s+(async\\s+)?function\\s+${m}\\b`).test(quelle)
       || new RegExp(`export\\s+const\\s+${m}\\b`).test(quelle)),
     // §299 Unter /api/kita heißt das Tor `requireKita` — es ruft `requireRole`
-    // und prüft zusätzlich Edition und Schlüssel.
-    hatSperre: /requireRole\(|requireKita\(/.test(quelle),
+    // und prüft zusätzlich Edition und Schlüssel. §305 Unter /api/eltern
+    // heißt es `requireEltern` — Rolle, Edition, Schlüssel und: ein Kind.
+    hatSperre: /requireRole\(|requireKita\(|requireEltern\(/.test(quelle),
   }
 }).sort((a, b) => a.muster.localeCompare(b.muster))
 
@@ -124,6 +150,18 @@ console.log(`${routen.length} Schnittstellen im Dateibaum, `
 
 // ── Ausgangszustand: ein Eltern-Zugang ─────────────────────────────────────
 const kunde = await prisma.customer.findFirst({ orderBy: { createdAt: 'asc' } })
+/*
+ * §309 Der Kunde dieses Zugangs hat die Kita-Edition NICHT — so bringen es
+ * die Testdaten mit, und hier wird es sichergestellt statt vorausgesetzt.
+ *
+ * Mit Edition räumt das Programm Eltern-Zugänge ohne Kind beim ersten Aufruf
+ * weg (das ist seine Aufgabe, siehe `verwaisteElternkonten`). Der Zugang
+ * dieser Prüfung wäre mitten im Lauf verschwunden, und alles Weitere hätte
+ * 401 geliefert — rot, aber aus dem falschen Grund. Bliebe nach einem
+ * abgebrochenen Lauf einer anderen Prüfung die Edition an, hinge diese hier
+ * an deren Schmutz.
+ */
+if (kunde) await prisma.customer.update({ where: { id: kunde.id }, data: { kitaEdition: false } })
 await prisma.user.upsert({
   where: { email: ELTERN_MAIL },
   create: {
@@ -184,7 +222,7 @@ for (let i = 0; i < auftraege.length; i += GLEICHZEITIG) {
 console.log('\n=== Schnittstellen mit Sperre: Eltern müssen 403 bekommen ===')
 const mitSperre = ergebnisse.filter(e =>
   e.r.hatSperre
-  && !FUER_ELTERN.has(e.r.muster)
+  && !FUER_ELTERN[`${e.m} ${e.r.muster}`]
   && !AUSNAHME_JE_METHODE[`${e.m} ${e.r.muster}`])
 const durchgekommen = mitSperre.filter(e => e.status !== 403)
 
@@ -207,6 +245,32 @@ check('Geprüft wurde eine plausible Menge — nicht eine leere Liste',
   `${mitSperre.length} Methoden an Schnittstellen mit Sperre`
     + (NUR_LESEN ? ' (nur GET)' : ''))
 
+console.log('\n=== Der eigene Bereich: ohne Kind auch für Eltern zu ===')
+const elternBereich = ergebnisse.filter(e =>
+  e.r.muster.startsWith('/api/eltern/') && e.r.hatSperre)
+check(`Alle ${elternBereich.length} Methoden unter /api/eltern antworten diesem Zugang OHNE Kind mit 403`,
+  elternBereich.length >= (NUR_LESEN ? 1 : 6) && elternBereich.every(e => e.status === 403),
+  elternBereich.map(e => `${e.m} ${e.r.muster} → ${e.status}`).join('\n           '))
+
+console.log('\n=== Was Eltern ausdrücklich geöffnet ist ===')
+const offen = Object.keys(FUER_ELTERN)
+  .map(schluessel => ({ schluessel, e: ergebnisse.find(x => `${x.m} ${x.r.muster}` === schluessel) }))
+  // Im Nur-Lesen-Lauf gibt es die schreibenden Methoden nicht.
+  .filter(x => !NUR_LESEN || x.schluessel.startsWith('GET '))
+check('Die Liste nennt keine Methode, die es nicht (mehr) gibt',
+  offen.every(x => !!x.e),
+  offen.filter(x => !x.e).map(x => x.schluessel).join(', ') || `${offen.length} Einträge, alle vorhanden`)
+/*
+ * GEGENPROBE zur Liste selbst: Was dort steht, muss für Eltern auch wirklich
+ * offen sein. Sonst wäre ein Eintrag nur eine Ausnahme von der Prüfung oben —
+ * eine Methode, bei der niemand mehr hinsieht, ob sie 403 antwortet oder
+ * etwas ganz anderes.
+ */
+check(`Die ${offen.length} geöffneten Methoden lassen Eltern wirklich durch (kein 401, 403 oder 5xx)`,
+  offen.length > 0 && offen.every(x => typeof x.e?.status === 'number'
+    && ![401, 403].includes(x.e.status) && x.e.status < 500),
+  offen.map(x => `${x.schluessel} → ${x.e?.status}`).join(', '))
+
 console.log('\n=== Schnittstellen ohne Sperre: jede braucht einen Grund ===')
 const ohne = routen.filter(r => !r.hatSperre)
 const unbegruendet = ohne.filter(r => !OHNE_SPERRE[r.muster])
@@ -220,6 +284,15 @@ const verwaist = Object.keys(OHNE_SPERRE).filter(m => !ohne.some(r => r.muster =
 check('Die Liste nennt keine Schnittstelle, die es nicht (mehr) gibt oder die inzwischen gesperrt ist',
   verwaist.length === 0,
   verwaist.length === 0 ? 'Liste und Dateibaum decken sich' : 'verwaist: ' + verwaist.join(', '))
+
+/*
+ * §309 Nichts liegen lassen: Der Zugang dieser Prüfung ist ein Eltern-Zugang
+ * OHNE Kind — genau der Zustand, den das Programm seit Stufe 2 beseitigt.
+ * Bisher blieb er nach dem Lauf in der Datenbank stehen.
+ */
+await prisma.user.deleteMany({ where: { email: ELTERN_MAIL } })
+check('Am Ende ist der Zugang dieser Prüfung wieder weg',
+  await prisma.user.count({ where: { email: ELTERN_MAIL } }) === 0)
 
 await prisma.$disconnect()
 process.exit(bilanz() > 0 ? 1 : 0)

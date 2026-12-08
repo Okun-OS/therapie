@@ -10,7 +10,7 @@ import { zuschnitt } from '@/lib/bildzuschnitt'
 import { MeineDatenrechte } from '@/components/datenschutz/MeineDatenrechte'
 import {
   User, Mail, Shield, Bell, LogOut, Camera, Trash2,
-  Lock, ChevronRight, CheckCircle2, AlertCircle, Download, ShieldAlert,
+  Lock, ChevronRight, CheckCircle2, AlertCircle, Download, ShieldAlert, Blocks,
 } from 'lucide-react'
 
 const ROLE_LABELS: Record<string, string> = {
@@ -277,6 +277,25 @@ export default function AccountPage() {
             </button>
           )}
         </div>
+
+        {/* ── §305 Die eigenen Kinder ─────────────────────────────── */}
+        {/* Nur, wenn an diesem Konto ein Kind hängt: die Leitung oder
+            Fachkraft, deren eigenes Kind die Einrichtung besucht. Für die
+            Fachkraft steht derselbe Weg unter „Ich"; Leitung und Träger
+            haben keine solche Seite — für sie ist er hier. */}
+        {(user.elternVon ?? 0) > 0 && (
+          <a href="/eltern" data-kita="meine-kinder"
+            className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex items-center gap-4 hover:bg-gray-50 transition-colors">
+            <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
+              <Blocks size={20} className="text-teal-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold text-navy">{user.elternVon === 1 ? 'Mein Kind' : 'Meine Kinder'}</p>
+              <p className="text-sm text-gray-500">Als Elternteil: Ankunft melden, abmelden, Abholpersonen</p>
+            </div>
+            <ChevronRight size={18} className="text-gray-400 shrink-0" />
+          </a>
+        )}
 
         {/* ── Persönliche Daten ───────────────────────────────────── */}
         <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 space-y-4">

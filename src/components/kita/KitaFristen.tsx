@@ -64,6 +64,9 @@ const BERICHT_TEXT: Record<string, string> = {
   kinderGeloescht: 'Kinder restlos entfernt',
   zugriffeGeloescht: 'Protokolleinträge gelöscht',
   bestaetigungenEntkoppelt: 'Bestätigungen von der Person gelöst',
+  elternmeldungenGeloescht: 'Meldungen der Eltern gelöscht, die nie bestätigt wurden',
+  meldungenGeloescht: 'Meldungen „nicht erschienen" gelöscht',
+  elternkontenEntfernt: 'Eltern-Zugänge entfernt, an denen kein Kind mehr hing',
 }
 
 export function KitaFristen() {

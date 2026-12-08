@@ -41,7 +41,9 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       select: { id: true, name: true },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     }),
-    prisma.kindAufenthalt.count({ where: { kindId: kind.id } }),
+    // §309 Nur BESTÄTIGTE zählen: Eine Meldung der Eltern, die nie jemand
+    // bestätigt hat, ist keine Unterlage über die Belegung.
+    prisma.kindAufenthalt.count({ where: { kindId: kind.id, bestaetigtAm: { not: null } } }),
   ])
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
@@ -79,8 +81,40 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
       abholenBis: c.abholenBis,
       status: c.status,
       darfHeuteAbholen: darfAbholen(c, tag),
+      zugang: zugangsstand(c),
     })),
   })
+}
+
+/**
+ * §305 Wie es um den Eltern-Zugang eines Kontakts steht.
+ *
+ *   verknuepft   ein Konto hängt daran
+ *   eingeladen   die Einladung ist unterwegs und gilt noch
+ *   abgelaufen   sie wurde nicht angenommen — neu einladen
+ *   keiner       nie eingeladen (oder wieder entzogen)
+ *
+ * Die Adresse steht dabei, damit die Leitung einen Tippfehler sieht, bevor
+ * sie sich wundert, warum niemand antwortet. Den Verweis aus der Einladung
+ * bekommt sie auch hier nicht zu sehen — in der Datenbank steht ohnehin nur
+ * sein Hash.
+ */
+function zugangsstand(c: {
+  sorgeberechtigt: boolean; status: string; userId: string | null
+  einladungHash: string | null; einladungBis: Date | null; eingeladenAm: Date | null
+  emailVerschluesselt: string | null
+}) {
+  const stand = c.userId ? 'verknuepft'
+    : !c.einladungHash ? 'keiner'
+      : c.einladungBis && c.einladungBis.getTime() > Date.now() ? 'eingeladen' : 'abgelaufen'
+  return {
+    stand,
+    // Nur bestätigte Sorgeberechtigte können eingeladen werden.
+    moeglich: c.sorgeberechtigt && c.status === 'bestaetigt',
+    email: kitaEntschluesseln(c.emailVerschluesselt),
+    eingeladenAm: c.eingeladenAm,
+    gueltigBis: stand === 'eingeladen' ? c.einladungBis : null,
+  }
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {

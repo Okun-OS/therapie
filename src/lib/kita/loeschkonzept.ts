@@ -68,12 +68,16 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     modelle: ['KindAufenthalt'],
     behandlung: 'anonymisieren',
     wann: 'Nach Ablauf der Aufbewahrungsfrist — mindestens fünf Jahre nach '
-      + 'Ende des Jahres, aus dem der Eintrag stammt.',
+      + 'Ende des Jahres, aus dem der Eintrag stammt. Eine Meldung, die Sie '
+      + 'selbst gemacht haben und die die Einrichtung nie bestätigt hat, schon '
+      + 'nach der Protokollfrist (Voreinstellung 90 Tage).',
     grundlage: '§47 Abs. 2 SGB VIII (Dokumentation zur Belegung, mindestens fünf Jahre)',
     begruendung:
       'Die Einrichtung muss Unterlagen zur Belegung mindestens fünf Jahre '
       + 'aufbewahren. Danach bleibt nur die Zahl der anwesenden Kinder je '
-      + 'Gruppe und Tag — ohne dass sie Ihrem Kind zuzuordnen wäre.',
+      + 'Gruppe und Tag — ohne dass sie Ihrem Kind zuzuordnen wäre. Was nie '
+      + 'bestätigt wurde, gehört nicht zur Belegung: Es wird nicht mitgezählt '
+      + 'und nicht fünf Jahre aufbewahrt.',
   },
   {
     id: 'abmeldungen',
@@ -124,6 +128,43 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       'Das Protokoll dient dazu, einen Missbrauch nachweisen zu können. Es '
       + 'zeichnet zugleich das Verhalten von Beschäftigten auf — deshalb '
       + 'bleibt es nur kurz.',
+  },
+  {
+    id: 'meldungen',
+    bezeichnung: 'Meldungen „nicht erschienen"',
+    beschreibung: 'Dass Ihr Kind an einem Tag weder angekommen noch abgemeldet war, '
+      + 'ob Sie darüber benachrichtigt wurden und was Sie geantwortet haben.',
+    modelle: ['KindMeldung'],
+    behandlung: 'loeschen',
+    wann: 'Nach der eingestellten Protokollfrist (Voreinstellung 90 Tage).',
+    begruendung:
+      'Die Meldung hat ihren Zweck am selben Tag erfüllt: Die Gruppe wusste '
+      + 'Bescheid, und Sie konnten antworten. Danach dient sie nur noch dazu, '
+      + 'nachvollziehen zu können, ob und wann nachgefragt wurde — dafür '
+      + 'genügt dieselbe kurze Frist wie beim Zugriffsprotokoll.',
+  },
+  {
+    id: 'elternzugang',
+    bezeichnung: 'Eltern-Zugänge',
+    beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
+      + '(nur als Prüfwert, nie lesbar).',
+    /*
+     * KEIN eigenes Modell: Der Zugang ist eine Zeile in der Kontentabelle,
+     * die es für die Beschäftigten ohnehin gibt (Rolle `sorgeberechtigt`).
+     * Die Wächter, die Modelle zählen, sehen ihn deshalb nicht — dass er
+     * trotzdem auf jedem Weg verschwindet, halten eigene Prüfungen fest
+     * (`kita-loeschkonzept.test.ts`, „Eltern-Zugänge").
+     */
+    modelle: [],
+    behandlung: 'loeschen',
+    wann: 'Sofort, wenn die Einrichtung den Zugang entzieht oder Ihren Kontakt '
+      + 'widerruft; sonst zusammen mit den Kontakten, '
+      + `${KONTAKT_NACHLAUF_TAGE} Tage nach dem Ende der Betreuung.`,
+    begruendung:
+      'Der Zugang hat einen einzigen Zweck: die Kinder, an denen Sie als '
+      + 'Sorgeberechtigte:r eingetragen sind. Hängt kein Kind mehr daran, gibt '
+      + 'es für Name, Adresse und Kennwort keinen Grund mehr. In den '
+      + 'Aufzeichnungen bleibt, DASS etwas gemeldet wurde — ohne Ihre Adresse.',
   },
 ]
 
@@ -179,6 +220,12 @@ export interface Aufraeumbericht {
   kinderGeloescht: number
   zugriffeGeloescht: number
   bestaetigungenEntkoppelt: number
+  /** §309 Meldungen der Eltern, die nie bestätigt wurden. */
+  elternmeldungenGeloescht: number
+  /** §309 Meldungen „nicht erschienen". */
+  meldungenGeloescht: number
+  /** §309 Eltern-Zugänge, an denen kein Kind mehr hing. */
+  elternkontenEntfernt: number
 }
 
 type DB = Prisma.TransactionClient
@@ -201,8 +248,10 @@ export async function kitaAufraeumen(
   const protokollGrenze = new Date(
     Date.parse(`${heute}T00:00:00Z`) - protokollTage * 86400000)
   const nachlaufGrenze = tagVor(heute, KONTAKT_NACHLAUF_TAGE)
+  // Dieselbe Frist als Kalendertag — für alles, was nach Tagen zählt.
+  const protokollTag = tagVor(heute, protokollTage)
 
-  return prisma.$transaction(async (db: DB) => {
+  const bericht = await prisma.$transaction(async (db: DB) => {
     /*
      * Zwei Läufe zur selben Zeit dürfen sich nicht überholen. Beide fänden
      * dieselben alten Aufenthalte, beide schrieben die Belegungszahl — und
@@ -219,11 +268,33 @@ export async function kitaAufraeumen(
       aufenthalteAnonymisiert: 0, belegungstage: 0, abmeldungenGeloescht: 0,
       gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
+      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, elternkontenEntfernt: 0,
     }
+
+    /*
+     * 0 ── §309 Meldungen der Eltern, die nie jemand bestätigt hat.
+     *
+     * Sie sind keine Anwesenheit — die Aufsichtspflicht beginnt nicht, wenn
+     * jemand zu Hause auf „ist da" tippt. Deshalb zählen sie weder in der
+     * Tagesliste noch in der dauerhaften Belegungszahl, und sie werden nicht
+     * fünf Jahre aufbewahrt. Sie bleiben die Protokollfrist lang stehen,
+     * damit sich klären lässt, was an einem Tag gemeldet war und was nicht,
+     * und gehen dann.
+     *
+     * VOR der Zählung in Schritt 1: Was hier geht, darf dort nicht mehr
+     * auftauchen.
+     */
+    bericht.elternmeldungenGeloescht = (await db.kindAufenthalt.deleteMany({
+      where: { customerId, bestaetigtAm: null, datum: { lt: protokollTag } },
+    })).count
 
     // 1 ── Aufenthalte: erst die Zahl schreiben, dann die Zeilen entfernen.
     const alt = await db.kindAufenthalt.findMany({
-      where: { customerId, datum: { lte: grenze } },
+      // Nur Bestätigtes wird zur Zahl. Nach Schritt 0 gibt es Unbestätigtes
+      // dieses Alters gar nicht mehr — die Bedingung steht trotzdem hier:
+      // Was gezählt wird, soll an DIESER Zeile stehen und nicht davon
+      // abhängen, dass ein anderer Schritt vorher gelaufen ist.
+      where: { customerId, datum: { lte: grenze }, bestaetigtAm: { not: null } },
       select: { kindId: true, locationId: true, unitId: true, datum: true,
         kommen: true, gehen: true },
     })
@@ -323,6 +394,7 @@ export async function kitaAufraeumen(
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
+        await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
         await db.kind.delete({ where: { id: kind.id } })
         bericht.kinderGeloescht++
       }
@@ -333,8 +405,24 @@ export async function kitaAufraeumen(
       where: { customerId, am: { lt: protokollGrenze } },
     })).count
 
+    // 7 ── §309 Die Meldungen „nicht erschienen" nach derselben Frist.
+    bericht.meldungenGeloescht = (await db.kindMeldung.deleteMany({
+      where: { customerId, datum: { lt: protokollTag } },
+    })).count
+
     return bericht
   }, { timeout: 60_000 })
+
+  /*
+   * 8 ── §309 Eltern-Zugänge, an denen nach alledem kein Kind mehr hängt.
+   *
+   * NACH der Transaktion, nicht in ihr: Scheitert dieser Schritt, sind die
+   * Fristen oben trotzdem eingehalten, und die Konten gehen beim nächsten
+   * Lauf — die Frage „welcher Zugang hängt an keinem Kind" ist morgen
+   * dieselbe.
+   */
+  bericht.elternkontenEntfernt = await verwaisteElternkonten(customerId)
+  return bericht
 }
 
 /** Läufe, die in diesem Prozess gerade unterwegs sind — je Träger einer. */
@@ -392,26 +480,37 @@ export type Entfernergebnis =
  * da war, gehört dieser Tag zu den Unterlagen über die Belegung (§47 Abs. 2
  * SGB VIII), und die verschwinden nicht auf Knopfdruck. Dann ist der Weg das
  * Betreuungsende, und die Fristen laufen von selbst.
+ *
+ * §309 „Aufenthalt" heißt hier: ein BESTÄTIGTER. Eine Meldung der Eltern,
+ * die nie jemand bestätigt hat, ist keine Unterlage über die Belegung und
+ * hält das Entfernen nicht auf — sie geht mit.
  */
 export async function kindRestlosEntfernen(
   kindId: string, customerId: string,
 ): Promise<Entfernergebnis> {
-  return prisma.$transaction(async (db: DB) => {
+  const ergebnis = await prisma.$transaction(async (db: DB): Promise<Entfernergebnis> => {
     const kind = await db.kind.findFirst({
       where: { id: kindId, customerId }, select: { id: true },
     })
-    if (!kind) return { ok: false, grund: 'unbekannt' } as const
-    const aufenthalte = await db.kindAufenthalt.count({ where: { kindId } })
-    if (aufenthalte > 0) return { ok: false, grund: 'hat_aufenthalte' } as const
+    if (!kind) return { ok: false, grund: 'unbekannt' }
+    const aufenthalte = await db.kindAufenthalt.count({
+      where: { kindId, bestaetigtAm: { not: null } },
+    })
+    if (aufenthalte > 0) return { ok: false, grund: 'hat_aufenthalte' }
 
+    await db.kindAufenthalt.deleteMany({ where: { kindId } })
     await db.kindAbwesenheit.deleteMany({ where: { kindId } })
+    await db.kindMeldung.deleteMany({ where: { kindId } })
     await db.kindKontakt.deleteMany({ where: { kindId } })
     await db.kindGruppe.deleteMany({ where: { kindId } })
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
-    return { ok: true } as const
+    return { ok: true }
   })
+  // Mit den Kontakten kann ein Eltern-Zugang sein letztes Kind verloren haben.
+  if (ergebnis.ok) await verwaisteElternkonten(customerId).catch(() => undefined)
+  return ergebnis
 }
 
 /**
@@ -484,6 +583,18 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       abholenVon: z.abholenVon, abholenBis: z.abholenBis,
       status: z.status,
       eingetragenAm: z.createdAt, bestaetigtAm: z.bestaetigtAm, widerrufenAm: z.widerrufenAm,
+      /*
+       * §305 OB dieser Kontakt einen Eltern-Zugang hat — nicht, unter
+       * welcher Adresse. Die erste Fassung gab die Adresse mit heraus
+       * („beides ist gespeichert, also steht beides hier"). Das war zu kurz
+       * gedacht: Die Auskunft über das Kind bekommt, wer sie verlangt — einer
+       * der Sorgeberechtigten. Die Adresse des ANDEREN ist dessen eigenes
+       * Datum, nicht eines des Kindes, und bei getrennt lebenden Eltern genau
+       * das, was der eine vom anderen nicht über die Kita erfahren soll
+       * (Art. 15 Abs. 4 DSGVO: Die Auskunft darf die Rechte anderer nicht
+       * beeinträchtigen). Die eigene Adresse sieht jeder in seinem Konto.
+       */
+      elternzugang: z.userId ? 'eingerichtet' : z.einladungHash ? 'eingeladen' : 'keiner',
     }))
   },
   KindAufenthalt: async id => {
@@ -499,6 +610,8 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       datum: z.datum,
       gruppe: namen.get(z.unitId) ?? 'Gruppe entfernt',
       kommen: z.kommen, erfasstDurch: z.kommenQuelle,
+      // §306 Von der Einrichtung bestätigt — oder nur von Eltern gemeldet.
+      bestaetigt: z.bestaetigtAm !== null, bestaetigtAm: z.bestaetigtAm,
       gehen: z.gehen, gehenErfasstDurch: z.gehenQuelle,
       abgeholtVon: z.abgeholtVonKontaktId
         ? kitaEntschluesseln(
@@ -523,6 +636,19 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
   KitaZugriff: id => prisma.kitaZugriff.findMany({
     where: { kindId: id }, select: { art: true, am: true }, orderBy: { am: 'asc' },
   }),
+  /*
+   * §307 Was geantwortet wurde und wann — nicht, von welchem Konto. Wer die
+   * Auskunft liest, ist selbst eine:r der Sorgeberechtigten; welche:r von
+   * beiden geantwortet hat, ist ein Datum über den anderen.
+   */
+  KindMeldung: id => prisma.kindMeldung.findMany({
+    where: { kindId: id },
+    select: {
+      datum: true, art: true, createdAt: true,
+      elternBenachrichtigtAm: true, antwort: true, antwortAm: true,
+    },
+    orderBy: { datum: 'asc' },
+  }),
 }
 
 export async function kinderAuskunft(kindId: string): Promise<Record<string, unknown[]>> {
@@ -531,6 +657,102 @@ export async function kinderAuskunft(kindId: string): Promise<Record<string, unk
     raus[modell] = await AUSKUNFT_LESER[modell](kindId)
   }
   return raus
+}
+
+/** Was im Protokoll an der Stelle der Adresse steht, wenn ein Eltern-Zugang entfernt ist. */
+export const ZUGANG_ENTFERNT = '(Eltern-Zugang entfernt)'
+
+/**
+ * §305 Ein Eltern-Konto entfernen, an dem kein Kind mehr hängt.
+ *
+ * Ein Zugang mit der Rolle `sorgeberechtigt` hat genau einen Zweck: die
+ * Kinder, an denen er eingetragen ist. Wird der letzte Kontakt widerrufen,
+ * gelöscht oder der Zugang entzogen, bleibt ein Konto ohne Aufgabe — mit
+ * Namen, Adresse und Kennwort eines Menschen, der mit der Einrichtung nichts
+ * mehr zu tun hat. Das geht sofort, nicht erst beim nächsten Tageslauf.
+ *
+ * NUR reine Eltern-Zugänge. Das Konto einer Erzieherin, die zugleich Mutter
+ * ist, bleibt selbstverständlich — dort fällt nur die Verknüpfung weg.
+ */
+export async function elternkontoAufraeumen(userId: string | null | undefined): Promise<boolean> {
+  if (!userId) return false
+  const konto = await prisma.user.findUnique({
+    where: { id: userId }, select: { id: true, role: true, email: true },
+  })
+  if (!konto || konto.role !== 'sorgeberechtigt') return false
+  const noch = await prisma.kindKontakt.count({ where: { userId } })
+  if (noch > 0) return false
+  await prisma.passwordResetToken.deleteMany({ where: { email: konto.email } }).catch(() => undefined)
+  await prisma.smsTotpCode.deleteMany({ where: { userId } }).catch(() => undefined)
+  /*
+   * §309 Das Protokoll (`AuditLog`) hält bei jedem Eintrag die Adresse des
+   * Handelnden fest. Bliebe sie stehen, läge die E-Mail-Adresse eines
+   * Elternteils dort, lange nachdem sein Zugang verschwunden ist — an der
+   * einen Stelle, die kein Aufräumen anfasst.
+   *
+   * Der EINTRAG bleibt: Dass eine sorgeberechtigte Person an einem Tag eine
+   * Abholperson eingetragen oder zurückgenommen hat, ist genau der Nachweis,
+   * für den es das Protokoll gibt. Die Adresse geht — wie bei den
+   * Tagesbestätigungen, bei denen die Zahl bleibt und die Person dahinter
+   * nicht.
+   */
+  await prisma.auditLog.updateMany({ where: { userId }, data: { userEmail: ZUGANG_ENTFERNT } })
+  await prisma.user.delete({ where: { id: userId } })
+  return true
+}
+
+/**
+ * §308 Den Eltern-Zugang eines Kontakts lösen — Verknüpfung, Adresse und
+ * eine noch offene Einladung — und das Konto entfernen, wenn daran nichts
+ * mehr hängt.
+ *
+ * EINE Funktion für alle Wege, auf denen ein Zugang seine Grundlage
+ * verliert: Die Leitung entzieht ihn, widerruft den Kontakt oder nimmt ihm
+ * das Sorgerecht. Vorher stand das Lösen nur beim Entziehen; ein
+ * widerrufener Kontakt hätte den Zugang zwar sofort verloren (das Tor fragt
+ * nach „bestätigt"), aber Verknüpfung, Adresse und Konto wären liegen
+ * geblieben — und beim nächsten Bestätigen stillschweigend wieder wirksam
+ * geworden. Ein Zugang entsteht durch eine Einladung, nicht durch ein
+ * Häkchen an anderer Stelle.
+ */
+export async function elternzugangLoesen(kontaktId: string): Promise<boolean> {
+  const kontakt = await prisma.kindKontakt.findUnique({
+    where: { id: kontaktId }, select: { userId: true },
+  })
+  if (!kontakt) return false
+  await prisma.kindKontakt.update({
+    where: { id: kontaktId },
+    data: {
+      userId: null, emailVerschluesselt: null,
+      einladungHash: null, einladungBis: null, eingeladenAm: null,
+    },
+  })
+  return elternkontoAufraeumen(kontakt.userId)
+}
+
+/**
+ * §309 Eltern-Konten eines Trägers entfernen, an denen kein Kind mehr hängt.
+ *
+ * Der Besen hinter allem, was Kontakte in Mengen löscht: das tägliche
+ * Aufräumen (Kontakte gehen dreißig Tage nach Betreuungsende), das restlose
+ * Entfernen eines Kindes. Dort wird nicht Kontakt für Kontakt nachgesehen —
+ * es wird am Ende einmal gefragt, welche reinen Eltern-Zugänge ohne Kind
+ * dastehen.
+ *
+ * Ein Konto mit der Rolle `sorgeberechtigt` entsteht nur beim Annehmen einer
+ * Einladung, in derselben Transaktion wie seine Verknüpfung. „Ohne
+ * Verknüpfung" heißt deshalb immer „übrig geblieben" und nie „noch nicht
+ * fertig eingerichtet".
+ */
+export async function verwaisteElternkonten(customerId: string): Promise<number> {
+  const konten = await prisma.user.findMany({
+    where: { customerId, role: 'sorgeberechtigt' }, select: { id: true },
+  })
+  let entfernt = 0
+  for (const konto of konten) {
+    if (await elternkontoAufraeumen(konto.id)) entfernt++
+  }
+  return entfernt
 }
 
 /** Wie viele Kinder ein Träger gespeichert hat — eine Zahl, kein Name. */
@@ -577,6 +799,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KindAufenthalt = (await db.kindAufenthalt.deleteMany({ where: { customerId } })).count
     entfernt.KindAbwesenheit = (await db.kindAbwesenheit.deleteMany({ where: { customerId } })).count
     entfernt.KindKontakt = (await db.kindKontakt.deleteMany({ where: { customerId } })).count
+    entfernt.KindMeldung = (await db.kindMeldung.deleteMany({ where: { customerId } })).count
     entfernt.KindGruppe = (await db.kindGruppe.deleteMany({ where: { kindId: { in: ids } } })).count
     entfernt.KindBetreuungszeit = (await db.kindBetreuungszeit.deleteMany({
       where: { kindId: { in: ids } },
@@ -588,7 +811,32 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KitaTagesbelegung = (await db.kitaTagesbelegung.deleteMany({
       where: { customerId },
     })).count
+    // §307 Was die Häuser für sich eingestellt haben — keine Personendaten,
+    // aber Daten des Trägers, die ohne die Edition niemand mehr braucht.
+    entfernt.KitaStandort = (await db.kitaStandort.deleteMany({ where: { customerId } })).count
     entfernt.Kind = (await db.kind.deleteMany({ where: { customerId } })).count
+
+    /*
+     * §309 Die Eltern-Zugänge des Trägers. Mit den Kontakten oben hängt an
+     * keinem von ihnen mehr ein Kind — sie hätten keinen Zweck mehr und
+     * blieben doch als anmeldbare Konten stehen. Nur REINE Eltern-Zugänge:
+     * Das Konto einer Erzieherin, die zugleich Mutter ist, gehört zum
+     * Betrieb und nicht zur Kita-Edition.
+     */
+    const eltern = await db.user.findMany({
+      where: { customerId, role: 'sorgeberechtigt' }, select: { id: true, email: true },
+    })
+    if (eltern.length > 0) {
+      const kontoIds = eltern.map(e => e.id)
+      await db.passwordResetToken.deleteMany({ where: { email: { in: eltern.map(e => e.email) } } })
+      await db.smsTotpCode.deleteMany({ where: { userId: { in: kontoIds } } })
+      await db.auditLog.updateMany({
+        where: { userId: { in: kontoIds } }, data: { userEmail: ZUGANG_ENTFERNT },
+      })
+    }
+    entfernt.Elternzugang = (await db.user.deleteMany({
+      where: { customerId, role: 'sorgeberechtigt' },
+    })).count
     return entfernt
   }, { timeout: 60_000 })
 }
@@ -600,5 +848,5 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  */
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindKontakt',
-  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff',
+  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung',
 ] as const

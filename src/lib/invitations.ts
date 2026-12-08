@@ -14,6 +14,9 @@ const ROLE_LABEL: Record<Role, string> = {
   admin: 'Standortleitung',
   company: 'Geschäftsführung',
   okun: 'OKUN Administrator',
+  // §305 Steht hier, weil der Typ es verlangt. Eltern werden NICHT über diese
+  // allgemeine Einladung eingeladen, sondern über den Kontakt des Kindes.
+  sorgeberechtigt: 'Sorgeberechtigte:r',
 }
 
 export async function sendInvitationEmail(

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Plus, Search, Loader2, AlertTriangle, Trash2, Check, X, Phone, FileText, Printer,
+  Smartphone, Mail,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -45,6 +46,15 @@ interface Kontakt {
   sorgeberechtigt: boolean; abholberechtigt: boolean; notfallkontakt: boolean
   abholenVon: string | null; abholenBis: string | null
   status: 'gemeldet' | 'bestaetigt' | 'widerrufen'; darfHeuteAbholen: boolean
+  /** §305 Der Eltern-Zugang dieses Kontakts. */
+  zugang: {
+    stand: 'verknuepft' | 'eingeladen' | 'abgelaufen' | 'keiner'
+    /** Nur bestätigte Sorgeberechtigte können eingeladen werden. */
+    moeglich: boolean
+    email: string | null
+    eingeladenAm: string | null
+    gueltigBis: string | null
+  }
 }
 
 const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
@@ -335,6 +345,9 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
 
   if (!kindId) return null
 
+  /** §308 Eintragungen der Eltern, die auf die Bestätigung der Einrichtung warten. */
+  const wartend = a?.kontakte.filter(c => c.status === 'gemeldet').length ?? 0
+
   return (
     <Modal open onClose={onClose} title={a ? `${a.kind.vorname} ${a.kind.nachname}` : 'Kinderakte'} size="lg">
       {!a ? (
@@ -347,6 +360,30 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
         <div className="space-y-6" data-kita="akte">
           {meldung && (
             <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2" data-kita="akte-meldung">{meldung}</p>
+          )}
+
+          {/*
+            §308 Wartet eine Eintragung der Eltern, steht das OBEN — mit einem
+            Sprung dorthin. Die Kontakte stehen am Ende der Akte, unter
+            Stammdaten, Gruppe und Betreuungszeiten. Wer aus der Übersicht
+            auf „prüfen" tippte, landete vor den Stammdaten und musste die
+            wartende Eintragung erst suchen (gesehen auf dem Bildschirmfoto
+            der Prüfung).
+          */}
+          {wartend > 0 && (
+            <button type="button" data-kita="akte-wartet"
+              onClick={() => document.querySelector('[data-kita="eintragung-wartet"]')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              className="w-full text-left rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 flex items-center gap-3">
+              <AlertTriangle size={16} className="text-amber-700 shrink-0" />
+              <span className="min-w-0 flex-1 text-sm text-amber-900">
+                <strong>
+                  {wartend === 1 ? 'Eine Abholperson wartet auf Bestätigung.' : `${wartend} Abholpersonen warten auf Bestätigung.`}
+                </strong>{' '}
+                Von den Eltern eingetragen — gilt erst, wenn du bestätigt hast.
+              </span>
+              <span className="text-xs font-semibold text-amber-900 underline shrink-0">Zur Eintragung</span>
+            </button>
           )}
 
           {/* ── Stammdaten ── */}
@@ -557,13 +594,37 @@ function Kontakte({ akte, onGeaendert }: { akte: Akte; onGeaendert: () => Promis
                     : c.darfHeuteAbholen ? 'darf heute abholen' : 'holt nicht ab'}
               </span>
             </div>
-            {c.status !== 'widerrufen' && (
+            {c.status === 'gemeldet' && (
+              /*
+               * §308 Von den Eltern eingetragen. Zwei Antworten, und keine
+               * dritte: bestätigen oder ablehnen. „Widerrufen" gibt es hier
+               * nicht — widerrufen wird, was einmal gegolten hat; diese
+               * Eintragung hat noch nie gegolten.
+               */
+              <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5 space-y-2"
+                data-kita="eintragung-wartet">
+                <p className="text-xs text-amber-900">
+                  Von den Eltern eingetragen. Gilt erst nach deiner Bestätigung — bis dahin
+                  steht {c.name} in keiner Gruppenliste. Im Zweifel bei den Sorgeberechtigten
+                  nachfragen, bevor du bestätigst.
+                </p>
+                <div className="flex gap-2">
+                  <Button size="sm" className="flex-1" data-kita="kontakt-bestaetigen"
+                    onClick={() => aktion(c.id, 'bestaetigen')}>
+                    <Check size={14} /> Bestätigen
+                  </Button>
+                  <Button size="sm" variant="ghost" className="border border-gray-200 bg-white"
+                    data-kita="kontakt-ablehnen"
+                    onClick={() => {
+                      if (window.confirm(`Die Eintragung „${c.name}" ablehnen? Die Eltern werden benachrichtigt.`)) void aktion(c.id, 'loeschen')
+                    }}>
+                    <X size={14} /> Ablehnen
+                  </Button>
+                </div>
+              </div>
+            )}
+            {c.status === 'bestaetigt' && (
               <div className="flex gap-3 mt-2 text-xs font-semibold">
-                {c.status === 'gemeldet' && (
-                  <button className="text-teal-700 flex items-center gap-1" onClick={() => aktion(c.id, 'bestaetigen')}>
-                    <Check size={12} /> Bestätigen
-                  </button>
-                )}
                 <button className="text-red-700 flex items-center gap-1" data-kita="widerrufen"
                   onClick={() => {
                     if (window.confirm(`${c.name} wird sofort widerrufen und darf das Kind nicht mehr abholen. Fortfahren?`)) void aktion(c.id, 'widerrufen')
@@ -575,6 +636,7 @@ function Kontakte({ akte, onGeaendert }: { akte: Akte; onGeaendert: () => Promis
                 </button>
               </div>
             )}
+            <Elternzugang kontakt={c} vorname={akte.kind.vorname} onGeaendert={onGeaendert} />
           </div>
         ))}
       </div>
@@ -619,6 +681,99 @@ function Kontakte({ akte, onGeaendert }: { akte: Akte; onGeaendert: () => Promis
         </Button>
       )}
     </section>
+  )
+}
+
+/**
+ * §305 Der Eltern-Zugang eines Kontakts — einladen, erneut einladen, entziehen.
+ *
+ * Steht nur bei bestätigten Sorgeberechtigten. Eine Abholberechtigte holt
+ * ab; sie meldet das Kind nicht ab und trägt keine weiteren Abholer ein.
+ *
+ * WAS DIE LEITUNG HIER NICHT ZU SEHEN BEKOMMT
+ * Den Verweis aus der Einladung. Er beweist, dass sein Empfänger das
+ * Postfach lesen kann — stünde er auch hier, bewiese er das nicht mehr.
+ */
+function Elternzugang({ kontakt, vorname, onGeaendert }: {
+  kontakt: Kontakt; vorname: string; onGeaendert: () => Promise<void>
+}) {
+  const { showToast } = useToast()
+  const z = kontakt.zugang
+  const [offen, setOffen] = useState(false)
+  const [email, setEmail] = useState(z.email ?? '')
+  const [fehler, setFehler] = useState('')
+  const [sendet, setSendet] = useState(false)
+
+  if (!z.moeglich && z.stand === 'keiner') return null
+
+  const einladen = async () => {
+    setFehler(''); setSendet(true)
+    const r = await anfrage(`/api/kita/kontakte/${kontakt.id}/zugang`, 'POST', { email })
+    setSendet(false)
+    if (!r.ok) { setFehler(r.body.error ?? 'Die Einladung konnte nicht verschickt werden.'); return }
+    setOffen(false)
+    // Nicht zugestellt ist kein Erfolg — auch wenn die Einladung gespeichert ist.
+    if (r.body.gesendet === false) showToast(r.body.hinweis ?? 'Die E-Mail konnte nicht zugestellt werden.', 'error')
+    else showToast('Einladung verschickt', 'success')
+    await onGeaendert()
+  }
+  const entziehen = async () => {
+    const r = await anfrage(`/api/kita/kontakte/${kontakt.id}/zugang`, 'DELETE')
+    if (r.ok) {
+      showToast(z.stand === 'verknuepft' ? 'Zugang entzogen' : 'Einladung zurückgezogen', 'success')
+      await onGeaendert()
+    } else showToast(r.body.error ?? 'Das hat nicht geklappt.', 'error')
+  }
+
+  return (
+    <div className="mt-2.5 pt-2.5 border-t border-gray-100 space-y-2" data-kita="elternzugang" data-zugang={z.stand}>
+      <div className="flex items-start gap-2 text-xs">
+        <Smartphone size={13} className={`shrink-0 mt-0.5 ${z.stand === 'verknuepft' ? 'text-teal-600' : 'text-gray-400'}`} />
+        <p className="min-w-0 flex-1 text-gray-600">
+          {z.stand === 'verknuepft' && <>Hat einen <strong className="text-navy">Eltern-Zugang</strong>{z.email ? ` (${z.email})` : ''}.</>}
+          {z.stand === 'eingeladen' && <>Eingeladen{z.email ? ` an ${z.email}` : ''} — die Einladung gilt bis {datumKurz(z.gueltigBis?.slice(0, 10) ?? null)}.</>}
+          {z.stand === 'abgelaufen' && <>Die Einladung{z.email ? ` an ${z.email}` : ''} wurde nicht angenommen und ist abgelaufen.</>}
+          {z.stand === 'keiner' && <>Kein Eltern-Zugang. Mit einem Zugang kann {kontakt.name} {vorname} selbst an- und abmelden.</>}
+        </p>
+      </div>
+
+      {offen ? (
+        <div className="space-y-2" data-kita="zugang-formular">
+          <Input label="E-Mail-Adresse" type="email" name="zugang-email" value={email}
+            onChange={e => setEmail(e.target.value)} autoComplete="off"
+            hint={`In der E-Mail steht der Name der Einrichtung, nicht der von ${vorname} — falls sich jemand vertippt.`} />
+          {fehler && <p className="text-xs text-red-700">{fehler}</p>}
+          <div className="flex gap-2">
+            <Button size="sm" className="flex-1" disabled={sendet || !email.trim()} onClick={einladen}
+              data-kita="zugang-senden">
+              <Mail size={14} /> {sendet ? 'Wird verschickt …' : 'Einladung verschicken'}
+            </Button>
+            <Button size="sm" variant="ghost" className="border border-gray-200"
+              onClick={() => { setOffen(false); setFehler('') }}>Abbrechen</Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-3 text-xs font-semibold">
+          {z.stand !== 'verknuepft' && z.moeglich && (
+            <button className="text-brand-dark flex items-center gap-1" data-kita="zugang-einladen"
+              onClick={() => setOffen(true)}>
+              <Mail size={12} /> {z.stand === 'keiner' ? 'Zugang einladen' : 'Erneut einladen'}
+            </button>
+          )}
+          {z.stand !== 'keiner' && (
+            <button className="text-red-700 flex items-center gap-1" data-kita="zugang-entziehen"
+              onClick={() => {
+                const frage = z.stand === 'verknuepft'
+                  ? `${kontakt.name} verliert sofort den Zugang zur App. Fortfahren?`
+                  : 'Die Einladung zurückziehen? Der Verweis in der E-Mail gilt dann nicht mehr.'
+                if (window.confirm(frage)) void entziehen()
+              }}>
+              <X size={12} /> {z.stand === 'verknuepft' ? 'Zugang entziehen' : 'Einladung zurückziehen'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

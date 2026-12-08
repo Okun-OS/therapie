@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSessionFromRequest, setSessionCookie, type SessionRole } from '@/lib/session'
-import { hashPassword, verifyPassword } from '@/lib/auth'
+import { hashPassword, verifyPassword, validatePassword } from '@/lib/auth'
+import {
+  kennungAus, pruefeSperre, zaehleFehlversuch, versucheLoeschen,
+  alteVersucheWegraeumen,
+} from '@/lib/anmeldeschutz-db'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,12 +35,53 @@ export async function PUT(req: NextRequest) {
     if (!body.currentPassword) {
       return NextResponse.json({ error: 'Aktuelles Passwort erforderlich' }, { status: 400 })
     }
+    /*
+     * §308 Zwei Lücken, beide an dieser Stelle, beide beim Bau der
+     * Dauervollmacht aufgefallen.
+     *
+     * 1. Das ALTE Kennwort wurde ohne jede Bremse geprüft. Wer an ein
+     *    entsperrtes Gerät kam, konnte es hier beliebig oft durchprobieren —
+     *    und hatte damit genau das Kennwort, das an anderer Stelle „noch
+     *    einmal" verlangt wird, um zu beweisen, dass der Mensch am Gerät der
+     *    Inhaber ist: vor der Lohnabrechnung (§201) und vor dem Eintragen
+     *    einer Abholperson (§308). Die Sicherung dort war so stark wie diese
+     *    Stelle hier, also gar nicht. Jetzt gilt dieselbe Sperre wie bei der
+     *    Anmeldung, mit derselben Kennung: Fehlversuche zählen zusammen.
+     *
+     * 2. Das NEUE Kennwort musste nur acht Zeichen lang sein. Beim Annehmen
+     *    einer Einladung und beim Zurücksetzen gelten die vollen Regeln
+     *    (`validatePassword`) — über das Profil ließ sich direkt danach
+     *    „aaaaaaaa" setzen. Jetzt gilt überall dieselbe Regel.
+     */
+    const kennung = kennungAus(user.email, req.headers)
+    const sperre = await pruefeSperre(kennung)
+    if (sperre.gesperrt) {
+      return NextResponse.json(
+        { error: sperre.meldung, gesperrtBis: sperre.bis?.toISOString() },
+        {
+          status: 429,
+          headers: sperre.bis
+            ? {
+              'Retry-After': String(Math.max(1, Math.ceil(
+                (sperre.bis.getTime() - Date.now()) / 1000))),
+            }
+            : {},
+        },
+      )
+    }
     const valid = await verifyPassword(body.currentPassword, user.passwordHash)
     if (!valid) {
+      await zaehleFehlversuch(kennung)
+      alteVersucheWegraeumen().catch(() => undefined)
       return NextResponse.json({ error: 'Aktuelles Passwort ist falsch' }, { status: 400 })
     }
-    if (body.newPassword.length < 8) {
-      return NextResponse.json({ error: 'Neues Passwort muss mindestens 8 Zeichen haben' }, { status: 400 })
+    await versucheLoeschen(kennung)
+    const regel = validatePassword(String(body.newPassword))
+    if (!regel.valid) {
+      return NextResponse.json({
+        error: `Das neue Passwort erfüllt die Anforderungen nicht: ${regel.errors.join(', ')}.`,
+        anforderungen: regel.errors,
+      }, { status: 400 })
     }
     updates.passwordHash = await hashPassword(body.newPassword)
   }

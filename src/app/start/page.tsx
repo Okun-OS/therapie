@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { verifySessionToken } from '@/lib/session'
 import { Logo } from '@/components/ui/Logo'
+import { startpfad } from '@/lib/startpfad'
 
 /**
  * §254 Was unter `/` steht, wenn jemand angemeldet ist.
@@ -43,17 +44,11 @@ import { Logo } from '@/components/ui/Logo'
 
 export const dynamic = 'force-dynamic'
 
-const ZIELE: Record<string, string> = {
-  employee: '/employee',
-  admin: '/admin',
-  okun: '/okun',
-  company: '/company',
-}
 
 export default async function Start() {
   const marke = (await cookies()).get('okun_session')?.value
   const sitzung = verifySessionToken(marke)
-  const ziel = sitzung ? ZIELE[sitzung.role] ?? '/login' : '/login'
+  const ziel = sitzung ? startpfad(sitzung.role) : '/login'
 
   return (
     <div

@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
 import { Lock, Mail, CheckCircle2, AlertCircle } from 'lucide-react'
+import { startpfad } from '@/lib/startpfad'
 
 const ROLE_LABEL: Record<string, string> = {
   employee: 'Mitarbeiter',
@@ -71,7 +72,7 @@ export default function RegisterPage({ params }: { params: { token: string } }) 
         return
       }
       sessionStorage.setItem('dienstplan_user', JSON.stringify(data.user))
-      window.location.href = `/${data.user.role}`
+      window.location.href = startpfad(data.user.role)
     } catch {
       setErrors(['Verbindung fehlgeschlagen. Bitte erneut versuchen.'])
       setSubmitting(false)

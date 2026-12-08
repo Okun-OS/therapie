@@ -153,6 +153,21 @@ export async function kindHolen(k: KitaSitzung, kindId: string) {
   return kind
 }
 
+/**
+ * Einen Kontakt holen — über sein Kind. Ein Kontakt hat keinen eigenen
+ * Standort; ob diese Sitzung ihn sehen darf, entscheidet das Kind, zu dem er
+ * gehört. Fremd und unbekannt sehen gleich aus (404).
+ */
+export async function kontaktHolen(k: KitaSitzung, id: string) {
+  const nichtDa = NextResponse.json({ error: 'Kontakt nicht gefunden' }, { status: 404 })
+  const kontakt = await prisma.kindKontakt.findFirst({
+    where: { id, customerId: k.customerId },
+  })
+  if (!kontakt) return nichtDa
+  const kind = await kindHolen(k, kontakt.kindId)
+  return kind instanceof NextResponse ? nichtDa : kontakt
+}
+
 /** Die Gruppen (Einheiten vom Typ „gruppe") eines Standorts. */
 export async function gruppenAm(locationId: string): Promise<Einheit[]> {
   return prisma.planningUnit.findMany({
@@ -227,6 +242,31 @@ export async function dienstlageVon(
       jetzt: uhrzeitIn(jetzt),
     },
   }
+}
+
+/**
+ * §306 Die Fachkräfte, für die diese Gruppe JETZT offen ist — im Dienst, in
+ * der Dienstzeit, eingestempelt.
+ *
+ * Dieselbe Entscheidung wie beim Öffnen der Liste (`zugangZurGruppe`), nur
+ * von der anderen Seite gefragt: nicht „darf diese Person", sondern „wer
+ * darf gerade". Es gibt deshalb keine zweite Regel dafür, wer einen Hinweis
+ * aufs Telefon bekommt — es sind genau die, die die Liste öffnen könnten.
+ */
+export async function fachkraefteImDienst(locationId: string, unitId: string): Promise<string[]> {
+  const jetzt = new Date()
+  const tage = [tagIn(jetzt), tagIn(new Date(jetzt.getTime() - 86400000))]
+  const geplant = await prisma.scheduleEntry.findMany({
+    where: { locationId, date: { in: tage }, status: { not: 'cancelled' } },
+    select: { employeeId: true },
+  })
+  const imDienst: string[] = []
+  for (const employeeId of Array.from(new Set(geplant.map(e => e.employeeId)))) {
+    const { lage } = await dienstlageVon(employeeId, jetzt)
+    const z = zugangZurGruppe(lage)
+    if (z.offen && z.gruppeId === unitId) imDienst.push(employeeId)
+  }
+  return imDienst
 }
 
 export type Gruppenzugang =

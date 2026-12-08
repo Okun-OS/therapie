@@ -1020,11 +1020,11 @@ model OrgSettings {
   /// gemeinsam mit dem Traeger" festlegt (Berliner Datenschutzwegweiser fuer
   /// Kitas, abgerufen 07.12.2026). Nach Ablauf bleiben die ZAHLEN, die Namen
   /// gehen (Art. 5 Abs. 1 lit. e DSGVO: begrenzt ist die Identifizierung).
-  kitaAufbewahrungJahre Int @default(5)
+  kitaAufbewahrungJahre Int     @default(5)
   /// §300 Wie lange das Zugriffsprotokoll der Kinderdaten bleibt, in Tagen.
   /// Kurz, weil es zugleich Verhalten von Beschaeftigten aufzeichnet: Ein
   /// Protokoll ohne Frist ist in drei Jahren das groesste Datenpaket im Haus.
-  kitaProtokollTage     Int @default(90)
+  kitaProtokollTage     Int     @default(90)
   /// Tag des letzten GELUNGENEN Aufraeumlaufs der Kita-Edition. Leer oder
   /// alt heisst: Es ist seither nichts durchgelaufen — die Leitung sieht es.
   kitaAufgeraeumtAm     String?
@@ -3036,6 +3036,21 @@ model KindKontakt {
   widerrufenAm              DateTime?
   /// Der Eltern-Zugang dieses Kontakts (Stufe 2).
   userId                    String?
+  /// §305 Die Einladung zum Eltern-Zugang.
+  ///
+  /// Ein EIGENER Weg und nicht die allgemeine Einladung (`InvitationToken`):
+  /// Deren Annahme ueberschreibt ein bestehendes Konto mit derselben
+  /// E-Mail — Rolle, Kennwort, Mitarbeiterbezug. In einer Kita ist die
+  /// Erzieherin, deren eigenes Kind dieselbe Einrichtung besucht, der
+  /// Normalfall; sie verloere beim Annehmen ihr Mitarbeiterkonto.
+  ///
+  /// Gespeichert wird nur der HASH des Schluessels — der Schluessel selbst
+  /// steht allein in der E-Mail. Die Adresse liegt verschluesselt, wie alles
+  /// an einem Kontakt.
+  emailVerschluesselt       String?
+  einladungHash             String?   @unique
+  einladungBis              DateTime?
+  eingeladenAm              DateTime?
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
 
@@ -3165,4 +3180,66 @@ model KitaZugriff {
 
   @@index([customerId, am])
   @@index([userId])
+}
+
+/// §307 Was ein HAUS fuer sich einstellt.
+///
+/// Bisher nur die Regel zu „nicht erschienen": ab wann ein Kind in der
+/// Gruppenliste als fehlend hervorgehoben wird. Gerechnet wird vom
+/// VEREINBARTEN Beginn des Kindes plus Karenz — nicht von einer Uhrzeit fuers
+/// ganze Haus; ein Hortkind, das ab zwoelf kommt, fehlt um neun nicht. Die
+/// Hausuhrzeit ist nur der Rueckfall fuer Kinder ohne eingetragene
+/// Betreuungszeit.
+///
+/// JE STANDORT, NICHT JE TRAEGER. Die erste Fassung legte diese vier Angaben
+/// an die Einstellungen des Traegers — und liess sie zugleich jede
+/// Standortleitung aendern. Bei einem Traeger mit drei Haeusern haette die
+/// Leitung des einen die Regel der beiden anderen verstellt. „Jede Kita hat
+/// da ihre eigene Gepflogenheit" heisst: je Haus.
+///
+/// Keine Zeile heisst: Es gilt die Voreinstellung
+/// (`NICHT_ERSCHIENEN_VOREINSTELLUNG`). Die Zeile entsteht erst, wenn ein
+/// Haus etwas aendert.
+model KitaStandort {
+  locationId            String   @id
+  customerId            String
+  nichtErschienenAn     Boolean  @default(true)
+  nichtErschienenKarenz Int      @default(60)
+  nichtErschienenUhr    String   @default("09:30")
+  /// Ob auch die ELTERN eine Nachricht bekommen. Von Haus aus NEIN: Eine
+  /// Nachricht nach aussen schaltet das Programm nicht von sich aus ein.
+  nichtErschienenEltern Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+
+  @@index([customerId])
+}
+
+/// §307 Dass ein Kind an einem Tag nicht erschienen ist — und was die Eltern
+/// darauf geantwortet haben.
+///
+/// Je Kind und Tag hoechstens EINE Zeile (die eindeutige Kennung unten). Sie
+/// ist zugleich der Merker, dass die Nachricht schon hinausging: Ohne ihn
+/// bekaemen Eltern bei jedem Oeffnen der Gruppenliste eine weitere.
+///
+/// Kurzlebig. Die Meldung belegt nichts, was aufzubewahren waere — sie geht
+/// mit der Protokollfrist (`OrgSettings.kitaProtokollTage`).
+model KindMeldung {
+  id                     String    @id @default(cuid())
+  kindId                 String
+  customerId             String
+  datum                  String
+  /// nicht_erschienen
+  art                    String
+  /// Wann die Nachricht an die Eltern hinausging. Leer heisst: Die Gruppe hat
+  /// es gesehen, den Eltern wurde nichts geschickt (Schalter aus, oder es
+  /// gibt keinen Eltern-Zugang).
+  elternBenachrichtigtAm DateTime?
+  /// spaeter | abgemeldet
+  antwort                String?
+  antwortVon             String?
+  antwortAm              DateTime?
+  createdAt              DateTime  @default(now())
+
+  @@unique([kindId, datum, art])
+  @@index([customerId, datum])
 }

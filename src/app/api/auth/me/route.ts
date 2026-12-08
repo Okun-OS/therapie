@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSessionFromRequest, setSessionCookie, type SessionRole } from '@/lib/session'
 import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
+import { elternKinder } from '@/lib/kita/elternzugang'
 import { tagIn } from '@/lib/zeitzone'
 
 export const dynamic = 'force-dynamic'
@@ -47,6 +48,16 @@ export async function GET(req: NextRequest) {
     })
   }
 
+  /*
+   * §305 Für wie viele Kinder ist dieses Konto als Sorgeberechtigte:r
+   * eingetragen? Auch das steuert nur das Menü: Bei einer Erzieherin mit
+   * eigenem Kind in der Einrichtung steht dann „Meine Kinder" neben ihren
+   * Diensten. Die Sperre selbst sitzt in `kita/elternzugang.ts`.
+   */
+  const elternVon = kitaEdition && user.customerId && user.role !== 'okun'
+    ? (await elternKinder(user.id, user.customerId)).length
+    : 0
+
   const res = NextResponse.json({
     user: {
       id: user.id,
@@ -59,6 +70,7 @@ export async function GET(req: NextRequest) {
       customerName: user.customerName ?? undefined,
       avatarUrl: user.avatarUrl ?? undefined,
       kitaEdition,
+      elternVon,
     },
   })
 

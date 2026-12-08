@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/lib/session'
+import { requireRole, EIGENES_KONTO } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
  * schon bewiesen ist — und drei Klicks kosten, bei denen Leute aussteigen.
  */
 export async function POST(req: NextRequest) {
-  const session = requireRole(req)
+  const session = requireRole(req, EIGENES_KONTO)
   if (session instanceof NextResponse) return session
 
   const { aktiv } = await req.json().catch(() => ({ aktiv: null }))

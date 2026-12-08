@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Lock, RefreshCw, LogIn, LogOut, Phone, AlertTriangle, Check, Undo2,
-  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users,
+  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -25,7 +25,12 @@ import { Button } from '@/components/ui/Button'
  * Knopfdruck — und oben steht, von wann der Stand ist.
  */
 
-type Stand = 'da' | 'gegangen' | 'abgemeldet' | 'erwartet'
+/**
+ * §306 `gemeldet`: Die Eltern haben „ist da" getippt, eine Fachkraft hat es
+ * noch nicht bestätigt. Das Kind zählt NICHT als da — die Aufsichtspflicht
+ * beginnt, wenn jemand aus der Gruppe das Kind gesehen hat.
+ */
+type Stand = 'da' | 'gemeldet' | 'gegangen' | 'abgemeldet' | 'erwartet'
 
 interface Listenkind {
   id: string
@@ -36,9 +41,13 @@ interface Listenkind {
   betreuung: { von: string; bis: string } | null
   aufenthalte: {
     id: string; kommen: string; gehen: string | null; abgeholtVon: string | null
+    /** `false`: von den Eltern gemeldet, von niemandem aus der Gruppe bestätigt. */
+    bestaetigt: boolean
   }[]
   abgemeldet: { id: string; von: string; bis: string; grund: string | null } | null
   hinweis: string | null
+  /** §307 Erwartet, nicht abgemeldet, und die Karenz ist um — mit der Antwort der Eltern. */
+  nichtErschienen: { seit: string; antwort: 'spaeter' | 'abgemeldet' | null } | null
   abholer: { id: string; name: string; verhaeltnis: string | null; sorgeberechtigt: boolean }[]
 }
 
@@ -48,7 +57,10 @@ interface Liste {
   tag: string
   jetzt: string
   kinder: Listenkind[]
-  zahlen: { gesamt: number; da: number; gegangen: number; abgemeldet: number; erwartet: number }
+  zahlen: {
+    gesamt: number; da: number; gemeldet: number; gegangen: number
+    abgemeldet: number; erwartet: number; nichtErschienen: number
+  }
   bestaetigt: { uhrzeit: string; anwesend: number } | null
 }
 
@@ -70,12 +82,26 @@ const datumKurz = (iso: string) => {
 const tagPlus = (tag: string, n: number) =>
   new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 
-/** Die Reihenfolge der Abschnitte — das, was Handeln verlangt, steht oben. */
-const ABSCHNITTE: { stand: Stand; titel: string }[] = [
-  { stand: 'erwartet', titel: 'Noch nicht da' },
-  { stand: 'da', titel: 'Da' },
-  { stand: 'abgemeldet', titel: 'Abgemeldet' },
-  { stand: 'gegangen', titel: 'Gegangen' },
+/**
+ * Die Reihenfolge der Abschnitte — das, was Handeln verlangt, steht oben.
+ *
+ * Zuoberst, was auf die Fachkraft WARTET: eine Meldung der Eltern, die sie
+ * bestätigen muss, und ein Kind, das längst da sein sollte. Beides ist
+ * dringender als die Frage, wer noch kommt.
+ */
+const ABSCHNITTE: {
+  kennung: string; titel: string; dringend?: boolean
+  passt: (k: Listenkind) => boolean
+}[] = [
+  { kennung: 'gemeldet', titel: 'Von den Eltern gemeldet', dringend: true,
+    passt: k => k.stand === 'gemeldet' },
+  { kennung: 'nicht-erschienen', titel: 'Nicht erschienen', dringend: true,
+    passt: k => k.stand === 'erwartet' && !!k.nichtErschienen },
+  { kennung: 'erwartet', titel: 'Noch nicht da',
+    passt: k => k.stand === 'erwartet' && k.vereinbart && !k.nichtErschienen },
+  { kennung: 'da', titel: 'Da', passt: k => k.stand === 'da' },
+  { kennung: 'abgemeldet', titel: 'Abgemeldet', passt: k => k.stand === 'abgemeldet' },
+  { kennung: 'gegangen', titel: 'Gegangen', passt: k => k.stand === 'gegangen' },
 ]
 
 export function Gruppenliste({ unitId, onAenderung }: {
@@ -215,7 +241,13 @@ export function Gruppenliste({ unitId, onAenderung }: {
   }
 
   const kind = liste.kinder.find(k => k.id === gewaehlt) ?? null
-  const ohneTag = liste.kinder.filter(k => k.stand === 'erwartet' && !k.vereinbart)
+  const ohneTag = liste.kinder.filter(k =>
+    k.stand === 'erwartet' && !k.vereinbart && !k.nichtErschienen)
+  const offeneMeldungen = liste.zahlen.gemeldet
+  const kommen = (kindId: string) =>
+    senden('/api/kita/aufenthalt', 'POST', { kindId, aktion: 'kommen' })
+  const ablehnen = (kindId: string) =>
+    senden('/api/kita/aufenthalt', 'POST', { kindId, aktion: 'ablehnen' })
 
   return (
     <div className="space-y-3" data-kita="liste">
@@ -259,7 +291,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
 
         <div className="flex items-center gap-3">
           <Button
-            variant="secondary" className="flex-1 h-11" disabled={arbeitet}
+            variant="secondary" className="flex-1 h-11" disabled={arbeitet || offeneMeldungen > 0}
             data-kita="bestaetigen"
             onClick={() => senden('/api/kita/gruppe/bestaetigen', 'POST', {
               anwesend: liste.zahlen.da, ...(unitId ? { unitId } : {}),
@@ -268,6 +300,18 @@ export function Gruppenliste({ unitId, onAenderung }: {
             <Check size={16} /> {liste.zahlen.da} {liste.zahlen.da === 1 ? 'Kind' : 'Kinder'} durchgezählt
           </Button>
         </div>
+        {offeneMeldungen > 0 && (
+          <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 -mt-1 flex items-start gap-2"
+            data-kita="erst-klaeren">
+            <Smartphone size={14} className="shrink-0 mt-0.5" />
+            <span>
+              {offeneMeldungen === 1
+                ? 'Ein Kind ist von den Eltern gemeldet und noch nicht bestätigt.'
+                : `${offeneMeldungen} Kinder sind von den Eltern gemeldet und noch nicht bestätigt.`}
+              {' '}Erst klären, dann durchzählen — sonst geht die Zahl nicht auf.
+            </span>
+          </p>
+        )}
         <p className="text-[11px] text-gray-400 -mt-1" data-kita="zuletzt-bestaetigt">
           {liste.bestaetigt
             ? `Zuletzt bestätigt um ${liste.bestaetigt.uhrzeit} mit ${liste.bestaetigt.anwesend} ${liste.bestaetigt.anwesend === 1 ? 'Kind' : 'Kindern'}.`
@@ -289,16 +333,17 @@ export function Gruppenliste({ unitId, onAenderung }: {
       )}
 
       {ABSCHNITTE.map(a => {
-        const kinder = liste.kinder.filter(k =>
-          k.stand === a.stand && (a.stand !== 'erwartet' || k.vereinbart))
+        const kinder = liste.kinder.filter(a.passt)
         if (kinder.length === 0) return null
         return (
-          <Abschnitt key={a.stand} titel={`${a.titel} · ${kinder.length}`}>
+          <Abschnitt key={a.kennung} kennung={a.kennung} dringend={a.dringend}
+            titel={`${a.titel} · ${kinder.length}`}>
             {kinder.map(k => (
               <Zeile
                 key={k.id} kind={k} arbeitet={arbeitet}
                 onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
-                onKommen={() => senden('/api/kita/aufenthalt', 'POST', { kindId: k.id, aktion: 'kommen' })}
+                onKommen={() => kommen(k.id)}
+                onAblehnen={() => ablehnen(k.id)}
               />
             ))}
           </Abschnitt>
@@ -306,12 +351,13 @@ export function Gruppenliste({ unitId, onAenderung }: {
       })}
 
       {ohneTag.length > 0 && (
-        <Abschnitt titel={`Heute kein Betreuungstag · ${ohneTag.length}`}>
+        <Abschnitt kennung="ohne-tag" titel={`Heute kein Betreuungstag · ${ohneTag.length}`}>
           {ohneTag.map(k => (
             <Zeile
               key={k.id} kind={k} arbeitet={arbeitet}
               onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
-              onKommen={() => senden('/api/kita/aufenthalt', 'POST', { kindId: k.id, aktion: 'kommen' })}
+              onKommen={() => kommen(k.id)}
+              onAblehnen={() => ablehnen(k.id)}
             />
           ))}
         </Abschnitt>
@@ -328,19 +374,37 @@ export function Gruppenliste({ unitId, onAenderung }: {
   )
 }
 
-function Abschnitt({ titel, children }: { titel: string; children: React.ReactNode }) {
+function Abschnitt({ titel, kennung, dringend, children }: {
+  titel: string; kennung: string; dringend?: boolean; children: React.ReactNode
+}) {
   return (
-    <div>
-      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide px-1 mb-1.5">{titel}</p>
-      <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100 overflow-hidden">
+    <div data-abschnitt={kennung}>
+      <p className={`text-xs font-semibold uppercase tracking-wide px-1 mb-1.5 ${dringend ? 'text-amber-800' : 'text-gray-500'}`}>
+        {titel}
+      </p>
+      <div className={`bg-white rounded-2xl border divide-y overflow-hidden ${dringend ? 'border-amber-200 divide-amber-100' : 'border-gray-100 divide-gray-100'}`}>
         {children}
       </div>
     </div>
   )
 }
 
+/** Was die Eltern auf „nicht erschienen" geantwortet haben — in den Worten der Gruppe. */
+const ELTERNANTWORT: Record<string, string> = {
+  spaeter: 'Eltern: kommen später',
+  abgemeldet: 'Eltern: heute nicht da',
+}
+
 function unterzeile(k: Listenkind): string {
   const offen = k.aufenthalte.find(a => !a.gehen)
+  if (k.stand === 'gemeldet' && offen) {
+    return `um ${offen.kommen} von den Eltern gemeldet — noch nicht bestätigt`
+  }
+  if (k.stand === 'erwartet' && k.nichtErschienen) {
+    // Die Antwort der Eltern steht NICHT hier, sondern in einer eigenen
+    // Zeile darunter (siehe `Zeile`).
+    return `erwartet seit ${k.nichtErschienen.seit}, nicht abgemeldet`
+  }
   if (k.stand === 'da' && offen) {
     return `seit ${offen.kommen}${k.betreuung ? ` · vereinbart bis ${k.betreuung.bis}` : ''}`
   }
@@ -355,14 +419,45 @@ function unterzeile(k: Listenkind): string {
   return k.betreuung ? `vereinbart ${k.betreuung.von}–${k.betreuung.bis}` : 'noch nicht gekommen'
 }
 
-function Zeile({ kind, arbeitet, onOeffnen, onKommen }: {
-  kind: Listenkind; arbeitet: boolean; onOeffnen: () => void; onKommen: () => void
+function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen }: {
+  kind: Listenkind; arbeitet: boolean
+  onOeffnen: () => void; onKommen: () => void; onAblehnen: () => void
 }) {
+  const gemeldet = kind.stand === 'gemeldet'
+  const antwort = kind.stand === 'erwartet' && kind.nichtErschienen?.antwort
+    ? ELTERNANTWORT[kind.nichtErschienen.antwort] : null
+  /*
+   * §306/§307 Zwei Zeilen, bei denen NICHTS abgeschnitten werden darf.
+   *
+   * Die erste Fassung behandelte sie wie jede andere: Name und Unterzeile
+   * links, einzeilig und bei Platzmangel mit „…" gekürzt; die Knöpfe rechts.
+   * Am Telefon hieß das: Neben „Nicht da" und „Ist da" blieb für den Namen
+   * so wenig Platz, dass dort „Mia Elternbro…" stand — an der einen Stelle,
+   * an der die Fachkraft wissen muss, WELCHES Kind sie bestätigt. Und die
+   * Antwort der Eltern hing am Ende der Unterzeile und fiel als Erstes der
+   * Kürzung zum Opfer: „erwartet seit 08:15, nicht abgemeldet…" — das
+   * „kommen später" dahinter war gar nicht zu lesen.
+   *
+   * Aufgefallen auf dem Bildschirmfoto, nicht in der Prüfung: Die las den
+   * Text der Seite, und der steht auch dann vollständig da, wenn die
+   * Darstellung ihn abschneidet. Sie misst das seither.
+   *
+   * Deshalb: Bei einer Meldung der Eltern stehen die Knöpfe UNTER dem Namen,
+   * und die Antwort der Eltern hat eine eigene Zeile.
+   */
+  const umbrechen = gemeldet || !!kind.nichtErschienen
   return (
-    <div className="flex items-center gap-2 pl-4 pr-2 py-2.5" data-kind={kind.id} data-stand={kind.stand}>
-      <button onClick={onOeffnen} className="min-w-0 flex-1 text-left py-1">
-        <p className="font-semibold text-navy truncate">{kind.vorname} {kind.nachname}</p>
-        <p className="text-xs text-gray-500 truncate">{unterzeile(kind)}</p>
+    <div className={`pl-4 pr-2 py-2.5 ${gemeldet ? 'space-y-2' : 'flex items-center gap-2'}`}
+      data-kind={kind.id} data-stand={kind.stand}
+      data-nicht-erschienen={kind.nichtErschienen ? '1' : undefined}>
+      <button onClick={onOeffnen} className={`min-w-0 text-left py-1 ${gemeldet ? 'block w-full' : 'flex-1'}`}>
+        <p className={`font-semibold text-navy ${umbrechen ? '' : 'truncate'}`} data-kita="kindname">
+          {kind.vorname} {kind.nachname}
+        </p>
+        <p className={`text-xs text-gray-500 ${umbrechen ? '' : 'truncate'}`}>{unterzeile(kind)}</p>
+        {antwort && (
+          <p className="text-xs font-semibold text-amber-900 mt-0.5" data-kita="elternantwort">{antwort}</p>
+        )}
         {kind.hinweis && (
           <p className="text-xs text-amber-800 mt-0.5 flex items-start gap-1">
             <AlertTriangle size={12} className="shrink-0 mt-0.5" />
@@ -370,7 +465,29 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen }: {
           </p>
         )}
       </button>
-      {kind.stand === 'da' ? (
+      {gemeldet ? (
+        /*
+         * §306 Zwei Antworten, beide ein Tipp: Das Kind steht vor mir — oder
+         * eben nicht. „Ist da" bestätigt die Meldung der Eltern und behält
+         * deren Uhrzeit; „Nicht da" nimmt sie weg, und das Kind steht wieder
+         * bei denen, die noch erwartet werden.
+         */
+        <div className="grid grid-cols-2 gap-2 pr-2">
+          <button
+            onClick={onAblehnen} disabled={arbeitet} data-kita="eltern-ablehnen"
+            aria-label={`${kind.vorname} ist nicht da`}
+            className="h-11 rounded-xl border border-gray-300 bg-white text-gray-700 text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <X size={15} /> Nicht da
+          </button>
+          <button
+            onClick={onKommen} disabled={arbeitet} data-kita="eltern-bestaetigen"
+            className="h-11 rounded-xl bg-brand text-navy text-sm font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+          >
+            <Check size={15} /> Ist da
+          </button>
+        </div>
+      ) : kind.stand === 'da' ? (
         <button
           onClick={onOeffnen} disabled={arbeitet} data-kita="geht"
           className="h-11 px-3.5 rounded-xl bg-navy text-white text-sm font-semibold flex items-center gap-1.5 shrink-0 disabled:opacity-50"
@@ -473,8 +590,38 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
           </p>
         )}
 
+        {kind.stand === 'erwartet' && kind.nichtErschienen && (
+          <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 flex items-start gap-2"
+            data-kita="nicht-erschienen">
+            <Clock size={15} className="shrink-0 mt-0.5" />
+            <span>
+              Erwartet seit {kind.nichtErschienen.seit}, nicht abgemeldet.
+              {kind.nichtErschienen.antwort
+                ? ` ${ELTERNANTWORT[kind.nichtErschienen.antwort]}.`
+                : ' Von den Eltern liegt noch keine Antwort vor.'}
+            </span>
+          </p>
+        )}
+
         {/* ── Kommen / Gehen ── */}
-        {kind.stand === 'da' ? (
+        {kind.stand === 'gemeldet' ? (
+          <div className="space-y-2" data-kita="elternmeldung">
+            <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 flex items-start gap-2">
+              <Smartphone size={15} className="shrink-0 mt-0.5" />
+              <span>
+                Die Eltern haben {kind.vorname} um {offen?.kommen} als angekommen gemeldet.
+                Das zählt erst, wenn es jemand aus der Gruppe bestätigt.
+              </span>
+            </p>
+            <Button className="w-full h-12" disabled={arbeitet} onClick={() => buche({ aktion: 'kommen' })}>
+              <Check size={16} /> {kind.vorname} ist da
+            </Button>
+            <Button variant="ghost" className="w-full h-11 border border-gray-200" disabled={arbeitet}
+              onClick={() => buche({ aktion: 'ablehnen' })}>
+              <X size={16} /> Nicht da — Meldung zurückweisen
+            </Button>
+          </div>
+        ) : kind.stand === 'da' ? (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
               Wer holt {kind.vorname} ab?
@@ -523,7 +670,10 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
             {kind.aufenthalte.map(a => (
               <div key={a.id} className="text-sm text-navy">
                 <div className="flex items-center gap-2">
-                  <span className="tabular-nums">{a.kommen} – {a.gehen ?? 'noch da'}</span>
+                  <span className="tabular-nums">
+                    {a.kommen} – {a.gehen ?? (a.bestaetigt ? 'noch da' : 'gemeldet')}
+                  </span>
+                  {!a.bestaetigt && <span className="text-amber-800 text-xs">· von Eltern, unbestätigt</span>}
                   {a.abgeholtVon && <span className="text-gray-500">· {a.abgeholtVon}</span>}
                   {leitung && berichtigen !== a.id && (
                     <button
@@ -568,13 +718,17 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
                 )}
               </div>
             ))}
-            <button
-              disabled={arbeitet} data-kita="zuruecknehmen"
-              onClick={() => senden('/api/kita/aufenthalt', 'POST', { kindId: kind.id, aktion: 'zuruecknehmen' })}
-              className="text-xs text-gray-500 flex items-center gap-1.5 pt-1 disabled:opacity-50"
-            >
-              <Undo2 size={12} /> Letzte Buchung zurücknehmen (zehn Minuten lang möglich)
-            </button>
+            {/* Eine Meldung der Eltern ist keine eigene Buchung — sie wird oben
+                bestätigt oder zurückgewiesen, nicht „zurückgenommen". */}
+            {kind.stand !== 'gemeldet' && (
+              <button
+                disabled={arbeitet} data-kita="zuruecknehmen"
+                onClick={() => senden('/api/kita/aufenthalt', 'POST', { kindId: kind.id, aktion: 'zuruecknehmen' })}
+                className="text-xs text-gray-500 flex items-center gap-1.5 pt-1 disabled:opacity-50"
+              >
+                <Undo2 size={12} /> Letzte Buchung zurücknehmen (zehn Minuten lang möglich)
+              </button>
+            )}
           </div>
         )}
 

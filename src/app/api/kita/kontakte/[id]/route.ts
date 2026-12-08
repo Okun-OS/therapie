@@ -1,30 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
-import { requireKita, kindHolen, KITA_LEITUNG, type KitaSitzung } from '@/lib/kita/zugang'
+import { requireKita, kontaktHolen, KITA_LEITUNG } from '@/lib/kita/zugang'
 import {
   kitaEntschluesseln, kitaVerschluesseln, kitaVerschluesselnOderNull,
 } from '@/lib/kita/kinderschluessel'
 import { kontaktPruefen } from '@/lib/kita/kontakt'
+import { elternzugangLoesen, elternkontoAufraeumen } from '@/lib/kita/loeschkonzept'
+import { bestaetigungMelden, ruecknahmeMelden } from '@/lib/kita/elternpost'
+import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
+import { getAppOrigin } from '@/lib/app-url'
 
 export const dynamic = 'force-dynamic'
-
-/**
- * Den Kontakt holen — über sein Kind. Ein Kontakt hat keinen eigenen
- * Standort; ob diese Sitzung ihn sehen darf, entscheidet das Kind, zu dem er
- * gehört. Fremd und unbekannt sehen gleich aus (404).
- */
-async function kontaktHolen(k: KitaSitzung, id: string) {
-  const kontakt = await prisma.kindKontakt.findFirst({
-    where: { id, customerId: k.customerId },
-  })
-  if (!kontakt) return NextResponse.json({ error: 'Kontakt nicht gefunden' }, { status: 404 })
-  const kind = await kindHolen(k, kontakt.kindId)
-  if (kind instanceof NextResponse) {
-    return NextResponse.json({ error: 'Kontakt nicht gefunden' }, { status: 404 })
-  }
-  return kontakt
-}
 
 /**
  * §301 Einen Kontakt ändern, bestätigen oder widerrufen.
@@ -53,6 +40,24 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     action: 'update', entityType: 'KindKontakt', entityId: kontakt.id,
     customerId: k.customerId, details: { kindId: kontakt.kindId, ...details },
   })
+  const kind = () => prisma.kind.findUnique({
+    where: { id: kontakt.kindId },
+    select: { id: true, vorname: true, customerId: true, locationId: true },
+  })
+  /*
+   * §308 Wer davon erfährt, dass eine Berechtigung nicht (mehr) gilt: die
+   * Gruppe im Dienst sofort aufs Telefon, die Sorgeberechtigten per E-Mail.
+   * Eine Zustellung, die scheitert, macht den Widerruf nicht ungeschehen.
+   */
+  const melden = async (galtSchon: boolean) => {
+    const kd = await kind()
+    if (!kd) return
+    await ruecknahmeMelden(kd, {
+      durch: 'einrichtung', vonUserId: k.session.userId, galtSchon,
+      sorgeberechtigt: kontakt.sorgeberechtigt,
+      basis: getAppOrigin(req), tag: jetztImBetrieb().tag,
+    }).catch(() => undefined)
+  }
 
   if (b.aktion === 'widerrufen') {
     if (kontakt.status === 'widerrufen') return NextResponse.json({ ok: true, schonSo: true })
@@ -60,8 +65,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       where: { id: kontakt.id },
       data: { status: 'widerrufen', widerrufenVon: k.session.userId, widerrufenAm: new Date() },
     })
-    await spur({ aktion: 'widerrufen' })
-    return NextResponse.json({ ok: true })
+    // §308 Mit dem Kontakt fällt sein Eltern-Zugang — ganz, nicht nur am Tor.
+    // ZUERST lösen, dann benachrichtigen: Wer gerade seinen Zugang verliert,
+    // bekommt die Nachricht darüber nicht mehr als Elternteil zugestellt.
+    const kontoEntfernt = await elternzugangLoesen(kontakt.id)
+    await spur({ aktion: 'widerrufen', kontoEntfernt })
+    await melden(kontakt.status === 'bestaetigt')
+    return NextResponse.json({ ok: true, kontoEntfernt })
   }
 
   if (b.aktion === 'bestaetigen') {
@@ -88,6 +98,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       data: { status: 'bestaetigt', bestaetigtVon: k.session.userId, bestaetigtAm: new Date() },
     })
     await spur({ aktion: 'bestaetigt' })
+    // §308 Wer die Großmutter morgens eingetragen hat, soll erfahren, dass
+    // sie nachmittags abholen darf — ohne in der Kita anzurufen.
+    const kd = await kind()
+    if (kd && !kontakt.sorgeberechtigt) {
+      await bestaetigungMelden(kd, getAppOrigin(req)).catch(() => undefined)
+    }
     return NextResponse.json({ ok: true })
   }
 
@@ -126,8 +142,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       abholenBis: p.kontakt.abholenBis,
     },
   })
+  // §308 Ein Zugang hängt am Sorgerecht. Nimmt die Berichtigung es weg,
+  // fällt auch der Zugang — und kommt nicht von selbst zurück, wenn das
+  // Häkchen später wieder gesetzt wird: Dann wird neu eingeladen.
+  const kontoEntfernt = kontakt.sorgeberechtigt && !p.kontakt.sorgeberechtigt
+    ? await elternzugangLoesen(kontakt.id) : false
   await spur({
     aktion: 'berichtigt',
+    ...(kontakt.sorgeberechtigt && !p.kontakt.sorgeberechtigt
+      ? { zugangGeloest: true, kontoEntfernt } : {}),
     felder: Object.keys(b).filter(f => [
       'name', 'verhaeltnis', 'telefon', 'sorgeberechtigt', 'abholberechtigt',
       'notfallkontakt', 'abholenVon', 'abholenBis',
@@ -154,10 +177,34 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   await prisma.kindKontakt.delete({ where: { id: kontakt.id } })
+  // §308 Hing an diesem Kontakt ein reines Eltern-Konto und war es sein
+  // einziges Kind, geht das Konto mit.
+  const kontoEntfernt = await elternkontoAufraeumen(kontakt.userId)
   await logAudit({
     userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
     action: 'delete', entityType: 'KindKontakt', entityId: kontakt.id,
-    customerId: k.customerId, details: { kindId: kontakt.kindId },
+    customerId: k.customerId, details: { kindId: kontakt.kindId, kontoEntfernt },
   })
-  return NextResponse.json({ ok: true })
+
+  /*
+   * §308 Löschen ist für die Tür dasselbe wie Zurücknehmen — und für eine
+   * Eintragung der Eltern, die noch wartete, ist es die Ablehnung. Beides
+   * erfahren die, die es angeht. Nur ein Kontakt, der schon widerrufen war,
+   * verschwindet still: Dass er nicht mehr gilt, wurde damals gesagt.
+   */
+  if (kontakt.status !== 'widerrufen') {
+    const kind = await prisma.kind.findUnique({
+      where: { id: kontakt.kindId },
+      select: { id: true, vorname: true, customerId: true, locationId: true },
+    })
+    if (kind) {
+      await ruecknahmeMelden(kind, {
+        durch: 'einrichtung', vonUserId: k.session.userId,
+        galtSchon: kontakt.status === 'bestaetigt',
+        sorgeberechtigt: kontakt.sorgeberechtigt,
+        basis: getAppOrigin(req), tag: jetztImBetrieb().tag,
+      }).catch(() => undefined)
+    }
+  }
+  return NextResponse.json({ ok: true, kontoEntfernt })
 }

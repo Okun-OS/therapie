@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { getDockItems } from './navData'
 import { SearchModal } from './SearchModal'
 import { benachrichtigungsziel } from '@/lib/benachrichtigungsziel'
+import { startpfad } from '@/lib/startpfad'
 
 const PATH_LABELS: Record<string, string> = {
   // Admin
@@ -258,7 +259,7 @@ export function CommandRail() {
             Zuhause als eine Pflegekraft.
           */}
           <Link
-            href={`/${user?.role ?? 'employee'}`}
+            href={startpfad(user?.role)}
             aria-label="Zum Dashboard"
             className="flex items-center flex-shrink-0 rounded-lg focus:outline-none
                        focus-visible:ring-2 focus-visible:ring-brand"

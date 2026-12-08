@@ -620,6 +620,33 @@ const KINDER_ZWECKE: Record<string, {
     betroffene: 'Betreute Kinder',
     empfaenger: ['Die Leitung der Einrichtung aus gegebenem Anlass'],
   },
+  meldungen: {
+    zweck:
+      'Erfüllung der Aufsichtspflicht: Ein Kind, das erwartet wird und weder '
+      + 'ankommt noch abgemeldet ist, soll auffallen — der Gruppe und, wenn die '
+      + 'Einrichtung das eingeschaltet hat, den Sorgeberechtigten.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag). Die Nachricht an die '
+      + 'Sorgeberechtigten ist in der Voreinstellung ausgeschaltet; ob sie '
+      + 'eingeschaltet wird, entscheidet die Einrichtung.',
+    betroffene: 'Betreute Kinder und ihre Sorgeberechtigten',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes',
+      'Die Leitung der Einrichtung',
+      'Die Sorgeberechtigten mit Eltern-Zugang (nur wenn eingeschaltet)',
+    ],
+  },
+  elternzugang: {
+    zweck:
+      'Sorgeberechtigte melden die Anwesenheit ihres Kindes selbst, tragen '
+      + 'Abwesenheiten ein und benennen Abholberechtigte.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag). Der Zugang ist '
+      + 'freiwillig — wer ihn nicht nutzt, wird von der Einrichtung betreut wie '
+      + 'bisher.',
+    betroffene: 'Sorgeberechtigte',
+    empfaenger: ['Die Leitung der Einrichtung (sieht, ob ein Zugang besteht)'],
+  },
 }
 
 function alsKinderTaetigkeit(d: KinderDatenart): Taetigkeit {

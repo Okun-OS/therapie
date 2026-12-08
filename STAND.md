@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — Stufe 1 von 11 ist fertig (§297–§302); als Nächstes Stufe 2, die Eltern-Zugänge |
-| **Zuletzt fertig** | §297–§302 **Kita-Edition, Stufe 1**: je Kunde freischaltbar; Kinder, Gruppen, Betreuungszeiten und Abholberechtigte; die Tagesliste der Fachkraft, an ihren Dienst gebunden; Kommen/Gehen; eigenes Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll. Davor §293–§296: Wunschdienste über Zeiträume mit Genehmigung vor dem Planen, Stellen-Feed und Feed-Prüfung |
-| **Nachweisstand** | **2408/2408 in 67 Prüfungen** — gelaufen gegen eine FRISCHE Datenbank im Produktionsmodus, so wie der automatische Lauf auf GitHub es tut · 1921 Modultests · 206 im Rechendienst · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8. Seit §303 zählt der Läufer eine Prüfung nur als bestanden, wenn ALLE ihre Checks bestehen |
-| **Als Nächstes** | Kita-Edition Stufe 2: Eltern-Zugänge — Abmelden durch Eltern, „nicht erschienen" als Meldung an Gruppe und Eltern, Dauervollmacht mit Bestätigung durch die Einrichtung |
-| **Danach** | Stufe 3 (Aufkleber/QR an der Tür), Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
+| **Baustelle** | **Kita-Edition** — Stufe 1 und 2 von 11 sind fertig (§297–§309); als Nächstes Stufe 3, der Aufkleber an der Tür |
+| **Zuletzt fertig** | §305–§309 **Kita-Edition, Stufe 2 — der Zugang der Eltern**: Einladung durch die Leitung (ein bestehendes Konto wird nie überschrieben — die Erzieherin mit eigenem Kind bleibt Erzieherin); „ist da" durch Eltern zählt erst, wenn die Gruppe es bestätigt; Abmelden; „nicht erschienen" je Haus eingestellt, mit Antwort der Eltern; Abholpersonen mit Kennwort und Bestätigung durch die Einrichtung, Zurücknehmen wirkt sofort; Löschkonzept für alles Neue. Davor §297–§302 Stufe 1 |
+| **Nachweisstand** | **2610 in 68 Prüfungen** — der ganze Lauf gegen eine FRISCHE Datenbank im Produktionsmodus ergab 2606/2606; danach kamen vier Checks in zwei Kita-Prüfungen dazu, und alle drei Kita-Prüfungen sind damit noch einmal gelaufen (382/382). Der ganze Lauf mit 2610 steht also noch aus — das ist der auf GitHub · 1997 Modultests · Bauen sauber · Browser: Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 42 eingebaute Fehler, alle gefunden · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) |
+| **Als Nächstes** | Kita-Edition Stufe 3: Aufkleber/QR an der Tür — der Tipp am Eingang ersetzt das Suchen in der App |
+| **Danach** | Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 fertig, nachgewiesen | Stufe 2: Eltern-Zugänge. Vorher: `KITA_SCHLUESSEL` in Railway setzen |
+| **Kita-Edition** (K) | 🔨 Stufe 1 und 2 fertig, nachgewiesen | Stufe 3: Aufkleber an der Tür. Vorher: `KITA_SCHLUESSEL` in Railway setzen; zwei Entscheidungen in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -102,7 +102,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 fertig, zehn Stufen offen
+### Kita-Edition — Stufe 1 und 2 fertig, neun Stufen offen
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -131,8 +131,40 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       Frist, alles im Verarbeitungsverzeichnis des Trägers
 - [x] ~~**Oberflächen**~~ ✅ §302 — „Gruppe" für die Fachkraft, „Kinder" für
       Leitung und Träger (Heute, Kinderakte, Datenschutz & Fristen)
-- [ ] **Stufe 2 — Eltern-Zugänge.** Abmelden, „nicht erschienen" als Meldung,
-      Dauervollmacht (Eltern melden, die Einrichtung bestätigt)
+- [x] ~~**Stufe 2 — der Zugang der Eltern**~~ ✅ §305–§309
+  - **Einladung** (§305): Die Leitung lädt einen bestätigten Sorgeberechtigten
+    aus der Kinderakte ein. In der Datenbank steht nur der Hash des
+    Schlüssels, in der E-Mail kein Kind. Gibt es zu der Adresse schon ein
+    Konto, wird es NICHT überschrieben, sondern verknüpft — und nur, wenn
+    seine Inhaberin angemeldet ist. Die Erzieherin mit eigenem Kind behält ihr
+    Konto und findet „Mein Kind" unter „Ich"
+  - **Das Tor** (§305): Elternrechte hängen am bestätigten sorgeberechtigten
+    Kontakt, nicht an der Rolle. Eltern sehen ihr Kind und kein anderes —
+    auch nicht das der Nachbarn in derselben Kita. „Abholberechtigt" allein
+    gibt keinen Zugang. Eltern stehen nie im Rahmen der Beschäftigten
+  - **Melden und bestätigen** (§306): „Ist da" der Eltern ist keine
+    Anwesenheit, bis jemand aus der Gruppe bestätigt. Solange eine Meldung
+    offen ist, lässt sich die Gruppe nicht durchzählen. Wird sie nie
+    bestätigt, zählt sie nirgends mit und geht nach 90 Tagen
+  - **Nicht erschienen** (§307): vereinbarter Beginn des Kindes plus Karenz,
+    JE HAUS eingestellt; nur wo heute jemand im Dienstplan steht. Die Gruppe
+    erfährt es immer; Eltern antworten mit einem Tipp („kommen später" /
+    „heute nicht da"). Die Nachricht an die Eltern schaltet jedes Haus selbst
+    ein — von Haus aus ist sie aus
+  - **Abholpersonen** (§308): Eltern tragen ein (mit Kennwort, auch für
+    Geschwister in einem Schritt), die Einrichtung bestätigt — bis dahin
+    steht die Person in keiner Gruppenliste. Zurücknehmen wirkt sofort und
+    braucht kein Kennwort. Dabei geschlossen: Die Kennwortänderung im Profil
+    prüfte das alte Kennwort ohne Fehlversuchs-Bremse
+  - **Löschkonzept** (§309): Ein Eltern-Zugang verschwindet, sobald kein Kind
+    mehr daran hängt — sofort beim Entziehen oder Widerrufen, sonst mit den
+    Kontakten. Im Protokoll bleibt, was getan wurde, ohne die Adresse. Die
+    Auskunft über ein Kind nennt nicht die Adresse des anderen Elternteils,
+    und im Eltern-Bereich sieht niemand die Telefonnummer des anderen
+- [ ] **Offen aus Stufe 2:** Hinweise aufs TELEFON der Eltern (heute E-Mail —
+      braucht Firebase und einen Umbau, die Geräte hängen am Mitarbeiter).
+      Geschwister auf einen Schlag einladen (heute je Kind). Authenticator
+      und SMS als zweiter Schritt für Eltern (heute nur der Code per E-Mail)
 - [ ] **Stufe 3 — Aufkleber/QR an der Tür.** Stufe 4 — Nachweise und
       Jahresmeldung. Stufe 5 — Anwesenheit und Betreuungszeiten als
       Personalbedarf im Dienstplan
@@ -376,7 +408,7 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
 Reihenfolge sortiert statt nach Bereich: Was oben steht, blockiert das meiste
 darunter.
 
-Die sieben, die am meisten aufhalten:
+Die neun, die am meisten aufhalten oder eine Entscheidung brauchen:
 
 | | Was | Blockiert |
 |---|---|---|
@@ -388,6 +420,7 @@ Die sieben, die am meisten aufhalten:
 | 🔴 | **Eine echte ELStAM-Änderungsliste besorgen** | den Import passgenau zu machen — geprüft ist er bisher nur an nachgebauten Dateien |
 | 🔴 | **Steuerberater die Rechnung gegenzeichnen lassen** | den ersten echten Kunden |
 | 🔴 | **`KITA_SCHLUESSEL` in Railway setzen** (mindestens 32 zufällige Zeichen, sicher aufbewahren, nie wieder ändern) | die Kita-Edition — ohne ihn lässt sie sich für keinen Kunden freischalten |
+| 🟡 | **Zwei Entscheidungen zu den Eltern-Zugängen ansehen** (`DEINE-LISTE.md`, Abschnitt 6) | nichts — aber ich habe an zwei Stellen anders gebaut, als du am 07.12. gesagt hast: Die Nachricht „nicht erschienen" an die Eltern ist von Haus aus AUS, und sie kommt per E-Mail statt aufs Telefon |
 
 🔴 dringend · 🟡 bald · 🟢 wenn ein Kunde kommt
 

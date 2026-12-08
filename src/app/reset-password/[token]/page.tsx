@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/Input'
 import { Logo } from '@/components/ui/Logo'
 import { Lock, Mail, CheckCircle2, AlertCircle } from 'lucide-react'
 import { PasswordStrength } from '@/components/ui/PasswordStrength'
+import { startpfad } from '@/lib/startpfad'
 
 export default function ResetPasswordPage({ params }: { params: { token: string } }) {
   const [loading, setLoading] = useState(true)
@@ -54,7 +55,7 @@ export default function ResetPasswordPage({ params }: { params: { token: string 
         return
       }
       sessionStorage.setItem('dienstplan_user', JSON.stringify(data.user))
-      window.location.href = `/${data.user.role}`
+      window.location.href = startpfad(data.user.role)
     } catch {
       setErrors(['Verbindung fehlgeschlagen. Bitte erneut versuchen.'])
       setSubmitting(false)

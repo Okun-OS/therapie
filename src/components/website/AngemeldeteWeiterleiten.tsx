@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth-context'
+import { startpfad } from '@/lib/startpfad'
 
 /**
  * §177 Wer angemeldet ist, sieht die Verkaufsseite nicht.
@@ -75,11 +76,9 @@ export function AngemeldeteWeiterleiten() {
 
   useEffect(() => {
     if (isLoading || !user) return
-    const ziel = user.role === 'employee' ? '/employee'
-      : user.role === 'admin' ? '/admin'
-        : user.role === 'okun' ? '/okun'
-          : '/company'
-    router.replace(ziel)
+    // §305 Hier stand eine Kette, deren letzter Zweig `/company` war: Jede
+    // Rolle, die sie nicht kannte, landete im Bereich der Geschäftsführung.
+    router.replace(startpfad(user.role))
   }, [user, isLoading, router])
 
   /*

@@ -12,6 +12,7 @@ import { Warteschlange } from '@/components/offline/Warteschlange'
 import { AppRahmen } from '@/components/app/AppRahmen'
 import { fensterleiste } from '@/lib/drucken'
 import type { Role } from '@/lib/types'
+import { startpfad } from '@/lib/startpfad'
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -31,8 +32,13 @@ export function DashboardLayout({ children, requiredRole }: DashboardLayoutProps
     if (!isLoading && user && requiredRole) {
       const allowed = Array.isArray(requiredRole) ? requiredRole : [requiredRole]
       if (!allowed.includes(user.role)) {
-        router.replace(`/${user.role}`)
+        router.replace(startpfad(user.role))
       }
+    }
+    // §305 Dieser Rahmen ist der der Beschäftigten. Eltern haben ihren
+    // eigenen (`ElternRahmen`) und werden von hier dorthin geschickt.
+    if (!isLoading && user?.role === 'sorgeberechtigt') {
+      router.replace(startpfad(user.role))
     }
   }, [user, isLoading, router, requiredRole])
 
@@ -77,6 +83,18 @@ export function DashboardLayout({ children, requiredRole }: DashboardLayoutProps
     const allowed = Array.isArray(requiredRole) ? requiredRole : [requiredRole]
     if (!allowed.includes(user.role)) return null
   }
+
+  /*
+   * §305 Eltern sehen NICHTS in diesem Rahmen — auch nicht die drei Seiten,
+   * die keine Rolle verlangen („Mein Konto", die Sicherheitsseite, die
+   * Fundliste). Die gehören zur Arbeit: Leiste, Glocke, Chat, Tour und
+   * Hilfeknopf fragen Schnittstellen, die Eltern zu Recht verschlossen sind,
+   * und auf „Mein Konto" stünden sie vor Lohnauskunft und Löschantrag. Es
+   * ist dieselbe Regel wie bei den Schnittstellen (§297): Was niemand
+   * ausdrücklich für Eltern gebaut hat, ist für Eltern zu. Die Umleitung
+   * oben bringt sie in ihren Bereich.
+   */
+  if (user.role === 'sorgeberechtigt') return null
 
   return (
     <div className="min-h-screen bg-gray-50 bg-dot-grid">

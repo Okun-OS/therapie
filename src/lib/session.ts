@@ -38,6 +38,28 @@ export type SessionRole = 'employee' | 'admin' | 'company' | 'okun' | 'sorgebere
 export const BESCHAEFTIGTEN_ROLLEN: readonly SessionRole[] =
   ['employee', 'admin', 'company', 'okun']
 
+/**
+ * §305 Wer an die Schnittstellen darf, die NUR das eigene Konto betreffen.
+ *
+ * Hier stehen die Eltern ausdrücklich mit drin — das ist die Stelle, an der
+ * §297 gesagt hat „wer Eltern hereinlassen will, schreibt es hin". Ein
+ * Eltern-Zugang ganz ohne zweiten Faktor wäre schwächer geschützt als der
+ * einer Pflegekraft, und dahinter steht, wer ein Kind abholen darf.
+ *
+ * GEÖFFNET IST NUR, WAS DER ELTERN-BEREICH BENUTZT: der Code per E-Mail
+ * (ein- und ausschalten, Stand lesen). Die erste Fassung öffnete alle
+ * dreizehn Schnittstellen rund um den zweiten Faktor — Authenticator-App,
+ * SMS, die Bestätigung beim Öffnen. Die Seite, die sie bedient, ist aber die
+ * der Beschäftigten; Eltern sehen sie nicht. Offene Türen, durch die niemand
+ * gehen soll, sind zu.
+ *
+ * Die Liste gehört NUR an Schnittstellen, die mit `session.userId` auf dem
+ * eigenen Konto arbeiten. Alles, was Daten des Betriebs berührt, bleibt bei
+ * `requireRole(req)` ohne Liste — und damit für Eltern zu.
+ */
+export const EIGENES_KONTO: SessionRole[] =
+  ['employee', 'admin', 'company', 'okun', 'sorgeberechtigt']
+
 export interface SessionPayload {
   userId: string
   email: string

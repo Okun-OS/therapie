@@ -42,19 +42,21 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 | Fehlt | Dann scheitern |
 |---|---|
-| `seed:kita` (Kita Regenbogen) | `aa`, `f7`, `f8`, `f9` — schon an der Anmeldung |
+| `seed:kita` (Kita Regenbogen) | `aa`, `ab`, `f7`, `f8`, `f9` — schon an der Anmeldung |
 | `seed:schaufenster` (Beispielbetrieb) | `v`, `y`, `z` |
 | der Rechendienst | `f`, `f5`, `f10`, `p` (`f11` lässt dann die Planungs-Checks aus und sagt das) |
 | `JOBBOERSE_BASIS_YOURFIRM` am Server | `z` |
 | Node 22 | `w` — das Werkzeug für die App-Hülle verlangt es |
-| `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa` — in der Entwicklung gibt es einen Ersatzschlüssel |
+| `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa`, `ab` — in der Entwicklung gibt es einen Ersatzschlüssel |
 | `FUNDE_TOKEN` am Server UND im Prüflauf | niemand — aber `h2` und `h3` lassen dann 54 Checks aus. Sie sagen es; die Summe des Laufs ist trotzdem „alles bestanden" |
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-2408 Checks in 67 Prüfungen; auf GitHub einer weniger (`d21` hat dort einen
-Zweig, der an der Größe des Testbetriebs hängt). Steht deutlich weniger da,
-fehlt eine Voraussetzung aus dieser Tabelle.
+2610 Checks in 68 Prüfungen — gegen eine frische Datenbank, so wie auf
+GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
+einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
+hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
+Tabelle.
 
 So abgelesen am Lauf vom 08.12.2026, Prüfung für Prüfung — nicht geschätzt.
 Der Ablauf auf GitHub (`.github/workflows/pruefen.yml`) stellt all das her.
@@ -96,8 +98,9 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | Datei | Bereich |
 |---|---|
 | `a-mitarbeiter.mjs` | Stammdaten, Rollen, Einladungen, Kollegensicht |
-| `a6-elternzugang.mjs` | §297 Ein Eltern-Zugang gegen JEDE Schnittstelle und jede Methode: 403 überall, wo `requireRole` steht. Die Liste entsteht aus dem Dateibaum — eine neue Route wird beim nächsten Lauf mitgeprüft, und eine neue Route ohne Sperre braucht einen begründeten Eintrag |
-| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Braucht `npm run seed:kita` (die Kita Regenbogen). Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält |
+| `a6-elternzugang.mjs` | §297 Ein Eltern-Zugang gegen JEDE Schnittstelle und jede Methode: 403 überall, wo `requireRole` steht. Die Liste entsteht aus dem Dateibaum — eine neue Route wird beim nächsten Lauf mitgeprüft, und eine neue Route ohne Sperre braucht einen begründeten Eintrag. Seit §305: Der Zugang dieser Prüfung hat KEIN Kind, für ihn ist deshalb auch `/api/eltern` zu; was Eltern außerhalb ihres Bereichs erreichen dürfen, steht je Methode mit Grund in `FUER_ELTERN` (zwei Einträge), und die Prüfung verlangt, dass es wirklich offen ist |
+| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Braucht `npm run seed:kita` (die Kita Regenbogen). Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält. Seit §309 auch: Was nie bestätigt wurde, zählt nicht in die dauerhafte Zahl; Meldungen „nicht erschienen", Hausregeln und reine Eltern-Zugänge gehen beim Entfernen mit — das Konto einer Leitung, die zugleich Mutter ist, bleibt |
+| `ab-kita-eltern.mjs` | §305–§309 Die Kita-Edition, Stufe 2 — der Zugang der Eltern. Die Einladung (nur für bestätigte Sorgeberechtigte; in der Datenbank steht ein Hash; abgelaufen, widerrufen, fremder Träger; ein bestehendes Konto wird nie überschrieben und nur verknüpft, wenn seine Inhaberin angemeldet ist). Das Tor (das eigene Kind und kein anderes — auch nicht das der Nachbarn in derselben Kita; „abholberechtigt" allein gibt keinen Zugang). Melden und Bestätigen („ist da" zählt erst nach der Bestätigung durch die Gruppe; solange eine Meldung offen ist, wird nicht durchgezählt). Abmelden. „Nicht erschienen" (je Haus eingestellt; nur wo heute jemand im Dienstplan steht; die Antwort der Eltern; die Nachricht an die Eltern nur, wenn das Haus sie einschaltet). Abholpersonen (Kennwort mit der Eintragung, gilt erst nach Bestätigung durch die Einrichtung, Zurücknehmen wirkt sofort; Fehlversuche zählen mit denen im Profil zusammen). Was geschieht, wenn ein Zugang seine Grundlage verliert (das Konto geht, im Protokoll bleibt die Handlung ohne die Adresse). Was Eltern voneinander NICHT sehen (die Telefonnummer des anderen Elternteils). Legt ein zweites Haus eigens an und stellt dessen Regel so, dass sie zu jeder Tageszeit greift. **Gegenprobe am 08.12.2026: 34 eingebaute Fehler, alle gefunden** — plus 8 in `aa`. Braucht `npm run seed:kita` |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -133,6 +136,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `../solver-service/test_feste_wuensche.py` | **Im Rechendienst** — §293 ein genehmigter Wunsch wird fest eingeplant, mit der Gegenprobe am selben Modell (`python3 -m pytest test_feste_wuensche.py -q`) |
 | `browser/wuensche-vor-dem-planen.mjs` | **Nicht im Gesamtlauf** — §293 der Zwischenschritt vor dem Planungslauf erscheint wirklich, mit Gegenprobe ohne offenen Wunsch. Braucht Playwright |
 | `browser/kita-edition.mjs` | **Nicht im Gesamtlauf** — §302 die Oberflächen der Kita-Edition: Menüpunkt nur mit Edition, die geschlossene Gruppenliste nennt den Grund und kein Kind, Telefonnummern erst nach Knopfdruck am einzelnen Kind, Abholen, Kinderakte, Fristen, Zugriffsprotokoll, der Schalter bei OKUN. Braucht Playwright; mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab |
+| `browser/kita-eltern.mjs` | **Nicht im Gesamtlauf** — §305–§308 der Eltern-Bereich in Telefonbreite und was die Einrichtung davon sieht: die Einladung bis zum eigenen Kind (ohne dass die Seite vorher ein Kind nennt), Eltern nie im Rahmen der Beschäftigten (auch nicht über eine von Hand eingetippte Adresse), „Ist da" → gemeldet → von der Fachkraft bestätigt, Abmelden, Abholperson mit Kennwort und Bestätigung durch die Leitung, „nicht erschienen" mit Antwort, das Konto, die Erzieherin mit eigenem Kind. **Misst, statt nur zu lesen:** den Kontrast jedes Knopfs, ob Text abgeschnitten ist, ob eine Beschriftung umbricht — jeweils mit einer Gegenprobe, dass die Messung anschlägt. Der Anlass: Die erste Fassung war grün, und auf den Bildschirmfotos standen vier Fehler (zwei Knöpfe weiß auf weiß, ein abgeschnittener Kindername, eine abgeschnittene Antwort der Eltern, ein umbrechender Knopf). Braucht Playwright; mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab |
 | `g1-dsgvo.mjs` | Auskunft, Löschkonzept, Sperre statt Löschung |
 | `g2-dsgvo-dokumente.mjs` | Anmeldeschutz, Verarbeitungsverzeichnis, Maßnahmen |
 | `h-funde.mjs` | Funde melden, bewerten, freigeben, nachfragen |
@@ -192,3 +196,29 @@ schon gestempelt worden war, und schlug in den ersten Tagen jedes Monats
 fehl. Was eine Prüfung vom Datum oder von der Uhrzeit braucht, stellt sie
 selbst her (eine Buchung anlegen) oder rechnet es relativ zu „jetzt"
 (`aa-kita-edition` legt seine Dienste um die Uhr des Servers herum an).
+
+**Und eine fünfte, für die Prüfungen im Browser (§305–§308):** Was auf der
+Seite STEHT, ist nicht, was man SIEHT. Die erste Fassung von
+`browser/kita-eltern.mjs` war grün — sie las den Text der Seite und zählte
+Elemente. Auf den Bildschirmfotos standen vier Fehler: zwei Knöpfe in Weiß
+auf Weiß, der Name eines Kindes mit „…" abgeschnitten (an der Stelle, an der
+die Fachkraft bestätigt, welches Kind vor ihr steht), die Antwort der Eltern
+abgeschnitten, ein Knopf, dessen Beschriftung umbrach. Text steht auch dann
+im Dokument, wenn die Darstellung ihn nicht zeigt. Deshalb:
+
+- **Die Bildschirmfotos ansehen**, bevor eine Oberfläche als fertig gilt
+  (`KITA_BILDER=<Ordner>`). Das ersetzt keine Prüfung — aber die Prüfung
+  ersetzt es auch nicht.
+- **Messen, was sich messen lässt**: den Kontrast von Schrift und Grund
+  (`unlesbar`), ob ein Element breiter ist als sein Platz (`abgeschnitten`),
+  in wie vielen Zeilen eine Beschriftung steht (`zeilen`). Und zu jeder
+  Messung die Gegenprobe, dass sie anschlägt — eine Messung, die nie etwas
+  findet, sieht genauso aus wie eine Seite ohne Fehler.
+
+**Und eine Warnung zu Gegenproben mit eingebauten Fehlern:** Ein Fehler, der
+MEHR löscht als das Programm (statt weniger zu prüfen), löscht es wirklich.
+Die Gegenprobe „beim Entfernen gehen ALLE Konten" hat am 08.12.2026 in der
+Entwicklungsdatenbank das Testkonto der Leitung von Kita Sonnenschein
+gelöscht; die nächsten drei Gegenproben scheiterten daran, nicht an ihrem
+eigenen Fehler, und mussten wiederholt werden (`npm run seed` stellt das
+Konto wieder her). Solche Gegenproben gehören gegen eine Wegwerf-Datenbank.

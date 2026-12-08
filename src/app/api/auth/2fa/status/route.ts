@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole } from '@/lib/session'
+import { requireRole, EIGENES_KONTO } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  const session = requireRole(req)
+  const session = requireRole(req, EIGENES_KONTO)
   if (session instanceof NextResponse) return session
 
   const user = await prisma.user.findUnique({

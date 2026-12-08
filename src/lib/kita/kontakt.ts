@@ -110,3 +110,40 @@ export function kontaktPruefen(roh: Record<string, unknown>): Kontaktpruefung {
     },
   }
 }
+
+/**
+ * §308 Was ELTERN eintragen dürfen — dieselbe Prüfung, mit zwei Zusätzen.
+ *
+ *   1. Niemand erklärt einen anderen Menschen zum Sorgeberechtigten. Das
+ *      Sorgerecht stellt die Einrichtung fest, anhand von Unterlagen; in der
+ *      App eines Elternteils ist es keine Angabe, die man ankreuzt. Eine
+ *      Anfrage, die es trotzdem mitschickt, wird ABGEWIESEN und nicht
+ *      stillschweigend bereinigt — sonst entstünde aus „sorgeberechtigt und
+ *      abholberechtigt" ein Kontakt, den so niemand eingegeben hat.
+ *
+ *   2. Eine Vollmacht, die schon abgelaufen ist, wird nicht mehr gemeldet.
+ *      Die Einrichtung müsste etwas bestätigen, das an keinem Tag mehr gilt.
+ *
+ * Alles andere — Laufzeit, Höchstdauer, Notfallkontakt nur mit Nummer —
+ * gilt für Eltern genauso wie für die Leitung und steht deshalb nicht noch
+ * einmal hier.
+ */
+export function elternKontaktPruefen(
+  roh: Record<string, unknown>, heute: string,
+): Kontaktpruefung {
+  if (roh.sorgeberechtigt !== undefined && roh.sorgeberechtigt !== false) {
+    return {
+      ok: false,
+      text: 'Sorgeberechtigte trägt die Einrichtung ein. Bitte dort melden.',
+    }
+  }
+  const p = kontaktPruefen({ ...roh, sorgeberechtigt: false })
+  if (!p.ok) return p
+  if (p.kontakt.abholenBis && p.kontakt.abholenBis < heute) {
+    return { ok: false, text: 'Diese Vollmacht wäre schon abgelaufen.' }
+  }
+  return p
+}
+
+/** Wie viele unbestätigte Eintragungen je Kind höchstens warten dürfen. */
+export const HOECHSTENS_WARTEND = 10

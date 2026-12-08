@@ -57,6 +57,8 @@ const F2 = 'kita-pruef-fachkraft-2'
 const MAIL = {
   f1: 'kita-f1@pruefung.test', f2: 'kita-f2@pruefung.test',
   eltern: 'kita-eltern@pruefung.test',
+  // §309 Ein Eltern-Zugang beim fremden Träger C — er muss mit dessen Daten gehen.
+  elternC: 'kita-eltern-c@pruefung.test',
   bereich: 'kita-bereich@pruefung.test',
 }
 const BEREICH = 'kita-pruef-bereich'   // ein Bereich von A, zunächst ohne Standort
@@ -187,16 +189,18 @@ for (const [id, mail, name] of [[F1, MAIL.f1, 'Prüf Fachkraft Eins'], [F2, MAIL
     update: { role: 'employee', employeeId: id, locationId: A_ORT, customerId: A },
   })
 }
-await prisma.user.upsert({
-  where: { email: MAIL.eltern },
-  /*
-   * Dem Kunden MIT Edition zugeordnet. Säße dieser Zugang beim Reha-Zentrum,
-   * käme sein 403 schon von der fehlenden Edition — und die Prüfung bewiese
-   * nichts über die Rolle.
-   */
-  create: { email: MAIL.eltern, name: 'Prüf Eltern', role: 'sorgeberechtigt', passwordHash: hash, customerId: A },
-  update: { role: 'sorgeberechtigt', customerId: A },
-})
+/*
+ * §309 Der Eltern-Zugang dieser Prüfung entsteht NICHT hier, sondern erst in
+ * Abschnitt 5 — zusammen mit dem Kind, an dem er hängt.
+ *
+ * Bis Stufe 2 lag er hier als Konto ohne Kind. Seit es das Aufräumen der
+ * Eltern-Zugänge gibt, ist genau das ein Zustand, den das Programm
+ * beseitigt: Ein Zugang, an dem kein Kind hängt, wird entfernt — und der
+ * tägliche Lauf tat es, noch bevor Abschnitt 4 ihn benutzen konnte. Die
+ * Prüfung hat damit nichts Falsches gefunden; sie hatte einen Zustand
+ * gebaut, den es im Betrieb nicht gibt.
+ */
+await prisma.user.deleteMany({ where: { email: { in: [MAIL.eltern, MAIL.elternC] } } })
 await prisma.bereich.upsert({
   where: { id: BEREICH },
   create: { id: BEREICH, customerId: A, name: 'Prüfbereich der Kita-Prüfung' },
@@ -219,7 +223,7 @@ async function wegraeumen() {
     where: { nachname: { startsWith: NAME } }, select: { id: true },
   })).map(k => k.id)
   for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe',
-    'kindBetreuungszeit', 'kitaZugriff']) {
+    'kindBetreuungszeit', 'kitaZugriff', 'kindMeldung']) {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
@@ -232,6 +236,9 @@ async function wegraeumen() {
   await prisma.kitaZugriff.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.kitaTagesbelegung.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.kitaGruppenbestaetigung.deleteMany({ where: { customerId: { in: [A, B, C] } } })
+  // §307 Was ein Haus für sich eingestellt hat — sonst erbte ein Lauf die
+  // Regel „nicht erschienen" vom vorigen.
+  await prisma.kitaStandort.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.scheduleEntry.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.timeLog.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.orgSettings.updateMany({
@@ -288,7 +295,6 @@ const fremd = await login('leitung@kita-sonnenschein.de')   // Leitung des fremd
 const ohne = await login('gf@rheinblick-reha.de')           // Träger-Ebene von B (ohne Edition)
 const f1 = await login(MAIL.f1)
 const f2 = await login(MAIL.f2)
-const eltern = await login(MAIL.eltern)
 const bereich = await login(MAIL.bereich)                    // Träger-Ebene, auf einen Bereich eingeschränkt
 
 const schalte = (customerId, aktiv) =>
@@ -368,13 +374,7 @@ const beiOkun = await rufeAlle(okun)
 check(`OKUN bekommt an allen ${beiOkun.length} Methoden 403 — kein zweiter Weg hinein`,
   beiOkun.every(e => e.status === 403),
   beiOkun.filter(e => e.status !== 403).map(e => `${e.m} ${e.r.muster} → ${e.status}`).join(', '))
-const beiEltern = await rufeAlle(eltern)
-check(`Ein Eltern-Zugang desselben Trägers bekommt an allen ${beiEltern.length} Methoden 403`,
-  beiEltern.every(e => e.status === 403),
-  beiEltern.filter(e => e.status !== 403).map(e => `${e.m} ${e.r.muster} → ${e.status}`).join(', '))
-check('… und zwar wegen der Rolle, nicht wegen der Edition',
-  beiEltern.every(e => e.body.code !== 'KEINE_KITA_EDITION')
-    && (await hole(eltern, '/api/auth/me')).body.user?.role === 'sorgeberechtigt')
+// (Der Eltern-Zugang folgt in Abschnitt 5 — er braucht ein Kind.)
 
 // ══ 5. Kinder und Kontakte anlegen (Leitung) ═══════════════════════════════
 console.log('\n=== 5. Stammdaten: anlegen, prüfen, verschlüsseln ===')
@@ -423,6 +423,32 @@ const nachbar = (await kontakt(k2, {
 })).body.kontakt?.id
 check('Sorgeberechtigte, Abholberechtigte mit Vollmacht und Nachbar sind eingetragen',
   !!mutter && !!oma && !!nachbar)
+
+/*
+ * §305 Der Eltern-Zugang — an einem echten Kind, über einen bestätigten
+ * sorgeberechtigten Kontakt. So, wie er im Betrieb aussieht.
+ *
+ * Dem Kunden MIT Edition zugeordnet. Säße dieser Zugang beim Reha-Zentrum,
+ * käme sein 403 schon von der fehlenden Edition — und die Prüfung bewiese
+ * nichts über die Rolle.
+ */
+const elternKonto = await prisma.user.create({
+  data: { email: MAIL.eltern, name: 'Prüf Eltern', role: 'sorgeberechtigt', passwordHash: hash, customerId: A },
+})
+await prisma.kindKontakt.update({ where: { id: mutter }, data: { userId: elternKonto.id } })
+const eltern = await login(MAIL.eltern)
+const beiEltern = await rufeAlle(eltern)
+check(`Ein Eltern-Zugang MIT Kind bekommt an allen ${beiEltern.length} Methoden der Einrichtung 403`,
+  beiEltern.every(e => e.status === 403),
+  beiEltern.filter(e => e.status !== 403).map(e => `${e.m} ${e.r.muster} → ${e.status}`).join(', '))
+check('… und zwar wegen der Rolle, nicht wegen der Edition',
+  beiEltern.every(e => e.body.code !== 'KEINE_KITA_EDITION')
+    && (await hole(eltern, '/api/auth/me')).body.user?.role === 'sorgeberechtigt')
+const elternSicht = await hole(eltern, '/api/eltern/kinder')
+check('GEGENPROBE: Derselbe Zugang kommt in den ELTERN-Bereich — er hat also wirklich ein Kind',
+  elternSicht.status === 200 && elternSicht.body.kinder?.length === 1
+    && elternSicht.body.kinder[0].id === k1,
+  `HTTP ${elternSicht.status} ${JSON.stringify(elternSicht.body).slice(0, 120)}`)
 check('Abholberechtigt OHNE Ende der Vollmacht wird abgewiesen',
   (await kontakt(k2, { name: 'Ohne Ende', abholberechtigt: true, abholenVon: tag })).status === 400)
 check('Eine Vollmacht über mehr als ein Jahr wird abgewiesen',
@@ -839,10 +865,24 @@ console.log('\n=== 11. Aufbewahrung und Aufräumen ===')
 const ALT = `${JAHR - 7}-03-04`     // frei: (Jahr-7)+5 liegt vor diesem Jahr
 const ALT2 = `${JAHR - 7}-03-05`
 const JUNG = `${JAHR - 5}-01-04`    // NICHT frei: aufzubewahren bis Ende dieses Jahres
+/*
+ * §306 Ein alter Aufenthalt ist ein BESTÄTIGTER — so legt ihn die Buchung
+ * einer Fachkraft an. Ohne `bestaetigtAm` gälte die Zeile als bloße Meldung
+ * der Eltern: nie gezählt, nach der Protokollfrist gelöscht. (Genau so fiel
+ * diese Prüfung mit Stufe 2 um — ihre Hilfsdaten waren halbe Zeilen.)
+ */
 const alt = (kindId, datum, kommen, gehen) => prisma.kindAufenthalt.create({
   data: {
     kindId, customerId: A, locationId: A_ORT, unitId: g1.id, datum, kommen, gehen,
     kommenQuelle: 'fachkraft', kommenVon: U1, gehenQuelle: 'fachkraft', gehenVon: U1,
+    bestaetigtVon: U1, bestaetigtAm: new Date(),
+  },
+})
+/** Eine Meldung der Eltern, die nie jemand bestätigt hat. */
+const nurGemeldet = (kindId, datum, kommen = '08:00') => prisma.kindAufenthalt.create({
+  data: {
+    kindId, customerId: A, locationId: A_ORT, unitId: g1.id, datum, kommen,
+    kommenQuelle: 'eltern', kommenVon: elternKonto.id,
   },
 })
 await alt(k1, ALT, '08:00', '12:00')
@@ -875,12 +915,34 @@ await prisma.kindAufenthalt.create({
     kindId: mitRest.id, customerId: A, locationId: A_ORT, unitId: g1.id,
     datum: tagPlus(tag, -60), kommen: '08:00', gehen: '13:00',
     kommenQuelle: 'fachkraft', kommenVon: U1, gehenQuelle: 'fachkraft', gehenVon: U1,
+    bestaetigtVon: U1, bestaetigtAm: new Date(),
     abgeholtVonKontaktId: mitRest.kontakt,
   },
 })
 const restAbw = await prisma.kindAbwesenheit.create({
   data: { kindId: mitRest.id, customerId: A, von: tagPlus(tag, -70), bis: tagPlus(tag, -68), gemeldetVon: U1,
     grundVerschluesselt: rohAbw.grundVerschluesselt },
+})
+
+/*
+ * §309 Was nie bestätigt wurde, zählt nicht — und bleibt nicht fünf Jahre.
+ *
+ *   am alten Tag (ALT)      eine Meldung der Eltern für k3, 08:00, offen.
+ *                           Zählte sie mit, stünden unten 3 Kinder statt 2.
+ *   vor 100 Tagen           außerhalb der Protokollfrist (90) → geht
+ *   vor 10 Tagen            innerhalb → bleibt
+ *
+ * Und die Meldungen „nicht erschienen": eine von vor 100 Tagen, eine von
+ * vor 10.
+ */
+await nurGemeldet(k3, ALT)
+const meldungAlt = await nurGemeldet(k2, tagPlus(tag, -100))
+const meldungJung = await nurGemeldet(k2, tagPlus(tag, -10))
+const fehltAlt = await prisma.kindMeldung.create({
+  data: { kindId: k1, customerId: A, datum: tagPlus(tag, -100), art: 'nicht_erschienen' },
+})
+const fehltJung = await prisma.kindMeldung.create({
+  data: { kindId: k1, customerId: A, datum: tagPlus(tag, -10), art: 'nicht_erschienen', antwort: 'spaeter', antwortVon: elternKonto.id, antwortAm: new Date() },
 })
 
 check('Die Standortleitung kann das Aufräumen nicht auslösen (403) — das ist Sache des Trägers',
@@ -893,6 +955,18 @@ check('Der Träger räumt auf — der Bericht nennt Zahlen',
     && b1.abmeldungenGeloescht === 1 && b1.bestaetigungenEntkoppelt === 1
     && b1.zugriffeGeloescht === 1,
   JSON.stringify(b1))
+check('§309 Der Bericht nennt auch: 2 unbestätigte Elternmeldungen und 1 Meldung „nicht erschienen" gelöscht',
+  b1.elternmeldungenGeloescht === 2 && b1.meldungenGeloescht === 1,
+  JSON.stringify(b1))
+check('… die alte unbestätigte Meldung ist weg, die von vor zehn Tagen steht noch',
+  !(await prisma.kindAufenthalt.findUnique({ where: { id: meldungAlt.id } }))
+    && !!(await prisma.kindAufenthalt.findUnique({ where: { id: meldungJung.id } })))
+check('… die Meldung „nicht erschienen" von vor 100 Tagen ist weg, die junge mit der Antwort steht noch',
+  !(await prisma.kindMeldung.findUnique({ where: { id: fehltAlt.id } }))
+    && (await prisma.kindMeldung.findUnique({ where: { id: fehltJung.id } }))?.antwort === 'spaeter')
+check('… und der Eltern-Zugang mit Kind ist NICHT aufgeräumt worden',
+  b1.elternkontenEntfernt === 0
+    && !!(await prisma.user.findUnique({ where: { id: elternKonto.id } })))
 check('Ein mitgeschickter Stichtag wird nicht beachtet',
   (await sende(traeger, '/api/kita/aufraeumen', 'POST', { stichtag: tag, heute: `${JAHR + 20}-01-01` })).body.bericht?.stichtag === `${JAHR - 6}-12-31`
     && !!(await prisma.kindAufenthalt.findUnique({ where: { id: jung.id } })))
@@ -900,6 +974,10 @@ check('Ein mitgeschickter Stichtag wird nicht beachtet',
 const belegung = await prisma.kitaTagesbelegung.findUnique({ where: { unitId_datum: { unitId: g1.id, datum: ALT } } })
 check('Die ZAHL bleibt: 2 Kinder, 720 Minuten für diesen Tag',
   belegung?.kinder === 2 && belegung.minuten === 720, JSON.stringify(belegung))
+check('§309 … die unbestätigte Meldung desselben Tages steckt NICHT in der Zahl (sonst 3 Kinder)',
+  belegung?.kinder === 2
+    && await prisma.kindAufenthalt.count({ where: { kindId: k3, datum: ALT } }) === 0,
+  JSON.stringify(belegung))
 check('Die NAMEN gehen: kein Aufenthalt dieses Tages mehr',
   await prisma.kindAufenthalt.count({ where: { customerId: A, datum: { lte: `${JAHR - 6}-12-31` } } }) === 0)
 check('In der Zahl steht nichts, was auf ein Kind zeigt',
@@ -1067,16 +1145,56 @@ const zaehle = async customerId => ({
   aufenthalte: await prisma.kindAufenthalt.count({ where: { customerId } }),
   zugriffe: await prisma.kitaZugriff.count({ where: { customerId } }),
   belegung: await prisma.kitaTagesbelegung.count({ where: { customerId } }),
+  // §307/§309 Was mit Stufe 2 dazukam.
+  meldungen: await prisma.kindMeldung.count({ where: { customerId } }),
+  hausregeln: await prisma.kitaStandort.count({ where: { customerId } }),
+  elternkonten: await prisma.user.count({ where: { customerId, role: 'sorgeberechtigt' } }),
 })
 
-await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
+const fremdKontakt = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
   name: 'Prüf Fremdkontakt', telefon: '030 5550199', sorgeberechtigt: true,
-})
+})).body.kontakt?.id
 await sende(fremd, '/api/kita/aufenthalt', 'POST', { kindId: kFremd, aktion: 'kommen' })
+
+/*
+ * §309 Was Stufe 2 bei einem Träger hinterlässt — und was davon mitgehen muss:
+ *
+ *   • eine Meldung „nicht erschienen",
+ *   • die Regel, die ein Haus für sich eingestellt hat,
+ *   • ein REINER Eltern-Zugang (geht) mit einem Eintrag im Protokoll (bleibt,
+ *     ohne seine Adresse),
+ *   • und die Leitung, die zugleich Mutter ist: Ihr Konto gehört zum Betrieb
+ *     und bleibt — die GEGENPROBE zu „Eltern-Zugänge gehen".
+ */
+await prisma.kindMeldung.create({
+  data: { kindId: kFremd, customerId: C, datum: tag, art: 'nicht_erschienen' },
+})
+await sende(fremd, '/api/kita/einstellungen', 'PATCH', {
+  nichtErschienen: { locationId: C_ORT, karenzMinuten: 45 },
+})
+const elternC = await prisma.user.create({
+  data: { email: MAIL.elternC, name: 'Prüf Eltern C', role: 'sorgeberechtigt', passwordHash: hash, customerId: C },
+})
+await prisma.kindKontakt.update({ where: { id: fremdKontakt }, data: { userId: elternC.id } })
+const spurC = await prisma.auditLog.create({
+  data: {
+    userId: elternC.id, userEmail: MAIL.elternC, userRole: 'sorgeberechtigt',
+    action: 'create', entityType: 'KindKontakt', customerId: C, details: { durch: 'eltern' },
+  },
+})
+const leitungC = await prisma.user.findUnique({ where: { email: 'leitung@kita-sonnenschein.de' } })
+const leitungAlsMutter = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
+  name: 'Prüf Leitung als Mutter', sorgeberechtigt: true,
+})).body.kontakt?.id
+await prisma.kindKontakt.update({ where: { id: leitungAlsMutter }, data: { userId: leitungC.id } })
+
 const vorC = await zaehle(C)
 const vorA = await zaehle(A)
 check('Ausgangslage: Beide Träger haben Kinderdaten',
   vorC.kinder >= 1 && vorC.kontakte >= 1 && vorC.aufenthalte >= 1 && vorA.kinder >= 5 && vorA.belegung >= 2,
+  `C: ${JSON.stringify(vorC)} · A: ${JSON.stringify(vorA)}`)
+check('§309 Ausgangslage: C hat eine Meldung, eine Hausregel und einen Eltern-Zugang; A hat seinen eigenen',
+  vorC.meldungen === 1 && vorC.hausregeln === 1 && vorC.elternkonten === 1 && vorA.elternkonten === 1,
   `C: ${JSON.stringify(vorC)} · A: ${JSON.stringify(vorA)}`)
 
 const standOkun = await hole(okun, '/api/okun/kita-edition')
@@ -1108,6 +1226,21 @@ check('Mit Namen entfernt OKUN die Kinderdaten dieses Kunden restlos',
   `entfernt: ${JSON.stringify(r.body.entfernt)}`)
 check('Die Antwort nennt Zahlen — keinen Namen, keine Nummer',
   !JSON.stringify(r.body).includes('Fremd') && !nummerIn(JSON.stringify(r.body)))
+check('§309 Mitgegangen sind auch: die Meldung, die Hausregel und der reine Eltern-Zugang',
+  r.body.entfernt?.KindMeldung === 1 && r.body.entfernt?.KitaStandort === 1
+    && r.body.entfernt?.Elternzugang === 1
+    && !(await prisma.user.findUnique({ where: { id: elternC.id } })),
+  JSON.stringify(r.body.entfernt))
+const spurDanach = await prisma.auditLog.findUnique({ where: { id: spurC.id } })
+check('… sein Eintrag im Protokoll BLEIBT — aber ohne seine Adresse',
+  !!spurDanach && spurDanach.userEmail === '(Eltern-Zugang entfernt)'
+    && !JSON.stringify(spurDanach).includes(MAIL.elternC),
+  JSON.stringify({ userEmail: spurDanach?.userEmail }))
+check('GEGENPROBE: Das Konto der Leitung, die zugleich Mutter ist, bleibt — es gehört zum Betrieb',
+  (await prisma.user.findUnique({ where: { id: leitungC.id } }))?.role === 'admin')
+check('GEGENPROBE: Der Eltern-Zugang des ANDEREN Trägers ist unberührt',
+  !!(await prisma.user.findUnique({ where: { id: elternKonto.id } }))
+    && (await prisma.kindKontakt.findUnique({ where: { id: mutter } }))?.userId === elternKonto.id)
 check('GEGENPROBE: Die Daten des anderen Trägers sind unberührt',
   JSON.stringify(await zaehle(A)) === JSON.stringify(vorA), JSON.stringify(await zaehle(A)))
 const entfernung = await prisma.auditLog.findFirst({

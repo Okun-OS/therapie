@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   KINDER_DATENARTEN, kinderModelle, aufbewahrungJahre, stichtag, tagVor,
   AUSKUNFT_LESER, AUFGERAEUMTE_MODELLE, MINDEST_AUFBEWAHRUNG_JAHRE,
-  KONTAKT_NACHLAUF_TAGE,
+  KONTAKT_NACHLAUF_TAGE, ZUGANG_ENTFERNT,
 } from '../kita/loeschkonzept'
 
 /**
@@ -202,3 +202,95 @@ describe('Das restlose Entfernen vergisst kein Modell', () => {
   })
 })
 
+
+describe('§309 Eltern-Zugänge fallen auf jedem Weg', () => {
+  /*
+   * Ein Eltern-Zugang ist KEIN eigenes Modell — er ist eine Zeile in der
+   * Kontentabelle der Beschäftigten. Die Wächter oben zählen Modelle und
+   * sehen ihn deshalb nicht. Was sie nicht sehen können, wird hier eigens
+   * festgehalten: Jeder Weg, auf dem Kontakte in Mengen verschwinden, muss
+   * hinterher nach Zugängen ohne Kind fragen.
+   *
+   * Dass die Konten dann wirklich weg sind, prüft `pruefungen/ab-kita-eltern`
+   * gegen eine echte Datenbank.
+   */
+  const quelle = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const stueck = (anfang: string, ende: string) => {
+    const a = quelle.indexOf(anfang)
+    const e = quelle.indexOf(ende, a + anfang.length)
+    expect(a, `„${anfang}" nicht gefunden`).toBeGreaterThan(0)
+    expect(e, `„${ende}" nicht gefunden`).toBeGreaterThan(a)
+    return quelle.slice(a, e)
+  }
+  const aufraeumen = stueck('export async function kitaAufraeumen', 'const unterwegs = new Set')
+  const einKind = stueck('export async function kindRestlosEntfernen', '/**\n * Was über ein Kind')
+  const alles = stueck('export async function kitaDatenEntfernen', '\n}\n')
+  const einKonto = stueck('export async function elternkontoAufraeumen', '\n}\n')
+
+  it('steht im Katalog — in der Sprache der Eltern, ohne Modell', () => {
+    const d = KINDER_DATENARTEN.find(x => x.id === 'elternzugang')!
+    expect(d).toBeDefined()
+    expect(d.modelle).toEqual([])
+    expect(d.behandlung).toBe('loeschen')
+    expect(d.wann).toContain(String(KONTAKT_NACHLAUF_TAGE))
+  })
+
+  it('das tägliche Aufräumen fragt nach Zugängen ohne Kind', () => {
+    expect(aufraeumen).toMatch(/verwaisteElternkonten\(customerId\)/)
+  })
+
+  it('das restlose Entfernen eines Kindes auch', () => {
+    expect(einKind).toMatch(/verwaisteElternkonten\(customerId\)/)
+  })
+
+  it('geht ein Träger, gehen die reinen Eltern-Zugänge mit', () => {
+    expect(alles).toMatch(/db\.user\.deleteMany\(\{\s*where: \{ customerId, role: 'sorgeberechtigt' \}/)
+  })
+
+  it('GEGENPROBE: dabei wird NIE ein Konto ohne die Rolle gelöscht', () => {
+    // Das Konto einer Erzieherin, die zugleich Mutter ist, gehört zum Betrieb.
+    const loeschungen = Array.from(alles.matchAll(/db\.user\.deleteMany\(([^)]*)\)/g)).map(m => m[1])
+    expect(loeschungen.length).toBeGreaterThan(0)
+    for (const l of loeschungen) expect(l).toContain("role: 'sorgeberechtigt'")
+    expect(einKonto).toMatch(/konto\.role !== 'sorgeberechtigt'\) return false/)
+  })
+
+  it('mit dem Konto geht die Adresse aus dem Protokoll — der Eintrag bleibt', () => {
+    expect(einKonto).toMatch(/auditLog\.updateMany\(\{ where: \{ userId \}, data: \{ userEmail: ZUGANG_ENTFERNT \} \}\)/)
+    expect(einKonto).not.toMatch(/auditLog\.deleteMany/)
+    expect(alles).toMatch(/userEmail: ZUGANG_ENTFERNT/)
+    // Der Platzhalter ist keine Adresse und lässt sich mit keiner verwechseln.
+    expect(ZUGANG_ENTFERNT).not.toContain('@')
+  })
+
+  it('GEGENPROBE: die Suche im Quelltext findet einen fehlenden Schritt', () => {
+    const ohne = aufraeumen.replace(/verwaisteElternkonten\(customerId\)/g, 'nichts()')
+    expect(/verwaisteElternkonten\(customerId\)/.test(ohne)).toBe(false)
+  })
+})
+
+describe('§309 Was nie bestätigt wurde, zählt nicht', () => {
+  const quelle = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const anfang = quelle.indexOf('export async function kitaAufraeumen')
+  const lauf = quelle.slice(anfang, quelle.indexOf('const unterwegs = new Set'))
+
+  it('die dauerhafte Zahl entsteht nur aus bestätigten Aufenthalten', () => {
+    // Die Abfrage, aus der die Belegungszahl wird, fragt nach „bestätigt".
+    const zaehlung = lauf.slice(lauf.indexOf('const alt = await'), lauf.indexOf('const jeTag'))
+    expect(zaehlung).toContain('bestaetigtAm: { not: null }')
+  })
+
+  it('Unbestätigtes geht VOR der Zählung, nach der Protokollfrist', () => {
+    const weg = lauf.indexOf('bestaetigtAm: null, datum: { lt: protokollTag }')
+    const zaehlung = lauf.indexOf('const alt = await')
+    expect(weg).toBeGreaterThan(0)
+    expect(weg).toBeLessThan(zaehlung)
+  })
+
+  it('die Meldung „nicht erschienen" steht im Katalog und hat eine kurze Frist', () => {
+    const d = KINDER_DATENARTEN.find(x => x.id === 'meldungen')!
+    expect(d.modelle).toEqual(['KindMeldung'])
+    expect(d.behandlung).toBe('loeschen')
+    expect(d.wann).toMatch(/Protokollfrist/)
+  })
+})

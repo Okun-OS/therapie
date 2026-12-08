@@ -1,4 +1,10 @@
-export type Role = 'employee' | 'admin' | 'company' | 'okun'
+/**
+ * §305 `sorgeberechtigt` ist die fünfte Rolle: ein Zugang, der NUR Eltern-
+ * funktionen hat. Wer schon ein Konto hat (die Erzieherin, deren eigenes Kind
+ * dieselbe Einrichtung besucht), behält seine Rolle — die Elternfunktionen
+ * hängen an der Verknüpfung mit dem Kind, nicht an der Rolle.
+ */
+export type Role = 'employee' | 'admin' | 'company' | 'okun' | 'sorgeberechtigt'
 export type ShiftType = 'early' | 'late' | 'mid' | 'night' | 'frei'
 export type RequestStatus = 'pending' | 'approved' | 'denied'
 export type SwapStatus = 'pending' | 'accepted' | 'declined' | 'cancelled'
@@ -484,6 +490,11 @@ export interface User {
    * selbst sitzt an jeder Schnittstelle (`kita/zugang.ts`).
    */
   kitaEdition?: boolean
+  /**
+   * §305 Für wie viele Kinder dieses Konto als Sorgeberechtigte:r
+   * eingetragen ist. Steuert nur, ob „Meine Kinder" im Menü steht.
+   */
+  elternVon?: number
 }
 
 export interface DashboardStats {

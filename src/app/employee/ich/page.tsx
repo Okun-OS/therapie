@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context'
 import {
   Receipt, Palmtree, Stethoscope, Clock, User, TrendingUp,
   ChevronRight, LogOut, Shield, ShieldCheck,
+  Blocks,
 } from 'lucide-react'
 import type { Employee, VacationRequest } from '@/lib/types'
 import { AppEinstellungen } from '@/components/app/AppEinstellungen'
@@ -176,6 +177,26 @@ export default function Ich() {
           )}
         </div>
       </div>
+
+      {/*
+        §305 Die Erzieherin, deren eigenes Kind dieselbe Einrichtung besucht.
+
+        Der Punkt steht nur, wenn an diesem Konto wirklich ein Kind hängt —
+        und er steht für sich, über allem anderen: Was dahinter liegt, hat
+        mit der Arbeit nichts zu tun. Er führt in den Eltern-Bereich, der
+        anders aussieht als diese App; wer dort ist, ist als Mutter oder
+        Vater da und nicht im Dienst.
+
+        In die untere Leiste gehört er nicht: Die trägt vier, höchstens fünf
+        Ziele (§137), und mit der Gruppenliste sind es schon fünf.
+      */}
+      {(user?.elternVon ?? 0) > 0 && (
+        <Gruppe>
+          <Zeile href="/eltern" icon={<Blocks size={18} className="text-teal-600" />}
+            titel={user?.elternVon === 1 ? 'Mein Kind' : 'Meine Kinder'}
+            text="Als Elternteil: Ankunft melden, abmelden, Abholpersonen" />
+        </Gruppe>
+      )}
 
       <Gruppe>
         <Zeile href="/employee/lohn" icon={<Receipt size={18} className="text-teal-600" />}

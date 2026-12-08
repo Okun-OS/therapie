@@ -444,6 +444,31 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'Sicherheit der Verarbeitung (Art. 32 Abs. 1 DSGVO) und bleibt die '
       + 'eingestellte Protokollfrist, in der Voreinstellung 90 Tage.',
   },
+  {
+    id: 'kind_meldungen',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Die Meldung „nicht erschienen" erfüllt '
+      + 'ihren Zweck am selben Tag; danach belegt sie nur noch, dass die '
+      + 'Einrichtung nachgefragt hat. Sie ist keine Unterlage zur Belegung im '
+      + 'Sinne von §47 Abs. 2 SGB VIII — sie sagt gerade, dass ein Kind NICHT '
+      + 'da war. Sie bleibt die eingestellte Protokollfrist (Voreinstellung '
+      + '90 Tage). Dasselbe gilt für eine Meldung der Eltern („ist da"), die '
+      + 'die Einrichtung nie bestätigt hat: Sie ist keine Anwesenheit, wird '
+      + 'nicht gezählt und geht nach derselben Frist.',
+  },
+  {
+    id: 'kind_elternzugang',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Der Zugang dient allein dem '
+      + 'Betreuungsverhältnis; ohne ein Kind, an dem er hängt, entfällt der '
+      + 'Zweck, und das Konto ist zu löschen (Art. 17 Abs. 1 lit. a DSGVO). Das '
+      + 'geschieht sofort beim Entziehen oder Widerrufen, sonst mit den '
+      + 'Kontakten. Im Protokoll bleibt die Handlung stehen, die Adresse wird '
+      + 'entfernt — die Rechenschaft (Art. 5 Abs. 2 DSGVO) braucht die Tatsache, '
+      + 'nicht die Adresse.',
+  },
 ]
 
 /** Datenarten der Kinder, für die noch keine Prüfung vorliegt. */

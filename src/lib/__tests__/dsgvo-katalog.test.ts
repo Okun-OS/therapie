@@ -152,7 +152,9 @@ describe('Vollständigkeit des Katalogs', () => {
     const fehlend = modelleMitPersonenbezug().filter(m => !nurBeschaeftigte.has(m))
     expect(fehlend).toEqual([
       'Kind', 'KindAbwesenheit', 'KindAufenthalt', 'KindBetreuungszeit',
-      'KindGruppe', 'KindKontakt',
+      // §307 `KindMeldung` kam mit Stufe 2 dazu — und genau diese Prüfung
+      // wurde rot, bevor es im Katalog stand.
+      'KindGruppe', 'KindKontakt', 'KindMeldung',
     ])
   })
 

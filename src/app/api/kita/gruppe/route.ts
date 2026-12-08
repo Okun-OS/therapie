@@ -3,6 +3,8 @@ import {
   requireKita, gruppenzugang, zugriffFesthalten, KITA_TEAM,
 } from '@/lib/kita/zugang'
 import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
+import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
+import { getAppOrigin } from '@/lib/app-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,7 +39,17 @@ export async function GET(req: NextRequest) {
   if (!z.offen) return z.antwort
 
   const { tag, uhrzeit } = jetztImBetrieb()
-  const liste = await tageslisteLaden(z.unit.id, tag)
+  /*
+   * §307 Vor dem Laden nachsehen, wer fehlt. Das Öffnen der Liste ist einer
+   * der Augenblicke, an denen dieser Lauf hängt — das Programm hat keinen
+   * Zeitgeber. Höchstens alle zwei Minuten; scheitert er, kommt die Liste
+   * trotzdem.
+   */
+  await nichtErschienenPruefen(k.customerId, getAppOrigin(req)).catch(fehler => {
+    console.error('[kita] „Nicht erschienen" konnte nicht geprüft werden:', fehler)
+  })
+  const liste = await tageslisteLaden(
+    z.unit.id, tag, await fehlendFuerListe(k.customerId, z.unit.locationId))
 
   await zugriffFesthalten(k, z.weg === 'notausgang' ? 'notausgang' : 'liste', {
     unitId: z.unit.id,

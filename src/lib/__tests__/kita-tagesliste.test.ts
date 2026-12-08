@@ -9,7 +9,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   tagesstand, istUhrzeit, kommenPruefen, gehenPruefen, darfAbholen,
-  vollmachtFehler, gruppeAm, betreuungAm, wochentagVon, heuteVereinbart,
+  vollmachtFehler, gruppeAm, betreuungAm, wochentagVon, heuteVereinbart, nurGemeldet,
   HOECHSTE_VOLLMACHT_TAGE, type KontaktKurz,
 } from '../kita/tagesliste'
 
@@ -315,6 +315,45 @@ describe('heuteVereinbart', () => {
     // dem niemand fragt, weil die Zeiten noch nicht eingetragen sind.
     expect(heuteVereinbart([], '2026-12-07')).toBe(true)
     expect(heuteVereinbart([], '2026-12-13')).toBe(true)
+  })
+})
+
+describe('§306 Gemeldet ist nicht da', () => {
+  const bestaetigt = new Date('2026-12-08T07:45:00Z')
+
+  it('eine Meldung der Eltern ohne Bestätigung heißt: gemeldet', () => {
+    expect(tagesstand([{ kommen: '07:42', gehen: null, bestaetigtAm: null }], [], TAG)).toBe('gemeldet')
+  })
+
+  it('GEGENPROBE: dieselbe Meldung, bestätigt, heißt: da', () => {
+    expect(tagesstand([{ kommen: '07:42', gehen: null, bestaetigtAm: bestaetigt }], [], TAG)).toBe('da')
+  })
+
+  it('ein Aufenthalt ohne das Feld gilt als bestätigt — wie vor Stufe 2', () => {
+    // Alles, was die Fachkraft selbst gebucht hat, und jede ältere Zeile.
+    expect(tagesstand([{ kommen: '07:42', gehen: null }], [], TAG)).toBe('da')
+    expect(nurGemeldet({ kommen: '07:42', gehen: null })).toBe(false)
+  })
+
+  it('eine Meldung schlägt die Abmeldung nicht zu „da", sondern zu „gemeldet"', () => {
+    // Abgemeldet, und trotzdem melden die Eltern „ist da": Dann wartet eine
+    // Bestätigung. Erst die Fachkraft macht daraus eine Anwesenheit.
+    expect(tagesstand(
+      [{ kommen: '07:42', gehen: null, bestaetigtAm: null }],
+      [{ von: TAG, bis: TAG }], TAG)).toBe('gemeldet')
+  })
+
+  it('steht neben einer Meldung ein bestätigter Aufenthalt, ist das Kind da', () => {
+    expect(tagesstand([
+      { kommen: '07:42', gehen: null, bestaetigtAm: null },
+      { kommen: '07:50', gehen: null, bestaetigtAm: bestaetigt },
+    ], [], TAG)).toBe('da')
+  })
+
+  it('zweimal Melden ist einmal Melden', () => {
+    const p = kommenPruefen([{ kommen: '07:42', gehen: null, bestaetigtAm: null }], '07:44')
+    expect(p.ok).toBe(false)
+    if (!p.ok) expect(p.schonSo).toBe(true)
   })
 })
 

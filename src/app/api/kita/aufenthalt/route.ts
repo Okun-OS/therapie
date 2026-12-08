@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireKita, kindImZugriff, KITA_TEAM } from '@/lib/kita/zugang'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import {
-  kommenPruefen, gehenPruefen, darfAbholen, istUhrzeit,
+  kommenPruefen, gehenPruefen, darfAbholen, istUhrzeit, nurGemeldet,
 } from '@/lib/kita/tagesliste'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +15,16 @@ const RUECKNAHME_MINUTEN = 10
  * §301 Kommen und Gehen buchen.
  *
  *   POST /api/kita/aufenthalt
- *     { kindId, aktion: 'kommen' | 'gehen' | 'zuruecknehmen',
+ *     { kindId, aktion: 'kommen' | 'gehen' | 'zuruecknehmen' | 'ablehnen',
  *       uhrzeit?, abgeholtVonKontaktId?, notausgang? }
+ *
+ * §306 MELDUNGEN DER ELTERN
+ * Haben die Eltern „ist da" gemeldet, steht ein Aufenthalt ohne Bestätigung
+ * da. Tippt die Fachkraft „Kommt", BESTÄTIGT sie ihn — es entsteht kein
+ * zweiter, und die Uhrzeit der Meldung bleibt stehen. Ist das Kind gar nicht
+ * da, weist sie die Meldung mit `ablehnen` zurück; dann hat es sie nie
+ * gegeben. Bucht sie „Geht" auf einer unbestätigten Meldung, ist damit auch
+ * bestätigt: Sie hat das Kind gerade herausgegeben.
  *
  * WER BUCHEN DARF
  * Die Fachkraft für die Kinder der Gruppe ihres Dienstes, im Dienst — durch
@@ -48,8 +56,9 @@ export async function POST(req: NextRequest) {
     NextResponse.json({ error: text, ...mehr }, { status })
 
   if (typeof b.kindId !== 'string' || !b.kindId) return fehler('kindId fehlt')
-  if (b.aktion !== 'kommen' && b.aktion !== 'gehen' && b.aktion !== 'zuruecknehmen') {
-    return fehler('aktion muss kommen, gehen oder zuruecknehmen sein')
+  if (b.aktion !== 'kommen' && b.aktion !== 'gehen' && b.aktion !== 'zuruecknehmen'
+    && b.aktion !== 'ablehnen') {
+    return fehler('aktion muss kommen, gehen, zuruecknehmen oder ablehnen sein')
   }
 
   const { tag, uhrzeit: jetzt } = jetztImBetrieb()
@@ -88,6 +97,14 @@ export async function POST(req: NextRequest) {
     const nein = (text: string, status = 409, mehr: object = {}): Ausgang =>
       ({ status, rumpf: { error: text, ...mehr } })
 
+    // ── §306 Eine Meldung der Eltern zurückweisen ────────────────────────
+    const meldung = heute.find(a => !a.gehen && nurGemeldet(a))
+    if (b.aktion === 'ablehnen') {
+      if (!meldung) return nein('Für dieses Kind wartet keine Meldung der Eltern.')
+      await db.kindAufenthalt.delete({ where: { id: meldung.id } })
+      return { status: 200, rumpf: { ok: true, abgelehnt: true } }
+    }
+
     // ── Zurücknehmen ─────────────────────────────────────────────────────
     if (b.aktion === 'zuruecknehmen') {
       const letzter = heute[heute.length - 1]
@@ -121,6 +138,25 @@ export async function POST(req: NextRequest) {
 
     // ── Kommen ───────────────────────────────────────────────────────────
     if (b.aktion === 'kommen') {
+      /*
+       * §306 Wartet eine Meldung der Eltern, wird SIE bestätigt — kein
+       * zweiter Aufenthalt. Die Zeit der Meldung bleibt: Die Eltern haben
+       * das Kind um 7:42 gebracht, auch wenn die Fachkraft erst um 7:50 eine
+       * Hand frei hatte. Wer bestätigt hat und wann, steht daneben.
+       */
+      if (meldung && !heute.some(a => !a.gehen && !nurGemeldet(a))) {
+        await db.kindAufenthalt.update({
+          where: { id: meldung.id },
+          data: { bestaetigtVon: nutzer, bestaetigtAm: new Date() },
+        })
+        return {
+          status: 200,
+          rumpf: {
+            ok: true, bestaetigt: true,
+            aufenthalt: { id: meldung.id, kommen: meldung.kommen, gehen: null },
+          },
+        }
+      }
       const p = kommenPruefen(heute, uhrzeit)
       if (!p.ok) {
         return p.schonSo
@@ -168,10 +204,16 @@ export async function POST(req: NextRequest) {
       abgeholtVonKontaktId = kontakt.id
     }
 
-    const offen = heute.find(a => !a.gehen)!
+    // Der bestätigte offene Aufenthalt geht vor; sonst die Meldung der Eltern.
+    const offen = heute.find(a => !a.gehen && !nurGemeldet(a)) ?? heute.find(a => !a.gehen)!
     await db.kindAufenthalt.update({
       where: { id: offen.id },
-      data: { gehen: uhrzeit, gehenQuelle: 'fachkraft', gehenVon: nutzer, abgeholtVonKontaktId },
+      data: {
+        gehen: uhrzeit, gehenQuelle: 'fachkraft', gehenVon: nutzer, abgeholtVonKontaktId,
+        // §306 Wer ein Kind herausgibt, hat es gesehen. Eine noch unbestätigte
+        // Meldung der Eltern ist damit bestätigt.
+        ...(nurGemeldet(offen) ? { bestaetigtVon: nutzer, bestaetigtAm: new Date() } : {}),
+      },
     })
     return {
       status: 200,

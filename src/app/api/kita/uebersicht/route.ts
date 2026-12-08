@@ -4,6 +4,8 @@ import { requireKita, zugriffFesthalten, KITA_LEITUNG } from '@/lib/kita/zugang'
 import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { gruppeAm } from '@/lib/kita/tagesliste'
 import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
+import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
+import { getAppOrigin } from '@/lib/app-url'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,8 +19,18 @@ export const dynamic = 'force-dynamic'
  * Telefon auf dem Sofa. Festgehalten wird der Abruf trotzdem.
  *
  * Die Antwort nennt je Gruppe Zahlen — keine Namen. Namen stehen hier nur
- * an einer Stelle: bei den Kindern ohne Gruppe, weil genau die sonst
- * nirgends auftauchen.
+ * dort, wo die Leitung an EINEM BESTIMMTEN Kind etwas tun muss: bei den
+ * Kindern ohne Gruppe, weil genau die sonst nirgends auftauchen, und (§308)
+ * bei den Kindern, für die eine Eintragung der Eltern auf Bestätigung
+ * wartet.
+ *
+ * WARTENDE EINTRAGUNGEN
+ * Tragen Eltern eine Abholperson ein, gilt sie erst nach der Bestätigung
+ * durch die Einrichtung. Wer morgens die Großmutter einträgt, rechnet damit,
+ * dass sie nachmittags abholen darf — die Bestätigung darf also nicht davon
+ * abhängen, dass die Leitung zufällig die richtige Akte öffnet. Genannt
+ * werden das Kind und die Anzahl, nicht die eingetragene Person: Die steht
+ * in der Akte, und deren Öffnen wird je Kind festgehalten.
  *
  * KINDER OHNE GRUPPE
  * Stehen ausdrücklich da. Ein Kind ohne Gruppe erscheint in keiner
@@ -74,9 +86,21 @@ export async function GET(req: NextRequest) {
    * (`/api/kita/gruppe?unitId=`), und dieser Abruf steht mit der Gruppe im
    * Protokoll.
    */
+  /*
+   * §307 Hier wird OHNE den Zwei-Minuten-Takt nachgesehen. Der Takt schützt
+   * die Gruppenliste und die App der Eltern, die in der Bringzeit ständig
+   * jemand öffnet. Die Übersicht öffnet die Leitung ein paar Mal am Tag —
+   * und sie soll dann den Stand von JETZT sehen, nicht den von vor
+   * anderthalb Minuten: Auf dieser Seite steht, wie viele Kinder nicht
+   * erschienen sind.
+   */
+  await nichtErschienenPruefen(k.customerId, getAppOrigin(req), new Date(), { ohneTakt: true }).catch(fehler => {
+    console.error('[kita] „Nicht erschienen" konnte nicht geprüft werden:', fehler)
+  })
   const gruppen = []
   for (const e of einheiten) {
-    const liste = await tageslisteLaden(e.id, tag)
+    const liste = await tageslisteLaden(
+      e.id, tag, await fehlendFuerListe(k.customerId, e.locationId))
     gruppen.push({ ...e, zahlen: liste.zahlen, bestaetigt: liste.bestaetigt })
   }
 
@@ -91,19 +115,35 @@ export async function GET(req: NextRequest) {
     return !g || !bekannt.has(g)
   })
 
+  const wartend = kinder.length ? await prisma.kindKontakt.groupBy({
+    by: ['kindId'],
+    where: { customerId: k.customerId, status: 'gemeldet', kindId: { in: kinder.map(x => x.id) } },
+    _count: { _all: true },
+  }) : []
+  const offeneEintragungen = kinder
+    .map(x => ({
+      id: x.id, vorname: x.vorname, nachname: x.nachname,
+      anzahl: wartend.find(w => w.kindId === x.id)?._count._all ?? 0,
+    }))
+    .filter(x => x.anzahl > 0)
+
   await zugriffFesthalten(k, 'uebersicht')
 
   void taeglichAufraeumen(k.customerId, tag).catch(fehler => {
     console.error('[kita] Der tägliche Aufräumlauf ist gescheitert:', fehler)
   })
 
-  const summe = { gesamt: 0, da: 0, gegangen: 0, abgemeldet: 0, erwartet: 0 }
+  const summe = {
+    gesamt: 0, da: 0, gemeldet: 0, gegangen: 0, abgemeldet: 0, erwartet: 0, nichtErschienen: 0,
+  }
   for (const g of gruppen) {
     summe.gesamt += g.zahlen.gesamt
     summe.da += g.zahlen.da
+    summe.gemeldet += g.zahlen.gemeldet
     summe.gegangen += g.zahlen.gegangen
     summe.abgemeldet += g.zahlen.abgemeldet
     summe.erwartet += g.zahlen.erwartet
+    summe.nichtErschienen += g.zahlen.nichtErschienen
   }
 
   return NextResponse.json({
@@ -112,6 +152,7 @@ export async function GET(req: NextRequest) {
     gruppen,
     summe,
     ohneGruppe,
+    offeneEintragungen,
     // Wann zuletzt aufgeräumt wurde — leer oder alt ist ein Befund.
     aufgeraeumtAm: einstellung?.kitaAufgeraeumtAm ?? null,
   })

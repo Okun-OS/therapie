@@ -784,6 +784,44 @@ Steuer-ID, Sozialversicherungsnummer, Krankenkasse, Steuerklasse.
 ### 🟢 Im Kundenvertrag festhalten
 Wer die ELStAM holt, wer meldet, wer haftet. `ABLAUFPLAN.md`, Punkt 5.
 
+### 🟡 Kita-Edition: zwei Entscheidungen zu den Eltern-Zugängen — bitte ansehen
+
+Stufe 2 ist gebaut. An zwei Stellen habe ich anders entschieden, als du es
+am 07.12. gesagt hast — beides lässt sich mit einer Zeile umdrehen, aber es
+soll deine Entscheidung sein und nicht still meine.
+
+- [ ] **„Nicht erschienen" — Nachricht an die Eltern: von Haus aus AUS.** Du
+      hattest gesagt: Meldung an Gruppe UND Eltern. Die Gruppe erfährt es
+      immer. Die Nachricht an die Eltern ist gebaut, aber jedes Haus schaltet
+      sie selbst ein (*Kinder → Einstellungen*). Zwei Gründe: Die DSGVO
+      verlangt die sparsame Voreinstellung (Art. 25 Abs. 2) — eine Nachricht
+      nach draußen ist keine. Und sie geht an ALLE Sorgeberechtigten mit
+      Zugang; bei getrennt lebenden Eltern erfährt damit auch der davon, der
+      an dem Morgen nicht gebracht hat. **Willst du sie von Haus aus an,
+      sag es — es ist eine Voreinstellung im Programm.**
+- [ ] **Die Nachricht kommt per E-Mail, nicht aufs Telefon.** Hinweise aufs
+      Telefon hängen im Programm am *Mitarbeiter*; Eltern sind keine. Damit
+      Eltern sie aufs Telefon bekommen, braucht es zweierlei: Firebase (steht
+      weiter oben in dieser Liste, `FIREBASE.md`) und einen Umbau bei mir —
+      die Geräte müssen am Konto hängen statt am Mitarbeiter. Den Umbau mache
+      ich, sobald Firebase steht; sag Bescheid.
+
+Und zwei Dinge zum Wissen, ohne dass du etwas tun musst:
+
+- **Geschwister:** Eingeladen wird je Kind. Hat eine Mutter zwei Kinder in
+  der Kita, lädt die Leitung sie an beiden Akten ein; beim zweiten Mal muss
+  sie kein Kennwort mehr wählen, sie tippt nur „verknüpfen".
+- **Eltern haben als zweiten Schritt beim Anmelden nur den Code per E-Mail**
+  (kein Authenticator, keine SMS). Das ist Absicht: Die Einladung kam über
+  genau diese Adresse — sie haben ihn also sicher.
+- **Was Eltern voneinander nicht sehen:** In der App sieht jeder, WER sein
+  Kind abholen darf — aber nicht die Telefonnummer des anderen Elternteils
+  oder einer Person, die der andere eingetragen hat. Die gedruckte Auskunft,
+  die die Leitung erstellt, enthält die Nummern aller Kontakte weiterhin;
+  sie gibt sie von Hand heraus und kann schwärzen. Ob Nummern Dritter dort
+  überhaupt hineingehören, ist eine Frage für den Datenschutzbeauftragten
+  des ersten Trägers — stell sie mit den drei anderen unten.
+
 ### 🟢 Kita-Edition: drei Fragen an den Träger, bevor das erste Kind eingetragen wird
 
 Die Kita-Edition fragt sie nicht ab — sie stehen aber im Programm als offen

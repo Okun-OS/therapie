@@ -237,6 +237,14 @@ export function getDockItems(role?: string, editionen?: { kita?: boolean }): Doc
     case 'admin':    return kita ? einfuegen(adminDock, KITA_LEITUNG, 'mitarbeiter') : adminDock
     case 'company':  return kita ? einfuegen(companyDock, KITA_TRAEGER, 'mitarbeiter') : companyDock
     case 'okun':     return okunDock
-    default:         return adminDock
+    /*
+     * §305 Eine Rolle, die hier nicht steht, bekommt KEINE Leiste. Vorher
+     * fiel alles Unbekannte auf die der Standortleitung zurück — mit der
+     * Rolle `sorgeberechtigt` hätten Eltern das Menü einer Leitung vor sich
+     * gehabt. Die Seiten dahinter wären zu geblieben (die Schnittstellen
+     * prüfen selbst), aber ein Menü, das nur in Sackgassen führt, ist auch
+     * ein Fehler. Im Zweifel: nichts.
+     */
+    default:         return []
   }
 }

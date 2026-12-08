@@ -11,6 +11,18 @@
 export interface AufenthaltKurz {
   kommen: string
   gehen: string | null
+  /**
+   * §306 Wann eine Fachkraft den Aufenthalt bestätigt hat. `null` heißt: Es
+   * ist bisher nur eine MELDUNG der Eltern. Fehlt das Feld ganz, gilt der
+   * Aufenthalt als bestätigt — so bleibt alles, was vor Stufe 2 geschrieben
+   * wurde und nur `kommen`/`gehen` kennt, was es war.
+   */
+  bestaetigtAm?: Date | string | null
+}
+
+/** Ist das bisher nur eine Meldung der Eltern, die noch niemand bestätigt hat? */
+export function nurGemeldet(a: AufenthaltKurz): boolean {
+  return a.bestaetigtAm === null
 }
 
 export interface AbwesenheitKurz {
@@ -19,8 +31,10 @@ export interface AbwesenheitKurz {
 }
 
 export type Tagesstand =
-  /** Ist jetzt da — ein Aufenthalt ist offen. */
+  /** Ist jetzt da — ein Aufenthalt ist offen UND von einer Fachkraft bestätigt. */
   | 'da'
+  /** §306 Die Eltern haben „ist da" gemeldet; bestätigt hat es noch niemand. */
+  | 'gemeldet'
   /** War heute da und ist wieder gegangen. */
   | 'gegangen'
   /** Für heute abgemeldet. */
@@ -42,13 +56,25 @@ export type Tagesstand =
  * Ist ein Kind abgemeldet und steht trotzdem in der Tür, gilt „da". Eine
  * Abmeldung ist eine Ankündigung; der offene Aufenthalt ist eine Tatsache,
  * für die jemand die Aufsicht trägt.
+ *
+ * §306 WARUM „GEMELDET" NICHT „DA" IST
+ * Die Aufsichtspflicht beginnt nicht, wenn ein Elternteil auf einen Knopf
+ * tippt. Sie beginnt, wenn eine Fachkraft das Kind übernimmt. Zählte die
+ * Meldung als Anwesenheit, behauptete die Liste etwas über die Aufsicht, das
+ * nicht stimmt — und bei einer Räumung stünde ein Kind auf dem Zettel, das
+ * noch im Auto sitzt. Deshalb zwei Stände: Die Eltern MELDEN, die Fachkraft
+ * BESTÄTIGT, und erst das Bestätigte ist „da".
  */
 export function tagesstand(
   aufenthalte: AufenthaltKurz[],
   abwesenheiten: AbwesenheitKurz[],
   tag: string,
 ): Tagesstand {
-  if (aufenthalte.some(a => !a.gehen)) return 'da'
+  const offen = aufenthalte.filter(a => !a.gehen)
+  // Ein bestätigter offener Aufenthalt geht vor: Steht daneben noch eine
+  // unbestätigte Meldung, ist das Kind trotzdem da.
+  if (offen.some(a => !nurGemeldet(a))) return 'da'
+  if (offen.length > 0) return 'gemeldet'
   if (aufenthalte.length > 0) return 'gegangen'
   if (abwesenheiten.some(a => a.von <= tag && tag <= a.bis)) return 'abgemeldet'
   return 'erwartet'

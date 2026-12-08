@@ -2,9 +2,12 @@ import { prisma } from '../prisma'
 import { tagIn, uhrzeitIn } from '../zeitzone'
 import { kitaEntschluesseln } from './kinderschluessel'
 import {
-  tagesstand, gruppeAm, betreuungAm, darfAbholen, heuteVereinbart,
+  tagesstand, gruppeAm, betreuungAm, darfAbholen, heuteVereinbart, nurGemeldet,
   type Tagesstand,
 } from './tagesliste'
+import {
+  faelligAb, istNichtErschienen, type NichtErschienenRegel,
+} from './nichterschienen'
 
 /**
  * §301 Das Lesen der Kinderdaten — eine Stelle für die Liste der Fachkraft
@@ -97,9 +100,16 @@ export interface Listenkind {
   aufenthalte: {
     id: string; kommen: string; gehen: string | null
     kommenQuelle: string; gehenQuelle: string | null
+    /** §306 Von einer Fachkraft bestätigt? Sonst ist es nur eine Meldung der Eltern. */
+    bestaetigt: boolean
     /** Name der abholenden Person — oder null (allein gegangen / nicht erfasst). */
     abgeholtVon: string | null
   }[]
+  /**
+   * §307 Weder da noch abgemeldet, und die Zeit ist um. `null`, solange die
+   * Regel nicht greift (oder aus ist).
+   */
+  nichtErschienen: { seit: string; antwort: string | null } | null
   abgemeldet: { id: string; von: string; bis: string; grund: string | null } | null
   hinweis: string | null
   /** Wer das Kind HEUTE abholen darf. Ohne Telefonnummern — die gibt es je Kind. */
@@ -109,7 +119,14 @@ export interface Listenkind {
 export interface Tagesliste {
   tag: string
   kinder: Listenkind[]
-  zahlen: { gesamt: number; da: number; gegangen: number; abgemeldet: number; erwartet: number }
+  zahlen: {
+    gesamt: number; da: number
+    /** §306 Von den Eltern gemeldet, noch nicht bestätigt — zählt NICHT als da. */
+    gemeldet: number
+    gegangen: number; abgemeldet: number; erwartet: number
+    /** §307 Von den Erwarteten: wie viele schon als nicht erschienen gelten. */
+    nichtErschienen: number
+  }
   /** Das letzte Durchzählen heute — oder null. */
   bestaetigt: { uhrzeit: string; anwesend: number } | null
 }
@@ -123,11 +140,19 @@ export interface Tagesliste {
  * ist der Unterschied zwischen „die Gruppe im Blick" und „alle Nummern der
  * Gruppe auf einem Bildschirm".
  */
-export async function tageslisteLaden(unitId: string, tag: string): Promise<Tagesliste> {
+export async function tageslisteLaden(
+  unitId: string, tag: string,
+  /**
+   * §307 Die Regel für „nicht erschienen" und die Uhrzeit jetzt. Ohne sie
+   * wird nichts hervorgehoben — so ruft sie, wer nur zählen will, und so
+   * bleibt ein Standort still, an dem heute niemand im Dienstplan steht.
+   */
+  fehlend?: { regel: NichtErschienenRegel; jetzt: string } | null,
+): Promise<Tagesliste> {
   const kinder = await kinderDerGruppe(unitId, tag)
   const ids = kinder.map(k => k.id)
 
-  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte] = await Promise.all([
+  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte, meldungen] = await Promise.all([
     ids.length ? prisma.kindAufenthalt.findMany({
       where: { kindId: { in: ids }, datum: tag }, orderBy: { kommen: 'asc' },
     }) : [],
@@ -149,6 +174,10 @@ export async function tageslisteLaden(unitId: string, tag: string): Promise<Tage
       where: { unitId, datum: tag }, orderBy: { createdAt: 'desc' },
       select: { uhrzeit: true, anwesend: true },
     }),
+    ids.length ? prisma.kindMeldung.findMany({
+      where: { kindId: { in: ids }, datum: tag, art: 'nicht_erschienen' },
+      select: { kindId: true, antwort: true },
+    }) : [],
   ])
 
   const namen = new Map<string, string>()
@@ -156,7 +185,9 @@ export async function tageslisteLaden(unitId: string, tag: string): Promise<Tage
     namen.set(kt.id, kitaEntschluesseln(kt.nameVerschluesselt) ?? '—')
   }
 
-  const zahlen = { gesamt: 0, da: 0, gegangen: 0, abgemeldet: 0, erwartet: 0 }
+  const zahlen = {
+    gesamt: 0, da: 0, gemeldet: 0, gegangen: 0, abgemeldet: 0, erwartet: 0, nichtErschienen: 0,
+  }
   const liste: Listenkind[] = kinder.map(kind => {
     const eigene = aufenthalte.filter(a => a.kindId === kind.id)
     const fehlt = abwesenheiten.filter(a => a.kindId === kind.id)
@@ -169,6 +200,10 @@ export async function tageslisteLaden(unitId: string, tag: string): Promise<Tage
     // dienstags nie kommt, fehlt dienstags nicht.
     if (stand !== 'erwartet' || vereinbart) zahlen[stand]++
 
+    const faellig = fehlend ? faelligAb(zeitenDesKindes, tag, fehlend.regel) : null
+    const vermisst = !!fehlend && istNichtErschienen(stand, faellig, fehlend.jetzt)
+    if (vermisst) zahlen.nichtErschienen++
+
     const abmeldung = fehlt[0]
     return {
       id: kind.id,
@@ -180,6 +215,7 @@ export async function tageslisteLaden(unitId: string, tag: string): Promise<Tage
       aufenthalte: eigene.map(a => ({
         id: a.id, kommen: a.kommen, gehen: a.gehen,
         kommenQuelle: a.kommenQuelle, gehenQuelle: a.gehenQuelle,
+        bestaetigt: !nurGemeldet(a),
         abgeholtVon: a.abgeholtVonKontaktId
           ? namen.get(a.abgeholtVonKontaktId) ?? null : null,
       })),
@@ -188,6 +224,10 @@ export async function tageslisteLaden(unitId: string, tag: string): Promise<Tage
         grund: kitaEntschluesseln(abmeldung.grundVerschluesselt),
       } : null,
       hinweis: kitaEntschluesseln(kind.hinweisVerschluesselt),
+      nichtErschienen: vermisst && faellig ? {
+        seit: faellig,
+        antwort: meldungen.find(m => m.kindId === kind.id)?.antwort ?? null,
+      } : null,
       abholer: kontakte
         .filter(kt => kt.kindId === kind.id && darfAbholen(kt, tag))
         .map(kt => ({

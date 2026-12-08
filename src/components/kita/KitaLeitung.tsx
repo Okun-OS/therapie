@@ -3,21 +3,31 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Blocks, ChevronDown, ChevronRight, AlertTriangle, Loader2, RefreshCw, Check,
+  UserCheck,
 } from 'lucide-react'
 import { Gruppenliste } from './Gruppenliste'
 import { Kinderverwaltung } from './Kinderverwaltung'
 import { KitaFristen } from './KitaFristen'
+import { KitaEinstellungen } from './KitaEinstellungen'
 
 /**
- * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Kinder, Fristen.
+ * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Kinder,
+ * Einstellungen, Fristen.
  *
- * Dieselbe Ansicht für Standortleitung und Träger-Ebene. Was nur der Träger
+ * Dieselbe Ansicht für Standortleitung und Träger-Ebene. Was ein Haus für
+ * sich einstellt (§307), steht auf dem dritten Reiter. Was nur der Träger
  * darf — Fristen stellen, das Zugriffsprotokoll öffnen, das Aufräumen
- * auslösen — steht auf dem dritten Reiter und wird dort von der Schnittstelle
+ * auslösen — steht auf dem vierten und wird dort von der Schnittstelle
  * entschieden, nicht von dieser Datei.
  */
 
-interface Zahlen { gesamt: number; da: number; gegangen: number; abgemeldet: number; erwartet: number }
+interface Zahlen {
+  gesamt: number; da: number; gegangen: number; abgemeldet: number; erwartet: number
+  /** §306 Von den Eltern gemeldet, von der Gruppe noch nicht bestätigt. */
+  gemeldet: number
+  /** §307 Von den Erwarteten: wie viele schon als nicht erschienen gelten. */
+  nichtErschienen: number
+}
 
 interface Uebersicht {
   tag: string
@@ -29,10 +39,12 @@ interface Uebersicht {
   }[]
   summe: Zahlen
   ohneGruppe: { id: string; vorname: string; nachname: string }[]
+  /** §308 Kinder, für die eine Eintragung der Eltern auf Bestätigung wartet. */
+  offeneEintragungen: { id: string; vorname: string; nachname: string; anzahl: number }[]
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'kinder' | 'fristen'
+type Reiter = 'heute' | 'kinder' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -56,12 +68,17 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit" role="tablist">
-        {([['heute', 'Heute'], ['kinder', 'Kinder'], ['fristen', 'Datenschutz & Fristen']] as const).map(([id, text]) => (
+      {/* Vier Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+          lässt sich dann wischen, statt die Seite breiter zu machen. */}
+      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
+        {([
+          ['heute', 'Heute'], ['kinder', 'Kinder'], ['einstellungen', 'Einstellungen'],
+          ['fristen', 'Datenschutz & Fristen'],
+        ] as const).map(([id, text]) => (
           <button
             key={id} role="tab" aria-selected={reiter === id} data-kita-reiter={id}
             onClick={() => setReiter(id)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
               reiter === id ? 'bg-white text-navy shadow-sm' : 'text-gray-500 hover:text-navy'}`}
           >
             {text}
@@ -75,6 +92,7 @@ export function KitaLeitung() {
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}
+      {reiter === 'einstellungen' && <KitaEinstellungen />}
       {reiter === 'fristen' && <KitaFristen />}
     </div>
   )
@@ -140,7 +158,43 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
             </div>
           ))}
         </div>
+        {(daten.summe.gemeldet > 0 || daten.summe.nichtErschienen > 0) && (
+          <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-3"
+            data-kita="summe-hinweis">
+            {[
+              daten.summe.gemeldet > 0
+                ? `${daten.summe.gemeldet} von den Eltern gemeldet, von der Gruppe noch nicht bestätigt`
+                : null,
+              daten.summe.nichtErschienen > 0
+                ? `${daten.summe.nichtErschienen} nicht erschienen und nicht abgemeldet`
+                : null,
+            ].filter(Boolean).join(' · ')}
+          </p>
+        )}
       </div>
+
+      {daten.offeneEintragungen.length > 0 && (
+        <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4" data-kita="offene-eintragungen">
+          <p className="text-sm font-semibold text-teal-900 flex items-center gap-2">
+            <UserCheck size={16} />
+            {daten.offeneEintragungen.length === 1
+              ? 'Für ein Kind wartet eine Abholperson auf Bestätigung'
+              : `Für ${daten.offeneEintragungen.length} Kinder warten Abholpersonen auf Bestätigung`}
+          </p>
+          <p className="text-xs text-teal-900 mt-1">
+            Von den Eltern eingetragen. Sie gilt erst, wenn die Einrichtung sie bestätigt hat —
+            bis dahin steht sie in keiner Gruppenliste, und niemand wird an sie übergeben.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-2.5">
+            {daten.offeneEintragungen.map(k => (
+              <button key={k.id} onClick={() => onKindOeffnen(k.id)} data-kita="eintragung-oeffnen"
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-teal-300 text-teal-900">
+                {k.vorname} {k.nachname}{k.anzahl > 1 ? ` (${k.anzahl})` : ''} — prüfen
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {daten.ohneGruppe.length > 0 && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-kita="ohne-gruppe">
@@ -196,8 +250,20 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 text-xs font-semibold tabular-nums">
                   <span className="px-2 py-1 rounded-lg bg-teal-50 text-teal-700">{g.zahlen.da} da</span>
-                  {g.zahlen.erwartet > 0 && (
-                    <span className="px-2 py-1 rounded-lg bg-gray-100 text-navy">{g.zahlen.erwartet} fehlen</span>
+                  {g.zahlen.gemeldet > 0 && (
+                    <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800" data-kita="gruppe-gemeldet">
+                      {g.zahlen.gemeldet} gemeldet
+                    </span>
+                  )}
+                  {g.zahlen.nichtErschienen > 0 && (
+                    <span className="px-2 py-1 rounded-lg bg-amber-50 text-amber-800" data-kita="gruppe-nicht-erschienen">
+                      {g.zahlen.nichtErschienen} nicht erschienen
+                    </span>
+                  )}
+                  {g.zahlen.erwartet - g.zahlen.nichtErschienen > 0 && (
+                    <span className="px-2 py-1 rounded-lg bg-gray-100 text-navy">
+                      {g.zahlen.erwartet - g.zahlen.nichtErschienen} fehlen
+                    </span>
                   )}
                 </div>
               </button>
