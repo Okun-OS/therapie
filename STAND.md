@@ -16,10 +16,10 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — Stufe 1 und 2 von 11 sind fertig (§297–§309); als Nächstes Stufe 3, der Aufkleber an der Tür |
+| **Baustelle** | **Kita-Edition** — Stufe 1 ist fertig, Stufe 2 bis auf zwei Punkte (§297–§309); als Nächstes Stufe 3, die Tür — mit den beiden Resten aus Stufe 2 |
 | **Zuletzt fertig** | §305–§309 **Kita-Edition, Stufe 2 — der Zugang der Eltern**: Einladung durch die Leitung (ein bestehendes Konto wird nie überschrieben — die Erzieherin mit eigenem Kind bleibt Erzieherin); „ist da" durch Eltern zählt erst, wenn die Gruppe es bestätigt; Abmelden; „nicht erschienen" je Haus eingestellt, mit Antwort der Eltern; Abholpersonen mit Kennwort und Bestätigung durch die Einrichtung, Zurücknehmen wirkt sofort; Löschkonzept für alles Neue. Davor §297–§302 Stufe 1 |
 | **Nachweisstand** | **2610/2610 in 68 Prüfungen** — der automatische Lauf auf GitHub für `601c05a`, frische Datenbank, Produktionsmodus (beide Läufe). Vorher hier: der ganze Lauf mit 2606/2606 und die drei Kita-Prüfungen einzeln mit 382/382 · 1997 Modultests · Bauen sauber · Browser: Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 42 eingebaute Fehler, alle gefunden · live ausgerollt und nachgesehen: die neuen Seiten antworten, die Migration ist durch · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) |
-| **Als Nächstes** | Kita-Edition Stufe 3: Aufkleber/QR an der Tür — der Tipp am Eingang ersetzt das Suchen in der App |
+| **Als Nächstes** | Kita-Edition Stufe 3: Aufkleber/QR an der Tür — der Tipp am Eingang ersetzt das Suchen in der App. Dabei die zwei Reste aus Stufe 2: „ist weg" als Meldung der Eltern und die Warteschlange ohne Netz |
 | **Danach** | Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 und 2 fertig, nachgewiesen | Stufe 3: Aufkleber an der Tür. Vorher: `KITA_SCHLUESSEL` in Railway setzen; zwei Entscheidungen in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 fertig, Stufe 2 bis auf zwei Punkte; nachgewiesen | Stufe 3: die Tür, mit den zwei Resten aus Stufe 2. Vorher: `KITA_SCHLUESSEL` in Railway setzen; zwei Entscheidungen in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -102,7 +102,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 und 2 fertig, neun Stufen offen
+### Kita-Edition — Stufe 1 fertig, Stufe 2 bis auf zwei Punkte, neun Stufen offen
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -131,7 +131,7 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       Frist, alles im Verarbeitungsverzeichnis des Trägers
 - [x] ~~**Oberflächen**~~ ✅ §302 — „Gruppe" für die Fachkraft, „Kinder" für
       Leitung und Träger (Heute, Kinderakte, Datenschutz & Fristen)
-- [x] ~~**Stufe 2 — der Zugang der Eltern**~~ ✅ §305–§309
+- [x] ~~**Stufe 2 — der Zugang der Eltern**~~ ✅ §305–§309 (zwei Punkte offen, siehe unten)
   - **Einladung** (§305): Die Leitung lädt einen bestätigten Sorgeberechtigten
     aus der Kinderakte ein. In der Datenbank steht nur der Hash des
     Schlüssels, in der E-Mail kein Kind. Gibt es zu der Adresse schon ein
@@ -161,10 +161,21 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
     Kontakten. Im Protokoll bleibt, was getan wurde, ohne die Adresse. Die
     Auskunft über ein Kind nennt nicht die Adresse des anderen Elternteils,
     und im Eltern-Bereich sieht niemand die Telefonnummer des anderen
-- [ ] **Offen aus Stufe 2:** Hinweise aufs TELEFON der Eltern (heute E-Mail —
-      braucht Firebase und einen Umbau, die Geräte hängen am Mitarbeiter).
-      Geschwister auf einen Schlag einladen (heute je Kind). Authenticator
-      und SMS als zweiter Schritt für Eltern (heute nur der Code per E-Mail)
+- [ ] **Aus Stufe 2 NICHT gebaut, obwohl es im Konzept unter Stufe 2 steht**
+      (§10) — beides kommt mit Stufe 3, weil es an der Tür gebraucht wird:
+  - **„Mia ist weg"** als Meldung der Eltern. Gebaut ist nur „ist da"; das
+    Gehen bucht bisher allein die Fachkraft
+  - **Die Warteschlange ohne Netz** für die Meldung der Eltern (annehmen,
+    später nachreichen, mit der Uhrzeit des Tippens)
+
+  Im Commit zu §305–§309 und in der Meldung dazu stand „Stufe 2 fertig".
+  Das war zu früh gesagt: Ich hatte gegen meine eigene Aufgabenliste
+  abgehakt statt gegen das Konzept.
+- [ ] **Sonst offen aus Stufe 2:** Hinweise aufs TELEFON der Eltern (heute
+      E-Mail — braucht Firebase und einen Umbau, die Geräte hängen am
+      Mitarbeiter). Geschwister auf einen Schlag einladen (heute je Kind).
+      Authenticator und SMS als zweiter Schritt für Eltern (heute nur der
+      Code per E-Mail)
 - [ ] **Stufe 3 — Aufkleber/QR an der Tür.** Stufe 4 — Nachweise und
       Jahresmeldung. Stufe 5 — Anwesenheit und Betreuungszeiten als
       Personalbedarf im Dienstplan

@@ -1,6 +1,9 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Stand 08.12.2026: Stufe 1 und Stufe 2 sind gebaut und nachgewiesen.**
+> **Stand 08.12.2026: Stufe 1 ist gebaut und nachgewiesen, Stufe 2 bis auf
+> zwei Punkte** — „ist weg" als Meldung der Eltern und die Warteschlange ohne
+> Netz stehen in §10 unter Stufe 2 und sind noch nicht gebaut; sie kommen mit
+> Stufe 3.
 > Stufe 1 (§297–§302): der Schalter je Kunde, Kinder und Abholberechtigte,
 > die Tagesliste der Fachkraft mit Dienstbindung, Kommen und Gehen, das
 > Löschkonzept, die Oberflächen. Stufe 2 (§305–§309): der Zugang der Eltern —
