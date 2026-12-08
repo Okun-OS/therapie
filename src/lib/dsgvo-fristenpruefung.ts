@@ -1,4 +1,5 @@
 import { DATENARTEN } from './dsgvo-katalog'
+import { KINDER_DATENARTEN } from './kita/loeschkonzept'
 
 /**
  * §154 Die Prüfung der Löschfristen — Stück für Stück gegen die Vorschrift.
@@ -312,6 +313,21 @@ export const PRUEFUNGEN: Fristpruefung[] = [
       + 'Aufsichtsbehörden steht.',
   },
   {
+    id: 'kita_zugriffe',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Für das Zugriffsprotokoll auf Kinderdaten gibt es keine gesetzliche '
+      + 'Frist. Art. 32 Abs. 1 DSGVO verlangt, die Vertraulichkeit sichern und '
+      + 'überprüfen zu können; Art. 5 Abs. 1 lit. e DSGVO begrenzt die '
+      + 'Speicherung auf das Erforderliche. Die Voreinstellung von 90 Tagen ist '
+      + 'eine Wertung: lang genug, um einer Beschwerde nachzugehen, kurz genug, '
+      + 'dass daraus kein Verhaltensprofil wird. Der Träger kann sie ändern.',
+    befund:
+      'Das Protokoll ist eine technische Einrichtung, die zur Überwachung des '
+      + 'Verhaltens geeignet ist (§87 Abs. 1 Nr. 6 BetrVG). Wo es einen '
+      + 'Betriebsrat gibt, gehört es vor dem ersten Einsatz mit ihm vereinbart.',
+  },
+  {
     id: 'protokolle',
     sicherheit: 'auslegung',
     herleitung:
@@ -348,3 +364,105 @@ export function ungeprueft(): string[] {
     .filter(d => !PRUEFUNGEN.some(p => p.id === d.id))
     .map(d => d.id)
 }
+
+// ── §300 Die Fristen der Kinderdaten ───────────────────────────────────────
+
+/**
+ * Dieselbe Prüfung für das Löschkonzept der Kinder (`kita/loeschkonzept.ts`).
+ *
+ * Eigene Liste, eigene Kennungen (`kind_…`, wie im Verzeichnis): Die Fragen
+ * gehen an jemand anderen. Über Lohnfristen entscheidet der Steuerberater —
+ * über die Aufbewahrung von Anwesenheiten der TRÄGER, zusammen mit seiner
+ * Aufsicht und seinem Zuwendungsgeber.
+ *
+ * ZWEI PUNKTE STEHEN AUSDRÜCKLICH ALS FRAGE DA
+ * Sie sind nicht beantwortet, und ein Programm, das so täte, als wären sie
+ * es, würde dem Träger eine Sicherheit verkaufen, die es nicht gibt.
+ */
+export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
+  {
+    id: 'kind_anwesenheit',
+    sicherheit: 'klaeren',
+    herleitung:
+      '§47 Abs. 2 SGB VIII verlangt eine „mindestens fünfjährige Aufbewahrung" '
+      + 'der einrichtungsbezogenen Aufzeichnungen und nennt ausdrücklich die '
+      + 'Unterlagen „zur Belegung der Einrichtung". Die fünf Jahre stehen dort '
+      + 'wörtlich. Gerechnet wird je Aufzeichnung ab dem Ende des Kalenderjahres, '
+      + 'aus dem sie stammt; danach bleibt nur die Zahl je Gruppe und Tag '
+      + '(Art. 5 Abs. 1 lit. e DSGVO: begrenzt ist die Identifizierung).',
+    frage:
+      'Zwei Dinge sagt §47 nicht. Erstens, ob zur „Belegung" die tagesgenaue '
+      + 'Anwesenheit jedes einzelnen Kindes gehört oder nur die Zahl der '
+      + 'belegten Plätze. Zweitens, ob Landesrecht oder der Zuwendungsbescheid '
+      + 'eine längere Frist verlangen. Frage an den Träger und dessen '
+      + 'Datenschutzbeauftragten: Welche Anwesenheitsnachweise verlangt die '
+      + 'Finanzierungsvereinbarung, und wie lange? Die Frist lässt sich im '
+      + 'Programm nach oben stellen, nie unter fünf Jahre.',
+  },
+  {
+    id: 'kind_abmeldungen',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Für Abmeldungen gibt es keine eigene Aufbewahrungsvorschrift. Sie '
+      + 'gehören zum Bild der Belegung und folgen deshalb der Frist der '
+      + 'Anwesenheiten (§47 Abs. 2 SGB VIII). Der GRUND folgt ihr nicht: Er ist '
+      + 'freiwillig, oft ein Gesundheitsdatum (Art. 9 DSGVO), und mit dem Ende '
+      + 'der Betreuung entfällt jeder Zweck (Art. 5 Abs. 1 lit. e DSGVO).',
+  },
+  {
+    id: 'kind_kontakte',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Mit dem Ende der Betreuung entfällt der '
+      + 'Zweck, und die Daten sind zu löschen (Art. 17 Abs. 1 lit. a DSGVO). Die '
+      + '30 Tage Nachlauf sind eine Wertung — sie fangen ein versehentlich '
+      + 'eingetragenes Enddatum auf, bevor Namen und Nummern verloren sind.',
+    frage:
+      'Mit dem Kontakt geht auch der Verweis „abgeholt von" in den '
+      + 'aufbewahrten Anwesenheiten. Danach lässt sich nicht mehr nachweisen, '
+      + 'WEM ein Kind übergeben wurde. Frage an den Träger und dessen '
+      + 'Datenschutzbeauftragten: Soll das für die Dauer möglicher Ansprüche '
+      + 'aus der Aufsichtspflicht nachweisbar bleiben (Regelverjährung drei '
+      + 'Jahre, §195 BGB) — oder genügt der Monat?',
+  },
+  {
+    id: 'kind_stammdaten',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine eigene Vorschrift. Solange namentliche Anwesenheiten nach §47 '
+      + 'Abs. 2 SGB VIII aufzubewahren sind, muss es den Namen dazu geben; mit '
+      + 'der letzten entfällt der Zweck (Art. 5 Abs. 1 lit. e DSGVO). Die '
+      + 'Hinweise für die Gruppe gehen schon mit dem Ende der Betreuung — in '
+      + 'ihnen steht erfahrungsgemäß Gesundheitliches.',
+  },
+  {
+    id: 'kind_zugriffe',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Dieselbe Aufzeichnung wie das Zugriffsprotokoll der Beschäftigten, von '
+      + 'der Seite des Kindes her. Keine gesetzliche Frist; sie dient der '
+      + 'Sicherheit der Verarbeitung (Art. 32 Abs. 1 DSGVO) und bleibt die '
+      + 'eingestellte Protokollfrist, in der Voreinstellung 90 Tage.',
+  },
+]
+
+/** Datenarten der Kinder, für die noch keine Prüfung vorliegt. */
+export function kinderUngeprueft(): string[] {
+  return KINDER_DATENARTEN
+    .map(d => `kind_${d.id}`)
+    .filter(id => !KINDER_PRUEFUNGEN.some(p => p.id === id))
+}
+
+/**
+ * Die Prüfungen, die bei einem Kunden überhaupt zutreffen. Ohne Kita-Edition
+ * steht weder eine Kinder-Frist darin noch das Zugriffsprotokoll auf
+ * Kinderdaten — eine Frage an den Träger hat im Verzeichnis eines Pflegeheims
+ * nichts zu suchen.
+ */
+export function pruefungenFuer(editionen: { kita: boolean }): Fristpruefung[] {
+  const nurKita = new Set(DATENARTEN.filter(d => d.edition === 'kita').map(d => d.id))
+  return editionen.kita
+    ? [...PRUEFUNGEN, ...KINDER_PRUEFUNGEN]
+    : PRUEFUNGEN.filter(p => !nurKita.has(p.id))
+}
+

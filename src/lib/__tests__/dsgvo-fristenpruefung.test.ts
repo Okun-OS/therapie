@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { DATENARTEN, datenart } from '../dsgvo-katalog'
 import {
   PRUEFUNGEN, pruefungZu, offeneFragen, befunde, ungeprueft, SICHERHEIT_TEXT,
+  KINDER_PRUEFUNGEN, kinderUngeprueft, pruefungenFuer,
 } from '../dsgvo-fristenpruefung'
+import { KINDER_DATENARTEN } from '../kita/loeschkonzept'
 
 /**
  * §154 Diese Tests halten die Prüfung an den Katalog. Eine neue Datenart ohne
@@ -129,3 +131,60 @@ describe('Der Nachweis der Belehrung wird nicht mehr sofort gelöscht', () => {
     expect(datenart('nachweise')!.modelle).not.toContain('BelehrungBestaetigung')
   })
 })
+
+describe('§300 Die Fristen der Kinderdaten sind geprüft', () => {
+  it('lässt keine Datenart der Kinder ungeprüft', () => {
+    expect(kinderUngeprueft(),
+      'Diese Datenarten der Kinder haben keine geprüfte Frist:\n  '
+      + kinderUngeprueft().join('\n  '),
+    ).toEqual([])
+  })
+
+  it('prüft nichts, was es nicht gibt, und nichts doppelt', () => {
+    const erlaubt = new Set(KINDER_DATENARTEN.map(d => `kind_${d.id}`))
+    expect(KINDER_PRUEFUNGEN.filter(p => !erlaubt.has(p.id)).map(p => p.id)).toEqual([])
+    const ids = KINDER_PRUEFUNGEN.map(p => p.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(ids.length).toBe(KINDER_DATENARTEN.length)
+  })
+
+  it('leitet jede Frist in Sätzen und mit Fundstelle her', () => {
+    for (const p of KINDER_PRUEFUNGEN) {
+      expect(p.herleitung.length, `${p.id}: zu knapp`).toBeGreaterThan(80)
+      expect(p.herleitung, `${p.id}: keine Vorschrift genannt`).toMatch(/§|Art\./)
+    }
+  })
+
+  it('stellt die offenen Fragen an den Träger, nicht an den Steuerberater', () => {
+    const offen = KINDER_PRUEFUNGEN.filter(p => p.sicherheit === 'klaeren')
+    expect(offen.length).toBeGreaterThan(0)
+    for (const p of offen) {
+      expect(p.frage, `${p.id}: als zu klären markiert, aber ohne Frage`).toBeTruthy()
+      expect(p.frage!.length).toBeGreaterThan(50)
+      expect(p.frage!, `${p.id}: ohne Adressat`).toMatch(/Träger/)
+    }
+  })
+
+  it('gibt die fünf Jahre nicht als geklärt aus', () => {
+    // §47 nennt die Zahl — aber nicht, ob die tagesgenaue Anwesenheit dazu
+    // gehört. Das steht als Frage da, nicht als Feststellung.
+    const a = KINDER_PRUEFUNGEN.find(p => p.id === 'kind_anwesenheit')!
+    expect(a.sicherheit).toBe('klaeren')
+    expect(a.herleitung).toMatch(/§47 Abs\. 2 SGB VIII/)
+    expect(a.frage).toMatch(/Finanzierungsvereinbarung|Zuwendungsbescheid/)
+  })
+
+  it('zeigt einem Kunden ohne Kita-Edition keine Kinder-Fristen', () => {
+    const ohne = pruefungenFuer({ kita: false })
+    expect(ohne.filter(p => p.id.startsWith('kind_'))).toEqual([])
+    expect(ohne.find(p => p.id === 'kita_zugriffe')).toBeUndefined()
+    expect(ohne.length).toBe(PRUEFUNGEN.length - 1)
+  })
+
+  it('GEGENPROBE: mit Edition stehen sie alle da', () => {
+    const mit = pruefungenFuer({ kita: true })
+    expect(mit.filter(p => p.id.startsWith('kind_')).length).toBe(KINDER_PRUEFUNGEN.length)
+    expect(mit.find(p => p.id === 'kita_zugriffe')).toBeDefined()
+  })
+})
+

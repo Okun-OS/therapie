@@ -294,6 +294,18 @@ const ABFRAGEN: Record<string, (employeeId: string) => Promise<unknown[]>> = {
       bearbeitetAm: true, createdAt: true,
     },
   }),
+  // §300 Die eigenen Zugriffe auf Kinderdaten. OHNE das Kind: Welches Kind
+  // gemeint war, ist dessen Datum und gehört nicht in die Auskunft einer
+  // Fachkraft. Art, Gruppe und Zeitpunkt sind ihr Verhalten — das schon.
+  KitaZugriff: async id => {
+    const konten = await prisma.user.findMany({ where: { employeeId: id }, select: { id: true } })
+    if (konten.length === 0) return []
+    return prisma.kitaZugriff.findMany({
+      where: { userId: { in: konten.map(k => k.id) } },
+      select: { art: true, unitId: true, am: true },
+      orderBy: { am: 'asc' },
+    })
+  },
   // Welches Telefon, aber nicht die Kennung selbst: Die ist ein Schlüssel,
   // mit dem sich Benachrichtigungen verschicken lassen.
   Geraet: id => prisma.geraet.findMany({
@@ -350,7 +362,9 @@ export async function auskunftErstellen(employeeId: string): Promise<Auskunft | 
       ? prisma.location.findUnique({ where: { id: mitarbeiter.locationId }, select: { name: true } })
       : null,
     mitarbeiter.customerId
-      ? prisma.customer.findUnique({ where: { id: mitarbeiter.customerId }, select: { name: true } })
+      ? prisma.customer.findUnique({
+        where: { id: mitarbeiter.customerId }, select: { name: true, kitaEdition: true },
+      })
       : null,
   ])
 
@@ -369,8 +383,17 @@ export async function auskunftErstellen(employeeId: string): Promise<Auskunft | 
   })
 
   for (const art of DATENARTEN) {
+    // §300 GELESEN wird jede Datenart, auch die einer Edition, die der
+    // Arbeitgeber nicht (mehr) hat — liegt dort etwas, gehört es in die
+    // Auskunft. Nur die LEERE Zeile entfällt: „Zugriffe auf Kinderdaten:
+    // keine" hat in der Auskunft an die Pflegekraft eines Heims nichts
+    // verloren.
     const daten = await blockLaden(art, employeeId)
-    if (daten.length === 0) { ohneDaten.push(art.bezeichnung); continue }
+    if (daten.length === 0) {
+      const fremd = art.edition === 'kita' && kunde?.kitaEdition !== true
+      if (!fremd) ohneDaten.push(art.bezeichnung)
+      continue
+    }
     bloecke.push({
       id: art.id,
       bezeichnung: art.bezeichnung,

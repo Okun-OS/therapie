@@ -479,6 +479,11 @@ export interface User {
   customerName?: string
   position?: string
   avatarUrl?: string
+  /**
+   * §299 Hat der Kunde die Kita-Edition? Steuert NUR das Menü — die Sperre
+   * selbst sitzt an jeder Schnittstelle (`kita/zugang.ts`).
+   */
+  kitaEdition?: boolean
 }
 
 export interface DashboardStats {
@@ -573,6 +578,8 @@ export interface Customer {
   roles?: string[]
   legalContractDate?: string
   legalContractNotes?: string
+  /** §299 Ist die Kita-Edition für diesen Kunden freigeschaltet? */
+  kitaEdition?: boolean
 }
 
 export interface TestAccount {

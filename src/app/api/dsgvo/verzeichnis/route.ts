@@ -6,9 +6,7 @@ import {
   verzeichnisFuerKunden, verzeichnisAlsAuftragsverarbeiter, anbieter,
 } from '@/lib/dsgvo-verzeichnis'
 import { MASSNAHMEN, RUBRIKEN, STAND_TEXT, zusammenfassung } from '@/lib/dsgvo-tom'
-import {
-  PRUEFUNGEN, SICHERHEIT_TEXT, offeneFragen, befunde,
-} from '@/lib/dsgvo-fristenpruefung'
+import { SICHERHEIT_TEXT, pruefungenFuer } from '@/lib/dsgvo-fristenpruefung'
 
 export const dynamic = 'force-dynamic'
 
@@ -50,11 +48,14 @@ export async function GET(req: NextRequest) {
 
   // §154 Die Prüfung der Löschfristen liegt bei — sie ist der Teil, den man
   // dem Steuerberater und dem Datenschutzbeauftragten vorlegt.
-  const fristen = {
-    sicherheitText: SICHERHEIT_TEXT,
-    pruefungen: PRUEFUNGEN,
-    offeneFragen: offeneFragen(),
-    befunde: befunde(),
+  const fristenFuer = (kita: boolean) => {
+    const zutreffend = pruefungenFuer({ kita })
+    return {
+      sicherheitText: SICHERHEIT_TEXT,
+      pruefungen: zutreffend,
+      offeneFragen: zutreffend.filter(p => p.sicherheit === 'klaeren'),
+      befunde: zutreffend.filter(p => !!p.befund),
+    }
   }
 
   if (session.role === 'okun') {
@@ -65,7 +66,9 @@ export async function GET(req: NextRequest) {
       details: { art: 'auftragsverarbeiter' },
     }).catch(() => undefined)
     return NextResponse.json({
-      art: 'auftragsverarbeiter', verzeichnis: v, massnahmen, fristen,
+      // OKUN sieht alles, was das Programm kann — also mit Kita-Edition.
+      art: 'auftragsverarbeiter', verzeichnis: v, massnahmen,
+      fristen: fristenFuer(true),
     })
   }
 
@@ -88,10 +91,17 @@ export async function GET(req: NextRequest) {
   const anschrift = [e?.strasse, [e?.plz, e?.ort].filter(Boolean).join(' ')]
     .filter(Boolean).join(', ') || null
 
+  // §300 Mit der Kita-Edition gehören die Verarbeitungen der Kinderdaten ins
+  // Verzeichnis des Trägers — ohne sie wäre es ab dem ersten Kind unvollständig.
+  const kunde = await prisma.customer.findUnique({
+    where: { id: customerId }, select: { kitaEdition: true },
+  })
+
   const v = verzeichnisFuerKunden({
     name: e?.organizationName ?? 'Unbenannter Betrieb',
     anschrift,
     kontakt: e?.notificationEmail || null,
+    kitaEdition: kunde?.kitaEdition === true,
   })
 
   await logAudit({
@@ -104,7 +114,7 @@ export async function GET(req: NextRequest) {
     art: 'verantwortlicher',
     verzeichnis: v,
     massnahmen,
-    fristen,
+    fristen: fristenFuer(kunde?.kitaEdition === true),
     // Damit im Dokument steht, wer der Auftragsverarbeiter ist — ohne dass
     // die Oberfläche das wissen muss.
     auftragsverarbeiter: anbieter(),

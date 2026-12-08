@@ -403,6 +403,23 @@ const ZUGRIFF: Record<string, Zugriff> = {
     zaehlen: (db, k) => db.loeschantrag.count({ where: { employeeId: k.employeeId } }),
     loeschen: (db, k) => db.loeschantrag.deleteMany({ where: { employeeId: k.employeeId } }).then(zahl),
   },
+  // §300 Das Zugriffsprotokoll der Kita-Edition hängt am Konto, nicht am
+  // Mitarbeiter. Beim Anonymisieren bleibt die Zeile — sie ist zugleich die
+  // Auskunft an die Eltern, DASS jemand die Daten ihres Kindes geöffnet hat.
+  KitaZugriff: {
+    zaehlen: (db, k) => k.userIds.length
+      ? db.kitaZugriff.count({ where: { userId: { in: k.userIds } } })
+      : Promise.resolve(0),
+    loeschen: (db, k) => k.userIds.length
+      ? db.kitaZugriff.deleteMany({ where: { userId: { in: k.userIds } } }).then(zahl)
+      : Promise.resolve(0),
+    anonymisieren: (db, k) => k.userIds.length
+      ? db.kitaZugriff.updateMany({
+        where: { userId: { in: k.userIds } },
+        data: { userId: k.pseudonym },
+      }).then(zahl)
+      : Promise.resolve(0),
+  },
   // §139 Die Gerätekennung verschwindet mit der Person. Bliebe sie stehen,
   // bekäme das Telefon weiter Benachrichtigungen für jemanden, den es im
   // System nicht mehr gibt — und auf einem Diensttelefon läse sie der
@@ -463,6 +480,12 @@ export interface DatenartBefund {
   aufbewahrungBis: string | null
   /** Darf zum Stichtag tatsächlich entfernt werden */
   frei: boolean
+  /**
+   * §300 Datenart einer Edition, die der Betrieb nicht hat — und es liegt
+   * nichts dazu vor. Die Zeile bleibt im Befund (das Löschen arbeitet immer
+   * den ganzen Katalog ab), wird aber nicht angezeigt.
+   */
+  nichtZutreffend?: boolean
 }
 
 export interface LoeschPruefung {
@@ -566,6 +589,11 @@ export async function loeschPruefung(
 
   const profil = await prisma.employeePayrollProfile.findUnique({ where: { employeeId } })
   const austritt = profil?.austrittsdatum ? new Date(profil.austrittsdatum) : null
+  const kunde = mitarbeiter.customerId
+    ? await prisma.customer.findUnique({
+      where: { id: mitarbeiter.customerId }, select: { kitaEdition: true },
+    })
+    : null
 
   const befunde: DatenartBefund[] = []
   const summe = { geloescht: 0, anonymisiert: 0, gesperrt: 0 }
@@ -591,6 +619,8 @@ export async function loeschPruefung(
       begruendung: art.begruendung,
       aufbewahrungBis: ende,
       frei,
+      ...(art.edition === 'kita' && kunde?.kitaEdition !== true && anzahl === 0
+        ? { nichtZutreffend: true } : {}),
     })
 
     if (frei && art.behandlung !== 'anonymisieren') summe.geloescht += anzahl

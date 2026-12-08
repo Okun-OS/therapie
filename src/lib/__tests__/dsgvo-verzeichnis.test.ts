@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { DATENARTEN } from '../dsgvo-katalog'
+import { DATENARTEN, datenartenFuer } from '../dsgvo-katalog'
+import { KINDER_DATENARTEN } from '../kita/loeschkonzept'
 import {
   MASSNAHMEN, RUBRIKEN, offenePunkte, zusammenfassung, nachRubrik,
 } from '../dsgvo-tom'
@@ -180,7 +181,11 @@ describe('Art. 30 Abs. 1 — das Verzeichnis für den Kunden', () => {
   )
 
   it('führt jede Datenart aus dem Katalog als Tätigkeit', () => {
-    expect(v.taetigkeiten.length).toBe(DATENARTEN.length)
+    // §300 Ohne Kita-Edition: alle Datenarten, die es bei diesem Kunden geben
+    // kann. Vorher stand hier `DATENARTEN.length` — das war richtig, solange
+    // jede Datenart bei jedem Kunden vorkam.
+    expect(v.taetigkeiten.length).toBe(datenartenFuer({ kita: false }).length)
+    expect(datenartenFuer({ kita: false }).length).toBeLessThan(DATENARTEN.length)
   })
 
   it('gibt jeder Tätigkeit Zweck und Rechtsgrundlage', () => {
@@ -233,5 +238,72 @@ describe('Art. 30 Abs. 1 — das Verzeichnis für den Kunden', () => {
     const ohne = verzeichnisFuerKunden({ name: 'X' })
     expect(ohne.ergaenzen.join(' ')).toMatch(/Anschrift/)
     expect(ohne.ergaenzen.join(' ')).toMatch(/Kontaktadresse/)
+  })
+})
+
+describe('§300 Das Verzeichnis eines Trägers mit Kita-Edition', () => {
+  const mit = verzeichnisFuerKunden(
+    { name: 'Kita Sonnenschein', anschrift: 'Musterweg 1', kitaEdition: true },
+    new Date('2026-12-07T00:00:00Z'),
+  )
+  const ohne = verzeichnisFuerKunden(
+    { name: 'Pflegeheim Am Park', anschrift: 'Musterweg 2' },
+    new Date('2026-12-07T00:00:00Z'),
+  )
+  const kinder = mit.taetigkeiten.filter(t => t.id.startsWith('kind_'))
+
+  it('führt jede Datenart der Kinder als eigene Tätigkeit', () => {
+    expect(kinder.length).toBe(KINDER_DATENARTEN.length)
+    expect(kinder.length).toBeGreaterThan(3)
+  })
+
+  it('GEGENPROBE: ohne Edition steht keine Verarbeitung von Kinderdaten drin', () => {
+    // Ein Verzeichnis, das Verarbeitungen nennt, die es im Betrieb nicht
+    // gibt, ist genauso falsch wie eines, dem welche fehlen.
+    expect(ohne.taetigkeiten.filter(t => t.id.startsWith('kind_'))).toEqual([])
+    expect(ohne.taetigkeiten.find(t => t.id === 'kita_zugriffe')).toBeUndefined()
+    expect(JSON.stringify(ohne.taetigkeiten)).not.toMatch(/Kind|Kita/)
+  })
+
+  it('nennt mit Edition auch das Zugriffsprotokoll der Beschäftigten', () => {
+    const zeile = mit.taetigkeiten.find(t => t.id === 'kita_zugriffe')!
+    expect(zeile.betroffene).toBe('Beschäftigte')
+    expect(zeile.rechtsgrundlage).toMatch(/§87 Abs\. 1 Nr\. 6 BetrVG/)
+  })
+
+  it('gibt jeder Tätigkeit Zweck, Rechtsgrundlage und Empfänger', () => {
+    for (const t of kinder) {
+      expect(t.zweck, t.id).not.toBe('—')
+      expect(t.rechtsgrundlage, `${t.id}: keine Fundstelle`).toMatch(/Art\.|§/)
+      expect(t.empfaenger.length, `${t.id}: keine Empfänger`).toBeGreaterThan(0)
+      expect(t.loeschung.length, `${t.id}: keine Löschung`).toBeGreaterThan(10)
+    }
+  })
+
+  it('stützt die Anwesenheit auf den Vertrag UND auf §47 SGB VIII', () => {
+    const a = kinder.find(t => t.id === 'kind_anwesenheit')!
+    expect(a.rechtsgrundlage).toMatch(/lit\. b/)
+    expect(a.rechtsgrundlage).toMatch(/§47 Abs\. 2 SGB VIII/)
+    expect(a.loeschung).toMatch(/fünf Jahre/)
+  })
+
+  it('verschweigt beim Abwesenheitsgrund das Gesundheitsdatum nicht', () => {
+    const a = kinder.find(t => t.id === 'kind_abmeldungen')!
+    expect(a.rechtsgrundlage).toMatch(/Art\. 9 Abs\. 2 lit\. a/)
+    expect(a.rechtsgrundlage).toMatch(/Einwilligung/)
+  })
+
+  it('nennt bei den Kontakten die Dritten als Betroffene', () => {
+    // Abholberechtigte sind nicht Vertragspartner — sie stehen im
+    // Verzeichnis, weil ihre Namen und Nummern verarbeitet werden.
+    const k = kinder.find(t => t.id === 'kind_kontakte')!
+    expect(k.betroffene).toMatch(/Abholberechtigte/)
+    expect(k.rechtsgrundlage).toMatch(/lit\. f/)
+  })
+
+  it('unterscheidet Kinder von Beschäftigten', () => {
+    expect(kinder.find(t => t.id === 'kind_stammdaten')!.betroffene).toMatch(/Kinder/)
+    expect(mit.taetigkeiten.find(t => t.id === 'lohnkonto')!.betroffene)
+      .toMatch(/Beschäftigte/)
   })
 })

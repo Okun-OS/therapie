@@ -1,4 +1,5 @@
-import { DATENARTEN, BEHANDLUNG_TEXT, type Datenart } from './dsgvo-katalog'
+import { DATENARTEN, BEHANDLUNG_TEXT, datenartenFuer, type Datenart } from './dsgvo-katalog'
+import { KINDER_DATENARTEN, type KinderDatenart } from './kita/loeschkonzept'
 import { MASSNAHMEN, offenePunkte } from './dsgvo-tom'
 
 /**
@@ -530,6 +531,111 @@ const ZWECKE: Record<string, { zweck: string; rechtsgrundlage: string; empfaenge
     rechtsgrundlage: 'Art. 5 Abs. 2, Art. 32 Abs. 1 DSGVO',
     empfaenger: ['Aufsichtsbehörde auf Verlangen'],
   },
+  kita_zugriffe: {
+    zweck:
+      'Nachweis, dass die Daten der Kinder nur von Fachkräften im Dienst '
+      + 'geöffnet werden, und Aufklärung eines Missbrauchs.',
+    rechtsgrundlage:
+      'Art. 32 Abs. 1, Art. 5 Abs. 2 DSGVO; §26 BDSG. Wo es einen Betriebsrat '
+      + 'gibt, ist das Protokoll mitbestimmungspflichtig (§87 Abs. 1 Nr. 6 BetrVG).',
+    empfaenger: [
+      'Die Leitung der Einrichtung aus gegebenem Anlass',
+      'Datenschutzbeauftragte(r)',
+    ],
+  },
+}
+
+/**
+ * §300 Zweck und Rechtsgrundlage der Verarbeitungen, die Kinder betreffen.
+ *
+ * Getrennt von den Zwecken oben, weil die Betroffenen andere sind und die
+ * Rechtsgrundlage eine andere ist: nicht der Arbeitsvertrag, sondern der
+ * Betreuungsvertrag — und für die Aufbewahrung §47 Abs. 2 SGB VIII.
+ *
+ * ZUM ABWESENHEITSGRUND
+ * „Krank" ist ein Gesundheitsdatum (Art. 9 DSGVO). Das Programm verlangt
+ * deshalb keinen Grund: Die Gruppe muss wissen, DASS ein Kind fehlt, nicht
+ * warum. Wer trotzdem einen Grund erfasst, braucht dafür eine ausdrückliche
+ * Einwilligung — das steht hier so im Verzeichnis, weil es eine Pflicht des
+ * Trägers ist und keine Eigenschaft des Programms.
+ */
+const KINDER_ZWECKE: Record<string, {
+  zweck: string; rechtsgrundlage: string; betroffene: string; empfaenger: string[]
+}> = {
+  anwesenheit: {
+    zweck:
+      'Erfüllung der Aufsichtspflicht — wer ist im Haus, wer wurde von wem '
+      + 'abgeholt — und Aufzeichnung der Belegung der Einrichtung.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag); Art. 6 Abs. 1 lit. c DSGVO '
+      + 'in Verbindung mit §47 Abs. 2 SGB VIII (Aufzeichnungen zur Belegung)',
+    betroffene: 'Betreute Kinder',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes',
+      'Die Leitung der Einrichtung',
+      'Die Betriebserlaubnisbehörde auf Verlangen (§47 SGB VIII)',
+    ],
+  },
+  abmeldungen: {
+    zweck:
+      'Planung des Tages und Unterscheidung zwischen abgemeldeten und '
+      + 'unentschuldigt fehlenden Kindern.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag). Ein freiwillig genannter '
+      + 'Grund kann ein Gesundheitsdatum sein; dafür ist eine ausdrückliche '
+      + 'Einwilligung der Sorgeberechtigten nötig (Art. 9 Abs. 2 lit. a DSGVO).',
+    betroffene: 'Betreute Kinder',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes',
+      'Die Leitung der Einrichtung',
+    ],
+  },
+  kontakte: {
+    zweck:
+      'Übergabe des Kindes nur an Berechtigte und Erreichbarkeit im Notfall.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag) für die Sorgeberechtigten; '
+      + 'Art. 6 Abs. 1 lit. f DSGVO für Abholberechtigte und Notfallkontakte, die '
+      + 'nicht Vertragspartner sind (berechtigtes Interesse an der sicheren Übergabe)',
+    betroffene: 'Sorgeberechtigte, Abholberechtigte und Notfallkontakte',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes',
+      'Die Leitung der Einrichtung',
+    ],
+  },
+  stammdaten: {
+    zweck: 'Durchführung der Betreuung: Zuordnung zur Gruppe und vereinbarte Zeiten.',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag)',
+    betroffene: 'Betreute Kinder',
+    empfaenger: [
+      'Die Fachkräfte der Gruppe während ihres Dienstes',
+      'Die Leitung der Einrichtung',
+    ],
+  },
+  zugriffe: {
+    zweck:
+      'Nachweis gegenüber den Sorgeberechtigten, wann die Daten ihres Kindes '
+      + 'geöffnet wurden.',
+    rechtsgrundlage: 'Art. 32 Abs. 1, Art. 5 Abs. 2 DSGVO',
+    betroffene: 'Betreute Kinder',
+    empfaenger: ['Die Leitung der Einrichtung aus gegebenem Anlass'],
+  },
+}
+
+function alsKinderTaetigkeit(d: KinderDatenart): Taetigkeit {
+  const z = KINDER_ZWECKE[d.id]
+  return {
+    // Eigener Namensraum: `zugriffe` und `kita_zugriffe` sind dieselbe
+    // Tabelle von zwei Seiten, und im Verzeichnis stehen beide Zeilen.
+    id: `kind_${d.id}`,
+    bezeichnung: `Kinder — ${d.bezeichnung}`,
+    zweck: z?.zweck ?? '—',
+    rechtsgrundlage: z?.rechtsgrundlage ?? '—',
+    betroffene: z?.betroffene ?? 'Betreute Kinder',
+    daten: d.beschreibung,
+    empfaenger: z?.empfaenger ?? [],
+    loeschung: d.grundlage ? `${d.wann} (${d.grundlage})` : d.wann,
+  }
 }
 
 function alsTaetigkeit(d: Datenart): Taetigkeit {
@@ -575,9 +681,14 @@ export interface VerzeichnisAbs1 {
  * ausgibt, wäre schlimmer als keines.
  */
 export function verzeichnisFuerKunden(
-  betrieb: { name: string; anschrift?: string | null; kontakt?: string | null },
+  betrieb: {
+    name: string; anschrift?: string | null; kontakt?: string | null
+    /** §300 Mit der Kita-Edition kommen die Verarbeitungen der Kinderdaten dazu. */
+    kitaEdition?: boolean
+  },
   heute = new Date(),
 ): VerzeichnisAbs1 {
+  const kita = betrieb.kitaEdition === true
   return {
     stand: heute.toISOString().slice(0, 10),
     verantwortlicher: {
@@ -586,7 +697,10 @@ export function verzeichnisFuerKunden(
       kontakt: betrieb.kontakt ?? null,
     },
     auftragsverarbeiter: anbieter().name,
-    taetigkeiten: DATENARTEN.map(alsTaetigkeit),
+    taetigkeiten: [
+      ...datenartenFuer({ kita }).map(alsTaetigkeit),
+      ...(kita ? KINDER_DATENARTEN.map(alsKinderTaetigkeit) : []),
+    ],
     massnahmen:
       'Die technischen und organisatorischen Maßnahmen des '
       + 'Auftragsverarbeiters sind als Anlage beigefügt (Art. 32 DSGVO).',
@@ -605,5 +719,8 @@ export function verzeichnisFuerKunden(
 
 /** Die Zeilen ohne Zweck — dort ist das Verzeichnis noch unvollständig. */
 export function taetigkeitenOhneZweck(): string[] {
-  return DATENARTEN.filter(d => !ZWECKE[d.id]).map(d => d.id)
+  return [
+    ...DATENARTEN.filter(d => !ZWECKE[d.id]).map(d => d.id),
+    ...KINDER_DATENARTEN.filter(d => !KINDER_ZWECKE[d.id]).map(d => `kind_${d.id}`),
+  ]
 }

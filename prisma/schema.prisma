@@ -676,6 +676,15 @@ model Customer {
   updatedAt          DateTime  @updatedAt
   legalContractDate  String?
   legalContractNotes String?
+
+  /// §299 OKUN Workforce — Kita-Edition.
+  ///
+  /// Ein Schalter je Kunde, den OKUN umlegt: Anwesenheit der Kinder,
+  /// Gruppenbuch, Kontakte und Vollmachten. Aus heisst nicht "Menue
+  /// versteckt", sondern: JEDE Adresse unter /api/kita antwortet mit 403
+  /// (`kita/zugang.ts`). Dieselbe Lehre wie §112 und §289 — eine Sperre, die
+  /// nur die Oberflaeche verdeckt, laesst jede Adresse offen.
+  kitaEdition Boolean @default(false)
 }
 
 model AuditLog {
@@ -1001,6 +1010,24 @@ model OrgSettings {
   karriereEmail        String?
   karriereImpressum    String?
   karriereDatenschutz  String?
+
+  /// §300 Kita-Edition: wie lange Anwesenheiten MIT NAMEN aufbewahrt werden.
+  ///
+  /// Untergrenze fuenf Jahre — §47 Abs. 2 SGB VIII verlangt eine "mindestens
+  /// fuenfjaehrige Aufbewahrung" der Unterlagen zur Belegung. Nach oben
+  /// einstellbar, weil Landesrecht und Zuwendungsbescheide mehr verlangen
+  /// koennen und die Frist dort, wo kein Gesetz sie setzt, "die KiTa-Leitung
+  /// gemeinsam mit dem Traeger" festlegt (Berliner Datenschutzwegweiser fuer
+  /// Kitas, abgerufen 07.12.2026). Nach Ablauf bleiben die ZAHLEN, die Namen
+  /// gehen (Art. 5 Abs. 1 lit. e DSGVO: begrenzt ist die Identifizierung).
+  kitaAufbewahrungJahre Int @default(5)
+  /// §300 Wie lange das Zugriffsprotokoll der Kinderdaten bleibt, in Tagen.
+  /// Kurz, weil es zugleich Verhalten von Beschaeftigten aufzeichnet: Ein
+  /// Protokoll ohne Frist ist in drei Jahren das groesste Datenpaket im Haus.
+  kitaProtokollTage     Int @default(90)
+  /// Tag des letzten GELUNGENEN Aufraeumlaufs der Kita-Edition. Leer oder
+  /// alt heisst: Es ist seither nichts durchgelaufen — die Leitung sieht es.
+  kitaAufgeraeumtAm     String?
 
   updatedAt DateTime @updatedAt
 }
@@ -2893,4 +2920,249 @@ model JobboersenAnzeige {
   @@unique([customerId, boerse, jobId])
   @@index([customerId, boerse])
   @@index([stelleId])
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// OKUN Workforce — Kita-Edition (§299 ff.)
+//
+// Kinder sind eine NEUE ART VON BETROFFENEN. Alles hier haengt an `kindId`
+// statt an `employeeId`, hat eine eigene Rechtsgrundlage (Betreuungsvertrag,
+// Art. 6 Abs. 1 lit. b DSGVO; Dokumentationspflicht nach §47 Abs. 2 SGB VIII,
+// lit. c) und ein eigenes Loeschkonzept (`kita/loeschkonzept.ts`). Der
+// Waechter in `dsgvo-katalog.test.ts` erkennt `kindId` seit §298 — ein Modell
+// hier ohne Eintrag im Loeschkonzept macht die Pruefung rot.
+//
+// WAS VERSCHLUESSELT LIEGT UND WAS NICHT (Konzept §6.6)
+// Verschluesselt: was weh tut und nie durchsucht wird — Hinweise, Gruende
+// einer Abwesenheit, Namen und Telefonnummern von Kontakten.
+// Unverschluesselt: der Name des Kindes (die Gruppenliste muss sortieren) und
+// die Anwesenheiten selbst. Letztere mit Absicht: Sie muessen nach §47 Abs. 2
+// SGB VIII mindestens fuenf Jahre LESBAR bleiben, und ein verlorener
+// Schluessel waere dort eine verletzte Aufbewahrungspflicht.
+// ════════════════════════════════════════════════════════════════════════════
+
+/// §300 Ein Kind in der Betreuung.
+model Kind {
+  id                    String   @id @default(cuid())
+  customerId            String
+  locationId            String
+  vorname               String
+  nachname              String
+  /// Freiwillig. Die Tagesliste braucht es nicht; eingetragen wird es nur,
+  /// wenn die Einrichtung es fuer Altersgruppen oder den Schluessel braucht.
+  geburtsdatum          String?
+  /// Beginn und Ende der Betreuung. Am Ende haengen alle Loeschfristen —
+  /// dieselbe Rolle wie das Austrittsdatum bei Beschaeftigten.
+  betreuungVon          String
+  betreuungBis          String?
+  /// Hinweise fuer die Gruppe. Verschluesselt, weil hier erfahrungsgemaess
+  /// auch Gesundheitliches steht ("traegt Brille", "Nussallergie").
+  hinweisVerschluesselt String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([customerId])
+  @@index([locationId])
+}
+
+/// §300 In welcher Gruppe ein Kind wann ist.
+///
+/// Mit Anfang und Ende, weil Kinder im Sommer wechseln und die Anwesenheiten
+/// des Vorjahres bei der Gruppe von damals bleiben muessen. `unitId` zeigt
+/// auf eine `PlanningUnit` vom Typ "gruppe" — dieselbe Einheit, mit der der
+/// Dienstplan rechnet. Eine zweite Gruppenverwaltung gibt es absichtlich
+/// nicht.
+model KindGruppe {
+  id        String   @id @default(cuid())
+  kindId    String
+  unitId    String
+  von       String
+  bis       String?
+  createdAt DateTime @default(now())
+
+  @@index([kindId])
+  @@index([unitId])
+}
+
+/// §300 Die vereinbarte Betreuungszeit je Wochentag (1 = Montag … 7 = Sonntag).
+///
+/// Wofuer der DIENSTPLAN das braucht: Die Anwesenheit sagt erst hinterher,
+/// wie viele Kinder da waren. Die Betreuungszeit sagt es vorher — und nur
+/// damit laesst sich der Besetzungsbedarf einer Gruppe je Uhrzeit rechnen
+/// statt schaetzen.
+model KindBetreuungszeit {
+  id        String @id @default(cuid())
+  kindId    String
+  wochentag Int
+  von       String
+  bis       String
+
+  @@unique([kindId, wochentag])
+  @@index([kindId])
+}
+
+/// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
+/// Notfallkontakt — oder mehreres davon.
+///
+/// EIN Modell statt dreier, weil es ein Mensch ist: Die Mutter ist
+/// sorgeberechtigt, abholberechtigt und Notfallkontakt zugleich, und dreimal
+/// derselbe Name in drei Tabellen laeuft irgendwann auseinander.
+///
+/// ZWEI-AUGEN-PRINZIP: `status` beginnt bei "gemeldet" und wird erst durch
+/// die Einrichtung "bestaetigt". Abholen darf nur, wer bestaetigt ist
+/// (`darfAbholen` in `kita/tagesliste.ts`). Wer die App eines Elternteils
+/// uebernimmt und sich eintraegt, bekommt damit kein Kind mit.
+model KindKontakt {
+  id                        String    @id @default(cuid())
+  kindId                    String
+  customerId                String
+  /// Namen Dritter — Menschen, die nicht einmal Vertragspartner sind.
+  nameVerschluesselt        String
+  verhaeltnisVerschluesselt String?
+  telefonVerschluesselt     String?
+  sorgeberechtigt           Boolean   @default(false)
+  abholberechtigt           Boolean   @default(false)
+  notfallkontakt            Boolean   @default(false)
+  /// Laufzeit der Vollmacht. Pflicht fuer alle, die nicht sorgeberechtigt
+  /// sind — auch die "Dauervollmacht" hat ein Ende (hoechstens ein Jahr).
+  abholenVon                String?
+  abholenBis                String?
+  /// gemeldet | bestaetigt | widerrufen
+  status                    String    @default("gemeldet")
+  eingetragenVon            String
+  bestaetigtVon             String?
+  bestaetigtAm              DateTime?
+  widerrufenVon             String?
+  widerrufenAm              DateTime?
+  /// Der Eltern-Zugang dieses Kontakts (Stufe 2).
+  userId                    String?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  @@index([kindId])
+  @@index([customerId])
+  @@index([userId])
+}
+
+/// §300 Ein Aufenthalt: von Kommen bis Gehen.
+///
+/// Eine Zeile je Aufenthalt, NICHT je Tag: Ein Kind geht mittags zum Arzt
+/// und kommt wieder. Mit einer Zeile je Tag muesste entweder die erste
+/// Gehzeit ueberschrieben werden (dann fehlt die Luecke in der
+/// Dokumentation) oder das Wiederkommen bliebe unerfasst.
+///
+/// Unverschluesselt, mit Absicht — siehe den Kopf dieses Abschnitts.
+model KindAufenthalt {
+  id                   String    @id @default(cuid())
+  kindId               String
+  customerId           String
+  locationId           String
+  /// Die Gruppe AN DIESEM TAG — nicht die heutige. Bleibt beim Wechsel stehen.
+  unitId               String
+  datum                String
+  kommen               String
+  /// fachkraft | eltern | chip — wer die Meldung ausgeloest hat
+  kommenQuelle         String
+  kommenVon            String
+  gehen                String?
+  gehenQuelle          String?
+  gehenVon             String?
+  /// Wer abgeholt hat: Kennung des Kontakts. Leer, wenn nicht erfasst.
+  abgeholtVonKontaktId String?
+  /// Die Bestaetigung durch eine Fachkraft. Die Aufsichtspflicht beginnt
+  /// nicht, wenn jemand auf einen Aufkleber tippt — der bestaetigte Stand
+  /// ist der Nachweis.
+  bestaetigtVon        String?
+  bestaetigtAm         DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([kindId, datum])
+  @@index([unitId, datum])
+  @@index([customerId, datum])
+}
+
+/// §300 Eine Abmeldung: Urlaub, krank, oder einfach nicht da.
+///
+/// Der Standard ist "nicht da". Ein Grund ist FREIWILLIG und liegt
+/// verschluesselt — "krank" ist ein Gesundheitsdatum (Art. 9 DSGVO), und die
+/// Gruppe muss wissen, DASS ein Kind fehlt, nicht warum.
+model KindAbwesenheit {
+  id                  String   @id @default(cuid())
+  kindId              String
+  customerId          String
+  von                 String
+  bis                 String
+  grundVerschluesselt String?
+  gemeldetVon         String
+  gemeldetAm          DateTime @default(now())
+
+  @@index([kindId])
+  @@index([customerId])
+}
+
+/// §300 "Gruppe bestaetigt" — der Stand einer Gruppe zu einer Uhrzeit.
+///
+/// Traegt nur eine ZAHL und keinen Namen. Das ist der Teil, der dauerhaft
+/// bleiben darf: Nach der Anonymisierung der Aufenthalte ist das hier die
+/// Belegung, ohne dass sie jemandem zuzuordnen waere.
+model KitaGruppenbestaetigung {
+  id            String   @id @default(cuid())
+  customerId    String
+  locationId    String
+  unitId        String
+  datum         String
+  uhrzeit       String
+  anwesend      Int
+  bestaetigtVon String
+  createdAt     DateTime @default(now())
+
+  @@index([unitId, datum])
+  @@index([customerId, datum])
+}
+
+/// §300 Die Belegung eines Tages als Zahl — was nach Ablauf der
+/// Aufbewahrungsfrist von den Aufenthalten uebrig bleibt.
+///
+/// "Zahlen bleiben, Namen gehen": Art. 5 Abs. 1 lit. e DSGVO begrenzt, wie
+/// lange Daten die IDENTIFIZIERUNG ermoeglichen duerfen. Diese Tabelle
+/// ermoeglicht keine mehr — sie weiss, dass am 12.03. siebzehn Kinder in der
+/// Gruppe waren, aber nicht welche.
+model KitaTagesbelegung {
+  id         String @id @default(cuid())
+  customerId String
+  locationId String
+  unitId     String
+  datum      String
+  /// Kinder, die an diesem Tag mindestens einmal da waren.
+  kinder     Int
+  /// Summe der Aufenthaltsminuten aller Kinder.
+  minuten    Int
+
+  @@unique([unitId, datum])
+  @@index([customerId, datum])
+}
+
+/// §300 Wer wann Kinderdaten geoeffnet hat.
+///
+/// Entschieden am 07.12.2026: Auch das blosse Oeffnen der Liste wird
+/// protokolliert — es ist die einzige Stelle, an der sich ein Missbrauch
+/// nachweisen liesse.
+///
+/// Das Protokoll ist SELBST Beschaeftigtendatenverarbeitung (geeignet zur
+/// Verhaltenskontrolle, §87 Abs. 1 Nr. 6 BetrVG). Deshalb: kurze Frist
+/// (`OrgSettings.kitaProtokollTage`), lesbar nur fuer die Leitung aus Anlass,
+/// und der oder die Betroffene sieht die eigenen Eintraege in der Auskunft.
+model KitaZugriff {
+  id         String   @id @default(cuid())
+  customerId String
+  userId     String
+  /// liste | notausgang | kontakte | uebersicht | auskunft
+  art        String
+  unitId     String?
+  kindId     String?
+  am         DateTime @default(now())
+
+  @@index([customerId, am])
+  @@index([userId])
 }

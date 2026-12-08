@@ -47,18 +47,55 @@ function schluessel(): Buffer {
   return createHash('sha256').update(`geheimnis:${roh}`).digest()
 }
 
-/** Verschlüsseln. Zweimal dasselbe ergibt zweimal etwas anderes (eigener IV). */
-export function verschluesseln(klartext: string): string {
+/**
+ * §299 Das Verfahren selbst — mit Schlüssel und Fassung als Eingabe.
+ *
+ * Herausgezogen, als die Kita-Edition einen ZWEITEN Schlüssel brauchte
+ * (`kita/kinderschluessel.ts`). Die Alternative wäre gewesen, diese zwanzig
+ * Zeilen abzuschreiben — und Kryptographie ist die Stelle, an der zwei
+ * Abschriften auseinanderlaufen, ohne dass es jemand merkt.
+ *
+ * Die Fassung steht vorn im Ergebnis und wird beim Entschlüsseln verlangt.
+ * Damit lässt sich ein Wert, der mit dem einen Schlüssel verschlossen wurde,
+ * gar nicht erst über den Weg des anderen öffnen — auch nicht versehentlich.
+ */
+export function verschluesselnMit(
+  schluesselBytes: Buffer, klartext: string, fassung: string,
+): string {
   const iv = randomBytes(12)
-  const c = createCipheriv('aes-256-gcm', schluessel(), iv)
+  const c = createCipheriv('aes-256-gcm', schluesselBytes, iv)
   const geheim = Buffer.concat([c.update(klartext, 'utf8'), c.final()])
   const marke = c.getAuthTag()
   return [
-    FASSUNG,
+    fassung,
     iv.toString('base64url'),
     marke.toString('base64url'),
     geheim.toString('base64url'),
   ].join('.')
+}
+
+/** Das Gegenstück zu `verschluesselnMit` — oder `null` bei allem, was nicht stimmt. */
+export function entschluesselnMit(
+  schluesselBytes: Buffer, marke: string | null | undefined, fassung: string,
+): string | null {
+  if (!marke) return null
+  const teile = marke.split('.')
+  if (teile.length !== 4 || teile[0] !== fassung) return null
+  try {
+    const iv = Buffer.from(teile[1], 'base64url')
+    const pruefmarke = Buffer.from(teile[2], 'base64url')
+    const geheim = Buffer.from(teile[3], 'base64url')
+    const d = createDecipheriv('aes-256-gcm', schluesselBytes, iv)
+    d.setAuthTag(pruefmarke)
+    return Buffer.concat([d.update(geheim), d.final()]).toString('utf8')
+  } catch {
+    return null
+  }
+}
+
+/** Verschlüsseln. Zweimal dasselbe ergibt zweimal etwas anderes (eigener IV). */
+export function verschluesseln(klartext: string): string {
+  return verschluesselnMit(schluessel(), klartext, FASSUNG)
 }
 
 /**
@@ -70,15 +107,15 @@ export function verschluesseln(klartext: string): string {
  */
 export function entschluesseln(marke: string | null | undefined): string | null {
   if (!marke) return null
+  /*
+   * §299 Der Schlüssel wird erst geholt, wenn die Form stimmt — wie vorher.
+   * `schluessel()` wirft im Betrieb ohne `SESSION_SECRET`; das soll eine
+   * leere oder fremde Marke nicht auslösen können.
+   */
   const teile = marke.split('.')
   if (teile.length !== 4 || teile[0] !== FASSUNG) return null
   try {
-    const iv = Buffer.from(teile[1], 'base64url')
-    const pruefmarke = Buffer.from(teile[2], 'base64url')
-    const geheim = Buffer.from(teile[3], 'base64url')
-    const d = createDecipheriv('aes-256-gcm', schluessel(), iv)
-    d.setAuthTag(pruefmarke)
-    return Buffer.concat([d.update(geheim), d.final()]).toString('utf8')
+    return entschluesselnMit(schluessel(), marke, FASSUNG)
   } catch {
     return null
   }

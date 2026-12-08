@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   DATENARTEN, datenart, erfassteModelle, aufbewahrungBis, BEHANDLUNG_TEXT,
 } from '../dsgvo-katalog'
+import { kinderModelle } from '../kita/loeschkonzept'
 
 /**
  * §128 Der gefährlichste Fehler bei einem Löschkonzept ist eine Tabelle, die
@@ -118,26 +119,49 @@ model Schicht {
 })
 
 describe('Vollständigkeit des Katalogs', () => {
+  /*
+   * §300 ZWEI KATALOGE, EINE PRÜFUNG
+   * Beschäftigte und Kinder haben je ein eigenes Löschkonzept — andere
+   * Rechtsgrundlage, andere Fristen, andere Auskunftsberechtigte
+   * (`kita/loeschkonzept.ts` erklärt, warum sie nicht in einen Katalog
+   * gehören). Geprüft wird trotzdem an EINER Stelle gegen das ganze Schema:
+   * Ein Modell mit Personenbezug muss in einem der beiden stehen. Zwei
+   * getrennte Prüfungen hätten jede für sich „vollständig" gemeldet und
+   * gemeinsam eine Lücke gelassen.
+   */
   it('erfasst jedes Modell mit Personenbezug — Beschäftigte wie Kinder', () => {
     const imSchema = modelleMitPersonenbezug()
-    const imKatalog = new Set(erfassteModelle())
+    const imKatalog = new Set([...erfassteModelle(), ...kinderModelle()])
     const fehlend = imSchema.filter(m => !imKatalog.has(m))
 
     expect(fehlend,
       `Diese Modelle enthalten Personendaten, stehen aber nicht im Löschkonzept:\n`
       + `  ${fehlend.join('\n  ')}\n\n`
-      + `Jedes neue Modell mit employeeId oder kindId muss in `
-      + `src/lib/dsgvo-katalog.ts eingetragen werden — mit Behandlung, Frist und `
+      + `Ein neues Modell mit employeeId gehört in src/lib/dsgvo-katalog.ts, eines `
+      + `mit kindId in src/lib/kita/loeschkonzept.ts — mit Behandlung, Frist und `
       + `Begründung. Sonst bleibt es bei einer Auskunft unsichtbar und bei einer `
       + `Löschung liegen.`,
     ).toEqual([])
+  })
+
+  it('GEGENPROBE: ohne den Katalog der Kinder fehlen genau die Kinder-Modelle', () => {
+    // Zeigt, dass die Vereinigung oben etwas TUT. Stünden die Kinder-Modelle
+    // versehentlich auch im Katalog der Beschäftigten, wäre die Prüfung grün,
+    // ohne dass das Löschkonzept der Kinder je gefragt worden wäre.
+    const nurBeschaeftigte = new Set(erfassteModelle())
+    const fehlend = modelleMitPersonenbezug().filter(m => !nurBeschaeftigte.has(m))
+    expect(fehlend).toEqual([
+      'Kind', 'KindAbwesenheit', 'KindAufenthalt', 'KindBetreuungszeit',
+      'KindGruppe', 'KindKontakt',
+    ])
   })
 
   it('nennt keine Modelle, die es gar nicht gibt', () => {
     const vorhanden = new Set(
       Array.from(SCHEMA.matchAll(/^model\s+(\w+)\s*\{/gm)).map(m => m[1]),
     )
-    const erfunden = erfassteModelle().filter(m => !vorhanden.has(m))
+    const erfunden = [...erfassteModelle(), ...kinderModelle()]
+      .filter(m => !vorhanden.has(m))
     expect(erfunden, `Im Katalog stehen Modelle, die es im Schema nicht gibt: ${erfunden}`)
       .toEqual([])
   })

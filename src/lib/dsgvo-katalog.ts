@@ -52,6 +52,16 @@ export interface Datenart {
   grundlage?: string
   /** Warum diese Behandlung — steht so auch im Löschbericht */
   begruendung: string
+  /**
+   * §300 Gibt es diese Datenart nur in einer Edition?
+   *
+   * Beim LÖSCHEN zählt das Kennzeichen nicht — dort wird immer alles
+   * abgearbeitet. Es entscheidet nur, ob eine LEERE Datenart genannt wird:
+   * In der Auskunft an die Pflegekraft eines Heims hat „Zugriffe auf
+   * Kinderdaten: keine" nichts verloren, und im Verzeichnis eines Betriebs
+   * ohne Kita-Edition stünde eine Verarbeitung, die es dort nicht gibt.
+   */
+  edition?: 'kita'
 }
 
 export const DATENARTEN: Datenart[] = [
@@ -348,6 +358,36 @@ export const DATENARTEN: Datenart[] = [
       + 'gespeichert, wie die Einwilligung gilt. Wurde jemand eingestellt, '
       + 'gehören die Unterlagen zur Personalakte und folgen deren Aufbewahrung.',
   },
+  /*
+   * §300 Das Zugriffsprotokoll der Kita-Edition, von der Seite der
+   * Beschäftigten her.
+   *
+   * Dieselbe Tabelle steht auch im Löschkonzept der Kinder
+   * (`kita/loeschkonzept.ts`) — dort als „wer hat die Daten meines Kindes
+   * geöffnet". Hier steht sie, weil sie zugleich aufzeichnet, was eine
+   * Fachkraft wann getan hat: Das ist Beschäftigtendatenverarbeitung, und wo
+   * es einen Betriebsrat gibt, mitbestimmungspflichtig (§87 Abs. 1 Nr. 6
+   * BetrVG). Eine Auskunft an die Fachkraft, in der dieses Protokoll fehlt,
+   * wäre unvollständig.
+   *
+   * ANONYMISIEREN, nicht löschen: Dass die Liste geöffnet wurde, bleibt für
+   * das Kind eine Tatsache. Wer es war, verschwindet.
+   */
+  {
+    id: 'kita_zugriffe',
+    bezeichnung: 'Zugriffe auf Kinderdaten',
+    beschreibung:
+      'Wann Sie in der Kita-Edition die Liste einer Gruppe, die Übersicht oder die '
+      + 'Kontakte eines Kindes geöffnet haben — und ob über den Notausgang.',
+    modelle: ['KitaZugriff'],
+    behandlung: 'anonymisieren',
+    fristJahre: 0,
+    edition: 'kita',
+    begruendung:
+      'Das Protokoll weist nach, dass die Daten der Kinder nur im Dienst geöffnet '
+      + 'wurden. Es wird ohnehin nach kurzer Frist gelöscht (Voreinstellung 90 Tage). '
+      + 'Bis dahin bleibt der Zugriff als Tatsache stehen, aber ohne Verbindung zu Ihnen.',
+  },
   {
     id: 'protokolle',
     bezeichnung: 'Zugriffsprotokolle',
@@ -375,6 +415,14 @@ export function datenart(id: string): Datenart | undefined {
 /** Alle Modelle, die irgendwo im Katalog vorkommen — für die Vollständigkeitsprüfung. */
 export function erfassteModelle(): string[] {
   return Array.from(new Set(DATENARTEN.flatMap(d => d.modelle))).sort()
+}
+
+/**
+ * §300 Die Datenarten, die es bei einem Kunden überhaupt geben kann.
+ * Nur für Auskunft und Verzeichnis — nie für das Löschen.
+ */
+export function datenartenFuer(editionen: { kita: boolean }): Datenart[] {
+  return DATENARTEN.filter(d => !d.edition || (d.edition === 'kita' && editionen.kita))
 }
 
 /**

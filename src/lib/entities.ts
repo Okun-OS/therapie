@@ -90,6 +90,8 @@ export function toCustomer(row: any): Customer {
     roles: row.roles ?? [],
     legalContractDate: row.legalContractDate ?? undefined,
     legalContractNotes: row.legalContractNotes ?? undefined,
+    // §299 Nur zum Anzeigen. Geändert wird über `/api/okun/kita-edition`.
+    kitaEdition: row.kitaEdition ?? false,
   }
 }
 
@@ -297,7 +299,16 @@ export async function assignAdminUserToLocation(userId: string, locationId: stri
 }
 
 export async function updateCustomer(id: string, updates: Partial<Customer>): Promise<Customer | undefined> {
-  const { id: _ignored, ...data } = updates as any
+  /*
+   * §299 `kitaEdition` wird hier NICHT geändert, auch wenn es im Rumpf steht.
+   *
+   * Dieser Weg reicht alles Übrige an die Datenbank durch. Das Freischalten
+   * der Kita-Edition ist aber eine Entscheidung mit Folgen — ab dann werden
+   * Daten von Kindern verarbeitet — und braucht die Prüfung des Schlüssels
+   * und die Spur im Protokoll aus `/api/okun/kita-edition`. Ohne diese Zeile
+   * gäbe es zwei Wege zum selben Schalter, und nur einer davon würde prüfen.
+   */
+  const { id: _ignored, kitaEdition: _nurUeberDenSchalter, ...data } = updates as any
   const row = await prisma.customer.update({ where: { id }, data }).catch(() => null)
   return row ? toCustomer(row) : undefined
 }

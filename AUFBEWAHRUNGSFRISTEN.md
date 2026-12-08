@@ -1,8 +1,8 @@
 # Aufbewahrungsfristen im Programm OKUN Workforce
 
-**Blatt zum Gegenlesen und Gegenzeichnen** · erzeugt am 21.10.2026
-aus `src/lib/dsgvo-katalog.ts` · 20 Datenarten,
-davon 10 mit Aufbewahrungsfrist und 10 ohne.
+**Blatt zum Gegenlesen und Gegenzeichnen** · erzeugt am 08.12.2026
+aus `src/lib/dsgvo-katalog.ts` · 21 Datenarten,
+davon 10 mit Aufbewahrungsfrist und 11 ohne.
 
 > Dieses Blatt wird **gerechnet, nicht geschrieben**: `npm run fristen:blatt`
 > liest den Katalog, aus dem das Programm tatsächlich löscht. Was hier steht,
@@ -120,6 +120,7 @@ mehr vorlegen. Darum stehen hier die Datenarten, die beim Ausscheiden
 | **Qualifikationen und Pflichtnachweise** | gelöscht | — | ☐ ja ☐ nein: ______ |
 | **Betriebliches Eingliederungsmanagement** | gelöscht | Art.9 DSGVO (Gesundheitsdaten), §167 Abs.2 SGB IX | ☐ ja ☐ nein: ______ |
 | **Bewerbungen** | gelöscht | §15 Abs.4 AGG, §61b ArbGG, Art.6 Abs.1 lit.b DSGVO | ☐ ja ☐ nein: ______ |
+| **Zugriffe auf Kinderdaten** | anonymisiert, bleibt ohne Namen | — | ☐ ja ☐ nein: ______ |
 
 > Eine Besonderheit, die in der Tabelle nicht sichtbar wird: **Bewerbungen**
 > werden nicht beim Austritt, sondern **sechs Monate nach Abschluss des
@@ -152,7 +153,7 @@ vermerkt.
 |---|---|
 | Name, Berufsbezeichnung | ______________________________________ |
 | Kanzlei / Unternehmen | ______________________________________ |
-| Geprüfte Fassung dieses Blattes | vom 21.10.2026 |
+| Geprüfte Fassung dieses Blattes | vom 08.12.2026 |
 | Ort, Datum | ______________________________________ |
 | Unterschrift | ______________________________________ |
 

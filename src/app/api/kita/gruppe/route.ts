@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from 'next/server'
+import {
+  requireKita, gruppenzugang, zugriffFesthalten, KITA_TEAM,
+} from '@/lib/kita/zugang'
+import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * §301 Die Tagesliste einer Gruppe.
+ *
+ *   GET /api/kita/gruppe                 Fachkraft: die Gruppe ihres Dienstes
+ *   GET /api/kita/gruppe?notausgang=1    … ausdrücklich, ohne eingestempelt zu sein
+ *   GET /api/kita/gruppe?unitId=…        Leitung: eine Gruppe ihrer Standorte
+ *
+ * DIE DIENSTBINDUNG
+ * Eine Fachkraft sieht Kinder nur, wenn drei Dinge zusammenkommen: Sie steht
+ * heute im Dienstplan (das Tor), die Dienstzeit läuft (das Fenster, eine
+ * halbe Stunde davor und danach) und sie ist eingestempelt (der Schalter).
+ * Welche Gruppe es ist, sagt der Dienstplan — eine mitgeschickte `unitId`
+ * wird für sie nicht beachtet.
+ *
+ * Ist die Liste zu, sagt die Antwort WARUM (`grund`) und ob der Notausgang
+ * offensteht. Der Notausgang gilt allein beim fehlenden Einstempeln — nie
+ * ohne Dienst und nie außerhalb der Dienstzeit — und jeder Gebrauch steht
+ * als eigener Eintrag im Zugriffsprotokoll.
+ */
+export async function GET(req: NextRequest) {
+  const k = await requireKita(req, KITA_TEAM)
+  if (k instanceof NextResponse) return k
+
+  const { searchParams } = new URL(req.url)
+  const z = await gruppenzugang(k, {
+    unitId: searchParams.get('unitId'),
+    notausgang: searchParams.get('notausgang') === '1',
+  })
+  if (!z.offen) return z.antwort
+
+  const { tag, uhrzeit } = jetztImBetrieb()
+  const liste = await tageslisteLaden(z.unit.id, tag)
+
+  await zugriffFesthalten(k, z.weg === 'notausgang' ? 'notausgang' : 'liste', {
+    unitId: z.unit.id,
+  })
+
+  return NextResponse.json({
+    gruppe: { id: z.unit.id, name: z.unit.name },
+    weg: z.weg,
+    jetzt: uhrzeit,
+    ...liste,
+  })
+}

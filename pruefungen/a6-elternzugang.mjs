@@ -113,7 +113,9 @@ const routen = routenDateien(API).map(datei => {
     methoden: METHODEN.filter(m =>
       new RegExp(`export\\s+(async\\s+)?function\\s+${m}\\b`).test(quelle)
       || new RegExp(`export\\s+const\\s+${m}\\b`).test(quelle)),
-    hatSperre: /requireRole\(/.test(quelle),
+    // §299 Unter /api/kita heißt das Tor `requireKita` — es ruft `requireRole`
+    // und prüft zusätzlich Edition und Schlüssel.
+    hatSperre: /requireRole\(|requireKita\(/.test(quelle),
   }
 }).sort((a, b) => a.muster.localeCompare(b.muster))
 

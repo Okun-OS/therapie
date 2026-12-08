@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getSessionFromRequest, setSessionCookie, type SessionRole } from '@/lib/session'
+import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
+import { tagIn } from '@/lib/zeitzone'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +17,36 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ user: null }, { status: 401 })
   }
 
+  /*
+   * §299 Hat der Kunde dieser Person die Kita-Edition?
+   *
+   * Das hier steuert NUR, was im Menü steht. Die eigentliche Sperre sitzt in
+   * `kita/zugang.ts` an jeder Schnittstelle — ein Menüpunkt, der fehlt,
+   * schützt nichts, und einer, der fälschlich da ist, führt nur zu 403.
+   * Bewusst frisch aus der Datenbank und nicht aus der Sitzungsmarke: Sonst
+   * sähe ein Kunde die Edition erst nach dem nächsten Anmelden.
+   */
+  const kitaEdition = user.customerId
+    ? (await prisma.customer.findUnique({
+      where: { id: user.customerId }, select: { kitaEdition: true },
+    }))?.kitaEdition ?? false
+    : false
+
+  /*
+   * §302 Der tägliche Aufräumlauf der Kinderdaten.
+   *
+   * Er hing zuerst nur an der Übersicht der Leitung. Ist die drei Wochen im
+   * Urlaub, liefe drei Wochen nichts. Hier kommt jeder vorbei, der das
+   * Programm öffnet — Fachkraft, Leitung, Träger. Der Lauf prüft selbst, ob
+   * er heute schon war, wartet nicht auf diese Antwort und darf sie nicht
+   * umwerfen.
+   */
+  if (kitaEdition && user.customerId) {
+    void taeglichAufraeumen(user.customerId, tagIn(new Date())).catch(fehler => {
+      console.error('[kita] Der tägliche Aufräumlauf ist gescheitert:', fehler)
+    })
+  }
+
   const res = NextResponse.json({
     user: {
       id: user.id,
@@ -26,6 +58,7 @@ export async function GET(req: NextRequest) {
       customerId: user.customerId ?? undefined,
       customerName: user.customerName ?? undefined,
       avatarUrl: user.avatarUrl ?? undefined,
+      kitaEdition,
     },
   })
 

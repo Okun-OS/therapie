@@ -32,6 +32,8 @@ interface Befund {
   begruendung: string
   aufbewahrungBis: string | null
   frei: boolean
+  /** §300 Datenart einer Edition, die der Betrieb nicht hat — wird nicht gezeigt. */
+  nichtZutreffend?: boolean
 }
 
 interface Vorgang {
@@ -435,7 +437,7 @@ export default function Datenschutz() {
               )}
 
               <div className="bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100">
-                {pruefung.befunde.map(b => (
+                {pruefung.befunde.filter(b => !b.nichtZutreffend).map(b => (
                   <div key={b.id} className="p-4 space-y-1">
                     <div className="flex items-start gap-3 flex-wrap">
                       <div className="min-w-0 flex-1">

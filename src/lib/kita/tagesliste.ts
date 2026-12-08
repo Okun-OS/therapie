@@ -1,0 +1,260 @@
+/**
+ * §301 Die Regeln der Tagesliste — wer da ist, wer fehlt, wer abholen darf.
+ *
+ * Reine Rechnung, ohne Datenbank. Die Schnittstellen holen die Daten, diese
+ * Datei entscheidet, was sie bedeuten — damit dieselbe Frage in der Liste der
+ * Fachkraft, in der Übersicht der Leitung und später in der Eltern-App
+ * dieselbe Antwort bekommt.
+ */
+
+/** Ein Aufenthalt: von Kommen bis Gehen. Offen, solange `gehen` fehlt. */
+export interface AufenthaltKurz {
+  kommen: string
+  gehen: string | null
+}
+
+export interface AbwesenheitKurz {
+  von: string
+  bis: string
+}
+
+export type Tagesstand =
+  /** Ist jetzt da — ein Aufenthalt ist offen. */
+  | 'da'
+  /** War heute da und ist wieder gegangen. */
+  | 'gegangen'
+  /** Für heute abgemeldet. */
+  | 'abgemeldet'
+  /** Weder da noch abgemeldet. */
+  | 'erwartet'
+
+/**
+ * Der Stand eines Kindes an einem Tag.
+ *
+ * WARUM MEHRERE AUFENTHALTE AM TAG
+ * Ein Kind geht mittags zum Arzt und kommt wieder. Mit einem einzigen
+ * Eintrag je Tag gäbe es dafür nur zwei schlechte Möglichkeiten: die erste
+ * Gehzeit überschreiben (dann fehlt die Lücke in der Dokumentation) oder das
+ * Wiederkommen nicht erfassen (dann steht ein anwesendes Kind als gegangen
+ * da). Deshalb ist ein Aufenthalt eine eigene Zeile.
+ *
+ * WARUM DIE WIRKLICHKEIT DIE MELDUNG SCHLÄGT
+ * Ist ein Kind abgemeldet und steht trotzdem in der Tür, gilt „da". Eine
+ * Abmeldung ist eine Ankündigung; der offene Aufenthalt ist eine Tatsache,
+ * für die jemand die Aufsicht trägt.
+ */
+export function tagesstand(
+  aufenthalte: AufenthaltKurz[],
+  abwesenheiten: AbwesenheitKurz[],
+  tag: string,
+): Tagesstand {
+  if (aufenthalte.some(a => !a.gehen)) return 'da'
+  if (aufenthalte.length > 0) return 'gegangen'
+  if (abwesenheiten.some(a => a.von <= tag && tag <= a.bis)) return 'abgemeldet'
+  return 'erwartet'
+}
+
+const UHRZEIT = /^([01]\d|2[0-3]):[0-5]\d$/
+
+/** Ist das eine Uhrzeit „HH:MM"? */
+export function istUhrzeit(wert: unknown): wert is string {
+  return typeof wert === 'string' && UHRZEIT.test(wert)
+}
+
+export type Buchungspruefung =
+  | { ok: true }
+  /** Nichts zu tun — der gewünschte Zustand besteht schon. Kein Fehler. */
+  | { ok: false; schonSo: true; text: string }
+  | { ok: false; schonSo: false; text: string }
+
+/**
+ * Darf „Kommen" gebucht werden?
+ *
+ * Zweimal Kommen ist einmal Kommen. Bringt der Vater das Kind und tippt die
+ * Fachkraft es zehn Sekunden später ebenfalls an, ist das kein Fehler und
+ * kein zweiter Aufenthalt — es ist dieselbe Tatsache, zweimal bemerkt.
+ */
+export function kommenPruefen(
+  aufenthalte: AufenthaltKurz[], uhrzeit: string,
+): Buchungspruefung {
+  if (!istUhrzeit(uhrzeit)) {
+    return { ok: false, schonSo: false, text: 'Die Uhrzeit ist keine gültige Zeit.' }
+  }
+  if (aufenthalte.some(a => !a.gehen)) {
+    return { ok: false, schonSo: true, text: 'Das Kind ist bereits angemeldet.' }
+  }
+  const spaetestesGehen = aufenthalte
+    .map(a => a.gehen!).sort().pop()
+  if (spaetestesGehen && uhrzeit < spaetestesGehen) {
+    return {
+      ok: false, schonSo: false,
+      text: `Das Kind ist heute erst um ${spaetestesGehen} gegangen — ein `
+        + 'neues Kommen kann nicht davor liegen.',
+    }
+  }
+  return { ok: true }
+}
+
+/** Darf „Gehen" gebucht werden? */
+export function gehenPruefen(
+  aufenthalte: AufenthaltKurz[], uhrzeit: string,
+): Buchungspruefung {
+  if (!istUhrzeit(uhrzeit)) {
+    return { ok: false, schonSo: false, text: 'Die Uhrzeit ist keine gültige Zeit.' }
+  }
+  const offen = aufenthalte.find(a => !a.gehen)
+  if (!offen) {
+    return aufenthalte.length > 0
+      ? { ok: false, schonSo: true, text: 'Das Kind ist bereits abgemeldet.' }
+      : { ok: false, schonSo: false, text: 'Das Kind ist heute nicht angemeldet.' }
+  }
+  if (uhrzeit < offen.kommen) {
+    /*
+     * Eine Gehzeit vor der Kommzeit ist immer ein Tippfehler — und in einem
+     * Dokument nach §47 SGB VIII schlimmer als eine fehlende: Sie sieht aus
+     * wie eine Angabe.
+     */
+    return {
+      ok: false, schonSo: false,
+      text: `Das Kind ist um ${offen.kommen} gekommen — das Gehen kann nicht `
+        + 'davor liegen.',
+    }
+  }
+  return { ok: true }
+}
+
+/** Ein Kontakt, so viel wie für die Abholfrage nötig ist. */
+export interface KontaktKurz {
+  sorgeberechtigt: boolean
+  abholberechtigt: boolean
+  abholenVon: string | null
+  abholenBis: string | null
+  status: string
+}
+
+/**
+ * Darf dieser Mensch das Kind an diesem Tag abholen?
+ *
+ * Nur BESTÄTIGTE Kontakte zählen — das ist das Zwei-Augen-Prinzip aus dem
+ * Konzept: Eltern tragen ein, die Einrichtung bestätigt. Wer die App eines
+ * Elternteils übernimmt, bekommt damit kein Kind mit, weil die Kita niemanden
+ * herausgibt, den sie nicht bestätigt hat.
+ *
+ * Sorgeberechtigte brauchen keine Frist: Ihr Recht kommt aus der Sorge, nicht
+ * aus einer Vollmacht. Alle anderen brauchen eine Vollmacht mit Anfang UND
+ * Ende — auch die „Dauervollmacht".
+ */
+export function darfAbholen(k: KontaktKurz, tag: string): boolean {
+  if (k.status !== 'bestaetigt') return false
+  if (k.sorgeberechtigt) return true
+  if (!k.abholberechtigt) return false
+  if (!k.abholenVon || !k.abholenBis) return false
+  return k.abholenVon <= tag && tag <= k.abholenBis
+}
+
+/** Die längste Laufzeit einer Vollmacht in Tagen — ein Jahr. */
+export const HOECHSTE_VOLLMACHT_TAGE = 366
+
+function alsTage(iso: string): number {
+  const [j, m, t] = iso.slice(0, 10).split('-').map(Number)
+  const d = Date.UTC(j, m - 1, t)
+  // Der 31. Februar wird sonst stillschweigend zum 3. März.
+  const zurueck = new Date(d)
+  if (zurueck.getUTCFullYear() !== j || zurueck.getUTCMonth() !== m - 1
+    || zurueck.getUTCDate() !== t) return NaN
+  return d / 86400000
+}
+
+/**
+ * Prüft die Laufzeit einer Abholvollmacht. Gibt den Grund im Klartext zurück
+ * oder `null`, wenn sie in Ordnung ist.
+ *
+ * WARUM JEDE VOLLMACHT EIN ENDE HAT
+ * Die Lehre steht im Programm schon zweimal (Abgabesperre §166, Gruppenfahrt
+ * §182): Etwas ohne Ende steht in zwei Jahren noch da. Bei einer
+ * Abholvollmacht ist das keine Unordnung, sondern ein Risiko — die Nachbarin
+ * von vor drei Jahren, mit der man sich zerstritten hat, steht noch auf der
+ * Liste. Ein Jahr ist die Obergrenze; danach wird neu bestätigt.
+ */
+export function vollmachtFehler(
+  von: string | null | undefined, bis: string | null | undefined,
+): string | null {
+  if (!von) return 'Die Vollmacht braucht einen ersten Tag.'
+  if (!bis) return 'Die Vollmacht braucht einen letzten Tag — auch eine Dauervollmacht.'
+  const a = alsTage(von)
+  const b = alsTage(bis)
+  if (Number.isNaN(a)) return 'Der erste Tag ist kein gültiges Datum.'
+  if (Number.isNaN(b)) return 'Der letzte Tag ist kein gültiges Datum.'
+  if (b < a) return 'Der letzte Tag liegt vor dem ersten.'
+  if (b - a + 1 > HOECHSTE_VOLLMACHT_TAGE) {
+    return 'Eine Vollmacht gilt höchstens ein Jahr. Danach wird sie neu bestätigt.'
+  }
+  return null
+}
+
+/** Eine Gruppenzugehörigkeit mit Anfang und optionalem Ende. */
+export interface ZugehoerigkeitKurz {
+  unitId: string
+  von: string
+  bis: string | null
+}
+
+/**
+ * In welcher Gruppe ist das Kind an diesem Tag?
+ *
+ * Mit Anfang und Ende, weil Kinder im Sommer die Gruppe wechseln — und die
+ * Anwesenheiten des Vorjahres bei der alten Gruppe bleiben müssen. Gibt es
+ * (durch einen Eingabefehler) zwei gleichzeitig, gilt die jüngere: Sie ist
+ * die, die jemand zuletzt gemeint hat.
+ */
+export function gruppeAm(
+  zugehoerigkeiten: ZugehoerigkeitKurz[], tag: string,
+): string | null {
+  const passend = zugehoerigkeiten
+    .filter(z => z.von <= tag && (!z.bis || tag <= z.bis))
+    .sort((a, b) => b.von.localeCompare(a.von))
+  return passend[0]?.unitId ?? null
+}
+
+/** Eine vereinbarte Betreuungszeit an einem Wochentag (1 = Montag … 7 = Sonntag). */
+export interface BetreuungszeitKurz {
+  wochentag: number
+  von: string
+  bis: string
+}
+
+/** Der Wochentag eines Datums: 1 = Montag … 7 = Sonntag. */
+export function wochentagVon(tag: string): number {
+  const [j, m, t] = tag.slice(0, 10).split('-').map(Number)
+  const w = new Date(Date.UTC(j, m - 1, t)).getUTCDay()
+  return w === 0 ? 7 : w
+}
+
+/**
+ * Die vereinbarte Betreuungszeit an diesem Tag — oder `null`.
+ *
+ * WOFÜR DER DIENSTPLAN DAS BRAUCHT
+ * Die Anwesenheit sagt erst hinterher, wie viele Kinder da waren. Die
+ * Betreuungszeit sagt es vorher: Von 22 Kindern einer Gruppe haben vielleicht
+ * nur sechs einen Platz über 15 Uhr hinaus — dann reicht nachmittags eine
+ * Kraft statt zwei. Ohne diese Angabe rechnet ein Plan den ganzen Tag mit 22.
+ */
+export function betreuungAm(
+  zeiten: BetreuungszeitKurz[], tag: string,
+): { von: string; bis: string } | null {
+  const z = zeiten.find(x => x.wochentag === wochentagVon(tag))
+  return z ? { von: z.von, bis: z.bis } : null
+}
+
+/**
+ * Hat das Kind an diesem Tag einen vereinbarten Betreuungstag?
+ *
+ * Sind GAR KEINE Zeiten hinterlegt, gilt jeder Tag. Die Angabe ist freiwillig
+ * — und ein Kind, bei dem sie noch niemand eingetragen hat, darf deshalb
+ * nicht aus der Liste der Erwarteten fallen. Das wäre die gefährliche
+ * Richtung des Fehlers: Ein fehlendes Kind, nach dem niemand fragt.
+ */
+export function heuteVereinbart(zeiten: BetreuungszeitKurz[], tag: string): boolean {
+  return zeiten.length === 0 || betreuungAm(zeiten, tag) !== null
+}
+
