@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/lib/toast-context'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §302 Die Kinder einer Einrichtung und die Kinderakte, soweit Stufe 1 sie
@@ -100,7 +101,7 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
       setKinder(r.body.kinder ?? []); setGruppen(r.body.gruppen ?? [])
       setStandorte(r.body.standorte ?? []); setHeute(r.body.heute ?? ''); setFehler('')
     } else {
-      setFehler(r?.body.error ?? 'Die Kinder konnten nicht geladen werden.')
+      setFehler(fehlertext(r?.body, 'Die Kinder konnten nicht geladen werden.'))
     }
     setLaedt(false)
   }, [status])
@@ -229,7 +230,7 @@ function KindAufnehmen({ open, heute, gruppen, standorte, onClose, onAngelegt }:
     })
     setSendet(false)
     if (r.ok) onAngelegt(r.body.kind.id)
-    else setFehler(r.body.error ?? 'Das Kind konnte nicht angelegt werden.')
+    else setFehler(fehlertext(r.body, 'Das Kind konnte nicht angelegt werden.'))
   }
 
   return (
@@ -305,7 +306,7 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
   const laden = useCallback(async (neu: Abschnitt[] = []) => {
     if (!kindId) return
     const r = await anfrage(`/api/kita/kinder/${kindId}`, 'GET').catch(() => null)
-    if (!r?.ok) { setFehler(r?.body.error ?? 'Die Akte konnte nicht geladen werden.'); return }
+    if (!r?.ok) { setFehler(fehlertext(r?.body, 'Die Akte konnte nicht geladen werden.')); return }
     const d = r.body as Akte
     setA(d); setFehler('')
     const erstesMal = gefuelltFuer.current !== kindId
@@ -340,7 +341,7 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
     setMeldung('')
     const r = await anfrage(`/api/kita/kinder/${kindId}`, 'PATCH', daten)
     if (r.ok) { showToast(erfolg, 'success'); await laden([abschnitt]) }
-    else setMeldung(r.body.error ?? 'Das hat nicht geklappt.')
+    else setMeldung(fehlertext(r.body, 'Das hat nicht geklappt.'))
   }
 
   if (!kindId) return null
@@ -491,7 +492,7 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
                 onClick={async () => {
                   const r = await anfrage(`/api/kita/kinder/${kindId}/auskunft`, 'GET')
                   if (r.ok) setAuskunft(r.body)
-                  else setMeldung(r.body.error ?? 'Die Auskunft konnte nicht erstellt werden.')
+                  else setMeldung(fehlertext(r.body, 'Die Auskunft konnte nicht erstellt werden.'))
                 }}>
                 <FileText size={15} /> Auskunft für die Eltern erstellen
               </Button>
@@ -501,7 +502,7 @@ function Kinderakte({ kindId, onClose }: { kindId: string | null; onClose: () =>
                     if (!window.confirm(`${a.kind.vorname} ${a.kind.nachname} wurde irrtümlich angelegt und soll restlos entfernt werden?`)) return
                     const r = await anfrage(`/api/kita/kinder/${kindId}`, 'DELETE')
                     if (r.ok) { showToast('Kind entfernt', 'success'); onClose() }
-                    else setMeldung(r.body.error ?? 'Das Kind konnte nicht entfernt werden.')
+                    else setMeldung(fehlertext(r.body, 'Das Kind konnte nicht entfernt werden.'))
                   }}>
                   <Trash2 size={15} /> Irrtümlich angelegt — entfernen
                 </Button>
@@ -542,7 +543,7 @@ function Kontakte({ akte, onGeaendert }: { akte: Akte; onGeaendert: () => Promis
       ...(brauchtVollmacht ? { abholenVon: f.abholenVon, abholenBis: f.abholenBis } : {}),
     })
     if (r.ok) { setNeu(false); setF(leer); showToast('Kontakt eingetragen', 'success'); await onGeaendert() }
-    else setFehler(r.body.error ?? 'Der Kontakt konnte nicht gespeichert werden.')
+    else setFehler(fehlertext(r.body, 'Der Kontakt konnte nicht gespeichert werden.'))
   }
 
   const aktion = async (id: string, was: 'widerrufen' | 'bestaetigen' | 'loeschen') => {
@@ -550,7 +551,7 @@ function Kontakte({ akte, onGeaendert }: { akte: Akte; onGeaendert: () => Promis
       ? await anfrage(`/api/kita/kontakte/${id}`, 'DELETE')
       : await anfrage(`/api/kita/kontakte/${id}`, 'PATCH', { aktion: was })
     if (r.ok) await onGeaendert()
-    else showToast(r.body.error ?? 'Das hat nicht geklappt.', 'error')
+    else showToast(fehlertext(r.body, 'Das hat nicht geklappt.'), 'error')
   }
 
   return (
@@ -710,7 +711,7 @@ function Elternzugang({ kontakt, vorname, onGeaendert }: {
     setFehler(''); setSendet(true)
     const r = await anfrage(`/api/kita/kontakte/${kontakt.id}/zugang`, 'POST', { email })
     setSendet(false)
-    if (!r.ok) { setFehler(r.body.error ?? 'Die Einladung konnte nicht verschickt werden.'); return }
+    if (!r.ok) { setFehler(fehlertext(r.body, 'Die Einladung konnte nicht verschickt werden.')); return }
     setOffen(false)
     // Nicht zugestellt ist kein Erfolg — auch wenn die Einladung gespeichert ist.
     if (r.body.gesendet === false) showToast(r.body.hinweis ?? 'Die E-Mail konnte nicht zugestellt werden.', 'error')
@@ -722,7 +723,7 @@ function Elternzugang({ kontakt, vorname, onGeaendert }: {
     if (r.ok) {
       showToast(z.stand === 'verknuepft' ? 'Zugang entzogen' : 'Einladung zurückgezogen', 'success')
       await onGeaendert()
-    } else showToast(r.body.error ?? 'Das hat nicht geklappt.', 'error')
+    } else showToast(fehlertext(r.body, 'Das hat nicht geklappt.'), 'error')
   }
 
   return (

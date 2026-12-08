@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { KitaTuerschilder } from './KitaTuerschilder'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §307 Was ein Haus für sich einstellt — bisher: ab wann ein Kind als
@@ -79,7 +80,7 @@ export function KitaEinstellungen() {
   const laden = useCallback(async (neuFuellen = false) => {
     const r = await fetch('/api/kita/einstellungen')
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) { setFehler(d.error ?? 'Die Einstellungen konnten nicht geladen werden.'); return }
+    if (!r.ok) { setFehler(fehlertext(d, 'Die Einstellungen konnten nicht geladen werden.')); return }
     const liste: Hausregel[] = d.nichtErschienen ?? []
     setHaeuser(liste); setFehler('')
     if (d.karenzGrenzen) setGrenzen(d.karenzGrenzen)
@@ -138,7 +139,7 @@ export function KitaEinstellungen() {
     const d = await r?.json().catch(() => ({})) ?? {}
     setSpeichert(false)
     if (r?.ok) { showToast('Einstellungen gespeichert', 'success'); await laden(true) }
-    else setMeldung(d.error ?? 'Die Einstellungen konnten nicht gespeichert werden.')
+    else setMeldung(fehlertext(d, 'Die Einstellungen konnten nicht gespeichert werden.'))
   }
 
   return (

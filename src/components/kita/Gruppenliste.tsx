@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §302 Die Tagesliste einer Gruppe — für die Fachkraft am Telefon und für
@@ -151,7 +152,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
       } else {
         setListe(null)
         setZu(null)
-        setFehler(d.error ?? 'Die Liste konnte nicht geladen werden.')
+        setFehler(fehlertext(d, 'Die Liste konnte nicht geladen werden.'))
       }
     } catch {
       setFehler('Keine Verbindung. Die Liste konnte nicht geladen werden.')
@@ -181,7 +182,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
         body: daten ? JSON.stringify({ ...daten, ...(notausgang ? { notausgang: true } : {}) }) : undefined,
       })
       const body = await r.json().catch(() => ({}))
-      if (!r.ok) setMeldung(body.error ?? 'Das hat nicht geklappt.')
+      if (!r.ok) setMeldung(fehlertext(body, 'Das hat nicht geklappt.'))
       await laden()
       onAenderung?.()
       return { ok: r.ok, body }
@@ -642,7 +643,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
     const r = await fetch(`/api/kita/kinder/${kind.id}/kontakte${notausgang ? '?notausgang=1' : ''}`)
     const d = await r.json().catch(() => ({}))
     if (r.ok) setKontakte(d.kontakte ?? [])
-    else setKontaktFehler(d.error ?? 'Die Kontakte konnten nicht geladen werden.')
+    else setKontaktFehler(fehlertext(d, 'Die Kontakte konnten nicht geladen werden.'))
   }
 
   const berichtigungSenden = async (aufenthaltId: string, entfernen: boolean) => {
@@ -655,7 +656,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
         : { kommen: neuKommen, gehen: neuGehen || null, grund: warum }),
     })
     const d = await r.json().catch(() => ({}))
-    if (!r.ok) { setBerichtigungFehler(d.error ?? 'Das hat nicht geklappt.'); return }
+    if (!r.ok) { setBerichtigungFehler(fehlertext(d, 'Das hat nicht geklappt.')); return }
     setBerichtigen(null)
     onSchliessen()
     await neuLaden()

@@ -873,6 +873,37 @@ Und vier Dinge zum Wissen, ohne dass du etwas tun musst:
   ein Tipp noch nicht „wird abgeholt" heißt, sondern fragt. Beide sind je
   eine Zeile im Programm.
 
+### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
+
+Stufe 4 ist gebaut: Die Leitung sieht die Belegung eines Jahres (je Monat,
+je Gruppe, auch als Datei) und kann die **Zahl der belegten Plätze** zu einem
+Stichtag festhalten und ausdrucken (§47 Abs. 1 SGB VIII). Vier Dinge weiß
+nur der erste Träger:
+
+- [ ] **Welcher Stichtag?** Vorgeschlagen ist der 1. März; wählbar ist jeder
+      Tag. Den verbindlichen nennt die Behörde, an die gemeldet wird.
+- [ ] **An welche Stelle, in welcher Form?** Gebaut ist ein Blatt mit der
+      Zahl und zwei Aufteilungen (nach Gruppe, nach Alter). Verlangt die
+      Behörde ein eigenes Formular oder ein Portal, ist das Blatt die Vorlage
+      zum Abschreiben — sag mir, was sie will, dann baue ich es passend.
+- [ ] **Welche Altersstufen?** Gebaut sind „unter 3", „3 bis unter 6" und
+      „6 und älter", gerechnet am Stichtag. Zählt die Behörde anders (etwa
+      „bis Schuleintritt"), ist das eine Zeile im Programm.
+- [ ] **Braucht ihr eine Berichtigung?** Heute gibt es je Haus und Stichtag
+      genau EINE Meldung, und sie lässt sich weder ändern noch löschen noch
+      ein zweites Mal festhalten. Das ist Absicht — sie ist der Beleg dafür,
+      was gemeldet wurde. Verlangt die Behörde aber nach einem Nachtrag eine
+      NEUE Zahl für denselben Stichtag, fehlt dafür ein Weg: Die Seite zeigt
+      dann zwar „heute gezählt wären es fünf", festhalten lässt sich das
+      nicht. Wenn das vorkommt, baue ich eine Berichtigung, die die alte
+      Meldung stehen lässt und die neue mit Datum daneben stellt.
+
+Zum Wissen: Die Auswertung nennt sich nirgends „Abrechnung" — in Berlin
+hängt das Geld am registrierten Vertrag, nicht an der täglichen Anwesenheit.
+Und was einmal festgehalten ist, lässt sich nicht mehr ändern: Trägt jemand
+später ein Kind nach, sagt die Seite „heute gezählt wären es fünf", die
+Meldung von damals bleibt bei vier.
+
 ### 🟢 Kita-Edition: drei Fragen an den Träger, bevor das erste Kind eingetragen wird
 
 Die Kita-Edition fragt sie nicht ab — sie stehen aber im Programm als offen

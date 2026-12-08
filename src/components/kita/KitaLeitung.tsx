@@ -9,6 +9,8 @@ import { Gruppenliste } from './Gruppenliste'
 import { Kinderverwaltung } from './Kinderverwaltung'
 import { KitaFristen } from './KitaFristen'
 import { KitaEinstellungen } from './KitaEinstellungen'
+import { KitaNachweise } from './KitaNachweise'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Kinder,
@@ -46,7 +48,7 @@ interface Uebersicht {
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'kinder' | 'einstellungen' | 'fristen'
+type Reiter = 'heute' | 'kinder' | 'nachweise' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -70,12 +72,12 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      {/* Vier Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+      {/* Fünf Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
           lässt sich dann wischen, statt die Seite breiter zu machen. */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
         {([
-          ['heute', 'Heute'], ['kinder', 'Kinder'], ['einstellungen', 'Einstellungen'],
-          ['fristen', 'Datenschutz & Fristen'],
+          ['heute', 'Heute'], ['kinder', 'Kinder'], ['nachweise', 'Nachweise'],
+          ['einstellungen', 'Einstellungen'], ['fristen', 'Datenschutz & Fristen'],
         ] as const).map(([id, text]) => (
           <button
             key={id} role="tab" aria-selected={reiter === id} data-kita-reiter={id}
@@ -94,6 +96,7 @@ export function KitaLeitung() {
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}
+      {reiter === 'nachweise' && <KitaNachweise />}
       {reiter === 'einstellungen' && <KitaEinstellungen />}
       {reiter === 'fristen' && <KitaFristen />}
     </div>
@@ -112,7 +115,7 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
       const r = await fetch('/api/kita/uebersicht')
       const d = await r.json().catch(() => ({}))
       if (r.ok) { setDaten(d); setFehler('') }
-      else setFehler(d.error ?? 'Die Übersicht konnte nicht geladen werden.')
+      else setFehler(fehlertext(d, 'Die Übersicht konnte nicht geladen werden.'))
     } catch {
       setFehler('Keine Verbindung.')
     } finally {

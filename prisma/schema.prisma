@@ -3245,6 +3245,32 @@ model KitaStandort {
 ///
 /// `unitId` leer heisst: der Eingang des Hauses, keiner bestimmten Gruppe
 /// zugeordnet.
+/// §316 Eine FESTGEHALTENE Jahresmeldung nach §47 Abs. 1 SGB VIII ("die Zahl
+/// der belegten Plaetze ist jaehrlich einmal zu melden").
+///
+/// Nur Zahlen. Kein Kind, kein Name — die Meldung bleibt deshalb stehen, auch
+/// wenn die Kinder, die sie gezaehlt hat, laengst geloescht sind. Sie ist die
+/// Aufzeichnung darueber, WAS gemeldet wurde; aendern laesst sie sich nicht.
+model KitaJahresmeldung {
+  id          String   @id @default(cuid())
+  customerId  String
+  locationId  String
+  stichtag    String
+  /// Die Zahl aus §47 Abs. 1.
+  belegt      Int
+  /// [{ gruppe, belegt }] — mit dem NAMEN der Gruppe am Tag des Festhaltens.
+  /// Wird eine Gruppe spaeter umbenannt oder aufgeloest, stimmt die Meldung
+  /// von damals trotzdem.
+  nachGruppe  Json
+  /// [{ gruppe: unter3 | von3bis6 | ab6 | ohne, belegt }]
+  nachAlter   Json
+  erstelltVon String
+  createdAt   DateTime @default(now())
+
+  @@unique([locationId, stichtag])
+  @@index([customerId])
+}
+
 model KitaTuerschild {
   id          String   @id @default(cuid())
   customerId  String

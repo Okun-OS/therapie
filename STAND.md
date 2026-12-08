@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 3 sind fertig (§297–§314); als Nächstes Stufe 4, die Nachweise |
-| **Zuletzt fertig** | §310–§314 **Kita-Edition, Stufe 3 — die Tür**, mit den beiden Resten aus Stufe 2: ein Schild je Tür (NFC-Adresse und QR-Code zum Ausdrucken, abschalten, erneuern); die Seite meldet beim Öffnen — aber nur nach einem frischen Aufruf, und sie fragt, wo ein Tipp zweierlei heißen kann; „War ein Versehen" zwei Minuten lang; „wird abgeholt" als Meldung der Eltern, die die Gruppe bestätigt (übergeben wird nur an jemanden, der JETZT abholen darf); ohne Netz wird gemerkt und mit der Uhrzeit des Tippens nachgereicht. Davor §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **2750/2750 in 69 Prüfungen** — der automatische Lauf auf GitHub für `2fd2fff` (beide Läufe) und derselbe Lauf hier, jeweils frische Datenbank und Produktionsmodus · 2064 Modultests · Bauen sauber · Browser gegen den fertigen Bau: Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 40 eingebaute Fehler in der Systemprüfung der Tür und 34 in ihrer Browser-Prüfung, alle gefunden · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) · live ausgerollt und nachgesehen: Stand `2fd2fff`, die neuen Adressen antworten (ohne Anmeldung 401; die Seite an der Tür trägt „nicht aufnehmen" und „keine Herkunft weitergeben") — und die Migration ist durch: Auf Railway startet der Server nur, wenn `prisma migrate deploy` gelungen ist (`railway.toml`: `… migrate deploy && next start`), und er läuft mit dem neuen Stand · **nicht geprüft: ein echtes Telefon an einem echten Aufkleber** · (Im Nachtrag `5717988` stand, die Migration lasse sich live nicht beobachten und der Server starte auch nach einer gescheiterten. Das war falsch — ich hatte in `package.json` nachgesehen statt in `railway.toml`.) |
-| **Als Nächstes** | Kita-Edition Stufe 4: die Nachweise — Belegungsauswertung und Jahresmeldung nach §47 SGB VIII |
-| **Danach** | Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan), dann Stufe 6–11 — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 4 sind fertig (§297–§318); als Nächstes Stufe 5, der Personalbedarf aus der Belegung |
+| **Zuletzt fertig** | §315–§318 **Kita-Edition, Stufe 4 — die Nachweise**: die Belegung eines Jahres je Haus und Gruppe (Öffnungstage, belegte Plätze, anwesende Kinder, Quote, Betreuungsstunden — auch tageweise als Datei) und die Jahresmeldung nach §47 Abs. 1 SGB VIII zum Festhalten und Ausdrucken. Festgehalten wird nur, was die Leitung vor sich hatte; was festgehalten ist, bleibt; und was auf der Seite steht, gehört zur Auswahl. Dazu §319: zwei Prüfungen repariert, die anschlugen, ohne dass am Programm etwas falsch war — eine davon jeden Tag von 11 bis 15 Uhr. Davor §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **2844/2844 in 70 Prüfungen** — hier, im Produktionsmodus, beim DRITTEN Lauf in Folge gegen denselben Server (auf frischer Datenbank sind es 2843; `d21` zählt auf einer älteren einen mehr) · 2126 Modultests · Bauen sauber, alle Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Nachweise 61/61, Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 31 eingebaute Fehler in der Systemprüfung der Nachweise und 40 in ihrer Browser-Prüfung, alle gefunden — einer davon erst, nachdem ich die Prüfung berichtigt hatte: Sie hatte durch meine eigene Änderung am selben Tag ihren Biss verloren, und nur der zweite Durchgang der Gegenproben hat es gezeigt · 206 im Rechendienst (unverändert seit §304, in diesem Durchgang nicht neu gelaufen) · **der Lauf auf GitHub und der Stand live: stehen im Nachtrag nach dem Push** · **nicht geprüft:** das Blatt auf einem echten Drucker (gemessen ist: eine Seite A4 als PDF), die Datei in einem echten Excel (geprüft sind die Bytes), die Tabelle auf einem echten Telefon (gemessen in Telefonbreite), `b5` kurz nach Mitternacht (dafür steht die Rechnung) — und weiter: ein echtes Telefon an einem echten Aufkleber (Stufe 3) |
+| **Als Nächstes** | Kita-Edition Stufe 5: Anwesenheit und Betreuungszeiten als Personalbedarf im Dienstplan — der Fachkraft-Kind-Schlüssel, je Land einstellbar |
+| **Danach** | Stufe 6–11 (Gruppenbuch, Termine, Elternportal, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 bis 3 fertig, nachgewiesen | Stufe 4: die Nachweise. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren und zwei Entscheidungen — alles in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 4 fertig, nachgewiesen | Stufe 5: der Personalbedarf aus der Belegung. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren, zwei Entscheidungen und vier Fragen zur Jahresmeldung an den ersten Träger — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -73,6 +73,27 @@ Nach Dringlichkeit, nicht nach Bereich.
       unabhängig davon aus** — ein roter Lauf hält keine Auslieferung auf.
       **Seit dem 08.12.2026 sind beide Läufe auf GitHub grün** (Hauptlauf
       alle 67 Prüfungen, Rechendienst 206 Tests).
+- [x] ~~**Zwei Prüfungen schlugen an, ohne dass am Programm etwas falsch
+      war**~~ ✅ §319 — beide am 08.12.2026 im Gesamtlauf zu Stufe 4 der
+      Kita-Edition gefunden, beide in Prüfungen, die mit der Kita nichts zu
+      tun haben:
+  - **`b5-stempelgrund` war JEDEN TAG von 11 bis 15 Uhr rot.** Der Fehler
+    stammt von mir: In §235 hatte ich ihr nach einem roten Nachtlauf einen
+    festen Bezugszeitpunkt gegeben („der letzte 14-Uhr-Zeitpunkt, der vorbei
+    ist") und dazugeschrieben, die Stempeluhr nehme jeden Zeitpunkt an, der
+    nicht in der Zukunft liegt. Sie nimmt aber nur an, was höchstens 24
+    Stunden zurückliegt. Ein Push in diesen vier Stunden hätte auf GitHub
+    einen roten Lauf ergeben; alle bisherigen lagen zufällig außerhalb. Der
+    Bezugspunkt wird jetzt für jede Tageszeit nachgerechnet, in der Prüfung
+    selbst, mit der Gegenprobe, dass der alte durchfällt. **Nicht gelaufen
+    ist sie kurz nach Mitternacht** — dafür steht nur die Rechnung
+  - **`j-recruiting` war rot, sobald der Gesamtlauf binnen einer Stunde ein
+    zweites Mal gegen denselben Server lief.** Der Eingang für Bewerbungen
+    lässt zehn je Stunde und Verbindung zu; die Prüfung schickte acht, alle
+    Läufe unter derselben Kennung. Jeder Lauf kommt jetzt von seiner eigenen
+    Verbindung. Dabei aufgefallen: Die Sperre selbst hatte keinen Nachweis —
+    jetzt hat sie einen (die elfte wird nicht mehr angesehen; von nebenan
+    geht es weiter)
 
 ### Lohn — der aktuelle Schwerpunkt
 - [x] ~~Sonstige Bezüge (Weihnachts-/Urlaubsgeld, Boni)~~ — Teil 1.1 ✅
@@ -102,7 +123,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 bis 3 fertig, acht Stufen offen
+### Kita-Edition — Stufe 1 bis 4 fertig, sieben Stufen offen
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -199,6 +220,64 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
   - **Lesen ändert nichts:** Die Adresse zu öffnen ist ein Lesen; gemeldet
     wird mit einer eigenen Anfrage danach. Ein Schild gilt für seine Tür —
     nicht für die Nachbargruppe, das andere Haus, einen anderen Träger
+- [x] ~~**Stufe 4 — die Nachweise**~~ ✅ §315–§318
+  - **Die Belegung eines Jahres** (§315/§316): je Monat für das Haus und jede
+    Gruppe — Öffnungstage, belegte Plätze und anwesende Kinder im Schnitt,
+    die Quote daraus, die Betreuungsstunden. „Belegt" folgt dem
+    Betreuungsvertrag (erster und letzter Tag zählen, der Gruppenwechsel
+    stimmt, ein Kind ohne Gruppe zählt zum Haus); „anwesend" zählt nur, was
+    die Gruppe bestätigt hat, und jedes Kind je Tag einmal. Dasselbe
+    tageweise als Datei — die Aufzeichnung „zur Belegung der Einrichtung"
+    nach §47 Abs. 2 SGB VIII, ohne ein einziges Kind darin
+  - **Die Jahresmeldung** (§316/§317): die Zahl der belegten Plätze zu einem
+    frei wählbaren Stichtag (§47 Abs. 1), mit Aufteilung nach Gruppe und nach
+    Alter. Gezählt werden Verträge, nicht Anwesende. Sie lässt sich
+    FESTHALTEN — dann zählt der Server selbst, und was festgehalten ist,
+    bleibt: Trägt jemand später ein Kind nach, sagt die Seite „heute gezählt
+    wären es fünf", die Meldung von damals bleibt bei vier. Ein Blatt zum
+    Ausdrucken, auf dem weder ein Kind steht noch, wer es festgehalten hat
+  - **Festgehalten wird nur, was die Leitung vor sich hatte** (§318): Die
+    Seite schickt die Zahl mit, die sie zeigt. Zählt der Server inzwischen
+    anders — die Seite stand offen, eine Kollegin hat ein Kind nachgetragen —,
+    hält er NICHTS fest und sagt die neue Zahl; der Satz bleibt neben ihr
+    stehen. Und solange nach einem geänderten Stichtag neu gezählt wird,
+    steht weder die alte Zahl da noch der Knopf
+  - **Was dasteht, gehört zur Auswahl** (§318): Solange ein anderes Haus oder
+    Jahr lädt — und wenn das Laden scheitert —, stehen NICHT die Zahlen von
+    vorher unter der neuen Auswahl, sondern „Wird geladen" oder der Grund mit
+    einem zweiten Versuch. Das Jahr im Auswahlfeld ist immer das der Tabelle
+  - **Hinter der Aufbewahrungsfrist** bleibt je Tag, wie viele Kinder da
+    waren — nicht, wie viele Plätze belegt waren. Die Auswertung zeigt dort
+    „—" und sagt, warum
+  - **Wer es sieht:** die Leitung für ihr Haus, die Träger-Ebene für jedes.
+    Eine Fachkraft nicht
+  - **Vier eigene Fehler, vor dem Abschluss gefunden und behoben** (§318) —
+    beim Vorbereiten der Gegenproben, nicht durch eine Prüfung:
+    1. Wer den Stichtag änderte und gleich „Meldung festhalten" drückte, sah
+       noch die Zahl des alten Stichtags und hielt die des neuen fest, die
+       er nie vor sich hatte — unwiderruflich.
+    2. Scheiterte das Laden nach einem Wechsel des Hauses, stand im
+       Auswahlfeld das neue Haus und darunter, ohne ein Wort, weiter die
+       Tabelle des alten.
+    3. Bei einem Haus, das es erst seit diesem Jahr gibt, zeigte das
+       Auswahlfeld das laufende Jahr, die Tabelle darunter aber das zuvor
+       gewählte ältere.
+    4. Ohne Netz stand auf den Seiten der Leitung und der Fachkraft das
+       Kennwort „offline" statt eines Satzes — auf ALLEN Kita-Seiten seit
+       Stufe 1, nicht nur auf der neuen. Bei den Eltern hatte ich das in
+       Stufe 3 behoben und die übrigen Seiten nicht durchgesehen. Jetzt
+       schreibt eine Stelle den Text (`fehlertext`), und ein Wächter hält
+       die alte Abkürzung aus den Oberflächen der Leitung heraus
+- [ ] **Aus Stufe 4 offen — braucht eine Auskunft des ersten Trägers**
+      (`DEINE-LISTE.md`): welcher Stichtag gilt, an welche Stelle in welcher
+      Form gemeldet wird, welche Altersstufen die Behörde zählt — und ob es
+      eine BERICHTIGUNG braucht: Heute gibt es je Haus und Stichtag genau
+      eine Meldung, unveränderlich; für eine neue Zahl zum selben Stichtag
+      fehlt ein Weg. Gebaut ist
+      kein Formular einer Behörde, sondern die Zahl und ein Blatt. Die
+      Aufteilung nach Betreuungsumfang (Berlin: vier Stufen) kommt mit
+      Stufe 5 — sie braucht dieselbe landesabhängige Einstellung wie der
+      Fachkraft-Kind-Schlüssel
 - [ ] **Sonst offen aus Stufe 2:** Hinweise aufs TELEFON der Eltern (heute
       E-Mail — braucht Firebase und einen Umbau, die Geräte hängen am
       Mitarbeiter). Geschwister auf einen Schlag einladen (heute je Kind).
@@ -228,8 +307,8 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       lässt sich nicht unterscheiden; die Sicherung ist, dass die Gruppe
       bestätigt und die Seite groß zeigt, was sie getan hat. Gespeichert wird
       außerdem, DASS an einer Tür gemeldet wurde, nicht an welcher
-- [ ] **Stufe 4 — Nachweise und Jahresmeldung.** Stufe 5 — Anwesenheit und
-      Betreuungszeiten als Personalbedarf im Dienstplan
+- [ ] **Stufe 5 — Anwesenheit und Betreuungszeiten als Personalbedarf im
+      Dienstplan** (der Fachkraft-Kind-Schlüssel, je Land einstellbar)
 - [ ] **Stufe 6–11** — Gruppenbuch, Termine und Abstimmungen, Elternportal
       mit Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
       Vorfälle. Reihenfolge und Begründung: Konzept §10.4

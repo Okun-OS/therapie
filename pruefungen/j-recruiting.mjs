@@ -61,10 +61,29 @@ const oeffentlich = async (pfad) => {
   try { body = JSON.parse(text) } catch { body = { roh: text } }
   return { status: r.status, body, text }
 }
+/*
+ * §319 Jeder Lauf kommt von seiner EIGENEN Verbindung.
+ *
+ * Der Eingang für Bewerbungen lässt je Verbindung zehn in der Stunde zu
+ * (`MAX_JE_STUNDE`), gezählt im Speicher des Servers. Diese Prüfung schickt
+ * acht — und schickte sie ohne Absender, also alle Läufe unter derselben
+ * Kennung („unbekannt"). Lief der Gesamtlauf innerhalb einer Stunde ZWEIMAL
+ * gegen denselben Server, war der zweite ab der dritten Bewerbung rot (429),
+ * obwohl am Programm nichts falsch war: 28 rote Checks, die alle dasselbe
+ * sagten. Auf GitHub fällt das nicht auf — dort ist der Server für jeden
+ * Lauf neu. Aufgefallen ist es am 08.12.2026, als der Gesamtlauf nach einer
+ * Berichtigung an `b5` wiederholt wurde.
+ *
+ * Eigener Ausgangszustand heißt auch: nicht vom vorigen Lauf abhängen
+ * (Regel 1). Die Adresse liegt in dem Bereich, der für Beispiele reserviert
+ * ist (2001:db8::/32) und in keinem Netz vorkommt.
+ */
+const stueck = () => Math.floor(Math.random() * 0x10000).toString(16)
+const VERBINDUNG = `2001:db8::${stueck()}:${stueck()}`
 const oeffentlichSenden = async (pfad, daten) => {
   const r = await fetch(`${BASIS}${pfad}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': VERBINDUNG },
     body: JSON.stringify(daten),
   })
   return { status: r.status, body: await r.json().catch(() => ({})) }
@@ -393,6 +412,33 @@ const eingang = await oeffentlichSenden(`/api/karriere/${SLUG}`, {
 })
 check('Eine gültige Bewerbung kommt an', eingang.status === 200 && !!eingang.body.id,
   eingang.body.error)
+
+/*
+ * §319 Die Sperre gegen eine Flut — bisher ohne jeden Nachweis.
+ *
+ * Dass es sie gibt, hat die Prüfung nur dadurch gezeigt, dass sie ihr selbst
+ * zum Opfer fiel (siehe `VERBINDUNG` oben). Gezählt wird VOR dem Ansehen der
+ * Bewerbung: Auch leere zählen, sonst ließe sich der Eingang mit Müll
+ * beschäftigen. Deshalb entsteht hier nichts, was aufzuräumen wäre.
+ */
+const vonEinerVerbindung = async (verbindung) => {
+  const r = await fetch(`${BASIS}/api/karriere/${SLUG}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': verbindung },
+    body: JSON.stringify({}),
+  })
+  return { status: r.status, body: await r.json().catch(() => ({})) }
+}
+const flut = `2001:db8::${stueck()}:${stueck()}`
+const flutAntworten = []
+for (let i = 0; i < 11; i++) flutAntworten.push(await vonEinerVerbindung(flut))
+check('Zehn Bewerbungen in der Stunde von EINER Verbindung werden angesehen (hier: abgelehnt, weil leer) — die elfte nicht mehr (429)',
+  flutAntworten.slice(0, 10).every(a => a.status === 400) && flutAntworten[10].status === 429
+    && /sehr viele Bewerbungen/.test(flutAntworten[10].body.error ?? ''),
+  flutAntworten.map(a => a.status).join(' '))
+const nebenan = await vonEinerVerbindung(`2001:db8::${stueck()}:${stueck()}`)
+check('GEGENPROBE: Von einer anderen Verbindung geht es im selben Augenblick weiter',
+  nebenan.status === 400, `HTTP ${nebenan.status}`)
 
 // ── J5 Wer die Bewerbung sieht ─────────────────────────────────────────────
 console.log('\n=== J5 Wer die Bewerbung sieht ===')

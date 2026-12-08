@@ -5,6 +5,7 @@ import { DoorOpen, Loader2, Plus, Printer, Copy, RefreshCw, Power, Check } from 
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §311 Die Türschilder eines Hauses — anlegen, ausdrucken, erneuern,
@@ -60,7 +61,7 @@ export function KitaTuerschilder() {
     if (r.ok) {
       setD(r.body as Daten); setFehler('')
       setOrt(alt => alt || (r.body.standorte?.[0]?.id ?? ''))
-    } else setFehler(r.body.error ?? 'Die Türschilder konnten nicht geladen werden.')
+    } else setFehler(fehlertext(r.body, 'Die Türschilder konnten nicht geladen werden.'))
   }, [])
   useEffect(() => { void laden() }, [laden])
 
@@ -85,12 +86,12 @@ export function KitaTuerschilder() {
     if (r.ok) {
       setNeu(false); setName(''); setTuer('')
       showToast('Türschild angelegt', 'success'); await laden()
-    } else setMeldung(r.body.error ?? 'Das Schild konnte nicht angelegt werden.')
+    } else setMeldung(fehlertext(r.body, 'Das Schild konnte nicht angelegt werden.'))
   }
   const aendern = async (id: string, daten: Record<string, unknown>, erfolg: string) => {
     const r = await anfrage(`/api/kita/tuerschilder/${id}`, 'PATCH', daten)
     if (r.ok) { showToast(erfolg, 'success'); await laden() }
-    else showToast(r.body.error ?? 'Das hat nicht geklappt.', 'error')
+    else showToast(fehlertext(r.body, 'Das hat nicht geklappt.'), 'error')
   }
   const kopieren = async (s: Schild) => {
     try {

@@ -241,6 +241,8 @@ async function wegraeumen() {
   await prisma.kitaStandort.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   // §311 Türschilder — Abschnitt 14 zählt sie je Träger ab.
   await prisma.kitaTuerschild.deleteMany({ where: { customerId: { in: [A, B, C] } } })
+  // §316 Jahresmeldungen — ebenso.
+  await prisma.kitaJahresmeldung.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.scheduleEntry.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.timeLog.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.orgSettings.updateMany({
@@ -1153,6 +1155,8 @@ const zaehle = async customerId => ({
   elternkonten: await prisma.user.count({ where: { customerId, role: 'sorgeberechtigt' } }),
   // §311 Was mit Stufe 3 dazukam.
   schilder: await prisma.kitaTuerschild.count({ where: { customerId } }),
+  // §316 Was mit Stufe 4 dazukam.
+  jahresmeldungen: await prisma.kitaJahresmeldung.count({ where: { customerId } }),
 })
 
 const fremdKontakt = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
@@ -1205,6 +1209,14 @@ const schildA = (await sende(leitung, '/api/kita/tuerschilder', 'POST', {
   locationId: A_ORT, bezeichnung: 'Prüftür Entfernen A',
 })).body.schild?.id
 
+/*
+ * §316 Und Stufe 4: eine festgehaltene Jahresmeldung. Sie enthält kein Kind —
+ * aber sie ist eine Aufzeichnung des Trägers und geht mit ihm.
+ */
+const stichtagMeldung = `${Number(tag.slice(0, 4)) - 1}-03-01`
+const meldungC = (await sende(fremd, '/api/kita/jahresmeldung', 'POST', { locationId: C_ORT, stichtag: stichtagMeldung })).body.meldung?.id
+const meldungA = (await sende(leitung, '/api/kita/jahresmeldung', 'POST', { locationId: A_ORT, stichtag: stichtagMeldung })).body.meldung?.id
+
 const vorC = await zaehle(C)
 const vorA = await zaehle(A)
 check('Ausgangslage: Beide Träger haben Kinderdaten',
@@ -1213,6 +1225,9 @@ check('Ausgangslage: Beide Träger haben Kinderdaten',
 check('§309 Ausgangslage: C hat eine Meldung, eine Hausregel und einen Eltern-Zugang; A hat seinen eigenen',
   vorC.meldungen === 1 && vorC.hausregeln === 1 && vorC.elternkonten === 1 && vorA.elternkonten === 1,
   `C: ${JSON.stringify(vorC)} · A: ${JSON.stringify(vorA)}`)
+check('§316 Ausgangslage: Beide Träger haben je eine festgehaltene Jahresmeldung',
+  !!meldungC && !!meldungA && vorC.jahresmeldungen === 1 && vorA.jahresmeldungen === 1,
+  `C: ${vorC.jahresmeldungen} · A: ${vorA.jahresmeldungen}`)
 check('§311 Ausgangslage: Beide Träger haben je ein Türschild',
   !!schildC && !!schildA && vorC.schilder === 1 && vorA.schilder === 1,
   `C: ${vorC.schilder} · A: ${vorA.schilder}`)
@@ -1256,6 +1271,11 @@ check('§311 Mitgegangen ist auch das Türschild von C — das von A hängt weit
     && !(await prisma.kitaTuerschild.findUnique({ where: { id: schildC } }))
     && (await prisma.kitaTuerschild.findUnique({ where: { id: schildA } }))?.aktiv === true,
   JSON.stringify(r.body.entfernt?.KitaTuerschild))
+check('§316 Mitgegangen ist auch die Jahresmeldung von C — die von A steht unverändert',
+  r.body.entfernt?.KitaJahresmeldung === 1
+    && !(await prisma.kitaJahresmeldung.findUnique({ where: { id: meldungC } }))
+    && !!(await prisma.kitaJahresmeldung.findUnique({ where: { id: meldungA } })),
+  JSON.stringify(r.body.entfernt?.KitaJahresmeldung))
 const spurDanach = await prisma.auditLog.findUnique({ where: { id: spurC.id } })
 check('… sein Eintrag im Protokoll BLEIBT — aber ohne seine Adresse',
   !!spurDanach && spurDanach.userEmail === '(Eltern-Zugang entfernt)'

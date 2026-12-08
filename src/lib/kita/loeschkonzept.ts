@@ -824,6 +824,10 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // §311 Die Türschilder. Ihre Kennungen hängen danach noch an den Türen —
     // sie öffnen dann nichts mehr.
     entfernt.KitaTuerschild = (await db.kitaTuerschild.deleteMany({ where: { customerId } })).count
+    // §316 Die festgehaltenen Jahresmeldungen. Zahlen, keine Personen — aber
+    // Aufzeichnungen des Trägers: Was er aufbewahren muss, nimmt er vorher
+    // mit (siehe oben), hier bleibt nichts von ihm zurück.
+    entfernt.KitaJahresmeldung = (await db.kitaJahresmeldung.deleteMany({ where: { customerId } })).count
     entfernt.Kind = (await db.kind.deleteMany({ where: { customerId } })).count
 
     /*

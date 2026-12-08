@@ -5,6 +5,7 @@ import { Loader2, ShieldCheck, Eye, Eraser, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §302 Datenschutz & Fristen der Kita-Edition.
@@ -99,7 +100,7 @@ export function KitaFristen() {
         setJahre(String(d.aufbewahrungJahre)); setTage(String(d.protokollTage))
         felderGefuellt.current = true
       }
-    } else setFehler(d.error ?? 'Die Fristen konnten nicht geladen werden.')
+    } else setFehler(fehlertext(d, 'Die Fristen konnten nicht geladen werden.'))
   }, [])
   useEffect(() => { void laden() }, [laden])
 
@@ -119,7 +120,7 @@ export function KitaFristen() {
     })
     const d = await r.json().catch(() => ({}))
     if (r.ok) { showToast('Fristen gespeichert', 'success'); await laden(true) }
-    else setMeldung(d.error ?? 'Die Fristen konnten nicht gespeichert werden.')
+    else setMeldung(fehlertext(d, 'Die Fristen konnten nicht gespeichert werden.'))
   }
 
   const aufraeumen = async () => {
@@ -130,7 +131,7 @@ export function KitaFristen() {
     const d = await r.json().catch(() => ({}))
     setRaeumt(false)
     if (r.ok) { setBericht(d.bericht); await laden() }
-    else setMeldung(d.error ?? 'Das Aufräumen ist gescheitert.')
+    else setMeldung(fehlertext(d, 'Das Aufräumen ist gescheitert.'))
   }
 
   // Seit wann nichts mehr durchgelaufen ist — mehr als eine Woche ist ein Befund.
@@ -276,7 +277,7 @@ function Protokolleinsicht() {
     const d = await r.json().catch(() => ({}))
     setLaedt(false)
     if (r.ok) { setZeilen(d.zeilen ?? []); setGekuerzt(!!d.gekuerzt) }
-    else { setZeilen(null); setFehler(d.error ?? 'Das Protokoll konnte nicht geöffnet werden.') }
+    else { setZeilen(null); setFehler(fehlertext(d, 'Das Protokoll konnte nicht geöffnet werden.')) }
   }
 
   return (

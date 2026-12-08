@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Printer, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
  * §311 Das Blatt zum Ausdrucken: der QR-Code für eine Tür.
@@ -40,7 +41,7 @@ export default function TuerschildBlatt({ params }: { params: { id: string } }) 
     fetch(`/api/kita/tuerschilder/${params.id}`)
       .then(async r => {
         const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.error ?? 'Das Türschild konnte nicht geladen werden.')
+        if (!r.ok) throw new Error(fehlertext(d, 'Das Türschild konnte nicht geladen werden.'))
         setBlatt(d)
       })
       .catch(e => setFehler(e.message))

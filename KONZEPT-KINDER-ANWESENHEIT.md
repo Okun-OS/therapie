@@ -1,6 +1,6 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Stand 08.12.2026: Die Stufen 1 bis 3 sind gebaut und nachgewiesen.**
+> **Stand 08.12.2026: Die Stufen 1 bis 4 sind gebaut und nachgewiesen.**
 > Stufe 1 (§297–§302): der Schalter je Kunde, Kinder und Abholberechtigte,
 > die Tagesliste der Fachkraft mit Dienstbindung, Kommen und Gehen, das
 > Löschkonzept, die Oberflächen. Stufe 2 (§305–§309, vollständig seit
@@ -9,9 +9,12 @@
 > eingestellt, Abholpersonen mit Kennwort und Bestätigung durch die
 > Einrichtung, die Warteschlange ohne Netz. Stufe 3 (§311–§312): das
 > Türschild — ein Schild je Tür als NFC-Adresse und QR-Code, die Seite, die
-> beim Öffnen meldet, und das Fenster für „War ein Versehen". Was genau es
-> gibt und was offen ist, steht in `STAND.md` unter „Kita-Edition"; dieses
-> Dokument bleibt das Konzept dahinter.
+> beim Öffnen meldet, und das Fenster für „War ein Versehen". Stufe 4
+> (§315–§318): die Nachweise — die Belegung eines Jahres je Haus und Gruppe
+> (auch als Datei) und die Jahresmeldung nach §47 Abs. 1 SGB VIII, die sich
+> festhalten und ausdrucken lässt. Was genau es gibt und was offen ist, steht
+> in `STAND.md` unter „Kita-Edition"; dieses Dokument bleibt das Konzept
+> dahinter.
 >
 > **Nicht nachgewiesen ist, was nur ein Telefon zeigen kann:** ob beim
 > Dranhalten ein neuer Tab entsteht (dann meldet die Seite von selbst) oder
@@ -20,7 +23,7 @@
 > gebaut, dass sie im Zweifel fragt statt meldet — der Versuch am Gerät
 > steht in `DEINE-LISTE.md`.
 >
-> **Elf Stellen sind anders gebaut als hier beschrieben** — jeweils
+> **Dreizehn Stellen sind anders gebaut als hier beschrieben** — jeweils
 > bewusst, und hier vermerkt, damit Konzept und Programm nicht still
 > auseinanderlaufen:
 >
@@ -82,6 +85,24 @@
 >   Meldungen an; getippt wird, was zutrifft, und nachgereicht mit der
 >   Uhrzeit des Tippens. Eine Meldung von gestern wird abgewiesen, nicht
 >   umgedeutet.
+> - **§10 Stufe 4 „Jahresmeldung"** — gebaut ist die ZAHL der belegten Plätze
+>   zu einem frei wählbaren Stichtag, mit zwei Aufteilungen zur Einordnung
+>   (nach Gruppe, nach Alter in drei festen Stufen). Nicht gebaut ist ein
+>   Formular einer Behörde: Welche Stelle was in welcher Form will, ist je
+>   Land verschieden und steht als Frage an den ersten Träger in
+>   `DEINE-LISTE.md`. Die Aufteilung nach Betreuungsumfang (in Berlin vier
+>   Stufen, §12.1.1) kommt mit Stufe 5 — sie braucht dieselbe landesabhängige
+>   Einstellung wie der Schlüssel.
+> - **„Festhalten" ist unwiderruflich — also nur mit der Zahl vor Augen**
+>   (§318, stand im Konzept nicht): Die Seite schickt die Zahl mit, die sie
+>   zeigt, und der Server hält nichts fest, wenn er inzwischen anders zählt.
+>   Gespeichert wird trotzdem immer SEINE Zählung, nie die mitgeschickte.
+> - **§6.5 „Zahlen bleiben, Namen gehen"** hat eine Folge, die dort nicht
+>   stand: Von einem Tag hinter der Aufbewahrungsfrist bleibt, wie viele
+>   Kinder DA waren — nicht, wie viele Plätze belegt waren. Die Kinder, an
+>   denen das hinge, gibt es dann nicht mehr. Die Auswertung zeigt für
+>   solche Tage „—" und sagt, warum. Was auf Dauer bleibt, sind die
+>   festgehaltenen Jahresmeldungen: Sie sind Zahlen.
 >
 > Alles ab hier ist der Vorschlag zur Besprechung vom 01.12.2026, mit den
 > Entscheidungen vom 07.12. Wo ich etwas nachgelesen habe, steht die Quelle

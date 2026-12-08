@@ -408,8 +408,7 @@ console.log('\n=== B5.7 Pause, Summen und die Korrektur ===')
  */
 
 /*
- * §235 Auch hier ein Bezugszeitpunkt mitten am Tag — und ein ausdrückliches
- * Ende.
+ * §235 Auch hier ein fester Bezugszeitpunkt — und ein ausdrückliches Ende.
  *
  * Vorher hing alles an `Date.now()`: Kommen drei Stunden vorher, Pause eine
  * Stunde vorher, und das Gehen ohne Zeitangabe, also JETZT. Läuft die Prüfung
@@ -418,10 +417,57 @@ console.log('\n=== B5.7 Pause, Summen und die Korrektur ===')
  * Pause = Anwesenheit" geht nicht mehr auf. Gemessen: 150 + 30 ergab 180,
  * die Anwesenheit stand bei 120.
  *
- * Der Bezugspunkt ist derselbe wie weiter unten: der letzte 14-Uhr-Zeitpunkt,
- * der vorbei ist. Dann liegen Kommen, Pause und Gehen garantiert an einem Tag.
+ * Der Bezugspunkt kommt aus `bezugspunkt()` weiter unten (§319): Kommen,
+ * Pause und Gehen liegen an einem Tag, in der Vergangenheit — und nicht so
+ * weit zurück, dass die Stempeluhr sie nicht mehr annimmt.
  */
-const bezug = letzterMittag()
+
+/*
+ * §319 Der Bezugspunkt wird für JEDE Tageszeit nachgerechnet, nicht nur für
+ * die, zu der die Prüfung gerade läuft — an einem gewöhnlichen Tag und über
+ * beide Zeitumstellungen hinweg, alle fünf Minuten.
+ */
+{
+  const STUNDE = 60 * 60 * 1000
+  /** Die Zeitpunkte, an denen dieser Bezugspunkt eine der drei Bedingungen verletzt. */
+  const verstoesse = (bezugVon, stunden, anfaenge) => {
+    const liste = []
+    for (const anfang of anfaenge) {
+      for (let minute = 0; minute < 3 * 24 * 60; minute += 5) {
+        const jetzt = new Date(Date.parse(anfang) + minute * 60 * 1000)
+        const b = bezugVon(stunden, jetzt)
+        const beginn = new Date(b.getTime() - stunden * STUNDE)
+        const inDerZukunft = b.getTime() > jetzt.getTime()
+        const andererTag = berlinTag(beginn) !== berlinTag(b)
+        const zuAlt = jetzt.getTime() - beginn.getTime() >= 24 * STUNDE
+        if (inDerZukunft || andererTag || zuAlt) liste.push(jetzt)
+      }
+    }
+    return liste
+  }
+  const GEWOEHNLICH = ['2026-12-08T00:00:00Z']
+  const UMSTELLUNGEN = ['2027-03-27T00:00:00Z', '2027-10-30T00:00:00Z']
+  const neu = [3, 6].flatMap(h => verstoesse(bezugspunkt, h, [...GEWOEHNLICH, ...UMSTELLUNGEN]))
+  check('Der Bezugszeitpunkt taugt zu JEDER Tageszeit: nie in der Zukunft, der Beginn am selben Tag und keine 24 Stunden zurück',
+    neu.length === 0,
+    neu.length === 0 ? '3 × 3 Tage in Schritten von fünf Minuten, für 3 und für 6 Stunden Vorlauf'
+      : `${neu.length} Verstöße, der erste um ${berlinUhr(neu[0])} Uhr am ${berlinTag(neu[0])}`)
+
+  // Was hier bis §319 stand: der letzte 14-Uhr-Zeitpunkt, der vorbei ist.
+  const alterBezug = (_stunden, jetzt) => {
+    const d = new Date(jetzt)
+    const berlin = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Berlin' }))
+    if (berlin.getHours() < 15) d.setTime(d.getTime() - 24 * 60 * 60 * 1000)
+    return new Date(`${berlinTag(d)}T14:00:00${berlinVersatz(d)}`)
+  }
+  const alt = verstoesse(alterBezug, 3, GEWOEHNLICH)
+  const stundenAlt = [...new Set(alt.map(z => Number(berlinUhr(z).slice(0, 2))))].sort((a, b) => a - b)
+  check('GEGENPROBE: Der Bezugspunkt von vorher („gestern 14 Uhr") fällt bei derselben Rechnung durch — an jedem Tag von 11 bis 15 Uhr',
+    alt.length === 3 * 4 * 12 && stundenAlt.join() === '11,12,13,14',
+    `${alt.length} Verstöße in den Stunden ${stundenAlt.join(', ')}`)
+}
+
+const bezug = bezugspunkt(3)
 const vorDrei = new Date(bezug.getTime() - 3 * 60 * 60 * 1000)
 const vorEins = new Date(bezug.getTime() - 1 * 60 * 60 * 1000)
 const tagP = berlinTag(vorDrei)
@@ -515,7 +561,7 @@ console.log('\n=== B5.8 Einstempeln zur falschen Zeit ===')
 if ((await zustand())?.laeuft) await stempeln({ aktion: 'gehen' })
 
 /*
- * §235 Ein Bezugszeitpunkt MITTEN AM TAG, nicht „jetzt".
+ * §235 Ein fester Bezugszeitpunkt, nicht „jetzt".
  *
  * Hier stand `new Date()`, und der Dienst wurde auf sechs Stunden davor
  * gelegt — am selben Tag. Zwischen Mitternacht und sechs Uhr früh geht das
@@ -529,21 +575,36 @@ if ((await zustand())?.laeuft) await stempeln({ aktion: 'gehen' })
  * als keine: Beim ersten roten Nachtlauf sucht jemand eine Stunde lang nach
  * einem Fehler, den es nicht gibt, und beim zweiten glaubt er ihr nicht mehr.
  *
- * Gewählt wird deshalb der letzte 14-Uhr-Zeitpunkt, der schon vorbei ist —
- * heute, wenn es nach 14 Uhr ist, sonst gestern. Dann liegen Dienstbeginn und
- * Stempelzeit garantiert am selben Tag, egal wann die Prüfung läuft. Die
- * Stempeluhr nimmt einen mitgeschickten Zeitpunkt an, solange er nicht in der
- * Zukunft liegt (`bestimmeZeitpunkt`).
+ * §319 … UND GENAU DAS HAT DIE LÖSUNG VON §235 SELBST GETAN.
+ *
+ * Gewählt wurde „der letzte 14-Uhr-Zeitpunkt, der schon vorbei ist — heute,
+ * wenn es nach 14 Uhr ist, sonst gestern". Dazu stand hier der Satz, die
+ * Stempeluhr nehme einen mitgeschickten Zeitpunkt an, „solange er nicht in
+ * der Zukunft liegt". Das stimmt nicht: Sie nimmt ihn nur an, wenn er
+ * HÖCHSTENS 24 STUNDEN zurückliegt (`MAX_NACHREICHUNG_STUNDEN`).
+ *   – „Gestern 14 Uhr" ist ab 14 Uhr älter als das. Und umgeschaltet auf
+ *     „heute" wurde erst um 15 Uhr (`getHours() < 15`), nicht um 14 Uhr, wie
+ *     im Satz darüber stand.
+ *   – In B5.7 wird drei Stunden VOR dem Bezugspunkt eingestempelt: gestern
+ *     11 Uhr. Das ist schon ab 11 Uhr zu alt.
+ * Die Prüfung schlug also JEDEN TAG von 11 bis 15 Uhr falsch an — vier
+ * Stunden, mitten am Arbeitstag. Aufgefallen ist es am 08.12.2026 um 11:46
+ * Uhr im Gesamtlauf zu Stufe 4 der Kita-Edition; alle Läufe davor, hier wie
+ * auf GitHub, lagen zufällig außerhalb.
+ *
+ * WAS JETZT GILT
+ * Eine halbe Stunde vor jetzt — und fiele der Beginn (`stundenDavor` vorher)
+ * dann auf gestern, also kurz nach Mitternacht: gestern 23:30 Uhr. Dass das
+ * zu jeder Tageszeit aufgeht, steht nicht hier als Satz, sondern wird in
+ * B5.7 nachgerechnet — samt der Gegenprobe, dass die alte Wahl durchfällt.
  */
-function letzterMittag() {
-  const d = new Date()
-  const berlin = new Date(d.toLocaleString('en-US', { timeZone: 'Europe/Berlin' }))
-  if (berlin.getHours() < 15) d.setTime(d.getTime() - 24 * 60 * 60 * 1000)
-  // 14:00 Berlin als echten Zeitpunkt: über den Versatz zwischen lokaler
-  // Darstellung und UTC, damit es auch in einem Container mit anderer Zone
-  // stimmt.
-  const tag = berlinTag(d)
-  return new Date(`${tag}T14:00:00${berlinVersatz(d)}`)
+function bezugspunkt(stundenDavor, jetzt = new Date()) {
+  const kandidat = new Date(jetzt.getTime() - 30 * 60 * 1000)
+  const beginn = new Date(kandidat.getTime() - stundenDavor * 60 * 60 * 1000)
+  if (berlinTag(beginn) === berlinTag(kandidat)) return kandidat
+  // 23:30 Berlin als echter Zeitpunkt: über den Versatz dieses Abends, damit
+  // es auch in einem Container mit anderer Zone stimmt.
+  return new Date(`${berlinTag(beginn)}T23:30:00${berlinVersatz(beginn)}`)
 }
 
 /** Der Zeitzonenversatz Berlins an diesem Tag, als „+01:00" oder „+02:00". */
@@ -554,7 +615,7 @@ function berlinVersatz(d) {
   return teil.replace('GMT', '') || '+01:00'
 }
 
-const jetzt = letzterMittag()
+const jetzt = bezugspunkt(6)
 const tagHeute = berlinTag(jetzt)
 tage.add(tagHeute)
 const langeHer = new Date(jetzt.getTime() - 6 * 60 * 60 * 1000)
