@@ -683,6 +683,35 @@ function alsTaetigkeit(d: Datenart): Taetigkeit {
   }
 }
 
+/**
+ * §324/§325 In der Kita-Edition haben die Arbeitszeiten einen zweiten Zweck.
+ *
+ * Der Rückblick auf die Besetzung wertet aus, wer wann eingestempelt war —
+ * je Gruppe und Tag, als Zahl. Das ist nicht die Lohnabrechnung und nicht das
+ * Arbeitszeitgesetz, sondern ein eigener Zweck, und er gehört ins Verzeichnis
+ * des Trägers: Ein Verzeichnis, das eine Auswertung verschweigt, ist falsch.
+ *
+ * Die Rechtsgrundlage ist ein VORSCHLAG. Ob der Nachweis der Besetzung eine
+ * Pflicht ist (dann lit. c) oder ein berechtigtes Interesse des Trägers,
+ * entscheidet der Träger mit seinem Datenschutzbeauftragten; genannt ist die
+ * vorsichtigere Lesart.
+ */
+function mitBesetzungsnachweis(t: Taetigkeit): Taetigkeit {
+  return {
+    ...t,
+    zweck: t.zweck
+      + ' In der Kita-Edition außerdem: Nachweis, an welchen Tagen in einer '
+      + 'Gruppe so viele Kräfte anwesend waren, wie die anwesenden Kinder nach '
+      + 'der Besetzungsregel des Trägers gebraucht haben — ausgewertet und '
+      + 'aufbewahrt als Zahl je Gruppe und Tag, ohne Namen.',
+    rechtsgrundlage: t.rechtsgrundlage
+      + '; für den Nachweis der Besetzung: Art. 6 Abs. 1 lit. f DSGVO '
+      + '(Nachweis der personellen Voraussetzungen gegenüber der '
+      + 'Aufsichtsbehörde, vgl. §47 Abs. 2 SGB VIII). Wo es einen Betriebsrat '
+      + 'gibt, ist die Auswertung mitbestimmungspflichtig (§87 Abs. 1 Nr. 6 BetrVG).',
+  }
+}
+
 export interface VerzeichnisAbs1 {
   stand: string
   verantwortlicher: {
@@ -725,7 +754,8 @@ export function verzeichnisFuerKunden(
     },
     auftragsverarbeiter: anbieter().name,
     taetigkeiten: [
-      ...datenartenFuer({ kita }).map(alsTaetigkeit),
+      ...datenartenFuer({ kita }).map(alsTaetigkeit)
+        .map(t => (kita && t.id === 'zeiterfassung' ? mitBesetzungsnachweis(t) : t)),
       ...(kita ? KINDER_DATENARTEN.map(alsKinderTaetigkeit) : []),
     ],
     massnahmen:

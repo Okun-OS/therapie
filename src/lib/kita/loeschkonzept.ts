@@ -20,6 +20,9 @@
  *
  *     WER wann da war       → die Frist aus §47 Abs. 2 SGB VIII, dann weg
  *     WIE VIELE da waren    → dauerhaft (`KitaTagesbelegung`)
+ *     WIE die Gruppen besetzt waren → dauerhaft, als Zahl je Gruppe und Tag
+ *                             (`KitaBesetzungstag`, §325) — festgeschrieben,
+ *                             BEVOR hier etwas ausgedünnt wird
  *
  * WIE DIE FRIST GEZÄHLT WIRD
  * Je AUFZEICHNUNG, nicht je Kind: Ein Aufenthalt aus dem Jahr J bleibt bis
@@ -38,6 +41,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '../prisma'
 import { getOrgSettings } from '../okun-platform-entities'
 import { kitaEntschluesseln } from './kinderschluessel'
+import { besetzungAllerHaeuserFestschreiben } from './personalbedarf'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -254,6 +258,19 @@ export async function kitaAufraeumen(
   const nachlaufGrenze = tagVor(heute, KONTAKT_NACHLAUF_TAGE)
   // Dieselbe Frist als Kalendertag — für alles, was nach Tagen zählt.
   const protokollTag = tagVor(heute, protokollTage)
+
+  /*
+   * §325 ZUERST festschreiben, dann ausdünnen.
+   *
+   * Der Rückblick auf die Besetzung rechnet aus den Aufenthalten, die weiter
+   * unten ihre Namen verlieren. Was bis zum Ende des vorvergangenen Monats
+   * noch nicht feststeht, wird deshalb HIER festgeschrieben — in jedem Haus
+   * mit einer Besetzungsregel, auch wenn dort nie jemand den Rückblick
+   * geöffnet hat. Vor der Transaktion und nicht in ihr: Festgeschriebenes
+   * wird nie überschrieben; bricht der Lauf danach ab, ist nichts verloren,
+   * und der nächste findet es schon vor.
+   */
+  await besetzungAllerHaeuserFestschreiben(customerId, heute)
 
   const bericht = await prisma.$transaction(async (db: DB) => {
     /*
@@ -816,6 +833,11 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
       where: { customerId },
     })).count
     entfernt.KitaTagesbelegung = (await db.kitaTagesbelegung.deleteMany({
+      where: { customerId },
+    })).count
+    // §325 Die festgeschriebenen Zahlen des Rückblicks. Keine Personen — aber
+    // Aufzeichnungen des Trägers, wie die Belegung darüber.
+    entfernt.KitaBesetzungstag = (await db.kitaBesetzungstag.deleteMany({
       where: { customerId },
     })).count
     // §307 Was die Häuser für sich eingestellt haben — keine Personendaten,

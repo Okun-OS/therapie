@@ -913,8 +913,102 @@ Tag, pro Gruppe". Das war ungenau, und es ist jetzt berichtigt: Je Tag und
 Gruppe lässt sich die Besetzung im Raum rechnen und belegen — der Schlüssel
 des Landes ist eine Stellenzahl für ein Haus über ein Jahr. Deshalb steht
 keine Zahl des Landes im Programm. Der rückwirkende Nachweis („an welchen
-Tagen war die Besetzung eingehalten") ist der zweite Teil von Stufe 5 und
-noch nicht gebaut.
+Tagen war die Besetzung eingehalten") ist seit §324 gebaut — siehe den
+nächsten Punkt.
+
+### 🟢 Kita-Edition: die Besetzung im Rückblick — was vor dem ersten echten Monat zu klären ist
+
+Stufe 5 (zweiter Teil) ist gebaut: Unter *Kinder → Nachweise* steht die Karte
+**„Besetzung im Rückblick"**. Sie zeigt je Gruppe für einen Monat, an wie
+vielen Tagen so viele Kräfte **eingestempelt** waren, wie die **bestätigt
+anwesenden** Kinder nach der Besetzungsregel des Hauses gebraucht haben — und
+für die Tage, an denen es nicht reichte, die Uhrzeit. Bis gestern; kein Kind
+und keine Fachkraft mit Namen. **Der laufende und der vergangene Monat werden
+gerechnet; alles davor ist festgeschrieben** und ändert sich nicht mehr —
+auch nicht, wenn jemand ausscheidet und seine Zeitbuchungen gesperrt werden.
+Fünf Dinge weiß nur der Träger:
+
+- [ ] **Wird in den Häusern gestempelt — und hat jede Kraft eine
+      Stammgruppe?** Gezählt wird nur, wer eingestempelt war, und zwar in der
+      Gruppe, in der er an dem Tag im Dienstplan stand, sonst in seiner
+      Stammgruppe. Wer weder das eine noch das andere hat, zählt nirgends —
+      dann steht bei einer Gruppe „niemand eingestempelt", in der jemand war.
+      Die Karte sagt das in einem gelben Kasten, mit der Zahl. Vor dem ersten
+      echten Monat: die Stammgruppen unter *Mitarbeiter* eintragen.
+- [ ] **Gibt es einen Betriebsrat oder eine Mitarbeitervertretung?** Der
+      Rückblick wertet die Zeitbuchungen zu einem neuen Zweck aus. Auf der
+      Karte steht kein Name; in einer Gruppe mit einer einzigen Kraft sagt
+      „niemand eingestempelt" trotzdem etwas über diese eine Person. Wo es
+      eine Vertretung gibt, gehört das in die Vereinbarung zur Zeiterfassung
+      (§87 Abs. 1 Nr. 6 BetrVG). Im Verzeichnis der Verarbeitungstätigkeiten
+      steht der Zweck jetzt dabei.
+- [ ] **Stimmt die Rechtsgrundlage, die ich im Verzeichnis vorgeschlagen
+      habe?** Dort steht für die Auswertung der Zeitbuchungen das berechtigte
+      Interesse des Trägers (Art. 6 Abs. 1 lit. f DSGVO), mit Verweis auf
+      §47 Abs. 2 SGB VIII. Ob der Nachweis der Besetzung eine PFLICHT ist
+      (dann lit. c), ist eine Frage für den Datenschutzbeauftragten des
+      Trägers — ich habe die vorsichtigere Lesart gewählt und sie als
+      Vorschlag gekennzeichnet.
+- [ ] **Was soll geschehen, wenn sich die Regel ändert — oder zuerst falsch
+      eingestellt war?** Heute: Festgeschriebene Monate behalten die Regel,
+      mit der sie gerechnet wurden (die Karte sagt dann „heute gilt eine
+      andere"); der laufende und der vergangene Monat rechnen mit der Regel
+      von heute. Zwei Fälle passen dazu nicht: Wer die Regel zum 1. August
+      ändert, sieht den Juli bis Ende August mit der neuen. Und wer sich
+      beim ersten Einstellen vertippt und erst später berichtigt, hat ältere
+      Monate mit der falschen Regel festgeschrieben. Für beides liegen die
+      Daten bereit — festgeschrieben wird auch, wie viele Kinder welchen
+      Alters wann da waren und wie viele Kräfte, daraus lässt sich jeder Tag
+      mit jeder Regel neu bewerten. Was fehlt, ist deine Entscheidung, WIE:
+      ein Knopf für die Träger-Ebene („diesen Monat mit der Regel von heute
+      neu bewerten", steht dann im Protokoll) oder ein „gilt ab" an der
+      Regel. **Bis dahin: die Regel prüfen, bevor zum ersten Mal jemand den
+      Rückblick öffnet** — was dann älter ist als der vergangene Monat, wird
+      mit ihr festgeschrieben.
+- [ ] **Braucht jemand das als Blatt oder Datei?** Heute steht es auf dem
+      Bildschirm. Ein Blatt zum Ausdrucken oder eine Datei wie bei der
+      Belegung lässt sich bauen — ich wüsste gern erst, wer es haben will und
+      in welcher Form.
+
+Zum Wissen — so entscheidet die Karte, und so steht es auch auf ihr:
+
+- **Was feststeht, bleibt.** Ein Monat wird festgeschrieben, sobald der Monat
+  danach zu Ende ist — beim nächsten Blick auf den Rückblick oder im
+  täglichen Lauf, je nachdem, was zuerst kommt. Danach ändert ihn nichts
+  mehr: keine nachgetragene Gehzeit, keine berichtigte Zeitbuchung, keine
+  neue Regel. Wer etwas berichtigen will, hat dafür den laufenden und den
+  ganzen folgenden Monat. Gespeichert wird je Haus und Tag eine Zeile mit
+  Zahlen je Gruppe — dazu je Abschnitt des Tages das Alter der Kinder in
+  ganzen Jahren und die Zahl der Kräfte; kein Kind, keine Fachkraft, keine
+  Kennung. Der Grund: §47 Abs. 2
+  SGB VIII verlangt, auch die Unterlagen zu den personellen Voraussetzungen
+  mindestens fünf Jahre aufzubewahren; die Zeitbuchungen eines
+  ausgeschiedenen Beschäftigten sind aber viel früher gesperrt.
+- **Scheidet jemand aus,** schreibt der Löschlauf zuerst die Tage fest, an
+  denen er gestempelt hat — erst dann werden seine Zeitbuchungen gesperrt.
+  Auf der Karte steht dann „ein Tag steht schon fest".
+- **Wird eine Gruppe aufgelöst,** bleiben ihre festgeschriebenen Tage stehen,
+  unter ihrem Namen mit dem Zusatz „aufgelöst". Ihre Tage im laufenden und
+  im vergangenen Monat lassen sich nicht mehr zuordnen — also eine Gruppe am
+  besten erst auflösen, wenn diese beiden Monate vorbei sind.
+- **Der harte Löschweg** (ein versehentlich doppelt angelegter Mensch, nur
+  OKUN) schreibt vorher NICHT fest: Er ist für Daten, die es nie hätte geben
+  dürfen.
+- **Nimmt der Träger die Regel wieder heraus,** wird nichts mehr gerechnet;
+  die festgeschriebenen Monate stehen weiter da, mit dem Satz, dass keine
+  Regel eingestellt ist.
+- **Drei Antworten, nicht zwei.** *Eingehalten*, *nicht eingehalten* — oder
+  *offen*: kein Urteil, wenn an dem Tag im ganzen Haus niemand gestempelt hat
+  oder für kein Kind der Gruppe eine Gehzeit eingetragen ist. Ein Haus, das
+  die Zeiterfassung erst am 15. einführt, liest für die Tage davor also nicht
+  „nicht eingehalten".
+- **Annahmen, jeweils als Zahl ausgewiesen:** Ein Kind ohne Gehzeit zählt bis
+  zum spätesten Gehen der Gruppe an dem Tag; eine Zeitbuchung ohne
+  Ausstempeln bis zum geplanten Dienstende (ohne Dienst im Plan gar nicht).
+- **Nicht berücksichtigt:** Pausen, ein Wechsel der Gruppe im Lauf des Tages,
+  die Ausbildung (gezählt wird, wer gestempelt hat).
+- **Es ist nicht der Personalschlüssel des Landes** — sondern die Regel, die
+  der Träger für das Haus eingestellt hat (siehe den Punkt davor).
 
 ### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
 

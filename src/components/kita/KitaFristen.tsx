@@ -152,6 +152,12 @@ export function KitaFristen() {
               ist nicht, wie lange es Daten gibt, sondern wie lange sie einem Kind
               zuzuordnen sind (Art. 5 Abs. 1 lit. e DSGVO).
             </p>
+            {/* §325 Seit dem Rückblick auf die Besetzung bleibt mehr als eine Zahl — das steht hier, nicht nur dort. */}
+            <p className="text-sm text-gray-600 mt-1" data-kita="fristen-besetzung">
+              Wo eine Besetzungsregel eingestellt ist, bleibt außerdem der Rückblick auf die Besetzung: je
+              Gruppe und Tag, wie viele Kinder welchen Alters wann da waren und wie viele Fachkräfte — ohne
+              einen Namen, weder eines Kindes noch einer Fachkraft.
+            </p>
           </div>
         </div>
 

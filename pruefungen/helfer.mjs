@@ -171,3 +171,31 @@ export async function monatFreigeben(cookie, employeeId, jahr, monat, name) {
   })
   return { ok: frei.status === 200, id, status: frei.status, body: frei.body }
 }
+
+/**
+ * Warten, bis der tägliche Lauf der Kita-Edition für heute durch ist.
+ *
+ * Der Lauf hängt am ersten Aufruf der Übersicht an einem Tag und läuft dann
+ * IM HINTERGRUND (§300). Eine Prüfung, die danach gleich Kinder anlegt, deren
+ * Betreuung schon geendet hat, läuft mit ihm um die Wette: Findet er so ein
+ * Kind, bevor sein erster Aufenthalt angelegt ist, räumt er es weg — „nichts
+ * Namentliches mehr aufzubewahren" —, und der Aufenthalt, der gleich darauf
+ * entsteht, gehört zu niemandem mehr. Er übersteht dann jedes Aufräumen, das
+ * über das Kind sucht, und zählt in jedem späteren Lauf mit.
+ *
+ * So geschehen am 08.12.2026: `ag-kita-rueckblick` hatte den Vermerk des
+ * Laufs am Ende zurückgestellt, und in `ad-kita-nachweise` kam der Lauf
+ * deshalb mitten in die Einrichtung. Seither stellt keine Prüfung den Vermerk
+ * zurück, und wer alte Kinder anlegt, wartet vorher hier.
+ *
+ * Aufzurufen NACH dem ersten Aufruf von `/api/kita/uebersicht` und VOR dem
+ * Anlegen der eigenen Kinder.
+ */
+export async function tageslaufAbwarten(prisma, customerId, heute) {
+  for (let versuch = 0; versuch < 120; versuch++) {
+    const stand = await prisma.orgSettings.findUnique({ where: { customerId }, select: { kitaAufgeraeumtAm: true } })
+    if (stand?.kitaAufgeraeumtAm && stand.kitaAufgeraeumtAm >= heute) return true
+    await new Promise(fertig => setTimeout(fertig, 250))
+  }
+  return false
+}

@@ -1,6 +1,6 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Stand 08.12.2026: Die Stufen 1 bis 4 sind gebaut und nachgewiesen.**
+> **Stand 08.12.2026: Die Stufen 1 bis 5 sind gebaut und nachgewiesen.**
 > Stufe 1 (§297–§302): der Schalter je Kunde, Kinder und Abholberechtigte,
 > die Tagesliste der Fachkraft mit Dienstbindung, Kommen und Gehen, das
 > Löschkonzept, die Oberflächen. Stufe 2 (§305–§309, vollständig seit
@@ -14,9 +14,16 @@
 > (auch als Datei) und die Jahresmeldung nach §47 Abs. 1 SGB VIII, die sich
 > festhalten und ausdrucken lässt. Stufe 5, erster Teil (§320–§323): die
 > Besetzungsregel je Haus, der Personalbedarf je Gruppe und Tag aus dem, was
-> vereinbart ist, und der Dienstplan, der damit rechnet. Was genau es gibt
-> und was offen ist, steht in `STAND.md` unter „Kita-Edition"; dieses
-> Dokument bleibt das Konzept dahinter.
+> vereinbart ist, und der Dienstplan, der damit rechnet. Stufe 5, zweiter
+> Teil (§324/§325): die Besetzung im Rückblick — an welchen Tagen in einer
+> Gruppe so viele Kräfte eingestempelt waren, wie die bestätigt anwesenden
+> Kinder gebraucht haben —, und ihre Zahlen werden festgeschrieben, bevor
+> die Daten dahinter gesperrt oder ausgedünnt werden (§12.1.3). Aus Stufe 5
+> offen ist allein die
+> Stellenbemessung nach dem Landesschlüssel; sie braucht den heutigen
+> Wortlaut (§12.1.2). Was genau es gibt und was offen ist, steht in
+> `STAND.md` unter „Kita-Edition"; dieses Dokument bleibt das Konzept
+> dahinter.
 >
 > **Nicht nachgewiesen ist, was nur ein Telefon zeigen kann:** ob beim
 > Dranhalten ein neuer Tab entsteht (dann meldet die Seite von selbst) oder
@@ -1553,6 +1560,119 @@ NICHT gesehen.
    mit wie vielen Stunden angerechnet wird (Quereinstieg, Teilanrechnung —
    „Fachkräfte in Tageseinrichtungen für Kinder", SenBJF, Stand März 2026).
    Das steht als Frage in `DEINE-LISTE.md`.
+
+### 12.1.3 Der Nachweis im Rückblick — was er belegt, und was nicht
+
+Gebaut am 08.12.2026 als zweiter Teil von Stufe 5 (§324, §325). Die Frage: **An
+welchen Tagen waren in einer Gruppe so viele Fachkräfte da, wie die Kinder
+gebraucht haben?** Beide Seiten der Antwort sind, was WAR:
+
+| | Woher | Warum nicht anders |
+|---|---|---|
+| **Kinder** | die BESTÄTIGTEN Aufenthalte, mit Kommen und Gehen | Die vereinbarten Zeiten sagen, wer kommen sollte. Was die Gruppe nicht bestätigt hat, ist keine Anwesenheit (§5). |
+| **Fachkräfte** | die STEMPELUHR — wer eingestempelt war, von wann bis wann | Der Dienstplan sagt, wer kommen sollte. Für die Planung im Voraus ist er richtig (Reiter „Personalbedarf"); ein Nachweis darüber, was war, braucht die Zeiterfassung. |
+| **Die Gruppe einer Kraft** | der Dienstplan des Tages (die Gruppe am Eintrag), sonst ihre Stammgruppe | Dieselbe Regel wie beim Öffnen der Gruppenliste (§5.1) — und die öffnet sich ohnehin nur eingestempelt. |
+
+**Drei Antworten, nicht zwei.** Ein Tag ist *eingehalten* (zu keiner Zeit
+weniger da als gebraucht), *nicht eingehalten* (mit der Uhrzeit, zu der jemand
+fehlte) — oder *offen*: Es gibt kein Urteil, weil es nichts zu vergleichen
+gibt. Offen ist ein Tag, an dem im ganzen Haus niemand gestempelt hat (Kinder
+waren da, also war jemand da — es wurde nur nicht gestempelt), und ein Tag, an
+dem für kein Kind der Gruppe eine Gehzeit eingetragen ist (niemand weiß, wann
+wie viele da waren). Ein Nachweis darf eher einen Tag offen lassen als eine
+Besetzung bescheinigen, die es so vielleicht nicht gab.
+
+**Die Annahmen stehen auf der Seite, als Zahl:**
+
+- Ein Kind ohne Gehzeit zählt bis zum spätesten Gehen der Gruppe an dem Tag.
+- Eine Zeitbuchung ohne Ausstempeln zählt bis zum geplanten Dienstende; ohne
+  Dienst im Plan gar nicht.
+- Eine Zeitbuchung, die sich keiner Gruppe zuordnen lässt (kein Dienst mit
+  Gruppe, keine Stammgruppe), zählt nirgends.
+- Tage einer Gruppe, die es nicht mehr gibt, und Tage jenseits der
+  Aufbewahrungsfrist (dort bleibt nur die Zahl der Kinder) stehen nicht in der
+  Liste — sie werden gezählt und genannt, nicht verschwiegen.
+- Der laufende Tag ist nicht dabei.
+
+**Die Zahlen bleiben (§325).** Der Rückblick rechnet aus Daten, die nicht
+bleiben: Die Zeitbuchungen eines ausgeschiedenen Beschäftigten werden
+gesperrt, sobald seine Daten gelöscht werden — sie dürfen dann nur noch für
+den Zweck verwendet werden, für den das Gesetz sie verlangt (Art. 18 DSGVO);
+die Aufenthalte der Kinder verlieren nach ihrer Frist die Namen (§6.5). Ein
+Nachweis, der danach andere Zahlen zeigt als vorher, ist keiner. Und §47
+Abs. 2 SGB VIII verlangt „eine mindestens fünfjährige Aufbewahrung der
+einrichtungsbezogenen Aufzeichnungen", ausdrücklich „auch die Unterlagen zu
+räumlichen, wirtschaftlichen und personellen Voraussetzungen nach § 45
+Absatz 2 Satz 2 Nummer 2" (Fassung des KJSG, in Kraft seit 10.06.2021;
+gelesen am 08.12.2026 bei dejure.org und sozialgesetzbuch-sgb.de, die
+Wort für Wort übereinstimmen — `gesetze-im-internet.de` antwortete mit 503).
+Deshalb:
+
+- **Der laufende und der vergangene Monat werden gerechnet** — in ihnen wird
+  noch berichtigt (eine vergessene Gehzeit, der Monatsabschluss der Zeiten).
+  **Alles davor ist festgeschrieben:** je Haus und Tag eine Zeile, je Gruppe
+  ihre Kennung, ihr Name und Zahlen. Kein Kind, keine Fachkraft. Die Grenze
+  ist ein Kalendermonat, weil der Rückblick in Monaten gelesen wird — ein
+  Monat ist entweder ganz gerechnet oder ganz fest.
+- **Wann festgeschrieben wird:** wenn jemand den Rückblick ansieht; im
+  täglichen Lauf der Edition, VOR dem Ausdünnen alter Aufenthalte — auch in
+  einem Haus, in dem nie jemand hinsieht; und einzelne Tage sofort, bevor die
+  Zeitbuchungen eines ausgeschiedenen Beschäftigten gesperrt werden.
+- **Wer gesperrt ist, zählt in dem, was noch gerechnet wird, nicht mehr.**
+  Seine Tage stehen vorher fest.
+- **Was feststeht, wird nie mehr geändert** — auch nicht durch eine spätere
+  Berichtigung eines Aufenthalts, und auch nicht, wenn der Träger die Regel
+  ändert: Bei jedem festgeschriebenen Tag steht die Regel, mit der gerechnet
+  wurde, und die Karte sagt, wenn heute eine andere gilt.
+- **Festgeschrieben wird nicht nur das Urteil, sondern auch, woraus es
+  folgt:** je Abschnitt des Tages das Alter der Kinder, die da waren (in
+  ganzen Jahren), und die Zahl der Kräfte. Ohne Namen, ohne Kennung. Ein
+  Urteil ist die Antwort auf eine Regel — stellt der Träger die Regel zuerst
+  falsch ein, ließe sich aus einem gespeicherten „eingehalten" nichts mehr
+  nachrechnen, und die Aufenthalte und Zeitbuchungen dahinter sind dann
+  vielleicht schon gesperrt oder ausgedünnt. Aus dem Profil lässt sich jeder
+  festgeschriebene Tag mit jeder Regel neu bewerten. **Gebaut ist die
+  Neubewertung noch nicht** — ob sie ein Knopf wird („diesen Monat mit der
+  Regel von heute neu bewerten") oder die Regel ein „gilt ab" bekommt, ist
+  eine Entscheidung (`DEINE-LISTE.md`); die Daten dafür liegen vom ersten
+  festgeschriebenen Tag an vor.
+- **Ohne Regel** wird nichts gerechnet und nichts festgeschrieben. Was schon
+  feststeht, wird weiter gezeigt: Ein Nachweis verschwindet nicht, weil eine
+  Einstellung leer ist.
+- **Eine aufgelöste Gruppe** behält ihre festgeschriebenen Tage, unter ihrem
+  Namen von damals. Ihre Tage im laufenden und im vergangenen Monat lassen
+  sich nicht mehr zuordnen; sie werden gezählt und genannt.
+
+**Was der Nachweis NICHT ist:**
+
+1. **Nicht der Personalschlüssel des Landes.** Gerechnet wird mit der
+   Besetzungsregel, die der Träger für das Haus eingestellt hat (§12.1.2).
+   Ob sie dem entspricht, was die Betriebserlaubnis verlangt, weiß das
+   Programm nicht — und ob die Aufsichtsbehörde gerade DIESE Auswertung als
+   Unterlage zu den personellen Voraussetzungen sehen will, auch nicht.
+2. **Ohne Geschichte der Regel im Voraus.** Der laufende und der vergangene
+   Monat rechnen mit der Regel von HEUTE; festgeschriebene Monate mit der,
+   die beim Festschreiben galt. Wer die Regel zum 1. August ändert, sieht den
+   Juli noch bis Ende August mit der neuen gerechnet. Ein „gilt ab" an der
+   Regel wäre die saubere Lösung — steht als Frage in `DEINE-LISTE.md`.
+3. **Ohne Pausen und ohne Wechsel der Gruppe am Tag.** Wer eingestempelt ist,
+   zählt als im Raum; wer morgens in der einen und nachmittags in der anderen
+   Gruppe war, zählt den ganzen Tag in der Gruppe seines ersten Dienstes.
+4. **Gezählt wird, wer gestempelt hat — nicht die Ausbildung.** Wie beim
+   Personalbedarf: Sollen Auszubildende nicht mitzählen, braucht es die Regel
+   dazu (`DEINE-LISTE.md`).
+5. **Kein Urteil über Tage, die nie gerechnet werden konnten.** Ein Haus,
+   das erst später eine Regel bekommt, rechnet die Monate davor mit ihr nach
+   — soweit die Daten noch vollständig sind. War schon jemand ausgeschieden
+   und gesperrt, fehlt er dort.
+
+**Mitbestimmung.** Der Rückblick wertet Zeitbuchungen der Beschäftigten aus —
+zu einem anderen Zweck als der Lohnabrechnung. Auf der Seite steht kein Name,
+nur Zahlen je Gruppe und Uhrzeit; in einer Gruppe mit einer einzigen Kraft
+sagt „niemand eingestempelt" aber sehr wohl etwas über diese eine Person. Wo
+es einen Betriebsrat gibt, gehört das in die Vereinbarung zur Zeiterfassung
+(§87 Abs. 1 Nr. 6 BetrVG). Im Verzeichnis der Verarbeitungstätigkeiten des
+Trägers steht der Zweck dabei.
 
 ### 12.2 Offen geblieben
 

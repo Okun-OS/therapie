@@ -3232,9 +3232,53 @@ model KitaStandort {
   /// Stellenbemessung ueber das Jahr, keine Besetzung im Raum — und er
   /// aendert sich (siehe `kita/bedarf.ts`).
   besetzung             Json?
+  /// §325 Bis zu diesem Tag sind die Zahlen des Rueckblicks auf die Besetzung
+  /// FESTGESCHRIEBEN (`KitaBesetzungstag`): Tage bis hierher werden nicht mehr
+  /// gerechnet, sondern gelesen. Leer heisst: noch nie festgeschrieben.
+  besetzungFestBis      String?
   updatedAt             DateTime @updatedAt
 
   @@index([customerId])
+}
+
+/// §325 Was vom Rueckblick auf die Besetzung BLEIBT: die Zahlen eines Tages in
+/// einem Haus — je Gruppe, ohne ein Kind und ohne eine Fachkraft.
+///
+/// Der Rueckblick (§324) rechnet aus den bestaetigten Aufenthalten und den
+/// Zeitbuchungen. Beide verschwinden irgendwann: Zeitbuchungen werden
+/// GESPERRT, sobald die Daten eines ausgeschiedenen Beschaeftigten geloescht
+/// werden (§128) — Aufenthalte verlieren nach der Aufbewahrungsfrist ihre
+/// Namen (§300). Ein Nachweis, der danach andere Zahlen zeigt als vorher, ist
+/// keiner; und nach §47 Abs. 2 SGB VIII gehoeren auch die Unterlagen zu den
+/// personellen Voraussetzungen mindestens fuenf Jahre aufbewahrt.
+///
+/// Deshalb werden die Zahlen festgeschrieben: ein Monat, sobald der Monat
+/// DANACH zu Ende ist — und einzelne Tage schon frueher, unmittelbar bevor
+/// die Zeitbuchungen eines Beschaeftigten gesperrt werden.
+///
+/// WAS FESTGESCHRIEBEN IST, WIRD NIE MEHR GEAENDERT. Die Zeile wird einmal
+/// geschrieben und danach nur noch gelesen (oder mit dem Traeger geloescht).
+model KitaBesetzungstag {
+  id                String   @id @default(cuid())
+  customerId        String
+  locationId        String
+  datum             String
+  /// Je Gruppe, in der an dem Tag ein Kind bestaetigt war: die Kennung der
+  /// GRUPPE und Zahlen — Kinder, Bedarf, Kraefte, Luecken mit Uhrzeit. Keine
+  /// Kennung eines Menschen.
+  gruppen           Json
+  /// Zeitbuchungen des Tages, die sich keiner Gruppe zuordnen liessen.
+  ohneZuordnung     Int      @default(0)
+  /// Gab es an dem Tag im Haus ueberhaupt eine Zeitbuchung? Ohne sie gibt es
+  /// kein Urteil.
+  gestempelt        Boolean
+  /// Die Besetzungsregel, mit der gerechnet wurde — damit sich spaeter sagen
+  /// laesst, womit.
+  regel             Json
+  festgeschriebenAm DateTime @default(now())
+
+  @@unique([locationId, datum])
+  @@index([customerId, datum])
 }
 
 /// §311 Ein Tuerschild: der NFC-Aufkleber und der QR-Code an einer Tuer.

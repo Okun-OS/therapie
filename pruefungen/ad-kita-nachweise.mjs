@@ -39,7 +39,7 @@
  */
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
-import { pruefer, login, hole, sende, BASIS } from './helfer.mjs'
+import { pruefer, login, hole, sende, BASIS, tageslaufAbwarten } from './helfer.mjs'
 
 const { check, bilanz } = pruefer()
 const prisma = new PrismaClient()
@@ -74,6 +74,9 @@ async function wegraeumen() {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
+  // Auch über Haus und Gruppe, nicht nur über das Kind: Ein Aufenthalt, dessen Kind es nicht mehr gibt,
+  // bliebe sonst für immer liegen und zählte in jedem späteren Lauf mit (siehe `tageslaufAbwarten`).
+  await prisma.kindAufenthalt.deleteMany({ where: { OR: [{ locationId: { in: [H1, H2] } }, { unitId: { in: [G1, G2, GX] } }] } })
   await prisma.kitaJahresmeldung.deleteMany({ where: { locationId: { in: [H1, H2, A_ORT, C_ORT] } } })
   await prisma.kitaTagesbelegung.deleteMany({ where: { locationId: { in: [H1, H2] } } })
   await prisma.kitaStandort.deleteMany({ where: { locationId: { in: [H1, H2] } } })
@@ -133,6 +136,8 @@ let r
 const heute = (await hole(leitung, '/api/kita/uebersicht')).body.tag
 check('Ausgangslage: Die Edition ist an, der Server nennt den Tag des Betriebs',
   /^\d{4}-\d{2}-\d{2}$/.test(heute ?? ''), heute)
+check('Ausgangslage: Der tägliche Lauf ist für heute durch — er kommt nicht mitten in die Einrichtung dieser Prüfung',
+  await tageslaufAbwarten(prisma, A, heute))
 const JETZT = Number(heute.slice(0, 4))
 const J = JETZT - 1                       // das abgeschlossene Jahr, in dem gerechnet wird
 const tagPlus = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)

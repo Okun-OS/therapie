@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
 import { Gescheitert } from './Gescheitert'
+import { KitaBesetzungsnachweis } from './KitaBesetzungsnachweis'
 
 /**
  * §317 Die Nachweise — Belegung des Jahres und die Jahresmeldung.
@@ -360,6 +361,9 @@ export function KitaNachweise() {
           </a>
         </div>
       )}
+
+      {/* ── §324 Die Besetzung im Rückblick — für das Haus und das Jahr, die oben stehen ── */}
+      {passt && !fehler && <KitaBesetzungsnachweis haus={a.locationId} jahr={a.jahr} heute={a.heute} />}
 
       {/* ── Die Jahresmeldung — sie gehört zum Haus, nicht zum Jahr ── */}
       {hausPasst && (

@@ -40,6 +40,8 @@ import { randomBytes } from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { DATENARTEN, aufbewahrungBis, type Behandlung, type Datenart } from './dsgvo-katalog'
+import { besetzungVorDemSperrenFestschreiben } from './kita/personalbedarf'
+import { tagIn } from './zeitzone'
 
 type DB = Prisma.TransactionClient
 
@@ -743,6 +745,27 @@ export async function loeschungAusfuehren(
 
   const k = await kontextLaden(employeeId)
   if (!k) throw new Error('Mitarbeiter nicht gefunden')
+
+  /*
+   * §325 Bevor die Zeitbuchungen gesperrt werden: festschreiben, was mit
+   * ihnen gerechnet wurde.
+   *
+   * In der Kita-Edition rechnet der Rückblick auf die Besetzung aus den
+   * Zeitbuchungen, wer wann in welcher Gruppe war. Gleich werden sie gesperrt
+   * und dem Dienstplan wird der Name genommen — von da an fehlte dieser
+   * Mensch in jedem Tag, der noch gerechnet wird, und eine Gruppe, die
+   * besetzt war, stünde als „niemand da" im Nachweis. Deshalb stehen seine
+   * Tage vorher fest: als Zahlen je Gruppe, ohne ihn.
+   *
+   * Nicht beim späteren Aufräumen abgelaufener Fristen — da ist er längst
+   * gesperrt und zählt ohnehin nicht mehr. Und nicht im harten Löschweg
+   * (`restlosEntfernen`): Der ist für Daten, die es nie hätte geben dürfen.
+   */
+  if (optionen.art !== 'aufraeumen') {
+    // Der wirkliche Tag, nicht `stichtag`: Der lässt sich vorgeben (eine Prüfung rechnet damit Jahre voraus),
+    // und festgeschrieben wird nur, was heute schon vergangen ist.
+    await besetzungVorDemSperrenFestschreiben(employeeId, tagIn(new Date()))
+  }
 
   const kunde = await prisma.employee.findUnique({
     where: { id: employeeId }, select: { customerId: true },

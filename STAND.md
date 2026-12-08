@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 4 und der erste Teil von Stufe 5 sind fertig (§297–§323); als Nächstes der zweite Teil: der Nachweis der Besetzung im Rückblick |
-| **Zuletzt fertig** | §320–§323 **Kita-Edition, Stufe 5, erster Teil — der Personalbedarf und der Dienstplan**: die Besetzungsregel je Haus (eine Einstellung, ohne mitgelieferte Zahlen), der Bedarf je Gruppe und Tag aus dem, was vereinbart ist — mit der Uhrzeit, zu der jemand fehlt —, und der Dienstplan, der damit rechnet: Sind die Kinder einer Gruppe abgemeldet, verlangt er dort niemanden. Dazu eine Korrektur am Konzept: Der Personalschlüssel des Landes ist eine Stellenbemessung über das Jahr, keine Besetzung im Raum. Davor §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **2920/2920 in 72 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2189 Modultests · 237 Tests im Rechendienst (206 unverändert, 31 neu) · Bauen sauber, alle Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Bedarf 41/41, Kita-Nachweise 61/61, Kita-Tür 144/144, Kita-Eltern 88/88, Kita-Edition 47/47, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 71 eingebaute Fehler (34 in der Systemprüfung, 3 in der Kette bis in den Dienstplan, 8 im Rechendienst, 26 im Browser), alle gefunden — die erste Runde war allerdings aus dem FALSCHEN Grund rot, weil die Systemprüfung ihren Ausgangszustand nicht vollständig hergestellt hatte; sie ist berichtigt und die Runde wiederholt · der automatische Lauf auf GitHub für `048f2ba`: **2920/2920 in 72 Prüfungen, beide Läufe**, und der eigene Lauf des Rechendienstes: **237 bestanden** · live ausgerollt und nachgesehen: Stand `048f2ba`; die neuen Adressen (`/api/kita/bedarf`, `/api/kita/besetzung`) antworten ohne Anmeldung mit 401; die Migration ist durch (auf Railway startet der Server nur nach gelungenem `prisma migrate deploy`). **Ob der Rechendienst auf Railway schon den neuen Stand hat, lässt sich von hier nicht ablesen** — er wird getrennt ausgerollt; bis dahin übergeht der alte den neuen Bedarf einfach, ohne Fehler · **nicht geprüft:** der HEUTIGE Wortlaut von § 11 KitaFöG (gelesen ist die Fassung von 2011; das Portal des Landes war nicht erreichbar); ein echter Träger mit echten Zahlen; die Karten auf einem echten Telefon (gemessen in Telefonbreite) — und weiter aus den Stufen davor: ein echtes Telefon an einem echten Aufkleber, das Blatt auf einem echten Drucker, die Datei in einem echten Excel |
-| **Als Nächstes** | Kita-Edition Stufe 5, zweiter Teil: der Nachweis der Besetzung im Rückblick — an welchen Tagen sie in welcher Gruppe eingehalten war, gegen die Kinder, die wirklich da waren |
-| **Danach** | Stufe 6–11 (Gruppenbuch, Termine, Elternportal, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 5 sind fertig (§297–§325); aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes Stufe 6: Kinderakte und Gruppenbuch |
+| **Zuletzt fertig** | §324–§325 **Kita-Edition, Stufe 5, zweiter Teil — die Besetzung im Rückblick, und ihre Zahlen bleiben**: an welchen Tagen in einer Gruppe so viele Kräfte eingestempelt waren, wie die bestätigt anwesenden Kinder gebraucht haben — eingehalten, nicht (mit Uhrzeit) oder offen, wo es nichts zu vergleichen gibt. Der laufende und der vergangene Monat werden gerechnet; alles davor ist festgeschrieben, bevor die Zeitbuchungen ausgeschiedener Beschäftigter gesperrt und alte Aufenthalte ausgedünnt werden — samt dem namenlosen Profil des Tages, aus dem sich später mit jeder Regel neu bewerten lässt. Davor §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **2992/2992 in 73 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2225 Modultests · Bauen sauber, alle 107 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 133 eingebaute Fehler (71 in der Systemprüfung, 25 in den Modultests, 37 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben zwei unentdeckt (ein Kind ohne Gehzeit zählte bis zum FRÜHESTEN statt spätesten Gehen — das übersahen Modultests und Systemprüfung gleichermaßen; ein festgeschriebener Tag wurde zusätzlich gerechnet), die Lücken in den Prüfungen sind geschlossen und die Runden wiederholt · der Rechendienst ist unverändert (237 Tests bestanden) · GitHub und live: stehen im Nachtrag zu diesem Stand, sobald der Lauf dort durch ist · **nicht geprüft:** ein echter Träger mit echten Stempelzeiten; die Karte auf einem echten Telefon (gemessen in Telefonbreite); der AMTLICHE Wortlaut von §47 SGB VIII (`gesetze-im-internet.de` antwortete mit 503 — gelesen sind zwei andere Quellen, die Wort für Wort übereinstimmen); ein erster Festschreiblauf über Jahre an Bestand (geprüft ist er über sieben Jahre mit einem einzigen Tag); der Erste eines Monats am Ersten selbst (die Rechnung dazu steht in den Modultests, die Karte bekommt die Antwort in der Browser-Prüfung nachgestellt) — und weiter aus den Stufen davor: der HEUTIGE Wortlaut von § 11 KitaFöG, ein echtes Telefon an einem echten Aufkleber, das Blatt auf einem echten Drucker, die Datei in einem echten Excel |
+| **Als Nächstes** | Kita-Edition Stufe 6: Kinderakte und Gruppenbuch |
+| **Danach** | Stufe 7–11 (Termine und Abstimmungen, Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 bis 4 und der erste Teil von Stufe 5 fertig, nachgewiesen | Stufe 5, zweiter Teil: der Nachweis im Rückblick. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung und vier Entscheidungen zur Besetzungsregel — alles in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 5 fertig, nachgewiesen | Stufe 6: Kinderakte und Gruppenbuch. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung, vier Entscheidungen zur Besetzungsregel und fünf Dinge zum Rückblick auf die Besetzung — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -123,7 +123,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 bis 4 und der erste Teil von Stufe 5 fertig
+### Kita-Edition — Stufe 1 bis 5 fertig
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -361,22 +361,159 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
        als „eingeteilt" — bei einer Gruppe stand „reicht", in der am Morgen
        jemand krank geworden war. Jetzt zählt nur, wer nicht abwesend
        gemeldet ist; so rechnet auch der Dienstplan selbst
-- [ ] **Stufe 5, zweiter Teil — offen:**
-  - **Der Nachweis im Rückblick** (§324): an welchen Tagen die Besetzung in
-    welcher Gruppe eingehalten war — gegen die Kinder, die wirklich da waren
-    (bestätigt), nicht gegen die erwarteten. Offen ist auch die Frage, was
-    dabei als „Fachkraft war da" zählt: der Dienstplan oder die Stempeluhr
+- [x] ~~**Stufe 5, zweiter Teil — die Besetzung im Rückblick, und ihre Zahlen bleiben**~~ ✅ §324–§325
+  - **Die Frage:** An welchen Tagen waren in einer Gruppe so viele Fachkräfte
+    da, wie die Kinder gebraucht haben? Unter *Kinder → Nachweise* steht dafür
+    die Karte „Besetzung im Rückblick": je Gruppe für einen Monat die Tage,
+    an denen Kinder da waren — eingehalten, nicht eingehalten, offen —, und
+    für jeden Tag, an dem es nicht reichte, die Uhrzeit („12:00–16:00: 1
+    gebraucht, niemand da"). Bis gestern; der laufende Tag ist nicht fertig
+  - **Beides ist, was WAR.** Die Kinder: die BESTÄTIGTEN Aufenthalte mit
+    Kommen und Gehen (wer mittags geht und wiederkommt, ist ein Kind; in der
+    Lücke ist es nicht da). Die Kräfte: die STEMPELUHR, nicht der Dienstplan —
+    der sagt, wer kommen sollte, und steht unter „Personalbedarf". In welcher
+    Gruppe jemand war, sagt der Dienst des Tages (die Gruppe am Eintrag),
+    sonst die Stammgruppe: dieselbe Regel wie beim Öffnen der Gruppenliste
+  - **Drei Antworten, nicht zwei.** Kein Urteil gibt es für einen Tag, an dem
+    im ganzen Haus niemand gestempelt hat (Kinder waren da, also war jemand
+    da — es wurde nur nicht gestempelt), und für einen, an dem für kein Kind
+    der Gruppe eine Gehzeit eingetragen ist. Solche Tage stehen unter „offen",
+    mit dem Grund — nicht unter „nicht eingehalten"
+  - **Die Annahmen stehen als Zahl auf der Karte:** Ein Kind ohne Gehzeit
+    zählt bis zum spätesten Gehen der Gruppe; eine Zeitbuchung ohne
+    Ausstempeln bis zum geplanten Dienstende (die Zeit am Eintrag vor der der
+    Schicht), ohne Dienst im Plan gar nicht. Zeitbuchungen, die sich keiner
+    Gruppe zuordnen lassen, zählen nirgends — das steht in einem gelben Kasten
+    ÜBER der Tabelle, mit der Zahl und dem Weg, es zu beheben
+  - **Was sich nicht mehr rechnen lässt, wird genannt statt weggelassen:**
+    Tage einer Gruppe, die es nicht mehr gibt, und Tage jenseits der
+    Aufbewahrungsfrist (dort bleibt nur die Zahl der Kinder)
+  - **Die Zahlen bleiben** (§325): Der laufende und der vergangene Monat
+    werden GERECHNET — in ihnen wird noch berichtigt. Alles davor ist
+    FESTGESCHRIEBEN: je Haus und Tag eine Zeile, je Gruppe Zahlen, kein
+    Mensch darin. Was feststeht, ändert nichts mehr — keine nachgetragene
+    Gehzeit, keine gelöschte Zeitbuchung, keine neue Regel. Auf der Karte
+    steht bei jedem Monat, welches von beiden gilt. Der Grund sind zwei
+    Dinge, die ich beim ersten Entwurf übersehen hatte: Scheidet jemand aus
+    und werden seine Daten gelöscht, sind seine Zeitbuchungen GESPERRT
+    (Art. 18 DSGVO) — der Rückblick darf sie dann nicht mehr lesen, und jeder
+    Tag, an dem dieser Mensch allein in der Gruppe war, stünde rückwirkend als
+    „niemand da" im Nachweis. Und §47 Abs. 2 SGB VIII verlangt, auch die
+    Unterlagen zu den personellen Voraussetzungen mindestens fünf Jahre
+    aufzubewahren (nachgelesen am 08.12.2026, zwei übereinstimmende Quellen;
+    die amtliche Seite war nicht erreichbar)
+  - **Wann festgeschrieben wird** (§325): wenn jemand den Rückblick ansieht;
+    im täglichen Lauf der Edition, VOR dem Ausdünnen alter Aufenthalte — auch
+    in einem Haus, in dem nie jemand hinsieht; und einzelne Tage sofort, bevor
+    der Löschlauf die Zeitbuchungen eines ausgeschiedenen Beschäftigten
+    sperrt. Wer gesperrt ist, zählt in dem, was noch gerechnet wird, nicht
+    mehr
+  - **Regelwechsel und aufgelöste Gruppen** (§325): Ein festgeschriebener
+    Monat behält die Regel, mit der er gerechnet wurde, und die Karte sagt,
+    wenn heute eine andere gilt. Eine aufgelöste Gruppe behält ihre
+    festgeschriebenen Tage, unter ihrem Namen von damals. Nimmt der Träger
+    die Regel ganz heraus, wird nichts mehr gerechnet — was feststeht, steht
+    weiter da
+  - **Festgeschrieben wird auch, woraus das Urteil folgt** (§325): je
+    Abschnitt des Tages das Alter der anwesenden Kinder in ganzen Jahren und
+    die Zahl der Kräfte, ohne Namen. Daraus lässt sich jeder festgeschriebene
+    Tag mit JEDER Regel neu bewerten — die Systemprüfung rechnet es mit ihrer
+    eigenen Rechnung nach. Die Neubewertung selbst ist NICHT gebaut: ob Knopf
+    oder „gilt ab", ist eine Entscheidung (`DEINE-LISTE.md`). Gespeichert
+    wird das Profil vom ersten Tag an, weil es sich später nicht mehr
+    gewinnen ließe
+  - **Kein Name.** Weder ein Kind noch eine Fachkraft — Zahlen je Gruppe und
+    Uhrzeit, auch in dem, was festgeschrieben wird. Wer es sieht: die Leitung
+    für ihr Haus, die Träger-Ebene für jedes; eine Fachkraft nicht. Im
+    Verzeichnis der Verarbeitungstätigkeiten steht der neue Zweck bei der
+    Zeiterfassung — mit einer Rechtsgrundlage, die ein VORSCHLAG ist
+  - **Was der Rückblick NICHT ist:** nicht der Personalschlüssel des Landes,
+    sondern die Regel des Trägers (das steht bei der Regel in den
+    Einstellungen); der laufende und der vergangene Monat rechnen mit der
+    Regel von HEUTE; ohne Pausen und ohne Wechsel der Gruppe im Lauf des
+    Tages; gezählt wird, wer gestempelt hat, nicht die Ausbildung (diese drei
+    stehen auf der Karte selbst)
+  - **Eigene Fehler, vor dem Abschluss gefunden und behoben:**
+    1. Bei zwei Diensten am selben Tag gewann der LETZTE, in keiner
+       festgelegten Reihenfolge — beim Öffnen der Gruppenliste gilt der
+       erste. Jemand hätte die Liste der einen Gruppe geöffnet und wäre im
+       Rückblick in der anderen gezählt worden. Gefunden beim Gegenlesen.
+    2. Ein Tag, an dem für kein Kind eine Gehzeit eingetragen war, hieß
+       „eingehalten", sobald irgendwann am Tag genug Kräfte gestempelt
+       hatten — eine Kraft von 8 bis 10 hätte einen Tag bescheinigt, an dem
+       die Kinder bis 16 Uhr da waren.
+    3. „Kein Urteil" galt zuerst nur für einen Monat GANZ ohne Zeitbuchungen.
+       Ein Haus, das die Zeiterfassung am 15. einführt, hätte für die Tage
+       davor „nicht eingehalten — niemand eingestempelt" gelesen.
+    4. Tage einer gelöschten Gruppe fielen wortlos heraus; für einen Monat
+       jenseits der Aufbewahrungsfrist hätte die Karte „an keinem Tag ein
+       Kind bestätigt" gesagt — das wäre falsch gewesen.
+    5. Die Liste „Nicht eingehalten" endete nach zwölf Tagen mit „… und 7
+       weitere Tage" — und die sieben waren nirgends zu sehen. Jetzt klappt
+       sie auf.
+    6. Die neue Karte trug dasselbe Merkmal wie die Monatszeilen der
+       Belegungstabelle darüber; die bestehende Browser-Prüfung der Nachweise
+       wurde dadurch an drei Stellen rot. Gefunden von ihr.
+    7. Am Telefon brach die Uhrzeit mitten in „08:00–15:00" um, und auf der
+       Karte stand „1-mal" — beides gesehen auf dem Bildschirmfoto, die
+       Prüfung war grün.
+    8. **Der schwerste:** Der erste Entwurf rechnete jeden Monat immer neu
+       aus den Rohdaten. Er las damit die GESPERRTEN Zeitbuchungen
+       ausgeschiedener Beschäftigter mit — und hätte, sobald man das
+       abstellt, alte Monate rückwirkend rot gefärbt. Gefunden beim
+       Nachsehen, wann Zeitbuchungen gelöscht werden; keine Prüfung kannte
+       den Löschlauf. Daraus ist §325 geworden.
+    9. In den Prüfungen selbst: Der erste Entwurf der Systemprüfung
+       widersprach sich (eine Zeitbuchung im „Haus ohne Zeitbuchungen"); die
+       Browser-Prüfung hätte von Januar bis April nicht funktioniert (die
+       Monate lagen dann in zwei Jahren); „kein künftiger Monat in der
+       Auswahl" ließ sich im Dezember gar nicht prüfen (jetzt eine eigene,
+       getestete Funktion); „bis zum spätesten Gehen" war nur mit EINEM Gehen
+       geprüft — die Gegenprobe „frühestes statt spätestes" blieb grün, bis
+       ein Test und ein Tag der Systemprüfung dazukamen.
+    10. **Eine Prüfung hat der nächsten eine Falle gestellt.** Die neue
+       Systemprüfung stellte am Ende den Vermerk „der tägliche Lauf war heute
+       da" zurück — der Ordnung halber. Damit war der Lauf für die nächste
+       Prüfung wieder fällig, lief dort im Hintergrund mitten in die
+       Einrichtung und räumte ein Kind weg, dessen Aufenthalt gerade angelegt
+       wurde. Die Prüfung der Nachweise (Stufe 4) fiel mit 29 roten Checks
+       durch, und ein verwaister Aufenthalt machte jeden weiteren Lauf rot.
+       Das Programm war dabei in Ordnung — der Lauf räumt ein Kind nur weg,
+       wenn nichts Namentliches mehr an ihm hängt. Jetzt stellt keine Prüfung
+       den Vermerk zurück; wer alte Kinder anlegt, wartet vorher, bis der
+       Lauf des Tages durch ist; und die Prüfung der Nachweise räumt auch
+       über Haus und Gruppe auf, nicht nur über das Kind
+- [ ] **Aus Stufe 5 offen:**
   - **Die Stellenbemessung nach dem Landesschlüssel** (Soll-Stunden gegen
     Ist-Stunden). Braucht den heutigen Wortlaut und die Anrechnungsregeln —
     steht als Frage in `DEINE-LISTE.md`
-  - **Vier Entscheidungen des Trägers** (`DEINE-LISTE.md`): welche Zahlen in
-    die Regel gehören, wer als Fachkraft im Raum zählt, ob die Zahl des
-    Regelpakets die Untergrenze bleibt, ob die Stellen gerechnet werden sollen
+  - **Vier Entscheidungen des Trägers zur Besetzungsregel** (`DEINE-LISTE.md`):
+    welche Zahlen in die Regel gehören, wer als Fachkraft im Raum zählt, ob
+    die Zahl des Regelpakets die Untergrenze bleibt, ob die Stellen gerechnet
+    werden sollen
+  - **Fünf Dinge zum Rückblick** (`DEINE-LISTE.md`): ob in den Häusern
+    gestempelt wird und jede Kraft eine Stammgruppe hat; ob es eine
+    Mitarbeitervertretung gibt (die Auswertung der Zeitbuchungen ist ein
+    neuer Zweck); ob die vorgeschlagene Rechtsgrundlage im Verzeichnis
+    stimmt; was bei einer geänderten oder zuerst falsch eingestellten Regel
+    geschehen soll (Knopf „neu bewerten" oder „gilt ab" — bis dahin: die
+    Regel prüfen, BEVOR zum ersten Mal jemand den Rückblick öffnet); ob
+    jemand den Rückblick als Blatt oder Datei braucht
+  - **Zum Rückblick bewusst so, und zum Wissen:** Was festgeschrieben ist,
+    ändert auch eine spätere BERICHTIGUNG eines Aufenthalts nicht mehr — wie
+    bei der Jahresmeldung. Der harte Löschweg (`restlosEntfernen`, nur OKUN)
+    schreibt vorher nicht fest; er ist für Daten, die es nie hätte geben
+    dürfen. Eine Gruppe, die im laufenden oder vergangenen Monat aufgelöst
+    wird, verliert die Zuordnung ihrer Tage in diesen beiden Monaten (sie
+    werden gezählt und genannt). Und die Adresse des Rückblicks SCHREIBT:
+    Der erste Aufruf nach einem Monatswechsel schreibt den Monat fest, der
+    aus dem Fenster gefallen ist
   - **Bewusst so, und zum Wissen:** Der Bedarf ist je TAG im Dienstplan, nicht
     je Stunde — der Rechendienst weiß, wie viele Menschen eine Gruppe am Tag
     braucht, nicht, wann. Ob sie zur richtigen Zeit da sind, zeigt die Seite
-    „Personalbedarf" hinterher. An Feiertagen und in Schließzeiten des Hauses
-    wird kein Bedarf gerechnet; dort gilt für den Dienstplan, was vorher galt
+    „Personalbedarf" im Voraus und der Rückblick hinterher. An Feiertagen und
+    in Schließzeiten des Hauses wird kein Bedarf gerechnet; dort gilt für den
+    Dienstplan, was vorher galt
   - **Beim Bauen gefunden und NICHT geändert:** Der Rechendienst selbst (ohne
     Regelpaket, oder mit einem Paket, das die Besetzung dem Standort
     überlässt) kennt „unterwegs" nicht — eine Gruppe auf Fahrt bekommt dort

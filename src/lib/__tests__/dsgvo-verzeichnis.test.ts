@@ -271,6 +271,23 @@ describe('§300 Das Verzeichnis eines Trägers mit Kita-Edition', () => {
     expect(zeile.rechtsgrundlage).toMatch(/§87 Abs\. 1 Nr\. 6 BetrVG/)
   })
 
+  it('§324 nennt bei den Arbeitszeiten den zweiten Zweck: den Nachweis der Besetzung — als Zahl, ohne Namen', () => {
+    const zeit = mit.taetigkeiten.find(t => t.id === 'zeiterfassung')!
+    expect(zeit.zweck).toMatch(/Nachweis der Arbeitszeit/)                      // der erste Zweck bleibt stehen
+    expect(zeit.zweck).toMatch(/In der Kita-Edition außerdem: Nachweis, an welchen Tagen in einer Gruppe/)
+    expect(zeit.zweck).toMatch(/als Zahl je Gruppe und Tag, ohne Namen/)
+    expect(zeit.rechtsgrundlage).toMatch(/§16 Abs\. 2 ArbZG/)                   // die erste Grundlage auch
+    expect(zeit.rechtsgrundlage).toMatch(/§47 Abs\. 2 SGB VIII/)
+    expect(zeit.rechtsgrundlage).toMatch(/§87 Abs\. 1 Nr\. 6 BetrVG/)
+  })
+
+  it('GEGENPROBE: ohne Edition steht bei den Arbeitszeiten nichts von einer Besetzung', () => {
+    const zeit = ohne.taetigkeiten.find(t => t.id === 'zeiterfassung')!
+    expect(zeit.zweck).toMatch(/Nachweis der Arbeitszeit/)
+    expect(zeit.zweck).not.toMatch(/Besetzung|Gruppe/)
+    expect(zeit.rechtsgrundlage).not.toMatch(/SGB VIII|BetrVG/)
+  })
+
   it('gibt jeder Tätigkeit Zweck, Rechtsgrundlage und Empfänger', () => {
     for (const t of kinder) {
       expect(t.zweck, t.id).not.toBe('—')

@@ -367,7 +367,7 @@ export interface Abgleich {
  *
  * Ein Dienst über Mitternacht zählt an seinem Anfangstag bis 24 Uhr.
  */
-export function abgleichen(bedarf: Tagesbedarf, dienste: Gruppendienst[]): Abgleich {
+export function abgleichen(bedarf: Pick<Tagesbedarf, 'bedarf' | 'verlauf'>, dienste: Gruppendienst[]): Abgleich {
   const eingeteilt = new Set(dienste.map(d => d.employeeId)).size
   const fehlt = Math.max(0, bedarf.bedarf - eingeteilt)
   if (bedarf.verlauf.length === 0) return { eingeteilt, fehlt, luecken: [] }
@@ -395,6 +395,260 @@ export function abgleichen(bedarf: Tagesbedarf, dienste: Gruppendienst[]): Abgle
     else luecken.push({ ...l })
   }
   return { eingeteilt, fehlt, luecken }
+}
+
+// ── Was war: die Besetzung im Rückblick ────────────────────────────────────
+
+/** Ein BESTÄTIGTER Aufenthalt eines Kindes. `gehen` fehlt, wenn niemand das Gehen eingetragen hat. */
+export interface AufenthaltImNachweis {
+  kindId: string
+  unitId: string
+  datum: string
+  kommen: string
+  gehen: string | null
+}
+
+/** Ein Kind an einem Tag, ohne das Kind: sein Alter und von wann bis wann es da war. */
+export interface Kinderfenster { alter: number | null; von: string; bis: string }
+
+export interface Tagesnachweis {
+  datum: string
+  unitId: string
+  /** So viele VERSCHIEDENE Kinder waren an dem Tag in der Gruppe. */
+  anwesend: number
+  /** Aufenthalte, bei denen niemand das Gehen eingetragen hat. */
+  ohneGehzeit: number
+  /** Anwesende Kinder ohne Geburtsdatum — sie zählen nach der strengsten Stufe. */
+  ohneGeburtsdatum: number
+  /** Die meisten Kinder, die zur selben Zeit da waren. */
+  spitze: number
+  /** Die meisten Fachkräfte, die zur selben Zeit gebraucht wurden. */
+  bedarf: number
+  von: string | null
+  bis: string | null
+  verlauf: Abschnitt[]
+  /**
+   * §325 Alter und Zeiten der Anwesenden, ohne Kennung — der Stoff, aus dem
+   * `besetzungsprofil` das macht, was festgeschrieben wird. Ein Kind, für das
+   * sich kein Ende bemessen ließ, steht hier nicht (nur in `alter`).
+   */
+  fenster: Kinderfenster[]
+  /** §325 Das Alter jedes Kindes, das an dem Tag da war — je Kind einmal. */
+  alter: (number | null)[]
+}
+
+/**
+ * §324 Was eine Gruppe an einem Tag GEBRAUCHT HAT — aus den Kindern, die
+ * wirklich da waren.
+ *
+ * Dieselbe Rechnung wie für den Bedarf im Voraus (`tagesbedarf`), nur mit den
+ * bestätigten Aufenthalten statt mit den vereinbarten Zeiten: Vorher steht,
+ * was kommen soll; hier, was war.
+ *
+ * EIN AUFENTHALT OHNE GEHZEIT
+ * Das Kind war da, und niemand hat eingetragen, wann es ging. Für den
+ * Nachweis zählt es bis zum SPÄTESTEN Gehen, das an dem Tag in der Gruppe
+ * eingetragen ist. Das ist die vorsichtige Annahme, und Absicht: Ein
+ * Nachweis darf eher einen Bedarf zu viel ausweisen als eine Besetzung
+ * bescheinigen, die es so nicht gab. Wie oft das vorkam, steht dabei.
+ * Kommt das Kind erst NACH dem letzten bekannten Gehen (oder ist es das
+ * einzige Kind des Tages), gibt es nichts, woran sich sein Aufenthalt
+ * bemessen ließe — dann zählt es als anwesend, aber in keinem Abschnitt.
+ *
+ * Ein Kind, das mittags geht und wiederkommt, ist EIN Kind mit zwei
+ * Aufenthalten: einmal anwesend gezählt, in der Lücke dazwischen nicht da.
+ *
+ * Nur für Gruppen-Tage, an denen überhaupt ein Kind da war.
+ */
+export function tagesnachweis(eingabe: {
+  kinder: { id: string; geburtsdatum: string | null }[]
+  aufenthalte: AufenthaltImNachweis[]
+  regel: Besetzungsregel
+}): Tagesnachweis[] {
+  const geboren = new Map(eingabe.kinder.map(k => [k.id, k.geburtsdatum]))
+  const jeTagUndGruppe = new Map<string, AufenthaltImNachweis[]>()
+  for (const a of eingabe.aufenthalte) {
+    const schluessel = `${a.datum}|${a.unitId}`
+    const liste = jeTagUndGruppe.get(schluessel)
+    if (liste) liste.push(a); else jeTagUndGruppe.set(schluessel, [a])
+  }
+
+  const tage: Tagesnachweis[] = []
+  jeTagUndGruppe.forEach(aufenthalte => {
+    const { datum, unitId } = aufenthalte[0]
+    const alter = (kindId: string) => alterAm(geboren.get(kindId) ?? null, datum)
+    const letztesGehen = aufenthalte
+      .filter(a => a.gehen && a.gehen > a.kommen)
+      .reduce<string | null>((spaetestes, a) => (!spaetestes || a.gehen! > spaetestes ? a.gehen : spaetestes), null)
+
+    const da: Erwartet[] = []
+    for (const a of aufenthalte) {
+      const ende = a.gehen ?? letztesGehen
+      if (ende && ende > a.kommen) da.push({ alter: alter(a.kindId), fenster: { von: a.kommen, bis: ende } })
+    }
+    const kinder = Array.from(new Set(aufenthalte.map(a => a.kindId)))
+    const kopf = {
+      datum, unitId, anwesend: kinder.length,
+      ohneGehzeit: aufenthalte.filter(a => !a.gehen).length,
+      ohneGeburtsdatum: kinder.filter(id => alter(id) === null).length,
+      fenster: da.map(k => ({ alter: k.alter, von: k.fenster!.von, bis: k.fenster!.bis })),
+      alter: kinder.map(alter),
+    }
+    if (da.length === 0) {
+      // Kein einziger Aufenthalt mit Anfang und Ende: alle zugleich, ohne Verlauf.
+      tage.push({ ...kopf, spitze: kinder.length, bedarf: fachkraefteFuer(eingabe.regel, kinder.map(alter)), von: null, bis: null, verlauf: [] })
+      return
+    }
+    const v = verlaufVon(da, eingabe.regel)
+    tage.push({ ...kopf, spitze: v.spitze, bedarf: v.bedarf, von: v.von, bis: v.bis, verlauf: v.verlauf })
+  })
+  return tage.sort((a, b) => a.datum.localeCompare(b.datum) || a.unitId.localeCompare(b.unitId))
+}
+
+// ── §325 Was von einem Tag bleibt ──────────────────────────────────────────
+
+/**
+ * Ein Stück eines Tages in einer Gruppe: das Alter der Kinder, die da waren,
+ * und wie viele Kräfte. Kein Kind, keine Kraft — nur Alter und Zahl.
+ */
+export interface Profilabschnitt { von: string; bis: string; alter: (number | null)[]; kraefte: number }
+
+const nachAlter = (a: number | null, b: number | null) => (a ?? 999) - (b ?? 999)
+
+/**
+ * §325 Das Profil eines Tages: in Abschnitten gleicher Lage, wer da war —
+ * ohne dass jemand darin vorkommt.
+ *
+ * WARUM DAS FESTGESCHRIEBEN WIRD UND NICHT NUR DAS URTEIL
+ * Ein Urteil („eingehalten") ist die Antwort auf eine Regel. Stellt der
+ * Träger die Regel zuerst falsch ein, oder ändert sie sich, lässt sich aus
+ * einem gespeicherten Urteil nichts mehr nachrechnen — die Aufenthalte und
+ * Zeitbuchungen dahinter sind dann vielleicht schon gesperrt oder
+ * ausgedünnt. Aus dem Profil schon: Es sagt, wie viele Kinder welchen Alters
+ * wann da waren und wie viele Kräfte, und `profilBewerten` rechnet daraus mit
+ * JEDER Regel dasselbe, was `tagesnachweis` und `abgleichen` aus den Rohdaten
+ * rechnen. Das Alter steht in ganzen Jahren da — genauer braucht es keine
+ * Regel, und genauer soll es nicht bleiben.
+ *
+ * Die Grenzen der Abschnitte sind die Kommen- und Gehzeiten der Kinder und,
+ * dazwischen, die der Kräfte. Ein Dienst über Mitternacht zählt bis 24 Uhr
+ * (wie in `abgleichen`). Nachbarn mit derselben Lage sind EIN Abschnitt.
+ */
+export function besetzungsprofil(fenster: Kinderfenster[], dienste: Gruppendienst[]): Profilabschnitt[] {
+  if (fenster.length === 0) return []
+  const kinderzeiten = Array.from(new Set(fenster.flatMap(f => [f.von, f.bis]))).sort()
+  const anfang = kinderzeiten[0]
+  const ende = kinderzeiten[kinderzeiten.length - 1]
+  const schichten = dienste.map(d => ({ id: d.employeeId, von: d.von, bis: d.bis > d.von ? d.bis : '24:00' }))
+  const grenzen = Array.from(new Set([
+    ...kinderzeiten,
+    ...schichten.flatMap(s => [s.von, s.bis]).filter(z => z > anfang && z < ende),
+  ])).sort()
+
+  const profil: Profilabschnitt[] = []
+  for (let i = 0; i < grenzen.length - 1; i++) {
+    const von = grenzen[i], bis = grenzen[i + 1]
+    const alter = fenster.filter(f => f.von <= von && f.bis >= bis).map(f => f.alter).sort(nachAlter)
+    const kraefte = new Set(schichten.filter(s => s.von <= von && s.bis >= bis).map(s => s.id)).size
+    const letzter = profil[profil.length - 1]
+    if (letzter && letzter.kraefte === kraefte && JSON.stringify(letzter.alter) === JSON.stringify(alter)) letzter.bis = bis
+    else profil.push({ von, bis, alter, kraefte })
+  }
+  return profil
+}
+
+/**
+ * §325 Ein Profil mit einer Regel bewerten.
+ *
+ * `alter`: das Alter jedes Kindes des Tages — gebraucht, wenn es kein Profil
+ * gibt (für kein Kind ließ sich eine Zeit bemessen): Dann zählen alle
+ * zugleich, wie in `tagesnachweis`.
+ * `kraefte`: wie viele VERSCHIEDENE Kräfte an dem Tag für die Gruppe
+ * eingestempelt waren — daran hängt `fehlt`, die Frage über den ganzen Tag.
+ */
+export function profilBewerten(
+  profil: Profilabschnitt[], alter: (number | null)[], kraefte: number, regel: Besetzungsregel,
+): { spitze: number; bedarf: number; fehlt: number; luecken: Luecke[] } {
+  if (profil.length === 0) {
+    const bedarf = fachkraefteFuer(regel, alter)
+    return { spitze: alter.length, bedarf, fehlt: Math.max(0, bedarf - kraefte), luecken: [] }
+  }
+  const mitBedarf = profil.map(p => ({ ...p, bedarf: fachkraefteFuer(regel, p.alter) }))
+  const bedarf = Math.max(...mitBedarf.map(p => p.bedarf))
+  const luecken: Luecke[] = []
+  for (const p of mitBedarf) {
+    if (p.bedarf === 0 || p.kraefte >= p.bedarf) continue
+    const letzte = luecken[luecken.length - 1]
+    if (letzte && letzte.bis === p.von && letzte.bedarf === p.bedarf && letzte.eingeteilt === p.kraefte) letzte.bis = p.bis
+    else luecken.push({ von: p.von, bis: p.bis, bedarf: p.bedarf, eingeteilt: p.kraefte })
+  }
+  return {
+    spitze: Math.max(...profil.map(p => p.alter.length)),
+    bedarf, fehlt: Math.max(0, bedarf - kraefte), luecken,
+  }
+}
+
+const tagDanach = (tag: string, n: number) =>
+  new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+
+/** Der letzte Tag eines Monats „JJJJ-MM". */
+export function monatsende(monat: string): string {
+  const [jahr, m] = monat.split('-').map(Number)
+  return new Date(Date.UTC(jahr, m, 0)).toISOString().slice(0, 10)
+}
+
+/** Der Monat vor einem Monat „JJJJ-MM". */
+export function monatDavor(monat: string): string {
+  return tagDanach(`${monat}-01`, -1).slice(0, 7)
+}
+
+/**
+ * Der Zeitraum, den der Rückblick auf einen Monat umfasst: vom Ersten bis zum
+ * Monatsende — im laufenden Monat bis GESTERN. Der laufende Tag ist nicht
+ * dabei: Solange Kinder da sind und Kräfte eingestempelt, ist er nicht
+ * fertig.
+ *
+ * `bis: null`: In diesem Monat ist noch kein Tag abgeschlossen — am Ersten.
+ *
+ * Hier und nicht in der Schnittstelle, damit sich der Erste eines Monats
+ * prüfen lässt, ohne auf ihn zu warten.
+ */
+export function zeitraumZumRueckblick(monat: string, heute: string): { von: string; bis: string | null } {
+  const von = `${monat}-01`
+  const gestern = tagDanach(heute, -1)
+  const ende = monatsende(monat)
+  const bis = ende < gestern ? ende : gestern
+  return { von, bis: bis < von ? null : bis }
+}
+
+/**
+ * §325 Bis zu welchem Tag die Zahlen des Rückblicks FESTGESCHRIEBEN werden:
+ * bis zum Ende des vorvergangenen Monats.
+ *
+ * Der laufende und der vergangene Monat werden gerechnet — in ihnen wird noch
+ * berichtigt (eine vergessene Gehzeit, der Monatsabschluss der Zeiten). Alles
+ * davor steht fest. Die Grenze ist ein Kalendermonat und keine Zahl von
+ * Tagen, weil der Rückblick in Monaten gelesen wird: Ein Monat ist entweder
+ * ganz gerechnet oder ganz festgeschrieben, nie halb.
+ */
+export function festschreibenBis(heute: string): string {
+  return monatsende(monatDavor(monatDavor(heute.slice(0, 7))))
+}
+
+/**
+ * Die Monate eines Jahres, auf die sich zurückblicken lässt — der jüngste
+ * zuerst. Im laufenden Jahr bis zum laufenden Monat, in einem vergangenen
+ * alle zwölf, in einem künftigen keiner.
+ *
+ * Hier und nicht in der Karte, damit es sich prüfen lässt: Ob die Auswahl
+ * einen künftigen Monat anbietet, zeigt eine Prüfung im Browser nur elf
+ * Monate im Jahr — im Dezember stehen so oder so zwölf da.
+ */
+export function monateZumRueckblick(jahr: number, heute: string): string[] {
+  const jahrHeute = Number(heute.slice(0, 4))
+  if (jahr > jahrHeute) return []
+  const letzter = jahr === jahrHeute ? Number(heute.slice(5, 7)) : 12
+  return Array.from({ length: letzter }, (_, i) => `${jahr}-${String(letzter - i).padStart(2, '0')}`)
 }
 
 /**
