@@ -145,3 +145,18 @@ process.exit(bilanz() ? 1 : 0)
 3. **Zu jeder Fähigkeit gehört die Gegenprobe.** Wer etwas darf, ist die Hälfte.
    Die andere Hälfte ist: kann eine fremde Leitung das auch? Kann ein
    Mitarbeiter das für einen Kollegen?
+
+**Und eine vierte, die den Läufer betrifft (§303):** Die letzte Zeile oben —
+`process.exit(bilanz() ? 1 : 0)` — ist keine Förmlichkeit. Sechs Prüfungen
+endeten mit einem bloßen `bilanz()`. Der Läufer las damals nur den
+Fehlercode, und so stand eine von ihnen zwei Monate lang mit „✓ 9/11" im
+Gesamtlauf, darunter „keine Prüfung fehlgeschlagen". Der Läufer wertet
+seither zusätzlich die Bilanz selbst: Wer weniger Checks besteht, als er hat,
+ist durchgefallen, gleich mit welchem Code er endet.
+
+Dieselbe Prüfung zeigt auch, was Regel 1 nicht ausdrücklich sagt: **Der
+Kalender ist auch ein Zustand.** Sie hing daran, dass im laufenden Monat
+schon gestempelt worden war, und schlug in den ersten Tagen jedes Monats
+fehl. Was eine Prüfung vom Datum oder von der Uhrzeit braucht, stellt sie
+selbst her (eine Buchung anlegen) oder rechnet es relativ zu „jetzt"
+(`aa-kita-edition` legt seine Dienste um die Uhr des Servers herum an).

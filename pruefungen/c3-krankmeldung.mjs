@@ -283,4 +283,6 @@ for (const n of (await hole(leitung, `/api/notifications?employeeId=${leitungId}
   }
 }
 
-bilanz()
+// §303 Mit Fehlercode enden. Hier stand ein bloßes `bilanz()` — damit hätte
+// der Läufer auch einen Fehlschlag als bestanden gemeldet.
+process.exit(bilanz() > 0 ? 1 : 0)

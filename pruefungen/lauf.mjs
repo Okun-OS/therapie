@@ -107,19 +107,35 @@ if (!await testdatenVorhanden()) {
   process.exit(1)
 }
 
+/**
+ * §303 Wann gilt eine Prüfung als bestanden?
+ *
+ * Hier stand: „Fehlercode 0 und mindestens ein Check". Das verließ sich
+ * darauf, dass jede Prüfung selbst mit einem Fehlercode endet — sechs taten
+ * es nicht (sie riefen am Ende nur `bilanz()`). Eine davon stand zwei Monate
+ * lang mit „✓ 9/11" im Gesamtlauf, und darunter stand „keine Prüfung
+ * fehlgeschlagen".
+ *
+ * Jetzt zählt zusätzlich die Bilanz selbst: Wer weniger Checks besteht, als
+ * er hat, ist durchgefallen — gleich, was er über sich sagt. Die Prüfungen
+ * enden inzwischen alle mit Fehlercode; diese Zeile sorgt dafür, dass die
+ * nächste, die es vergisst, nicht wieder still durchgeht.
+ */
+const hatBestanden = r => r.code === 0 && r.gesamt > 0 && r.bestanden === r.gesamt
+
 const ergebnisse = []
 for (const datei of dateien) {
   process.stdout.write(`${datei.padEnd(28)} `)
   const r = await ausfuehren(datei)
   ergebnisse.push(r)
-  const ok = r.code === 0 && r.gesamt > 0
+  const ok = hatBestanden(r)
   console.log(ok
     ? `✓ ${r.bestanden}/${r.gesamt}`
     : `✗ ${r.bestanden}/${r.gesamt || '?'}`)
 }
 
 // ── Was schiefging, im Klartext ────────────────────────────────────────────
-const gescheitert = ergebnisse.filter(r => r.code !== 0 || r.gesamt === 0)
+const gescheitert = ergebnisse.filter(r => !hatBestanden(r))
 for (const r of gescheitert) {
   console.log(`\n${'─'.repeat(60)}\n${r.datei}\n${'─'.repeat(60)}`)
   // Nur die fehlgeschlagenen Zeilen und den Abbruchgrund — nicht alles

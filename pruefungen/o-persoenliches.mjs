@@ -161,4 +161,6 @@ check('Und die festen freien Tage stehen an den Stammdaten',
 await prisma.$disconnect()
 void locationId
 
-bilanz()
+// §303 Mit Fehlercode enden. Hier stand ein bloßes `bilanz()` — damit hätte
+// der Läufer auch einen Fehlschlag als bestanden gemeldet.
+process.exit(bilanz() > 0 ? 1 : 0)

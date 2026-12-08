@@ -18,7 +18,7 @@ Zuletzt aktualisiert: **08.12.2026**
 |---|---|
 | **Baustelle** | **Kita-Edition** — Stufe 1 von 11 ist fertig (§297–§302); als Nächstes Stufe 2, die Eltern-Zugänge |
 | **Zuletzt fertig** | §297–§302 **Kita-Edition, Stufe 1**: je Kunde freischaltbar; Kinder, Gruppen, Betreuungszeiten und Abholberechtigte; die Tagesliste der Fachkraft, an ihren Dienst gebunden; Kommen/Gehen; eigenes Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll. Davor §293–§296: Wunschdienste über Zeiträume mit Genehmigung vor dem Planen, Stellen-Feed und Feed-Prüfung |
-| **Nachweisstand** | 2404/2406 in 67 Prüfungen — die zwei offenen liegen in `r-stundenkonto` und haben mit der Kita-Edition nichts zu tun (§303) · 1921 Modultests · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8 · Rechendienst unverändert und nicht neu gelaufen |
+| **Nachweisstand** | **2406/2406 in 67 Prüfungen** · 1921 Modultests · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8 · Rechendienst unverändert und nicht neu gelaufen. Seit §303 zählt der Läufer eine Prüfung nur als bestanden, wenn ALLE ihre Checks bestehen — vorher stand `r-stundenkonto` zwei Monate mit 9/11 als „✓" im Gesamtlauf |
 | **Als Nächstes** | Kita-Edition Stufe 2: Eltern-Zugänge — Abmelden durch Eltern, „nicht erschienen" als Meldung an Gruppe und Eltern, Dauervollmacht mit Bestätigung durch die Einrichtung |
 | **Danach** | Stufe 3 (Aufkleber/QR an der Tür), Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 

@@ -66,6 +66,38 @@ await prisma.employee.update({
   where: { id: annaId }, data: { hoursBalance: ABGERECHNET_STUNDEN },
 })
 
+/*
+ * §303 Der laufende Monat braucht eine Buchung — und die legt die Prüfung
+ * jetzt selbst an.
+ *
+ * WAS HIER FEHLTE
+ * Die Gegenproben 2 und 3 weiter unten geben den LAUFENDEN Monat frei und
+ * sehen nach, ob sein Betrag aus dem Offenen verschwindet. Gezählt werden
+ * aber nur Monate, in denen gestempelt wurde (§250). In den ersten Tagen
+ * eines Monats hat die Testperson noch keine Buchung: Der Monat steht dann
+ * gar nicht im Offenen, es kann nichts herausfallen, und zwei Checks schlugen
+ * fehl — an einem Programm, das richtig rechnet. Die Prüfung hing an einem
+ * Zustand, den sie nicht selbst hergestellt hat: dem Kalender.
+ *
+ * UND WARUM DAS ZWEI MONATE NIEMAND GEMERKT HAT
+ * Die Datei endete mit `bilanz()` statt mit einem Fehlercode. Der Läufer
+ * liest den Code — also stand im Gesamtlauf „✓ 9/11" und darunter „keine
+ * Prüfung fehlgeschlagen". Aufgefallen am 08.12.2026, weil die Summe des
+ * Gesamtlaufs um zwei neben der Zahl der Checks lag. Jetzt endet sie wie
+ * alle anderen: mit 1, sobald ein Check nicht besteht.
+ */
+const laufenderMonat = `${JAHR}-${String(MONAT).padStart(2, '0')}`
+const schonGestempelt = await prisma.timeLog.count({
+  where: { employeeId: annaId, date: { startsWith: laufenderMonat } },
+})
+const eigeneBuchung = schonGestempelt > 0 ? null : await prisma.timeLog.create({
+  data: {
+    employeeId: annaId, date: `${laufenderMonat}-01`, clockIn: '08:00', clockOut: '12:00',
+    totalMinutes: 240, breakMinutes: 0, locationId: me.locationId ?? '',
+    note: 'Nachweis r-stundenkonto',
+  },
+})
+
 /** Die Summanden eines Monats — aus derselben Quelle wie die Zeiterfassung. */
 async function monat(jahr, m) {
   const r = await hole(anna, `/api/hours-account?employeeId=${annaId}&year=${jahr}&month=${m}`)
@@ -233,6 +265,7 @@ for (const a of abschluesseVorher) {
 await prisma.employee.update({
   where: { id: annaId }, data: { hoursBalance: vorher?.hoursBalance ?? 0 },
 })
+if (eigeneBuchung) await prisma.timeLog.delete({ where: { id: eigeneBuchung.id } }).catch(() => undefined)
 await prisma.$disconnect()
 
-bilanz()
+process.exit(bilanz() > 0 ? 1 : 0)

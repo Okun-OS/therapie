@@ -197,4 +197,6 @@ check('Ein Mitarbeiter kommt nicht an sie heran',
   (await fetch(`${BASIS}/api/payroll/zahllauf?id=${laufZwei}&datei=1`,
     { headers: { cookie: anna } })).status === 403)
 
-bilanz()
+// §303 Mit Fehlercode enden. Hier stand ein bloßes `bilanz()` — damit hätte
+// der Läufer auch einen Fehlschlag als bestanden gemeldet.
+process.exit(bilanz() > 0 ? 1 : 0)
