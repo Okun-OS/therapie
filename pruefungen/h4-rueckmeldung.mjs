@@ -67,6 +67,36 @@ const letzteKennung = async () => {
 }
 const vorher = await letzteKennung()
 
+/*
+ * §304 Auf die Rückmeldung WARTEN, statt gleich nachzusehen.
+ *
+ * Das Programm schreibt sie absichtlich im Hintergrund: Nach der Nachricht im
+ * Kanal geht noch eine E-Mail hinaus, und darauf soll niemand warten müssen,
+ * der gerade einen Fehler meldet. Die Antwort auf die Meldung ist also schon
+ * unterwegs, bevor die Nachricht im Kanal steht.
+ *
+ * Diese Prüfung las bisher sofort danach — und gewann das Rennen nur, wo der
+ * Server langsam genug war. Auf einer frischen Datenbank im Produktionsmodus
+ * verlor sie es, zweimal hintereinander mit verschiedenen Fehlschlägen
+ * (08.12.2026): einmal fehlte die Erledigt-Meldung, einmal las sie statt der
+ * Antwort von OKUN die eigene Nachricht aus dem Lauf davor. Das Programm war
+ * beide Male richtig.
+ *
+ * Gewartet wird höchstens fünf Sekunden, in kleinen Schritten — und nur auf
+ * etwas, das kommen SOLL. Wo etwas NICHT kommen darf, hilft Warten auf ein
+ * Ereignis nicht; dort wird eine feste Zeit abgewartet (siehe unten).
+ */
+async function neueNachricht(nachKennung) {
+  for (let i = 0; i < 25; i++) {
+    const v = await verlauf(anna, meiner.id)
+    const letzte = v[v.length - 1] ?? null
+    if (letzte && letzte.id !== nachKennung) return { verlauf: v, letzte }
+    await new Promise(fertig => setTimeout(fertig, 200))
+  }
+  const v = await verlauf(anna, meiner.id)
+  return { verlauf: v, letzte: v[v.length - 1] ?? null }
+}
+
 const gemeldet = await sende(anna, '/api/bug-reports', 'POST', {
   art: 'fehler', bereich: 'nachrichten',
   title: `H4-Nachweis Knopf ohne Wirkung ${Date.now().toString(36)}`,
@@ -77,12 +107,10 @@ const gemeldet = await sende(anna, '/api/bug-reports', 'POST', {
 })
 check('Die Meldung wird angenommen', gemeldet.status === 200, gemeldet.body.ticketId)
 
-const nachMeldung = await verlauf(anna, meiner.id)
-check('Es steht sofort eine Rückmeldung im Kanal',
-  (await letzteKennung()) !== vorher,
-  `${vorher?.slice(0, 8)} → ${nachMeldung[nachMeldung.length - 1]?.id?.slice(0, 8)}`)
-
-const eingang = nachMeldung[nachMeldung.length - 1]
+const { verlauf: nachMeldung, letzte: eingang } = await neueNachricht(vorher)
+check('Es steht gleich darauf eine Rückmeldung im Kanal',
+  !!eingang && eingang.id !== vorher,
+  `${vorher?.slice(0, 8)} → ${eingang?.id?.slice(0, 8)}`)
 check('Sie kommt von OKUN, nicht von einem Kollegen',
   /OKUN/i.test(eingang?.absenderName ?? ''), eingang?.absenderName)
 check('Sie bedankt sich', /danke/i.test(eingang?.text ?? ''))
@@ -101,10 +129,9 @@ await sende(okun, '/api/bug-reports', 'PATCH', {
   id: fund.id, erledigtNotiz: 'H4-Nachweis: behoben.',
 })
 
-const nachAbschluss = await verlauf(anna, meiner.id)
-const abschluss = nachAbschluss[nachAbschluss.length - 1]
+const { letzte: abschluss } = await neueNachricht(eingang?.id)
 check('Nach dem Abschluss steht die Erledigt-Meldung im Kanal',
-  abschluss?.id !== nachMeldung[nachMeldung.length - 1]?.id,
+  !!abschluss && abschluss.id !== nachMeldung[nachMeldung.length - 1]?.id,
   `${abschluss?.id?.slice(0, 8)}`)
 check('Sie sagt, dass es behoben ist', /behoben/i.test(abschluss?.text ?? ''))
 check('Und dass es jetzt funktionieren sollte',
@@ -116,6 +143,10 @@ check('Ohne Fachbegriffe',
 await sende(okun, '/api/bug-reports', 'PATCH', {
   id: fund.id, adminNotes: 'Nur eine Notiz.',
 })
+// Hier darf NICHTS kommen. Sofort nachzusehen bewiese das nicht — eine
+// Nachricht, die im Hintergrund geschrieben wird, wäre dann einfach noch
+// nicht da. Also die Zeit abwarten, in der sie längst dastünde.
+await new Promise(fertig => setTimeout(fertig, 1500))
 const nachNotiz = await verlauf(anna, meiner.id)
 check('Eine Notiz ohne Statuswechsel löst keine weitere Nachricht aus',
   nachNotiz[nachNotiz.length - 1]?.id === abschluss?.id,

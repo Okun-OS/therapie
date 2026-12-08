@@ -29,6 +29,31 @@ Voraussetzungen: Datenbank läuft, `npm run seed` ist gelaufen, `npm run dev`
 läuft. Fehlt eine davon, sagt der Läufer das im Klartext, statt mit
 unverständlichen Fehlern abzubrechen.
 
+**Damit ALLE Prüfungen laufen, braucht es mehr als das** (§304). Hier stand
+nur der Absatz oben — und genau so war auch der automatische Lauf auf GitHub
+eingerichtet: Er lud einen der drei Testdaten-Sätze, startete keinen
+Rechendienst, und zehn Prüfungen schlugen bei jedem Push fehl, monatelang.
+
+```bash
+npm run seed && npm run seed:kita && npm run seed:schaufenster   # alle drei
+(cd solver-service && python main.py)                            # der Rechendienst, Port 8080
+JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
+```
+
+| Fehlt | Dann scheitern |
+|---|---|
+| `seed:kita` (Kita Regenbogen) | `aa`, `f7`, `f8`, `f9` — schon an der Anmeldung |
+| `seed:schaufenster` (Beispielbetrieb) | `v`, `y`, `z` |
+| der Rechendienst | `f`, `f5`, `f10`, `p` (`f11` lässt dann die Planungs-Checks aus und sagt das) |
+| `JOBBOERSE_BASIS_YOURFIRM` am Server | `z` |
+| Node 22 | `w` — das Werkzeug für die App-Hülle verlangt es |
+| `KITA_SCHLUESSEL` am Server, **nur im Produktionsmodus** (`npm start`) | `aa` — in der Entwicklung gibt es einen Ersatzschlüssel |
+
+So abgelesen am Lauf vom 08.12.2026, Prüfung für Prüfung — nicht geschätzt.
+Der Ablauf auf GitHub (`.github/workflows/pruefen.yml`) stellt all das her.
+Ändert sich hier eine Voraussetzung, gehört sie dort eingetragen — sonst ist
+der Lauf wieder rot, und ein Lauf, der immer rot ist, sagt nichts.
+
 Ein Nachweis braucht einen Schlüssel: `h2-fundelauf.mjs` prüft den Zugang des
 stündlichen Laufs. Ohne `FUNDE_TOKEN` prüft er nur, dass ohne Schlüssel nichts
 geht, und sagt, dass der Rest ausgelassen wurde. Vollständig läuft er so — mit
@@ -65,7 +90,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 |---|---|
 | `a-mitarbeiter.mjs` | Stammdaten, Rollen, Einladungen, Kollegensicht |
 | `a6-elternzugang.mjs` | §297 Ein Eltern-Zugang gegen JEDE Schnittstelle und jede Methode: 403 überall, wo `requireRole` steht. Die Liste entsteht aus dem Dateibaum — eine neue Route wird beim nächsten Lauf mitgeprüft, und eine neue Route ohne Sperre braucht einen begründeten Eintrag |
-| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält |
+| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Braucht `npm run seed:kita` (die Kita Regenbogen). Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -147,7 +172,7 @@ process.exit(bilanz() ? 1 : 0)
    Mitarbeiter das für einen Kollegen?
 
 **Und eine vierte, die den Läufer betrifft (§303):** Die letzte Zeile oben —
-`process.exit(bilanz() ? 1 : 0)` — ist keine Förmlichkeit. Sechs Prüfungen
+`process.exit(bilanz() ? 1 : 0)` — ist keine Förmlichkeit. Sieben Prüfungen
 endeten mit einem bloßen `bilanz()`. Der Läufer las damals nur den
 Fehlercode, und so stand eine von ihnen zwei Monate lang mit „✓ 9/11" im
 Gesamtlauf, darunter „keine Prüfung fehlgeschlagen". Der Läufer wertet

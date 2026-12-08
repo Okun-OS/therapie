@@ -109,7 +109,28 @@ await prisma.user.upsert({
   update: { role: 'employee', employeeId: F, locationId: A_ORT, customerId: A },
 })
 
-const vorher = (await prisma.customer.findUnique({ where: { id: A } })).kitaEdition
+/*
+ * §304 Kein „Zustand von vorher" merken: Am Ende steht die Edition AUS, so
+ * wie die Testdaten sie mitbringen. Warum das Zurückstellen auf den alten
+ * Stand eine Falle war, steht in `aa-kita-edition.mjs`.
+ */
+async function endzustand() {
+  await wegraeumen()
+  await prisma.user.deleteMany({ where: { email: F_MAIL } })
+  await prisma.employee.deleteMany({ where: { id: F } })
+  await prisma.customer.updateMany({ where: { id: A }, data: { kitaEdition: false } })
+}
+let abgebrochen = false
+for (const ereignis of ['uncaughtException', 'unhandledRejection']) {
+  process.on(ereignis, async fehler => {
+    if (abgebrochen) return
+    abgebrochen = true
+    console.error(`\n✗ Die Prüfung ist abgebrochen: ${fehler?.stack ?? fehler}`)
+    await endzustand().catch(e => console.error('Aufräumen nach dem Abbruch gescheitert:', e))
+    await prisma.$disconnect().catch(() => undefined)
+    process.exit(1)
+  })
+}
 const okun = await anmelden('okun@okun.de')
 await sende(okun, '/api/okun/kita-edition', 'PATCH', { customerId: A, aktiv: true })
 const leitung = await anmelden('leitung@kita-regenbogen.de')
@@ -154,16 +175,29 @@ async function sitzung(email, telefon = false) {
     }
   })
   const seite = await ctx.newPage()
-  await seite.goto(`${BASIS}/login`, { waitUntil: 'domcontentloaded' })
-  await seite.waitForTimeout(2000)
-  await seite.fill('input[type="email"]', email)
-  await seite.fill('input[type="password"]', 'Test1234!')
-  await seite.click('button[type="submit"]', { force: true })
-  await seite.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 30000 }).catch(() => {})
+  /*
+   * Bis zu drei Anläufe. Auf einem frisch gestarteten Entwicklungsserver
+   * wird die Anmeldeseite beim ersten Aufruf erst übersetzt; das Formular
+   * steht dann schon da, reagiert aber noch nicht, und der Klick geht ins
+   * Leere. Zwei Sekunden Wartezeit reichen meistens — „meistens" hat diese
+   * Prüfung einmal ohne ein einziges Ergebnis enden lassen (08.12.2026,
+   * direkt nach einem Neustart). Ein zweiter Anlauf trifft die dann fertige
+   * Seite.
+   */
+  for (let anlauf = 1; anlauf <= 3; anlauf++) {
+    await seite.goto(`${BASIS}/login`, { waitUntil: 'domcontentloaded' })
+    await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
+    await seite.waitForTimeout(2000)
+    await seite.fill('input[type="email"]', email)
+    await seite.fill('input[type="password"]', 'Test1234!')
+    await seite.click('button[type="submit"]', { force: true })
+    await seite.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 20000 }).catch(() => {})
+    if (!seite.url().includes('/login')) break
+  }
   await seite.waitForTimeout(2000)
   if (seite.url().includes('/login')) {
     console.log(`\n✗ Die Anmeldung von ${email} ist nicht durchgegangen — nichts gemessen.`)
-    await browser.close(); await prisma.$disconnect(); process.exit(1)
+    await browser.close(); await endzustand(); await prisma.$disconnect(); process.exit(1)
   }
   return { ctx, seite }
 }
@@ -456,10 +490,7 @@ await ok_.ctx.close()
 
 // ══ Aufräumen ══════════════════════════════════════════════════════════════
 await browser.close()
-await wegraeumen()
-await prisma.user.deleteMany({ where: { email: F_MAIL } })
-await prisma.employee.deleteMany({ where: { id: F } })
-await prisma.customer.update({ where: { id: A }, data: { kitaEdition: vorher } })
+await endzustand()
 await prisma.$disconnect()
 
 console.log(`\n${ok}/${ok + fail} Checks bestanden`)

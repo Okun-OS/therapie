@@ -164,7 +164,7 @@ const [g1, g2] = await prisma.planningUnit.findMany({
 const gruppeC = await prisma.planningUnit.findFirst({ where: { locationId: C_ORT, type: 'gruppe' } })
 const schicht = await prisma.shift.findFirst({ where: { locationId: A_ORT } })
 if (!g1 || !g2 || !gruppeC || !schicht) {
-  console.error('Die Testdaten fehlen (Gruppen oder Schichten der Kita Regenbogen). `npm run seed`?')
+  console.error('Die Testdaten der Kita Regenbogen fehlen (Gruppen oder Schichten). Erst `npm run seed:kita`.')
   process.exit(1)
 }
 
@@ -223,9 +223,15 @@ async function wegraeumen() {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
-  await prisma.kitaZugriff.deleteMany({ where: { customerId: { in: [A, C] } } })
-  await prisma.kitaTagesbelegung.deleteMany({ where: { customerId: { in: [A, C] } } })
-  await prisma.kitaGruppenbestaetigung.deleteMany({ where: { customerId: { in: [A, C] } } })
+  /*
+   * Auch beim Kunden OHNE Edition. Im richtigen Programm entsteht dort nie
+   * eine Zeile — aber genau das prüft Abschnitt 3, und schlägt er einmal
+   * fehl, bleibt sonst liegen, was der Fehler geschrieben hat (gesehen nach
+   * der Gegenprobe mit ausgebauter Editions-Sperre).
+   */
+  await prisma.kitaZugriff.deleteMany({ where: { customerId: { in: [A, B, C] } } })
+  await prisma.kitaTagesbelegung.deleteMany({ where: { customerId: { in: [A, B, C] } } })
+  await prisma.kitaGruppenbestaetigung.deleteMany({ where: { customerId: { in: [A, B, C] } } })
   await prisma.scheduleEntry.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.timeLog.deleteMany({ where: { employeeId: { in: [F1, F2] } } })
   await prisma.orgSettings.updateMany({
@@ -236,10 +242,44 @@ async function wegraeumen() {
   await prisma.location.updateMany({ where: { bereichId: BEREICH }, data: { bereichId: null } })
 }
 await wegraeumen()
+await prisma.customer.updateMany({ where: { id: { in: [A, B, C] } }, data: { kitaEdition: false } })
 
-const vorher = Object.fromEntries((await prisma.customer.findMany({
-  where: { id: { in: [A, B, C] } }, select: { id: true, kitaEdition: true },
-})).map(k => [k.id, k.kitaEdition]))
+/*
+ * §304 DER ENDZUSTAND IST FEST: Edition bei allen dreien AUS.
+ *
+ * Hier stand: „den Schalter so zurückstellen, wie er vor dem Lauf stand".
+ * Das klingt rücksichtsvoll und ist eine Falle. Bricht ein Lauf mittendrin
+ * ab, bleibt die Edition an — und der NÄCHSTE Lauf merkt sich „an" als den
+ * Zustand von vorher und stellt ihn am Ende treu wieder her. Ein einziger
+ * Abbruch, und jeder weitere Lauf hat den Schmutz weitergereicht. So stand
+ * die Edition nach dieser Arbeit bei einem Kunden der Testdaten auf „an",
+ * ohne dass je ein Lauf fehlgeschlagen wäre.
+ *
+ * Deshalb zwei Dinge: Am Ende gilt, was die Testdaten mitbringen — AUS —,
+ * gleich wie es vorher war. Und aufgeräumt wird auch dann, wenn die Prüfung
+ * mit einem Fehler abbricht (`endzustand`, unten angemeldet).
+ */
+async function endzustand() {
+  await wegraeumen()
+  await prisma.user.deleteMany({ where: { email: { in: Object.values(MAIL) } } })
+  await prisma.employee.deleteMany({ where: { id: { in: [F1, F2] } } })
+  await prisma.bereich.deleteMany({ where: { id: BEREICH } })
+  // Der Wegwerf-Kunde aus Abschnitt 14, falls der Lauf vor dessen Löschen abbrach.
+  await prisma.kitaTagesbelegung.deleteMany({ where: { customerId: 'kita-pruef-kunde-weg' } })
+  await prisma.customer.deleteMany({ where: { id: 'kita-pruef-kunde-weg' } })
+  await prisma.customer.updateMany({ where: { id: { in: [A, B, C] } }, data: { kitaEdition: false } })
+}
+let abgebrochen = false
+for (const ereignis of ['uncaughtException', 'unhandledRejection']) {
+  process.on(ereignis, async fehler => {
+    if (abgebrochen) return
+    abgebrochen = true
+    console.error(`\n✗ Die Prüfung ist abgebrochen: ${fehler?.stack ?? fehler}`)
+    await endzustand().catch(e => console.error('Aufräumen nach dem Abbruch gescheitert:', e))
+    await prisma.$disconnect().catch(() => undefined)
+    process.exit(1)
+  })
+}
 
 const okun = await login('okun@okun.de')
 const leitung = await login('leitung@kita-regenbogen.de')   // Standortleitung von A
@@ -318,6 +358,9 @@ const offenB = beiB.filter(e => e.status !== 403 || e.body.code !== 'KEINE_KITA_
 check(`Alle ${beiB.length} Methoden: 403 mit KEINE_KITA_EDITION`,
   offenB.length === 0,
   offenB.map(e => `${e.m} ${e.r.muster} → ${e.status} ${e.body.code ?? ''}`).join('\n           '))
+check('… und in der Datenbank ist dabei für diesen Kunden nichts entstanden',
+  await prisma.kitaZugriff.count({ where: { customerId: B } }) === 0
+    && await prisma.kind.count({ where: { customerId: B } }) === 0)
 
 // ══ 4. Rollen ══════════════════════════════════════════════════════════════
 console.log('\n=== 4. Wer gar nicht hineinkommt ===')
@@ -1102,13 +1145,9 @@ check('GEGENPROBE: … und beim anderen Träger ist weiterhin alles da',
   JSON.stringify(await zaehle(A)) === JSON.stringify(vorA))
 
 // ══ Aufräumen: nichts liegen lassen ════════════════════════════════════════
-await wegraeumen()
-await prisma.user.deleteMany({ where: { email: { in: Object.values(MAIL) } } })
-await prisma.employee.deleteMany({ where: { id: { in: [F1, F2] } } })
-await prisma.bereich.deleteMany({ where: { id: BEREICH } })
-for (const [id, war] of Object.entries(vorher)) {
-  await prisma.customer.update({ where: { id }, data: { kitaEdition: war } })
-}
+await endzustand()
+check('Am Ende ist die Edition bei allen drei Kunden wieder aus — wie in den Testdaten',
+  (await prisma.customer.count({ where: { id: { in: [A, B, C] }, kitaEdition: true } })) === 0)
 
 await prisma.$disconnect()
 process.exit(bilanz() > 0 ? 1 : 0)

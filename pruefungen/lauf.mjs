@@ -111,10 +111,10 @@ if (!await testdatenVorhanden()) {
  * §303 Wann gilt eine Prüfung als bestanden?
  *
  * Hier stand: „Fehlercode 0 und mindestens ein Check". Das verließ sich
- * darauf, dass jede Prüfung selbst mit einem Fehlercode endet — sechs taten
- * es nicht (sie riefen am Ende nur `bilanz()`). Eine davon stand zwei Monate
- * lang mit „✓ 9/11" im Gesamtlauf, und darunter stand „keine Prüfung
- * fehlgeschlagen".
+ * darauf, dass jede Prüfung selbst mit einem Fehlercode endet — sieben
+ * taten es nicht (sie riefen am Ende nur `bilanz()`). Eine davon stand zwei
+ * Monate lang mit „✓ 9/11" im Gesamtlauf, eine andere im automatischen Lauf
+ * mit „✓ 8/15", und darunter stand „keine Prüfung fehlgeschlagen".
  *
  * Jetzt zählt zusätzlich die Bilanz selbst: Wer weniger Checks besteht, als
  * er hat, ist durchgefallen — gleich, was er über sich sagt. Die Prüfungen

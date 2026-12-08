@@ -18,7 +18,7 @@ Zuletzt aktualisiert: **08.12.2026**
 |---|---|
 | **Baustelle** | **Kita-Edition** — Stufe 1 von 11 ist fertig (§297–§302); als Nächstes Stufe 2, die Eltern-Zugänge |
 | **Zuletzt fertig** | §297–§302 **Kita-Edition, Stufe 1**: je Kunde freischaltbar; Kinder, Gruppen, Betreuungszeiten und Abholberechtigte; die Tagesliste der Fachkraft, an ihren Dienst gebunden; Kommen/Gehen; eigenes Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll. Davor §293–§296: Wunschdienste über Zeiträume mit Genehmigung vor dem Planen, Stellen-Feed und Feed-Prüfung |
-| **Nachweisstand** | **2406/2406 in 67 Prüfungen** · 1921 Modultests · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8 · Rechendienst unverändert und nicht neu gelaufen. Seit §303 zählt der Läufer eine Prüfung nur als bestanden, wenn ALLE ihre Checks bestehen — vorher stand `r-stundenkonto` zwei Monate mit 9/11 als „✓" im Gesamtlauf |
+| **Nachweisstand** | **2408/2408 in 67 Prüfungen** — gelaufen gegen eine FRISCHE Datenbank im Produktionsmodus, so wie der automatische Lauf auf GitHub es tut · 1921 Modultests · 206 im Rechendienst · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8. Seit §303 zählt der Läufer eine Prüfung nur als bestanden, wenn ALLE ihre Checks bestehen |
 | **Als Nächstes** | Kita-Edition Stufe 2: Eltern-Zugänge — Abmelden durch Eltern, „nicht erschienen" als Meldung an Gruppe und Eltern, Dauervollmacht mit Bestätigung durch die Einrichtung |
 | **Danach** | Stufe 3 (Aufkleber/QR an der Tür), Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
@@ -64,6 +64,13 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [x] ~~**G3 Automatische Prüfung vor dem Ausrollen**~~ ✅ — 670 Nachweise
       liegen jetzt im Repo unter `pruefungen/`, ein Befehl prüft alles
       (`npm run pruefen`), und bei jedem Push läuft es automatisch.
+- [x] ~~**Der automatische Lauf war monatelang rot**~~ ✅ §304 — bei jedem
+      Push schlugen auf GitHub zehn Prüfungen fehl, weil dem Lauf Node 22,
+      zwei der drei Testdaten-Sätze und der Rechendienst fehlten. Niemand hat
+      hingesehen, ich auch nicht. Der Ablauf stellt jetzt alles her, was die
+      Prüfungen voraussetzen; die Tests des Rechendienstes laufen als eigener
+      Lauf, wenn sich dort etwas ändert. **Wichtig zu wissen: Railway rollt
+      unabhängig davon aus** — ein roter Lauf hält keine Auslieferung auf.
 
 ### Lohn — der aktuelle Schwerpunkt
 - [x] ~~Sonstige Bezüge (Weihnachts-/Urlaubsgeld, Boni)~~ — Teil 1.1 ✅

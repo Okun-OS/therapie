@@ -215,4 +215,8 @@ for (const e of belegschaft) {
 await sende(leitung, `/api/tasks/${encodeURIComponent(TAETIGKEIT)}`, 'DELETE', {})
 await prisma.$disconnect()
 
-bilanz()
+// §304 Mit Fehlercode enden. Hier stand ein bloßes `bilanz()` — und weiter
+// oben ein `process.exit(1)` für einen anderen Fall, weshalb die Suche aus
+// §303 („welche Datei hat gar kein process.exit") diese Datei übersah. Im
+// automatischen Lauf stand sie monatelang mit „✓ 8/15" da.
+process.exit(bilanz() > 0 ? 1 : 0)
