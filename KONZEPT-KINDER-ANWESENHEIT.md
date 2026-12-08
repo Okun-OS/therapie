@@ -1,8 +1,33 @@
 # Kinder-Anwesenheit — Konzept
 
-> **Nichts davon ist gebaut.** Das hier ist ein Vorschlag zur Besprechung,
-> Stand 01.12.2026. Wo ich etwas nachgelesen habe, steht die Quelle dabei;
-> wo ich rate, steht, dass ich rate.
+> **Stand 08.12.2026: Stufe 1 ist gebaut und nachgewiesen** (§297–§302) —
+> der Schalter je Kunde, Kinder und Abholberechtigte, die Tagesliste der
+> Fachkraft mit Dienstbindung, Kommen und Gehen, das Löschkonzept, die
+> Oberflächen. Was genau es gibt und was offen ist, steht in `STAND.md`
+> unter „Kita-Edition"; dieses Dokument bleibt das Konzept dahinter.
+>
+> **Drei Stellen sind anders gebaut als hier beschrieben** — jeweils
+> bewusst, und hier vermerkt, damit Konzept und Programm nicht still
+> auseinanderlaufen:
+>
+> - **§6.5 / §6.7** sagen, die Fristen gehörten in `dsgvo-katalog.ts`. Sie
+>   stehen in einem EIGENEN Löschkonzept (`src/lib/kita/loeschkonzept.ts`):
+>   Kinder haben eine andere Rechtsgrundlage, andere Fristen und andere
+>   Auskunftsberechtigte als Beschäftigte. Geprüft werden beide Kataloge an
+>   einer Stelle gegen das Schema.
+> - **§8** nennt eine Anwesenheit je Kind und Tag; gebaut ist eine Zeile je
+>   AUFENTHALT — ein Kind, das mittags zum Arzt geht und wiederkommt, hat
+>   zwei. Und aus „Sorgeberechtigter" und „Abholberechtigter" ist EIN Kontakt
+>   mit drei Schaltern geworden (sorgeberechtigt, abholberechtigt,
+>   Notfallkontakt): Die Großmutter mit Vollmacht, die auch im Notfall
+>   angerufen wird, wäre sonst zweimal da.
+> - **Die Kontakte** gehen 30 Tage nach dem Ende der Betreuung — das Konzept
+>   ließ die Frist offen („mit dem Träger zu klären"). Sie ist als Frage an
+>   den Träger im Programm vermerkt, nicht als Feststellung.
+>
+> Alles ab hier ist der Vorschlag zur Besprechung vom 01.12.2026, mit den
+> Entscheidungen vom 07.12. Wo ich etwas nachgelesen habe, steht die Quelle
+> dabei; wo ich rate, steht, dass ich rate.
 
 ---
 

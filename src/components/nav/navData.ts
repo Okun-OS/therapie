@@ -3,7 +3,7 @@ import {
   IcoDashboard, IcoMitarbeiter, IcoDienstplanung, IcoZeitUrlaub, IcoFinanzen,
   IcoKIAnalyse, IcoEinstellungen, IcoStandorte, IcoHeute,
   IcoPersonalrisiko, IcoSupport, IcoMitarbeiterprofil, IcoNachrichten,
-  IcoOKUNAssistent,
+  IcoOKUNAssistent, IcoKita,
 } from './OkunIcons'
 
 export interface PanelItem {
@@ -204,11 +204,38 @@ const okunDock: DockItem[] = [
   { id: 'funde',   label: 'Funde',           icon: IcoPersonalrisiko,  href: '/funde' },
 ]
 
-export function getDockItems(role?: string): DockItem[] {
+/*
+ * §302 Die Menüpunkte der Kita-Edition.
+ *
+ * Sie stehen nur bei Kunden, die die Edition haben — ein Pflegeheim hat mit
+ * „Gruppe" und „Kinder" nichts anzufangen. Das ist Ordnung im Menü, KEINE
+ * Sperre: Die sitzt an jeder Schnittstelle (`kita/zugang.ts`). Wer die
+ * Adresse von Hand eintippt, sieht eine Seite, die ihm sagt, dass die
+ * Edition nicht freigeschaltet ist — und bekommt von der Schnittstelle 403.
+ *
+ * Bei der Fachkraft ist „Gruppe" der fünfte Punkt der unteren Leiste (§137:
+ * vier, höchstens fünf). Er steht an zweiter Stelle, gleich nach „Heute":
+ * In der Bringzeit ist es der Punkt, den sie am häufigsten braucht.
+ */
+const KITA_FACHKRAFT: DockItem =
+  { id: 'gruppe', label: 'Gruppe', icon: IcoKita, href: '/employee/gruppe' }
+const KITA_LEITUNG: DockItem =
+  { id: 'kita', label: 'Kinder', icon: IcoKita, href: '/admin/kita' }
+const KITA_TRAEGER: DockItem =
+  { id: 'kita', label: 'Kinder', icon: IcoKita, href: '/company/kita' }
+
+/** Fügt einen Punkt hinter dem mit der Kennung `nach` ein. */
+function einfuegen(dock: DockItem[], punkt: DockItem, nach: string): DockItem[] {
+  const i = dock.findIndex(d => d.id === nach)
+  return i < 0 ? [...dock, punkt] : [...dock.slice(0, i + 1), punkt, ...dock.slice(i + 1)]
+}
+
+export function getDockItems(role?: string, editionen?: { kita?: boolean }): DockItem[] {
+  const kita = editionen?.kita === true
   switch (role as Role) {
-    case 'employee': return employeeDock
-    case 'admin':    return adminDock
-    case 'company':  return companyDock
+    case 'employee': return kita ? einfuegen(employeeDock, KITA_FACHKRAFT, 'dashboard') : employeeDock
+    case 'admin':    return kita ? einfuegen(adminDock, KITA_LEITUNG, 'mitarbeiter') : adminDock
+    case 'company':  return kita ? einfuegen(companyDock, KITA_TRAEGER, 'mitarbeiter') : companyDock
     case 'okun':     return okunDock
     default:         return adminDock
   }

@@ -26,6 +26,9 @@ const PATH_LABELS: Record<string, string> = {
   '/admin/assistant':                   'OKUN Assistent',
   '/admin/payroll':            'Lohnabrechnung',
   '/admin/surcharges':         'Zuschläge',
+  // §302 Ohne diese Zeilen stünde über den Seiten der Kita-Edition das Wort
+  // Dashboard: Die Überschrift fällt sonst auf den nächsten Treffer zurück.
+  '/admin/kita':               'Kinder',
   // Employee
   '/employee':                 'Mein Tag',
   '/employee/schedule':        'Mein Dienstplan',
@@ -33,6 +36,7 @@ const PATH_LABELS: Record<string, string> = {
   '/employee/vacation':        'Urlaub',
   '/employee/profile':         'Mein Profil',
   '/employee/substitutions':   'Vertretungen',
+  '/employee/gruppe':          'Gruppe',
   // Company
   '/company':                  'Unternehmensübersicht',
   '/company/locations':        'Standorte',
@@ -44,6 +48,7 @@ const PATH_LABELS: Record<string, string> = {
   '/company/reports':          'Berichte',
   '/company/settings':         'Einstellungen',
   '/company/support':          'Support',
+  '/company/kita':             'Kinder',
   // OKUN
   '/okun':                     'Systemübersicht',
   '/okun/customers':           'Kunden',
@@ -223,7 +228,7 @@ export function CommandRail() {
     router.push('/login')
   }
 
-  const items = user ? getDockItems(user.role) : []
+  const items = user ? getDockItems(user.role, { kita: user.kitaEdition }) : []
 
   return (
     <>

@@ -65,6 +65,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 |---|---|
 | `a-mitarbeiter.mjs` | Stammdaten, Rollen, Einladungen, Kollegensicht |
 | `a6-elternzugang.mjs` | §297 Ein Eltern-Zugang gegen JEDE Schnittstelle und jede Methode: 403 überall, wo `requireRole` steht. Die Liste entsteht aus dem Dateibaum — eine neue Route wird beim nächsten Lauf mitgeprüft, und eine neue Route ohne Sperre braucht einen begründeten Eintrag |
+| `aa-kita-edition.mjs` | §299–§302 Die Kita-Edition, Stufe 1: der Schalter je Kunde, 403 an JEDER Schnittstelle ohne Edition, die Dienstbindung der Fachkraft (kein Dienst, nicht eingestempelt, außerhalb der Dienstzeit, fremde Gruppe, Notausgang), fremder Träger, Kommen/Gehen mit Abholberechtigten, das Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll und das Ende (abschalten, entfernen, Kunde löschen). Legt Fachkräfte, Dienste und Kinder selbst an und rechnet die Dienstzeiten relativ zur Uhr des Servers — läuft deshalb zu jeder Tageszeit. Die beiden Sperren gegen gleichzeitiges Buchen und Aufräumen prüft sie, indem sie die Sperre selbst hält |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -99,6 +100,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `f11-wunschdienste.mjs` | §293 Dienstwünsche über einen Zeitraum: abgeben, sehen, entscheiden — und ein genehmigter Wunsch steht im erzeugten Plan. Braucht den Rechendienst; ohne ihn laufen nur die Anzeige- und Entscheidungsprüfungen und sie sagt das |
 | `../solver-service/test_feste_wuensche.py` | **Im Rechendienst** — §293 ein genehmigter Wunsch wird fest eingeplant, mit der Gegenprobe am selben Modell (`python3 -m pytest test_feste_wuensche.py -q`) |
 | `browser/wuensche-vor-dem-planen.mjs` | **Nicht im Gesamtlauf** — §293 der Zwischenschritt vor dem Planungslauf erscheint wirklich, mit Gegenprobe ohne offenen Wunsch. Braucht Playwright |
+| `browser/kita-edition.mjs` | **Nicht im Gesamtlauf** — §302 die Oberflächen der Kita-Edition: Menüpunkt nur mit Edition, die geschlossene Gruppenliste nennt den Grund und kein Kind, Telefonnummern erst nach Knopfdruck am einzelnen Kind, Abholen, Kinderakte, Fristen, Zugriffsprotokoll, der Schalter bei OKUN. Braucht Playwright; mit `KITA_BILDER=<Ordner>` legt sie Bildschirmfotos ab |
 | `g1-dsgvo.mjs` | Auskunft, Löschkonzept, Sperre statt Löschung |
 | `g2-dsgvo-dokumente.mjs` | Anmeldeschutz, Verarbeitungsverzeichnis, Maßnahmen |
 | `h-funde.mjs` | Funde melden, bewerten, freigeben, nachfragen |

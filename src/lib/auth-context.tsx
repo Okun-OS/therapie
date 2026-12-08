@@ -78,6 +78,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
   }, [])
 
+  /*
+   * §302 Nach dem Anmelden das Konto noch einmal vom Server holen.
+   *
+   * Die Antworten von Anmeldung und Authenticator-Code tragen einen
+   * gekürzten Benutzer — ohne Kundennamen, ohne Bild und ohne die Angabe, ob
+   * der Kunde die Kita-Edition hat. Nur `/api/auth/me` kennt alles. Ohne
+   * dieses Nachladen stünde der Menüpunkt „Gruppe" erst nach dem nächsten
+   * Neuladen der Seite da: Angemeldet, und die Hälfte fehlt.
+   *
+   * Der gekürzte Benutzer wird trotzdem sofort gesetzt — die Anmeldung soll
+   * nicht auf eine zweite Anfrage warten.
+   */
+  const nachladen = () => {
+    fetch('/api/auth/me')
+      .then(res => (res.ok ? res.json() : null))
+      .then(daten => {
+        if (daten?.user) {
+          setUser(daten.user)
+          sessionStorage.setItem('dienstplan_user', JSON.stringify(daten.user))
+        }
+      })
+      .catch(() => {})
+  }
+
   const login = async (email: string, password: string): Promise<LoginResult> => {
     try {
       const res = await fetch('/api/auth/login', {
@@ -99,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { user: loggedInUser } = data
       setUser(loggedInUser)
       sessionStorage.setItem('dienstplan_user', JSON.stringify(loggedInUser))
+      nachladen()
       return { ok: true }
     } catch {
       return { ok: false }
@@ -119,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { user: loggedInUser } = await res.json()
       setUser(loggedInUser)
       sessionStorage.setItem('dienstplan_user', JSON.stringify(loggedInUser))
+      nachladen()
       return { ok: true }
     } catch {
       return { ok: false }

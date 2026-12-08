@@ -1,0 +1,215 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Blocks, ChevronDown, ChevronRight, AlertTriangle, Loader2, RefreshCw, Check,
+} from 'lucide-react'
+import { Gruppenliste } from './Gruppenliste'
+import { Kinderverwaltung } from './Kinderverwaltung'
+import { KitaFristen } from './KitaFristen'
+
+/**
+ * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Kinder, Fristen.
+ *
+ * Dieselbe Ansicht für Standortleitung und Träger-Ebene. Was nur der Träger
+ * darf — Fristen stellen, das Zugriffsprotokoll öffnen, das Aufräumen
+ * auslösen — steht auf dem dritten Reiter und wird dort von der Schnittstelle
+ * entschieden, nicht von dieser Datei.
+ */
+
+interface Zahlen { gesamt: number; da: number; gegangen: number; abgemeldet: number; erwartet: number }
+
+interface Uebersicht {
+  tag: string
+  jetzt: string
+  standorte: { id: string; name: string }[]
+  gruppen: {
+    id: string; name: string; locationId: string; zahlen: Zahlen
+    bestaetigt: { uhrzeit: string; anwesend: number } | null
+  }[]
+  summe: Zahlen
+  ohneGruppe: { id: string; vorname: string; nachname: string }[]
+  aufgeraeumtAm: string | null
+}
+
+type Reiter = 'heute' | 'kinder' | 'fristen'
+
+const datumLang = (iso: string) => {
+  const [j, m, t] = iso.split('-').map(Number)
+  return new Date(Date.UTC(j, m - 1, t)).toLocaleDateString('de-DE', {
+    weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC',
+  })
+}
+
+export function KitaLeitung() {
+  const [reiter, setReiter] = useState<Reiter>('heute')
+  const [oeffneKind, setOeffneKind] = useState<string | null>(null)
+
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl">
+      <div>
+        <h1 className="text-navy font-bold text-2xl flex items-center gap-2.5">
+          <Blocks size={24} className="text-teal-600" /> Kinder
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Anwesenheit, Kinderakte und Abholberechtigte — die Kita-Edition.
+        </p>
+      </div>
+
+      <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit" role="tablist">
+        {([['heute', 'Heute'], ['kinder', 'Kinder'], ['fristen', 'Datenschutz & Fristen']] as const).map(([id, text]) => (
+          <button
+            key={id} role="tab" aria-selected={reiter === id} data-kita-reiter={id}
+            onClick={() => setReiter(id)}
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
+              reiter === id ? 'bg-white text-navy shadow-sm' : 'text-gray-500 hover:text-navy'}`}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+
+      {reiter === 'heute' && (
+        <Heute onKindOeffnen={id => { setOeffneKind(id); setReiter('kinder') }} />
+      )}
+      {reiter === 'kinder' && (
+        <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
+      )}
+      {reiter === 'fristen' && <KitaFristen />}
+    </div>
+  )
+}
+
+function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
+  const [daten, setDaten] = useState<Uebersicht | null>(null)
+  const [fehler, setFehler] = useState('')
+  const [laedt, setLaedt] = useState(true)
+  const [offen, setOffen] = useState<string | null>(null)
+
+  const laden = useCallback(async () => {
+    setLaedt(true)
+    try {
+      const r = await fetch('/api/kita/uebersicht')
+      const d = await r.json().catch(() => ({}))
+      if (r.ok) { setDaten(d); setFehler('') }
+      else setFehler(d.error ?? 'Die Übersicht konnte nicht geladen werden.')
+    } catch {
+      setFehler('Keine Verbindung.')
+    } finally {
+      setLaedt(false)
+    }
+  }, [])
+  useEffect(() => { void laden() }, [laden])
+
+  if (!daten) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-100 p-6 text-sm text-gray-500" data-kita="uebersicht-leer">
+        {laedt
+          ? <span className="inline-flex items-center gap-2"><Loader2 size={16} className="animate-spin" /> Übersicht wird geladen …</span>
+          : fehler}
+      </div>
+    )
+  }
+
+  const mehrereStandorte = daten.standorte.length > 1
+  const ortName = (id: string) => daten.standorte.find(s => s.id === id)?.name ?? ''
+
+  return (
+    <div className="space-y-4" data-kita="uebersicht">
+      <div className="bg-white rounded-2xl border border-gray-100 p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex-1">
+            <p className="text-sm text-gray-500 capitalize">{datumLang(daten.tag)}</p>
+            <p className="text-xs text-gray-400">Stand {daten.jetzt}</p>
+          </div>
+          <button onClick={() => void laden()} aria-label="Neu laden"
+            className="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center text-gray-500">
+            <RefreshCw size={16} className={laedt ? 'animate-spin' : ''} />
+          </button>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+          {([
+            ['da', daten.summe.da, 'im Haus', 'text-teal-700 bg-teal-50'],
+            ['erwartet', daten.summe.erwartet, 'fehlen noch', 'text-navy bg-gray-50'],
+            ['abgemeldet', daten.summe.abgemeldet, 'abgemeldet', 'text-gray-600 bg-gray-50'],
+            ['gegangen', daten.summe.gegangen, 'gegangen', 'text-gray-600 bg-gray-50'],
+          ] as const).map(([kennung, zahl, text, farbe]) => (
+            <div key={kennung} className={`rounded-xl p-3 ${farbe}`}>
+              <p className="text-3xl font-bold tabular-nums" data-kita={`summe-${kennung}`}>{zahl}</p>
+              <p className="text-xs">{text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {daten.ohneGruppe.length > 0 && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4" data-kita="ohne-gruppe">
+          <p className="text-sm font-semibold text-amber-900 flex items-center gap-2">
+            <AlertTriangle size={16} />
+            {daten.ohneGruppe.length === 1
+              ? 'Ein Kind hat heute keine Gruppe'
+              : `${daten.ohneGruppe.length} Kinder haben heute keine Gruppe`}
+          </p>
+          <p className="text-xs text-amber-900 mt-1">
+            Ein Kind ohne Gruppe steht in keiner Tagesliste: Niemand vermisst es, wenn es
+            fehlt, und niemand kann es anmelden, wenn es kommt.
+          </p>
+          <div className="flex flex-wrap gap-2 mt-2.5">
+            {daten.ohneGruppe.map(k => (
+              <button key={k.id} onClick={() => onKindOeffnen(k.id)}
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900">
+                {k.vorname} {k.nachname} — zuordnen
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {daten.gruppen.length === 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 p-6 text-sm text-gray-500">
+          An diesem Standort gibt es noch keine Gruppen. Gruppen werden als Einheiten in der
+          Dienstplanung angelegt — dieselben, in denen die Fachkräfte eingeplant werden.
+        </div>
+      )}
+
+      <div className="space-y-2.5">
+        {daten.gruppen.map(g => {
+          const auf = offen === g.id
+          return (
+            <div key={g.id} className="bg-white rounded-2xl border border-gray-100 overflow-hidden" data-gruppe={g.id}>
+              <button
+                onClick={() => setOffen(auf ? null : g.id)}
+                className="w-full flex items-center gap-3 p-4 text-left hover:bg-gray-50"
+              >
+                {auf ? <ChevronDown size={18} className="text-navy shrink-0" /> : <ChevronRight size={18} className="text-gray-400 shrink-0" />}
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-navy truncate">{g.name}</p>
+                  <p className="text-xs text-gray-500">
+                    {mehrereStandorte && `${ortName(g.locationId)} · `}
+                    {g.zahlen.gesamt} {g.zahlen.gesamt === 1 ? 'Kind' : 'Kinder'}
+                    {g.bestaetigt && (
+                      <span className="text-teal-700">
+                        {' · '}<Check size={11} className="inline -mt-0.5" /> {g.bestaetigt.uhrzeit} durchgezählt
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0 text-xs font-semibold tabular-nums">
+                  <span className="px-2 py-1 rounded-lg bg-teal-50 text-teal-700">{g.zahlen.da} da</span>
+                  {g.zahlen.erwartet > 0 && (
+                    <span className="px-2 py-1 rounded-lg bg-gray-100 text-navy">{g.zahlen.erwartet} fehlen</span>
+                  )}
+                </div>
+              </button>
+              {auf && (
+                <div className="border-t border-gray-100 bg-gray-50 p-3">
+                  <Gruppenliste unitId={g.id} onAenderung={() => void laden()} />
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}

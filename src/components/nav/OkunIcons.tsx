@@ -3,7 +3,7 @@ import {
   Sparkles, Settings, MapPin, Search, Sun, CalendarPlus,
   Calendar, CalendarX, CheckSquare, Repeat, BarChart2,
   TrendingUp, ShieldAlert, HelpCircle, UserCircle, Receipt,
-  Percent, Scale, Bot, MessageCircleQuestion, BarChart3, MessageSquare,
+  Percent, Scale, Bot, MessageCircleQuestion, BarChart3, MessageSquare, Blocks,
 } from 'lucide-react'
 
 interface IconProps {
@@ -41,6 +41,9 @@ export const IcoPersonalrisiko      = navIcon(ShieldAlert)
 export const IcoSupport             = navIcon(HelpCircle)
 export const IcoMitarbeiterprofil   = navIcon(UserCircle)
 export const IcoNachrichten         = navIcon(MessageSquare)
+// §302 Die Kita-Edition: Bauklötze. Bewusst kein Kinderkopf und kein
+// Schnuller — im Hort sind die Kinder zwölf.
+export const IcoKita                = navIcon(Blocks)
 export const IcoLohnabrechnung      = navIcon(Receipt)
 export const IcoZuschlagsEngine     = navIcon(Percent)
 export const IcoFairnessEngine      = navIcon(Scale)

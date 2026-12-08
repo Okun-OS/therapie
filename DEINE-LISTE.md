@@ -4,7 +4,7 @@ Alles, was **nicht programmiert werden kann** — weil es ein Konto, eine
 Unterschrift, einen Kauf oder eine Zahl aus einer Satzung braucht. Nach
 Reihenfolge, nicht nach Bereich: Was oben steht, blockiert das meiste darunter.
 
-> Stand: 21.10.2026 · Was fertig ist, steht in `STAND.md`.
+> Stand: 08.12.2026 · Was fertig ist, steht in `STAND.md`.
 > Zum Abhaken: `- [ ]` zu `- [x]` machen.
 
 ---
@@ -345,6 +345,40 @@ siehe `APP-STORES.md`.
 
 **Jeder Schritt einzeln, mit den genauen Feldern und was ein Geheimnis ist:
 `FIREBASE.md`.**
+
+### 🔴 Kita-Edition: den Schlüssel für die Kinderdaten setzen
+
+**Ohne ihn lässt sich die Kita-Edition für keinen Kunden freischalten.** Das
+ist Absicht: Kontakte, Hinweise und Abwesenheitsgründe liegen verschlüsselt
+in der Datenbank, und ohne Schlüssel würde das Programm sie lieber gar nicht
+speichern als im Klartext.
+
+- [ ] In Railway beim Dienst der Anwendung eine Variable **`KITA_SCHLUESSEL`**
+      anlegen — mindestens 32 zufällige Zeichen. Erzeugen mit
+      `openssl rand -hex 32`, oder einfach den Passwortgenerator nehmen.
+- [ ] **Den Wert an einem zweiten Ort sicher ablegen** (Passwortmanager).
+      Geht er verloren, sind Kontakte und Hinweise aller Kinder unlesbar —
+      endgültig. Es ist der einzige Schlüssel im System, bei dem das so ist.
+- [ ] **Nie wieder ändern**, sobald das erste Kind gespeichert ist. Ein neuer
+      Wert liest die alten Daten nicht.
+- [ ] Nicht `SESSION_SECRET` wiederverwenden. Ein eigener Schlüssel heißt:
+      Wer den einen hat, hat nicht den anderen.
+
+Der Schlüssel gehört in Railway, **nicht in einen Chat** — auch nicht in
+diesen.
+
+Danach: *Kunden → Kunde öffnen → Kita-Edition* einschalten, oder beim
+Anlegen eines Kunden gleich das Häkchen setzen.
+
+### 🟡 Kita-Edition: nachsehen, wo die Datenbank steht
+
+- [ ] In Railway beim Postgres-Dienst die **Region** ansehen. Steht dort die
+      EU (Amsterdam, Frankfurt …), ist nichts zu tun.
+
+Es ist die erste Frage, die der Datenschutzbeauftragte eines Kita-Trägers
+stellt, und ich kann sie von hier aus nicht beantworten — ich sehe die
+Einstellung nicht. Steht sie in den USA, müssen wir vor dem ersten Kind
+umziehen; das ist dann meine Arbeit, aber du musst es mir sagen.
 
 ### 🟡 Apple Developer Program — 99 $/Jahr
 Wartet auf die D-U-N-S-Nummer.
@@ -749,6 +783,27 @@ Steuer-ID, Sozialversicherungsnummer, Krankenkasse, Steuerklasse.
 
 ### 🟢 Im Kundenvertrag festhalten
 Wer die ELStAM holt, wer meldet, wer haftet. `ABLAUFPLAN.md`, Punkt 5.
+
+### 🟢 Kita-Edition: drei Fragen an den Träger, bevor das erste Kind eingetragen wird
+
+Die Kita-Edition fragt sie nicht ab — sie stehen aber im Programm als offen
+(*Kinder → Datenschutz & Fristen*, und im Verarbeitungsverzeichnis des
+Trägers unter „offene Fragen"), und ein Träger wird sie stellen.
+
+- [ ] **Wie lange müssen die Anwesenheiten mit Namen bleiben?** Voreingestellt
+      sind fünf Jahre (§47 Abs. 2 SGB VIII, „mindestens"). Ob die tagesgenaue
+      Anwesenheit jedes Kindes überhaupt dazugehört und ob der
+      Zuwendungsbescheid länger verlangt, weiß nur der Träger. Er stellt die
+      Zahl selbst ein — nach oben, nie darunter.
+- [ ] **Soll nach dem Ende der Betreuung nachweisbar bleiben, wem ein Kind
+      übergeben wurde?** Heute gehen die Kontakte 30 Tage nach dem Ende, und
+      mit ihnen der Vermerk „abgeholt von". Will der Träger das für die Dauer
+      möglicher Ansprüche behalten (drei Jahre, §195 BGB), sag es mir — das
+      ist eine Zahl im Programm, keine Baustelle.
+- [ ] **Gibt es einen Betriebsrat?** Das Zugriffsprotokoll zeichnet auf, wann
+      eine Fachkraft die Gruppenliste geöffnet hat. Das ist
+      mitbestimmungspflichtig (§87 Abs. 1 Nr. 6 BetrVG) und gehört dann vor
+      dem ersten Einsatz vereinbart — und in den Vertrag mit dem Träger.
 
 ---
 

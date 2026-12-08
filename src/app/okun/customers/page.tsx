@@ -7,7 +7,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { useToast } from '@/lib/toast-context'
-import { Building2, Plus, Mail, ChevronRight, ChevronDown, Edit, Users, AlertTriangle, MapPin, User, Trash2, Search, SortAsc, Lock, Unlock } from 'lucide-react'
+import { Building2, Plus, Mail, ChevronRight, ChevronDown, Edit, Users, AlertTriangle, MapPin, User, Trash2, Search, SortAsc, Lock, Unlock, Blocks } from 'lucide-react'
 import type { Customer, CustomerStatus, LicensePlan, Location } from '@/lib/types'
 import { paketName, type Regelpaket } from '@/lib/regelpakete'
 import { StandortDienstplanung, dienstplanungProblem, type DienstplanungStandort } from '@/components/okun/StandortDienstplanung'
@@ -225,6 +225,73 @@ export default function OkunCustomers() {
   const [newCust, setNewCust] = useState({ name: '', contactName: '', contactEmail: '', plan: 'starter' as LicensePlan, seatsLicensed: 10 })
   const [addErrors, setAddErrors] = useState<string[]>([])
 
+  /*
+   * §302 Die Kita-Edition je Kunde.
+   *
+   * OKUN sieht hier zwei Dinge und nicht mehr: ob die Edition an ist, und
+   * wie viele Kinder ein Kunde gespeichert hat. Die Zahl steht da, damit
+   * auffällt, wenn eine abgeschaltete Edition noch Daten hinterlassen hat —
+   * die liegen sonst für niemanden erreichbar herum.
+   */
+  const [kitaSchluessel, setKitaSchluessel] = useState(true)
+  // `null` heißt: noch nicht geladen. Das ist NICHT dasselbe wie „keine
+  // Kinder" — die erste Fassung zeigte „Noch kein Kind angelegt", solange
+  // die Zahl noch unterwegs war, und behauptete damit etwas, das sie nicht
+  // wusste. Gefunden hat es die Browser-Prüfung.
+  const [kitaKinder, setKitaKinder] = useState<Record<string, number> | null>(null)
+  const [kitaArbeitet, setKitaArbeitet] = useState(false)
+  const [kitaMeldung, setKitaMeldung] = useState('')
+  const [kitaBestaetigung, setKitaBestaetigung] = useState('')
+  const [neuMitKita, setNeuMitKita] = useState(false)
+
+  const ladeKita = useCallback(async () => {
+    try {
+      const r = await fetch('/api/okun/kita-edition')
+      if (!r.ok) return
+      const d = await r.json()
+      setKitaSchluessel(d.schluesselEingerichtet !== false)
+      setKitaKinder(Object.fromEntries(
+        (d.kunden ?? []).map((k: { id: string; kinder: number }) => [k.id, k.kinder])))
+    } catch { /* die Seite funktioniert auch ohne diese Angabe */ }
+  }, [])
+  useEffect(() => { void ladeKita() }, [ladeKita])
+
+  const schalteKita = async (customerId: string, aktiv: boolean): Promise<boolean> => {
+    setKitaArbeitet(true); setKitaMeldung('')
+    try {
+      const r = await fetch('/api/okun/kita-edition', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId, aktiv }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) { setKitaMeldung(d.error ?? 'Das Umschalten ist gescheitert.'); return false }
+      setCUSTOMERS(prev => prev.map(c => c.id === customerId ? { ...c, kitaEdition: aktiv } : c))
+      setSelected(prev => prev && prev.id === customerId ? { ...prev, kitaEdition: aktiv } : prev)
+      showToast(aktiv ? 'Kita-Edition freigeschaltet' : 'Kita-Edition abgeschaltet', 'success')
+      await ladeKita()
+      return true
+    } finally {
+      setKitaArbeitet(false)
+    }
+  }
+
+  const entferneKitaDaten = async (c: Customer) => {
+    setKitaArbeitet(true); setKitaMeldung('')
+    try {
+      const r = await fetch('/api/okun/kita-edition', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ customerId: c.id, bestaetigung: kitaBestaetigung }),
+      })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok) { setKitaMeldung(d.error ?? 'Das Entfernen ist gescheitert.'); return }
+      setKitaBestaetigung('')
+      showToast('Kinderdaten entfernt', 'success')
+      await ladeKita()
+    } finally {
+      setKitaArbeitet(false)
+    }
+  }
+
   const startEditing = (c: Customer) => {
     setEditForm({ name: c.name, contactName: c.contactName, contactEmail: c.contactEmail, status: c.status, plan: c.plan, seatsLicensed: c.seatsLicensed, legalContractDate: c.legalContractDate ?? '', legalContractNotes: c.legalContractNotes ?? '' })
     setIsEditing(true)
@@ -259,8 +326,13 @@ export default function OkunCustomers() {
     }).then(r => r.json())
     setCUSTOMERS(prev => [...prev, customer])
     showToast(emailSent ? 'Kunde angelegt · Einladung versendet' : 'Kunde angelegt, Einladung konnte nicht versendet werden', emailSent ? 'success' : 'error')
+    // §302 Die Edition gleich mit freischalten — über den eigenen Schalter,
+    // nicht als Feld des Kunden: Nur dort wird der Schlüssel geprüft und das
+    // Freischalten im Protokoll festgehalten.
+    if (neuMitKita && customer?.id) await schalteKita(customer.id, true)
     setAddModal(false)
     setAddErrors([])
+    setNeuMitKita(false)
     setNewCust({ name: '', contactName: '', contactEmail: '', plan: 'starter', seatsLicensed: 10 })
   }
 
@@ -491,6 +563,11 @@ export default function OkunCustomers() {
                     <span className="text-xs text-gray-400 hidden sm:block">{customerLocations.length} Standorte</span>
                     <span className="text-xs text-gray-400 hidden sm:block">·</span>
                     <span className="text-xs text-gray-400 hidden sm:block">{c.seatsUsed}/{c.seatsLicensed} Plätze</span>
+                    {c.kitaEdition && (
+                      <span className="text-xs font-medium text-teal-700 bg-teal-50 px-2 py-0.5 rounded-lg flex items-center gap-1" data-kita-kennzeichen>
+                        <Blocks size={12} /> Kita
+                      </span>
+                    )}
                     <Badge variant={STATUS_BADGE[c.status].variant}>{STATUS_BADGE[c.status].label}</Badge>
                     <span className="text-xs font-medium text-navy bg-navy/10 px-2 py-0.5 rounded-lg">{PLAN_LABEL[c.plan]}</span>
                     <button
@@ -634,7 +711,7 @@ export default function OkunCustomers() {
       </div>
 
       {/* Edit / Detail modal */}
-      <Modal open={!!selected} onClose={() => { setSelected(null); setIsEditing(false) }} title={isEditing ? 'Kunde bearbeiten' : 'Kunden-Details'} size="lg">
+      <Modal open={!!selected} onClose={() => { setSelected(null); setIsEditing(false); setKitaMeldung(''); setKitaBestaetigung('') }} title={isEditing ? 'Kunde bearbeiten' : 'Kunden-Details'} size="lg">
         {selected && isEditing && (
           <div className="space-y-4">
             <Input label="Organisation" value={editForm.name} onChange={e => setEditForm(f => ({ ...f, name: e.target.value }))} />
@@ -737,6 +814,76 @@ export default function OkunCustomers() {
               )}
             </div>
 
+            <div className="rounded-xl border border-gray-200 p-3.5 space-y-3" data-kita-schalter>
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
+                  <Blocks size={17} className="text-teal-700" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-navy text-sm">Kita-Edition</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Anwesenheit der Kinder, Kinderakte und Abholberechtigte. OKUN sieht die
+                    Daten der Kinder nicht — nur diesen Schalter und eine Zahl.
+                  </p>
+                </div>
+                <button
+                  role="switch" aria-checked={!!selected.kitaEdition} aria-label="Kita-Edition"
+                  disabled={kitaArbeitet || (!selected.kitaEdition && !kitaSchluessel)}
+                  onClick={() => schalteKita(selected.id, !selected.kitaEdition)}
+                  className={`relative w-12 h-7 rounded-full transition-colors shrink-0 disabled:opacity-50 ${
+                    selected.kitaEdition ? 'bg-teal-600' : 'bg-gray-300'}`}
+                >
+                  <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow transition-all ${
+                    selected.kitaEdition ? 'left-[22px]' : 'left-0.5'}`} />
+                </button>
+              </div>
+
+              {!kitaSchluessel && (
+                <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                  Der Schlüssel für die Kinderdaten fehlt. In Railway die Variable{' '}
+                  <code>KITA_SCHLUESSEL</code> setzen (mindestens 32 zufällige Zeichen) und neu
+                  ausrollen — erst dann lässt sich die Edition freischalten.
+                </p>
+              )}
+              {kitaMeldung && (
+                <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{kitaMeldung}</p>
+              )}
+
+              {selected.kitaEdition ? (
+                <p className="text-xs text-gray-500" data-kita-bestand>
+                  {kitaKinder === null
+                    ? 'Freigeschaltet.'
+                    : (kitaKinder[selected.id] ?? 0) === 0
+                      ? 'Freigeschaltet. Noch kein Kind angelegt.'
+                      : `Freigeschaltet. ${kitaKinder[selected.id]} ${kitaKinder[selected.id] === 1 ? 'Kind' : 'Kinder'} gespeichert.`}
+                </p>
+              ) : kitaKinder !== null && (kitaKinder[selected.id] ?? 0) > 0 && (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
+                  <p className="text-xs text-amber-900">
+                    <strong>
+                      Es liegen noch Daten von {kitaKinder[selected.id]}{' '}
+                      {kitaKinder[selected.id] === 1 ? 'Kind' : 'Kindern'} vor.
+                    </strong>{' '}
+                    Solange die Edition abgeschaltet ist, kann sie niemand öffnen, und der
+                    tägliche Aufräumlauf ruht. Entweder wieder einschalten — oder auf Weisung
+                    des Trägers endgültig entfernen. Was er nach §47 SGB VIII aufbewahren
+                    muss, nimmt er vorher mit.
+                  </p>
+                  <Input
+                    placeholder={`Zur Bestätigung: ${selected.name}`}
+                    value={kitaBestaetigung} onChange={e => setKitaBestaetigung(e.target.value)}
+                  />
+                  <Button
+                    variant="danger" size="sm" className="w-full"
+                    disabled={kitaArbeitet || kitaBestaetigung.trim() !== selected.name}
+                    onClick={() => entferneKitaDaten(selected)}
+                  >
+                    Kinderdaten endgültig entfernen
+                  </Button>
+                </div>
+              )}
+            </div>
+
             <div className="flex gap-2">
               <Button variant="ghost" className="flex-1 border border-gray-200" onClick={() => setSelected(null)}>Schließen</Button>
               <Button className="flex-1 gap-2" onClick={() => startEditing(selected)}>
@@ -769,6 +916,21 @@ export default function OkunCustomers() {
             </Select>
             <Input label="Lizenzplätze" type="number" min={1} value={newCust.seatsLicensed} onChange={e => setNewCust(c => ({ ...c, seatsLicensed: Number(e.target.value) }))} />
           </div>
+          <label className={`flex items-start gap-2.5 rounded-xl border border-gray-200 p-3 text-sm ${kitaSchluessel ? 'text-navy' : 'text-gray-400'}`}>
+            <input
+              type="checkbox" className="mt-1" name="neu-kita-edition"
+              checked={neuMitKita} disabled={!kitaSchluessel}
+              onChange={e => setNeuMitKita(e.target.checked)}
+            />
+            <span>
+              <strong className="flex items-center gap-1.5"><Blocks size={14} className="text-teal-700" /> Kita-Edition freischalten</strong>
+              <span className="block text-xs text-gray-500 mt-0.5">
+                {kitaSchluessel
+                  ? 'Anwesenheit der Kinder, Kinderakte, Abholberechtigte. Lässt sich später jederzeit umschalten.'
+                  : 'Nicht möglich: Der Schlüssel für die Kinderdaten (KITA_SCHLUESSEL) ist noch nicht eingerichtet.'}
+              </span>
+            </span>
+          </label>
           <div className="flex gap-2">
             <Button variant="ghost" className="flex-1 border border-gray-200" onClick={() => { setAddModal(false); setAddErrors([]) }}>Abbrechen</Button>
             <Button className="flex-1" onClick={handleAddCustomer}>Speichern</Button>

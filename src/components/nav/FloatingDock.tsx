@@ -306,7 +306,7 @@ export function FloatingDock() {
   const [scales, setScales] = useState<Record<string, number>>({})
   const [dockHidden, setDockHidden] = useState(false)
 
-  const items = getDockItems(user?.role)
+  const items = getDockItems(user?.role, { kita: user?.kitaEdition })
   const openItem = items.find(i => i.id === openId) ?? null
 
   // ── Dock hide/show persistence ──

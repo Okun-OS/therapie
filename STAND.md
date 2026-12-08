@@ -3,7 +3,7 @@
 **Diese Seite ist die Wahrheit.** Nicht das Gespräch, nicht die Erinnerung.
 Wer wissen will, wo etwas steht, liest hier — und nur hier.
 
-Zuletzt aktualisiert: **20.10.2026**
+Zuletzt aktualisiert: **08.12.2026**
 
 > **Regel für Claude:** Diese Datei wird bei **jedem** abgeschlossenen Punkt
 > aktualisiert, im selben Commit wie die Arbeit. Nie später, nie gesammelt.
@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **20.10.2026**
 
 | | |
 |---|---|
-| **Baustelle** | Keine |
-| **Zuletzt fertig** | §202 Das Regelpaket bringt seine Einrichtung mit; der Standort richtet nichts mehr selbst ein. §201 (parallele Sitzung): Lohndaten hinter Passwortbestätigung, Programmrahmen. §200: Regelpakete je Standort, E-Mail tauschen, Planungsprofil gekürzt |
-| **Nachweisstand** | 1750/1750 in 47 Prüfungen, 158 im Rechendienst, 1069 Modultests, Bauen sauber; Browser 31+25+17+22+21+17+17+12, Desktop 49/49 |
-| **Als Nächstes** | Die Website gemeinsam fertig machen (steht in `DEINE-LISTE.md`) |
-| **Danach** | Eigene Domain, dann die Dateien zum Herunterladen dort hinlegen |
+| **Baustelle** | **Kita-Edition** — Stufe 1 von 11 ist fertig (§297–§302); als Nächstes Stufe 2, die Eltern-Zugänge |
+| **Zuletzt fertig** | §297–§302 **Kita-Edition, Stufe 1**: je Kunde freischaltbar; Kinder, Gruppen, Betreuungszeiten und Abholberechtigte; die Tagesliste der Fachkraft, an ihren Dienst gebunden; Kommen/Gehen; eigenes Löschkonzept (Zahlen bleiben, Namen gehen), Auskunft, Zugriffsprotokoll. Davor §293–§296: Wunschdienste über Zeiträume mit Genehmigung vor dem Planen, Stellen-Feed und Feed-Prüfung |
+| **Nachweisstand** | 2404/2406 in 67 Prüfungen — die zwei offenen liegen in `r-stundenkonto` und haben mit der Kita-Edition nichts zu tun (§303) · 1921 Modultests · Bauen sauber · Browser: Kita-Edition 47/47, Anmelden 13/13, Dock 8/8 · Rechendienst unverändert und nicht neu gelaufen |
+| **Als Nächstes** | Kita-Edition Stufe 2: Eltern-Zugänge — Abmelden durch Eltern, „nicht erschienen" als Meldung an Gruppe und Eltern, Dauervollmacht mit Bestätigung durch die Einrichtung |
+| **Danach** | Stufe 3 (Aufkleber/QR an der Tür), Stufe 4 (Nachweise, Jahresmeldung), Stufe 5 (Anwesenheit → Personalbedarf im Dienstplan) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,6 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
+| **Kita-Edition** (K) | 🔨 Stufe 1 fertig, nachgewiesen | Stufe 2: Eltern-Zugänge. Vorher: `KITA_SCHLUESSEL` in Railway setzen |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -91,6 +92,50 @@ Nach Dringlichkeit, nicht nach Bereich.
       die HTTP-Prüfungen nicht finden konnten: „undefined" als Pfändungsart
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
+
+### Kita-Edition — Stufe 1 fertig, zehn Stufen offen
+
+Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
+freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
+
+- [x] ~~**Der Schalter**~~ ✅ §299 — OKUN schaltet je Kunde frei (auch gleich
+      beim Anlegen). Ohne Edition antwortet jede Adresse unter `/api/kita` mit
+      403, nicht bloß ein fehlender Menüpunkt. OKUN selbst kommt an keine
+      Kinderdaten — es sieht den Schalter und eine Zahl
+- [x] ~~**Eltern kommen nirgends sonst hinein**~~ ✅ §297 — die neue Rolle
+      `sorgeberechtigt` wird an allen 370 gesperrten Methoden (229
+      Schnittstellen) abgewiesen; vor §297 hätten 50 von 119 Lese-Adressen
+      offen gestanden
+- [x] ~~**Kinder, Gruppen, Betreuungszeiten, Abholberechtigte**~~ ✅ §300 —
+      Namen und Nummern Dritter, Hinweise und Abwesenheitsgründe liegen
+      verschlüsselt, mit eigenem Schlüssel
+- [x] ~~**Die Tagesliste, an den Dienst gebunden**~~ ✅ §301 — eine Fachkraft
+      sieht Kinder nur im geplanten Dienst, in der Dienstzeit und eingestempelt;
+      welche Gruppe, sagt der Dienstplan. Notausgang nur beim fehlenden
+      Einstempeln, und er steht im Protokoll
+- [x] ~~**Kommen, Gehen, Abholen, Abmelden, Durchzählen**~~ ✅ §301 — wer heute
+      abholen darf, steht dort, wo „Geht" gedrückt wird; ein widerrufener
+      Kontakt holt sofort nicht mehr ab
+- [x] ~~**Zahlen bleiben, Namen gehen**~~ ✅ §300 — eigenes Löschkonzept: nach
+      der Frist (mindestens fünf Jahre, §47 Abs. 2 SGB VIII) bleibt nur die
+      Zahl je Gruppe und Tag. Auskunft je Kind, Zugriffsprotokoll mit kurzer
+      Frist, alles im Verarbeitungsverzeichnis des Trägers
+- [x] ~~**Oberflächen**~~ ✅ §302 — „Gruppe" für die Fachkraft, „Kinder" für
+      Leitung und Träger (Heute, Kinderakte, Datenschutz & Fristen)
+- [ ] **Stufe 2 — Eltern-Zugänge.** Abmelden, „nicht erschienen" als Meldung,
+      Dauervollmacht (Eltern melden, die Einrichtung bestätigt)
+- [ ] **Stufe 3 — Aufkleber/QR an der Tür.** Stufe 4 — Nachweise und
+      Jahresmeldung. Stufe 5 — Anwesenheit und Betreuungszeiten als
+      Personalbedarf im Dienstplan
+- [ ] **Stufe 6–11** — Gruppenbuch, Termine und Abstimmungen, Elternportal
+      mit Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
+      Vorfälle. Reihenfolge und Begründung: Konzept §10.4
+- [ ] **Noch nicht in der Oberfläche:** einen Aufenthalt an einem
+      *vergangenen* Tag berichtigen (die Schnittstelle kann es, mit
+      Begründung; die Seite zeigt nur heute). Gruppen-Tablet mit PIN. Kein
+      Betrieb ohne Netz
+- [ ] **Offen und nicht von mir zu beantworten:** die drei Fragen an den
+      Träger und die Region der Datenbank — beides in `DEINE-LISTE.md`
 
 ### Datenschutz — abgeschlossen
 - [x] ~~**Verzeichnis der Verarbeitungstätigkeiten (Art. 30)**~~ ✅ §152 — für
@@ -333,6 +378,7 @@ Die sieben, die am meisten aufhalten:
 | 🔴 | **Firebase anlegen, `FCM_SERVICE_ACCOUNT` setzen** | jede Benachrichtigung — ohne den Schlüssel verschickt das System nichts |
 | 🔴 | **Eine echte ELStAM-Änderungsliste besorgen** | den Import passgenau zu machen — geprüft ist er bisher nur an nachgebauten Dateien |
 | 🔴 | **Steuerberater die Rechnung gegenzeichnen lassen** | den ersten echten Kunden |
+| 🔴 | **`KITA_SCHLUESSEL` in Railway setzen** (mindestens 32 zufällige Zeichen, sicher aufbewahren, nie wieder ändern) | die Kita-Edition — ohne ihn lässt sie sich für keinen Kunden freischalten |
 
 🔴 dringend · 🟡 bald · 🟢 wenn ein Kunde kommt
 
