@@ -14,14 +14,18 @@
 
 name: Rechendienst
 
+# NUR BEI `push`, NICHT BEI `pull_request` — und das ist kein Versehen.
+# Bei einem Pull Request vergleicht GitHub nicht den einzelnen Push, sondern
+# den GANZEN Antrag mit seinem Ziel. Solange in einem offenen Antrag irgendwo
+# eine Änderung am Rechendienst steckt, liefe dieser Ablauf bei jedem
+# weiteren Push mit — auch wenn der nur einen Text ändert. Genau so war es
+# beim ersten Versuch (08.12.2026). Der `push` deckt jeden Zweig ab und
+# vergleicht wirklich nur, was gerade hochgeschoben wurde.
 on:
   push:
     paths:
       - 'solver-service/**'
       - '.github/workflows/rechendienst.yml'
-  pull_request:
-    paths:
-      - 'solver-service/**'
   workflow_dispatch:
 
 jobs:
