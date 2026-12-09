@@ -93,8 +93,12 @@ describe('Minijob', () => {
     expect(r.hinweise.join(' ')).toMatch(/befreit/)
   })
 
-  it('rechnet die Pauschsteuer des Arbeitgebers', () => {
-    expect(beitraegeNachArt(basis)!.pauschsteuerAG).toBeCloseTo(10, 2)  // 2 %
+  it('rechnet die Pauschsteuer des Arbeitgebers — WENN er sie gewählt hat', () => {
+    expect(beitraegeNachArt({ ...basis, pauschalsteuer: true })!.pauschsteuerAG).toBeCloseTo(10, 2)  // 2 %
+    // §335 Hier stand `beitraegeNachArt(basis)` mit der Erwartung 10 €: Die Pauschsteuer fiel immer an, auch ohne
+    // den Haken in den Stammdaten — und daran erkennt der Jahresabschluss, was NICHT bescheinigt wird.
+    expect(beitraegeNachArt(basis)!.pauschsteuerAG).toBe(0)
+    expect(beitraegeNachArt({ ...basis, pauschalsteuer: false })!.pauschsteuerAG).toBe(0)
   })
 
   it('lässt die Krankenversicherungspauschale bei privat Versicherten weg', () => {
@@ -222,7 +226,10 @@ describe('In der ganzen Abrechnung', () => {
     expect(r.beschaeftigungsart).toBe('minijob')
     expect(r.rvAN).toBeCloseTo(18, 2)
     expect(r.kvAN).toBe(0)
-    expect(r.pauschsteuerAG).toBeCloseTo(10, 2)
+    // §335 Ohne gewählte Pauschsteuer gibt es keine (hier stand die Erwartung 10 €).
+    expect(r.pauschsteuerAG).toBe(0)
+    expect(calculatePayroll({ ...basis, monthlyWage: 500, beschaeftigungsart: 'minijob', pauschalsteuer: true }).pauschsteuerAG)
+      .toBeCloseTo(10, 2)
   })
 
   it('behält beim Minijob mit Pauschsteuer keine Lohnsteuer ein', () => {

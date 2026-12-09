@@ -20,7 +20,7 @@
 import { lohnjahrOderFehler, type Lohnjahr } from './lohnjahre'
 import { lohnsteuerBerechnen, pflegesaetze } from './lohnsteuer-pap'
 import { einmalbezugBeitraege, zaehltZurKrankenversicherung } from './einmalbezug'
-import { artBestimmen, beitraegeNachArt, individuellBesteuert } from './beschaeftigungsart'
+import { artBestimmen, beitraegeNachArt, individuellBesteuert, einmalzahlungInSonderform } from './beschaeftigungsart'
 import { anteiligeBbg, type TeilmonatErgebnis } from './teilmonat'
 import { anteiligeGrenze, lage as mehrfachLage } from './mehrfachbeschaeftigung'
 import { berechne as umlagenBerechnen, type Umlagesaetze } from './umlagen'
@@ -394,7 +394,8 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     ? input.monthlyWage
     : laufendesBrutto
   const artErgebnis = artBestimmen(input.beschaeftigungsart, regelmaessigesEntgelt, jahr)
-  if (artErgebnis.hinweis) warnings.push(artErgebnis.hinweis)
+  // Der Hinweis zur Art folgt weiter unten (§335): Ob er in DIESEM Monat stimmt, steht erst fest, wenn die
+  // Einmalzahlung bekannt ist.
   const art = artErgebnis.art
 
   // ─ 2. Sozialversicherung ──────────────────────────────────────────────────
@@ -479,7 +480,48 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   // §120 Beiträge auf die Einmalzahlung — anteilige Jahresgrenze statt Monatsgrenze
   const beitragspflichtigerBonus = Math.max(
     0, sonstigeBezuege - Math.max(0, input.sonstigeBezuegeBeitragsfrei ?? 0))
-  const bonusSv = beitragspflichtigerBonus > 0
+
+  /*
+   * §335 Im Monat einer Einmalzahlung gibt es EINE Rechnung — nach der Art, die gilt.
+   *
+   * WAS HIER STAND
+   * Die Einmalzahlung lief IMMER durch die Rechnung des Regelfalls (`einmalbezugBeitraege`), und ihr Ergebnis
+   * wurde zu dem der Sonderform addiert:
+   *
+   *   rv: { an: cent(s.rvAN + (bonusSv?.rvAN ?? 0)), … }     // s = Minijob, kurzfristig oder Übergangsbereich
+   *
+   * Gemessen am 09.12.2026 (2026, gesetzlich versichert, ein Kind, Zusatzbeitrag 2,9 %):
+   *   Minijob 550 € + 300 € Weihnachtsgeld: dem Arbeitnehmer 83,25 € abgezogen statt 30,60 € — Kranken-, Pflege-,
+   *     Arbeitslosen- und der halbe Rentenbeitrag auf das Weihnachtsgeld, die es im Minijob nicht gibt; mit
+   *     Befreiung von der Rentenpflicht trotzdem 27,90 € Rente. Der Arbeitgeber: der halbe Regelbeitrag statt der
+   *     Pauschalen, und die Pauschsteuer nur auf 550 €.
+   *   Kurzfristig 1.500 € + 400 € Prämie: je 84,60 € Beiträge — in einer Beschäftigung, die in allen Zweigen
+   *     versicherungsfrei ist; der Hinweis „beitragsfrei in allen Zweigen" stand daneben.
+   *   Übergangsbereich 1.200 € + 600 €: die Formel auf 1.200 € und daneben der Regelbeitrag auf 600 € —
+   *     Arbeitnehmer 307,66 € statt 362,45 €, Arbeitgeber 404,36 € statt 386,61 €.
+   *
+   * WIE JETZT
+   * Minijob und kurzfristige Beschäftigung: laufendes Entgelt und Einmalzahlung ZUSAMMEN in die Rechnung der Art
+   * (Minijob-Zentrale: für Einmalzahlungen „grundsätzlich die gleichen Abgaben wie für den laufenden Verdienst").
+   * Übergangsbereich: die Formel auf beides zusammen (Gemeinsames Rundschreiben vom 20.12.2022, Beispiel 26: „aus
+   * der BE … ermittelt aus 1.200,00 €"); hebt die Einmalzahlung den Monat über die Obergrenze, gelten für diesen
+   * Monat die allgemeinen Regeln auf das tatsächliche Entgelt (Ziffer 4.3.3.3) — also die Rechnung des Regelfalls
+   * samt Jahresgrenze, wie sie für alle anderen dasteht.
+   */
+  const entgeltMitEinmalzahlung = cent(svBrutto + beitragspflichtigerBonus)
+  const ueberDerObergrenze = art === 'uebergangsbereich' && beitragspflichtigerBonus > 0
+    && entgeltMitEinmalzahlung > jahr.uebergangsbereichObergrenze
+  const nachAllgemeinenRegeln = art === 'regulaer' || ueberDerObergrenze
+  /*
+   * Der Hinweis zur Art. Der Satz „Das Entgelt liegt im Übergangsbereich … Der Arbeitnehmeranteil ist deshalb
+   * vermindert" stimmt in einem Monat über der Obergrenze nicht — dort steht stattdessen, dass die allgemeinen
+   * Regeln gelten (`einmalzahlungInSonderform`). Gesehen in der Ausgabe der Prüfung `d28`: beide Sätze
+   * nebeneinander. (Der andere Hinweis zur Art — ein vereinbarter Minijob über der Grenze — bleibt immer stehen.)
+   */
+  const ermaessigungGiltNicht = ueberDerObergrenze && input.beschaeftigungsart !== 'minijob'
+  if (artErgebnis.hinweis && !ermaessigungGiltNicht) warnings.push(artErgebnis.hinweis)
+
+  const bonusSv = beitragspflichtigerBonus > 0 && nachAllgemeinenRegeln
     ? einmalbezugBeitraege({
         jahr: input.jahr,
         monat: input.monat ?? 12,
@@ -532,9 +574,10 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
 
   // §121 Minijob, kurzfristige Beschäftigung und Übergangsbereich rechnen
   // anders. Für sie ersetzt das Ergebnis die reguläre Beitragsrechnung.
-  const sonderBeitraege = beitraegeNachArt({
+  // §335 … auf das GANZE Entgelt des Monats: laufend und einmalig zusammen.
+  const nachArt = (entgelt: number) => beitraegeNachArt({
     jahr: input.jahr,
-    entgelt: svBrutto,
+    entgelt,
     art,
     versicherung: input.insuranceType,
     zusatzbeitragProzent: input.zusatzbeitragPercent,
@@ -543,8 +586,17 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     kinderUnter25: input.childrenUnder25,
     rvExempt: input.rvExempt,
     rvBefreiung: input.rvBefreiung,
+    pauschalsteuer: input.pauschalsteuer,
   })
+  const sonderBeitraege = ueberDerObergrenze ? null : nachArt(entgeltMitEinmalzahlung)
+  // Was dieselbe Art OHNE die Einmalzahlung gekostet hätte — nur um auszuweisen, was auf sie entfällt.
+  const sonderOhneEinmalzahlung = art !== 'regulaer' && beitragspflichtigerBonus > 0 ? nachArt(svBrutto) : null
   if (sonderBeitraege) warnings.push(...sonderBeitraege.hinweise)
+  warnings.push(...einmalzahlungInSonderform({
+    art, jahr, laufend: svBrutto, einmal: beitragspflichtigerBonus,
+    beitragsfrei: Math.max(0, input.sonstigeBezuegeBeitragsfrei ?? 0),
+    regelmaessig: regelmaessigesEntgelt, ueberDerObergrenze, pauschalsteuer: input.pauschalsteuer === true,
+  }))
 
   /*
    * §332 Was am Ende je Zweig dasteht.
@@ -553,34 +605,38 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
    * Weihnachtsgeld für sich verbeitragt und gerundet und der laufende Lohn für sich, und beides addiert — zwei
    * Rundungen, wo die Verordnung eine vorsieht.
    *
-   * SONDERFORMEN (Minijob, kurzfristig, Übergangsbereich): Dort hat das laufende Entgelt seine eigene Rechnung.
-   * Eine Einmalzahlung wird wie bisher für sich und nach den Regeln des Regelfalls verbeitragt — ob das im
-   * Übergangsbereich so richtig ist, ist NICHT geprüft (`STAND.md`).
+   * SONDERFORMEN (Minijob, kurzfristig, Übergangsbereich): EINE Rechnung der Art auf laufendes Entgelt und
+   * Einmalzahlung zusammen (§335, siehe oben bei `entgeltMitEinmalzahlung`). Hier stand die Summe aus der Rechnung
+   * der Art und der des Regelfalls für die Einmalzahlung.
    */
   let zweige: Zweige
   let svANSonstige = 0
   let svAGSonstige = 0
+  // Der Anteil der Einmalzahlung: was MIT ihr mehr anfällt als ohne sie. So ergeben „laufend" und „auf die
+  // Einmalzahlung" zusammen genau die Zeile, die dasteht — in jeder Art.
+  const ohneEinmalzahlung = (): Zweige => {
+    const o = sonderOhneEinmalzahlung
+    if (o) return {
+      rv: { an: o.rvAN, ag: o.rvAG }, kv: { an: o.kvAN, ag: o.kvAG },
+      pv: { an: o.pvAN, ag: o.pvAG }, av: { an: o.avAN, ag: o.avAG },
+    }
+    return pkv ? { ...laufend, kv: pkv } : laufend
+  }
   if (sonderBeitraege) {
     const s = sonderBeitraege
     zweige = {
-      rv: { an: cent(s.rvAN + (bonusSv?.rvAN ?? 0)), ag: cent(s.rvAG + (bonusSv?.rvAG ?? 0)) },
-      kv: { an: cent(s.kvAN + (bonusSv?.kvAN ?? 0)), ag: cent(s.kvAG + (bonusSv?.kvAG ?? 0)) },
-      pv: { an: cent(s.pvAN + (bonusSv?.pvAN ?? 0)), ag: cent(s.pvAG + (bonusSv?.pvAG ?? 0)) },
-      av: { an: cent(s.avAN + (bonusSv?.avAN ?? 0)), ag: cent(s.avAG + (bonusSv?.avAG ?? 0)) },
+      rv: { an: s.rvAN, ag: s.rvAG }, kv: { an: s.kvAN, ag: s.kvAG },
+      pv: { an: s.pvAN, ag: s.pvAG }, av: { an: s.avAN, ag: s.avAG },
     }
-    svANSonstige = bonusSv?.svAN ?? 0
-    svAGSonstige = bonusSv?.svAG ?? 0
   } else {
     zweige = bonusSv
       ? zweigeAuf(cent(rvBase + bonusSv.pflichtigRv), cent(kvBase + bonusSv.pflichtigKv))
       : laufend
     if (pkv) zweige = { ...zweige, kv: pkv }
-    if (bonusSv) {
-      // Der Anteil der Einmalzahlung: was MIT ihr mehr anfällt als ohne sie. So ergeben „laufend" und
-      // „auf die Einmalzahlung" zusammen genau die Zeile, die dasteht.
-      svANSonstige = cent(summeAN(zweige) - summeAN(pkv ? { ...laufend, kv: pkv } : laufend))
-      svAGSonstige = cent(summeAG(zweige) - summeAG(pkv ? { ...laufend, kv: pkv } : laufend))
-    }
+  }
+  if (beitragspflichtigerBonus > 0) {
+    svANSonstige = cent(summeAN(zweige) - summeAN(ohneEinmalzahlung()))
+    svAGSonstige = cent(summeAG(zweige) - summeAG(ohneEinmalzahlung()))
   }
 
   // Die Summe der Abzüge ist die Summe der Zeilen, die dastehen — nicht noch einmal gerechnet.
@@ -622,6 +678,18 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     warnings.push(
       'Minijob mit Pauschsteuer: Der Arbeitgeber trägt 2 % Pauschsteuer (§40a Abs.2 EStG). '
       + 'Beim Arbeitnehmer wird keine Lohnsteuer einbehalten.',
+    )
+  } else if (art === 'minijob') {
+    /*
+     * §335 Der Minijob OHNE Pauschsteuer sagt, was er ist. Bis hierher rechnete das Programm für ihn beides: die
+     * Lohnsteuer nach den Steuermerkmalen UND 2 % Pauschsteuer beim Arbeitgeber — der Haken in den Stammdaten ist
+     * anfangs nicht gesetzt, und kaum jemand wird gemerkt haben, dass er etwas bedeutet. Jetzt gilt er; deshalb
+     * steht an jeder solchen Abrechnung, was daraus folgt und wo man es ändert.
+     */
+    warnings.push(
+      'Minijob ohne Pauschsteuer: Besteuert wird nach den Steuermerkmalen (ELStAM); der Lohn wird bescheinigt und '
+      + 'gehört in die Steuererklärung. Soll stattdessen der Arbeitgeber 2 % pauschal tragen (§40a Abs. 2 EStG), '
+      + 'gehört in den Lohn-Stammdaten der Haken „2 % Pauschsteuer" gesetzt.',
     )
   }
 
@@ -701,10 +769,12 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     svfreieZuschlaege: frei.svfrei,
     steuerBrutto,
     svBrutto,
-    beitragspflichtigRv: cent(rvBase + (bonusSv?.pflichtigRv ?? 0)),
+    // §335 In der Sonderform läuft die Einmalzahlung nicht durch die Jahresgrenze — sie zählt hier ganz, wie
+    // bisher (was ein Minijob-Monat für die Jahresgrenze einer SPÄTEREN Einmalzahlung bedeutet, ist offen, §341).
+    beitragspflichtigRv: cent(rvBase + (bonusSv ? bonusSv.pflichtigRv : beitragspflichtigerBonus)),
     // Privat Versicherte zahlen keinen entgeltabhängigen Krankenbeitrag — für diese Grenze ist nichts
     // beitragspflichtig, und der Monat zählt für sie auch nicht mit seinen Tagen (`zaehltZurKrankenversicherung`).
-    beitragspflichtigKv: zurKv ? cent(kvBase + (bonusSv?.pflichtigKv ?? 0)) : 0,
+    beitragspflichtigKv: zurKv ? cent(kvBase + (bonusSv ? bonusSv.pflichtigKv : beitragspflichtigerBonus)) : 0,
     einmalzahlungJahresgrenze: bonusSv ? {
       grenzeRv: bonusSv.grenzeRv, grenzeKv: bonusSv.grenzeKv,
       raumRv: bonusSv.raumRv, raumKv: bonusSv.raumKv,

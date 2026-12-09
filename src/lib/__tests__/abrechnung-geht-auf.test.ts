@@ -205,7 +205,7 @@ describe('Sachsen und der Minijob — auf den Cent', () => {
   })
 
   it('Minijob mit 537,77 €: Rente Arbeitgeber 15 % = 80,67 €, Kranken 13 % = 69,91 €, der Arbeitnehmer 3,6 % = 19,36 €, Pauschsteuer 2 % = 10,76 € — jede Zeile für sich gerundet', () => {
-    const m = beitraegeNachArt({ jahr: 2026, entgelt: 537.77, art: 'minijob', versicherung: 'GKV' })!
+    const m = beitraegeNachArt({ jahr: 2026, entgelt: 537.77, art: 'minijob', versicherung: 'GKV', pauschalsteuer: true })!
     expect([m.rvAG, m.kvAG, m.rvAN, m.pauschsteuerAG]).toEqual([80.67, 69.91, 19.36, 10.76])
     expect(m.svAG).toBe(150.58)
     expect(m.svAN).toBe(19.36)

@@ -291,8 +291,20 @@ export function LohnStammdaten({ employeeId }: { employeeId: string }) {
             <div className="grid grid-cols-2 gap-2 mb-2">
               <div>
                 <label className="block text-[10px] font-semibold text-gray-400 uppercase mb-0.5">Art</label>
+                {/*
+                  §335 Wer zum ERSTEN Mal „Minijob" wählt, bekommt den Haken „Pauschsteuer" vorgesetzt. Fast jeder
+                  Minijob wird mit den 2 % abgerechnet; bis §335 buchte das Programm sie ohnehin, gleich was hier
+                  stand. Jetzt gilt der Haken — also beginnt er mit dem üblichen Fall, sichtbar und mit dem Satz
+                  darunter, was er bedeutet. Wer schon einmal entschieden hat (gespeichert ohne Haken), behält es.
+                */}
                 <select value={profil.beschaeftigungsart ?? 'regulaer'}
-                  onChange={e => setzen('beschaeftigungsart', e.target.value)}
+                  onChange={e => {
+                    const art = e.target.value
+                    setProfil(p => ({
+                      ...p, beschaeftigungsart: art,
+                      ...(art === 'minijob' && p.pauschalsteuer == null ? { pauschalsteuer: true } : {}),
+                    }))
+                  }}
                   className="w-full text-sm border border-gray-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-brand/20">
                   <option value="regulaer">Reguläre Beschäftigung</option>
                   <option value="minijob">Minijob (geringfügig entlohnt)</option>
@@ -301,7 +313,7 @@ export function LohnStammdaten({ employeeId }: { employeeId: string }) {
               </div>
             </div>
             {profil.beschaeftigungsart === 'minijob' && (
-              <div className="flex flex-wrap gap-4 mb-2">
+              <div className="flex flex-wrap gap-4 mb-2" data-lohn="minijob-angaben">
                 <label className="flex items-center gap-1.5 text-xs text-gray-600">
                   <input type="checkbox" checked={profil.rvBefreiung === true}
                     onChange={e => setzen('rvBefreiung', e.target.checked)}
@@ -314,6 +326,15 @@ export function LohnStammdaten({ employeeId }: { employeeId: string }) {
                     className="rounded border-gray-300" />
                   2 % Pauschsteuer (Arbeitgeber)
                 </label>
+                {/*
+                  §335 Was der Haken bedeutet — er ist anfangs nicht gesetzt, und bis §335 rechnete das Programm die
+                  Pauschsteuer trotzdem. Jetzt gilt er, also steht da, was mit ihm und was ohne ihn geschieht.
+                */}
+                <p className="basis-full text-[11px] text-gray-600" data-lohn="pauschsteuer-erklaerung">
+                  {profil.pauschalsteuer === true
+                    ? 'Der Arbeitgeber trägt 2 % pauschal; beim Arbeitnehmer wird keine Lohnsteuer einbehalten, und der Verdienst gehört nicht in die Steuererklärung.'
+                    : 'Ohne den Haken wird nach den Steuermerkmalen (ELStAM) besteuert: Der Lohn wird bescheinigt und gehört in die Steuererklärung; eine Pauschsteuer fällt nicht an.'}
+                </p>
               </div>
             )}
             {profil.beschaeftigungsart === 'kurzfristig' && (

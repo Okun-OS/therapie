@@ -578,6 +578,52 @@ falsch. Gemessen, nicht geschätzt; die Quellen stehen in `STAND.md`.
       Einmalzahlungen — noch etwas)? Ich möchte die Eingabe so bauen, wie die
       Zahlen geliefert werden.
 
+**Minijob: eine Entscheidung je Person — und was sich an der nächsten
+Abrechnung ändert** (§335, 09.12.2026).
+
+- [ ] **Die Pauschsteuer von 2 % — bitte für jede Person mit Minijob
+      ansehen.** Bis heute buchte das Programm bei JEDEM Minijob 2 %
+      Pauschsteuer, gleich was in den Lohn-Stammdaten stand. Dort gibt es
+      dafür einen Haken („2 % Pauschsteuer (Arbeitgeber)"), und der war
+      anfangs nie gesetzt. **Jetzt gilt der Haken.** Für jede Person mit
+      Minijob OHNE Haken heißt das ab der nächsten „Abrechnung vorbereiten":
+      keine Pauschsteuer mehr; besteuert wird nach den Steuermerkmalen (in
+      den Steuerklassen 1 bis 4 fällt bei einem Minijob keine Lohnsteuer an,
+      in 5 und 6 schon); der Lohn wird bescheinigt und gehört in die
+      Steuererklärung. An jeder solchen Abrechnung steht ein Hinweis
+      („Minijob ohne Pauschsteuer: …") — du findest die Betroffenen also auf
+      der Abrechnungsseite, nach dem nächsten Lauf.
+  - **Was zu tun ist:** In der Akte der Person unter Lohn-Stammdaten den
+    Haken setzen, wenn die 2 % gewollt sind (das ist der übliche Fall), und
+    den Monat neu vorbereiten. Wer bewusst nach Steuermerkmalen abrechnet,
+    lässt ihn weg.
+  - **Frühere, schon freigegebene Monate** sind nicht angefasst: Sie tragen
+    die 2 % und gelten im Jahresabschluss als pauschal versteuert. Für
+    Personen, die in Wahrheit nach Steuermerkmalen abgerechnet werden
+    sollten — vor allem in Steuerklasse 5 oder 6, wo zusätzlich Lohnsteuer
+    einbehalten wurde —, gehören diese Monate mit dem Steuerberater
+    angesehen.
+  - Wer künftig zum ersten Mal „Minijob" wählt, bekommt den Haken
+    vorgesetzt und liest darunter, was er bedeutet.
+- **Geändert, zur Kenntnis:** Weihnachtsgeld, Urlaubsgeld und Prämien im
+  Minijob, in der kurzfristigen Beschäftigung und im Übergangsbereich
+  wurden falsch verbeitragt (einem Minijobber wurden von 300 € gut 50 € zu
+  viel abgezogen). Das ist behoben. Für Monate, die schon freigegeben sind,
+  ändert sich nichts von selbst — wer 2026 einem Minijobber eine
+  Einmalzahlung über dieses Programm abgerechnet hat, sollte den Monat mit
+  der Aufrollung neu rechnen lassen.
+- **Was das Programm nicht entscheidet, aber sagt:** Ob ein zugesichertes
+  Weihnachtsgeld aus dem Minijob keinen mehr macht (regelmäßiger Verdienst
+  über 603 €). An der Abrechnung steht die Rechnung dazu.
+- [ ] **An den Steuerberater:** Deckt die Pauschsteuer von 2 % eine echte
+      Abfindung an einen Minijobber ab? Das Programm rechnet auf eine
+      beitragsfreie Abfindung im Minijob keine Steuer und sagt das an der
+      Abrechnung.
+- **Bis zum nächsten Schritt (§342) bitte beachten:** „Einzelne Abrechnung
+  von Hand" rechnet einen Minijob wie eine reguläre Beschäftigung (116,33 €
+  Abzug statt 19,80 € bei 550 €). Für Minijobber und Beschäftigte im
+  Übergangsbereich bitte nur „Abrechnung vorbereiten" verwenden.
+
 **Die Abrechnungsseite — was du dort jetzt anders siehst, und zwei Fragen**
 (§338, 09.12.2026).
 

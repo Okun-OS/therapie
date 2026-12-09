@@ -73,7 +73,7 @@ export function artBestimmen(
       // Jahr), ein dauerhaftes nicht. Das kann nur ein Mensch entscheiden.
       return {
         art: monatsEntgelt > jahr.uebergangsbereichObergrenze ? 'regulaer' : 'uebergangsbereich',
-        hinweis: `Das Entgelt liegt mit ${monatsEntgelt.toFixed(2)} € über der `
+        hinweis: `Das Entgelt liegt mit ${euro(monatsEntgelt)} € über der `
           + `Geringfügigkeitsgrenze von ${grenze} €. Gerechnet wurde daher nicht als `
           + `Minijob. Ein gelegentliches Überschreiten ist zulässig (§8 Abs.1b SGB IV) — `
           + `bei dauerhaftem Überschreiten endet der Minijob und muss umgemeldet werden.`,
@@ -87,14 +87,14 @@ export function artBestimmen(
     return {
       art: 'uebergangsbereich',
       hinweis: `Das Entgelt liegt im Übergangsbereich (${grenze} € bis `
-        + `${jahr.uebergangsbereichObergrenze} €). Der Arbeitnehmeranteil ist deshalb `
+        + `${jahr.uebergangsbereichObergrenze.toLocaleString('de-DE')} €). Der Arbeitnehmeranteil ist deshalb `
         + `vermindert (§20 Abs.2a SGB IV).`,
     }
   }
   if (monatsEntgelt > 0 && monatsEntgelt <= grenze) {
     return {
       art: 'regulaer',
-      hinweis: `Das Entgelt liegt mit ${monatsEntgelt.toFixed(2)} € unter der `
+      hinweis: `Das Entgelt liegt mit ${euro(monatsEntgelt)} € unter der `
         + `Geringfügigkeitsgrenze von ${grenze} €, ist aber als reguläre `
         + `Beschäftigung geführt. Bitte prüfen, ob ein Minijob vorliegt.`,
     }
@@ -104,7 +104,11 @@ export function artBestimmen(
 
 export interface BeitragsEingabe {
   jahr: number
-  /** Beitragspflichtiges Monatsentgelt */
+  /**
+   * Das beitragspflichtige Entgelt des MONATS — laufendes Entgelt und, wenn es eine gibt, die beitragspflichtige
+   * Einmalzahlung zusammen (§335). Für die Sonderformen gibt es im Monat EINE Rechnung, nicht eine für den Lohn
+   * und daneben eine zweite für das Weihnachtsgeld.
+   */
   entgelt: number
   art: Beschaeftigungsart
   versicherung: 'GKV' | 'PKV'
@@ -115,6 +119,11 @@ export interface BeitragsEingabe {
   rvExempt?: boolean
   /** Minijob: Befreiung von der Rentenversicherungspflicht auf Antrag */
   rvBefreiung?: boolean
+  /**
+   * Minijob: Hat der Arbeitgeber die einheitliche Pauschsteuer von 2 % gewählt (§40a Abs. 2 EStG)? Nur dann fällt
+   * sie an. Ohne sie wird nach den Steuermerkmalen besteuert, und der Lohn gehört in die Bescheinigung.
+   */
+  pauschalsteuer?: boolean | null
 }
 
 export interface BeitragsErgebnis {
@@ -131,6 +140,12 @@ export interface BeitragsErgebnis {
 
 // §332 Die EINE Rundung (`runden.ts`) — `Math.round(n * 100) / 100` rundet am halben Cent die Binärzahl, nicht den Betrag.
 const rund = (n: number) => kaufmaennisch(n)
+
+/**
+ * Ein Betrag, wie er in einem Hinweis steht: 1.083,25. (§335 Die Hinweise dieser Datei schrieben `toFixed(2)` —
+ * „Beiträge auf 1083.25 € statt auf 1200.00 €". Seit §338 stehen sie auf dem Bildschirm; dort fiel es auf.)
+ */
+const euro = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 /**
  * Die beitragspflichtige Einnahme im Übergangsbereich (§20 Abs.2a SGB IV).
@@ -221,8 +236,18 @@ export function beitraegeNachArt(e: BeitragsEingabe): BeitragsErgebnis | null {
       rvAN, rvAG, kvAG,
       svAN: rvAN,
       svAG: rund(rvAG + kvAG),
-      // §40a Abs.2 EStG — trägt der Arbeitgeber zusätzlich
-      pauschsteuerAG: rund(e.entgelt * MINIJOB_PAUSCHSTEUER),
+      /*
+       * §40a Abs. 2 EStG — trägt der Arbeitgeber zusätzlich, WENN er die Pauschsteuer gewählt hat.
+       *
+       * §335 Hier stand `rund(e.entgelt * MINIJOB_PAUSCHSTEUER)` ohne Bedingung. Die Stammdaten haben dafür einen
+       * Haken, und der ist anfangs NICHT gesetzt. Ohne ihn wurde nach den Steuermerkmalen besteuert (in
+       * Steuerklasse 6 mit einbehaltener Lohnsteuer) — und trotzdem standen 2 % Pauschsteuer bei den Kosten des
+       * Arbeitgebers, der Beleg sagte dem Beschäftigten „dieser Verdienst gehört nicht in Ihre Steuererklärung",
+       * und der Jahresabschluss ließ den Monat aus der Lohnsteuerbescheinigung, weil er an diesem Betrag erkennt,
+       * was pauschal versteuert ist. Gemessen am 09.12.2026: 550 € Minijob, Steuerklasse 6, ohne Haken —
+       * 61,91 € Lohnsteuer einbehalten UND 11,00 € Pauschsteuer gebucht.
+       */
+      pauschsteuerAG: e.pauschalsteuer === true ? rund(e.entgelt * MINIJOB_PAUSCHSTEUER) : 0,
       bemessung: e.entgelt,
       hinweise,
     }
@@ -275,9 +300,9 @@ export function beitraegeNachArt(e: BeitragsEingabe): BeitragsErgebnis | null {
   const rvAG = rv.ag, avAG = av.ag, kvAG = kv.ag, pvAG = pv.ag
 
   hinweise.push(
-    `Übergangsbereich: Beiträge auf ${gesamtBemessung.toFixed(2)} € statt auf `
-    + `${e.entgelt.toFixed(2)} €; der Arbeitnehmeranteil bemisst sich nach `
-    + `${anBemessung.toFixed(2)} €.`,
+    `Übergangsbereich: Beiträge auf ${euro(gesamtBemessung)} € statt auf `
+    + `${euro(e.entgelt)} €; der Arbeitnehmeranteil bemisst sich nach `
+    + `${euro(anBemessung)} €.`,
   )
 
   return {
@@ -289,6 +314,95 @@ export function beitraegeNachArt(e: BeitragsEingabe): BeitragsErgebnis | null {
     bemessung: gesamtBemessung,
     hinweise,
   }
+}
+
+/**
+ * §335 Was zu einer Einmalzahlung in einer Sonderform zu SAGEN ist.
+ *
+ * Gerechnet wird sie mit dem laufenden Entgelt zusammen (`payroll-engine.ts`). Ob die Beschäftigung durch sie eine
+ * andere wird, entscheidet das Programm NICHT: Das hängt daran, ob die Zahlung „mit hinreichender Sicherheit
+ * mindestens einmal jährlich zu erwarten ist" (Gemeinsames Rundschreiben vom 20.12.2022, Ziffer 4.2.1.2) — dann
+ * zählt sie zum regelmäßigen Entgelt, und das weiß nur, wer sie zahlt. Das Programm rechnet vor, was es ausmachen
+ * würde, und sagt dazu, womit es gerechnet hat.
+ *
+ * Die Zahlen dahinter: Minijob-Zentrale, „Weihnachtsgeld im Minijob" (600 € im Monat + 600 € zugesichertes
+ * Weihnachtsgeld = 650 € im Schnitt — „von Beginn an kein Minijob"; unvorhersehbar ist es unschädlich in bis zu
+ * zwei Monaten eines Zeitjahres, wenn der Monat das Doppelte der Grenze nicht übersteigt); TK-Beratungsblatt zum
+ * Übergangsbereich, Beispiel 1 (1.900 € + 2.200 € Weihnachtsgeld = 2.083,33 € — kein Übergangsbereich).
+ */
+export function einmalzahlungInSonderform(e: {
+  art: Beschaeftigungsart
+  jahr: Lohnjahr
+  /** Laufendes beitragspflichtiges Entgelt des Monats */
+  laufend: number
+  /** Beitragspflichtige Einmalzahlung des Monats */
+  einmal: number
+  /** Beitragsfreier Teil der Einmalzahlungen des Monats (eine echte Abfindung) */
+  beitragsfrei: number
+  /** Das regelmäßige Monatsentgelt, nach dem die Art bestimmt wurde */
+  regelmaessig: number
+  /** Übergangsbereich: Die Einmalzahlung hebt den Monat über die Obergrenze */
+  ueberDerObergrenze: boolean
+  pauschalsteuer: boolean
+}): string[] {
+  const hinweise: string[] = []
+  if (e.art === 'regulaer') return hinweise
+  const G = geringfuegigkeitsgrenze(e.jahr)
+  const OG = e.jahr.uebergangsbereichObergrenze
+
+  if (e.art === 'minijob' && e.pauschalsteuer && e.beitragsfrei > 0) {
+    hinweise.push(
+      `Beitragsfreie Einmalzahlung im Minijob (${euro(e.beitragsfrei)} €): Die Pauschsteuer von 2 % gilt für das `
+      + 'Arbeitsentgelt der geringfügigen Beschäftigung. Ob sie eine Zahlung abdeckt, die kein Arbeitsentgelt im '
+      + 'Sinne der Sozialversicherung ist (eine echte Abfindung), ist hier NICHT entschieden — auf diese Zahlung '
+      + 'wurde keine Steuer gerechnet. Bitte mit dem Steuerberater klären.')
+  }
+  if (e.einmal <= 0 || e.art === 'kurzfristig') return hinweise
+
+  const zusammen = rund(e.laufend + e.einmal)
+  // Was die Zahlung ausmacht, WENN sie jedes Jahr zu erwarten ist: (12 × regelmäßiges Entgelt + sie) ÷ 12.
+  const schnitt = rund((12 * e.regelmaessig + e.einmal) / 12)
+  const rechnung = `(12 × ${euro(e.regelmaessig)} € + ${euro(e.einmal)} €) ÷ 12 = ${euro(schnitt)} €`
+
+  if (e.art === 'minijob') {
+    hinweise.push(
+      `Einmalzahlung im Minijob: Laufendes Entgelt und Einmalzahlung sind zusammen als Minijob verbeitragt `
+      + `(${euro(zusammen)} €) — die Pauschalen des Arbeitgebers und der Eigenanteil zur Rente aus dem ganzen `
+      + 'Betrag, keine Beiträge zur Kranken-, Pflege- und Arbeitslosenversicherung für den Arbeitnehmer.')
+    if (schnitt > G) {
+      hinweise.push(
+        `Ist diese Einmalzahlung jedes Jahr zu erwarten (zugesichert oder üblich), zählt sie zum regelmäßigen `
+        + `Verdienst: ${rechnung} — ÜBER der Geringfügigkeitsgrenze von ${G} €. Dann ist die Beschäftigung von `
+        + 'Beginn an KEIN Minijob. War die Zahlung nicht vorhersehbar, bleibt es beim Minijob, solange der Monat '
+        + `${euro(2 * G)} € nicht übersteigt und das in höchstens zwei Monaten eines Zeitjahres vorkommt. Das `
+        + 'entscheidet ein Mensch — gerechnet wurde als Minijob.')
+    } else if (zusammen > G) {
+      hinweise.push(
+        `Mit der Einmalzahlung liegt dieser Monat über der Geringfügigkeitsgrenze von ${G} €. Als regelmäßiger `
+        + `Verdienst gerechnet bleibt es darunter: ${rechnung}. Weitere Einmalzahlungen desselben Jahres zählen `
+        + 'dabei mit — sie kennt diese Rechnung nicht.')
+    }
+    return hinweise
+  }
+
+  // Übergangsbereich
+  if (e.ueberDerObergrenze) {
+    hinweise.push(
+      `Einmalzahlung im Übergangsbereich: Mit ihr liegt das Entgelt dieses Monats bei ${euro(zusammen)} € — über `
+      + `${euro(OG)} €. Für diesen Monat gelten die allgemeinen Regeln: Beiträge aus dem tatsächlichen Entgelt, `
+      + 'ohne die Ermäßigung des Übergangsbereichs.')
+  } else {
+    hinweise.push(
+      `Einmalzahlung im Übergangsbereich: Die Formel ist auf laufendes Entgelt und Einmalzahlung zusammen `
+      + `angewandt (${euro(zusammen)} €).`)
+  }
+  if (schnitt > OG) {
+    hinweise.push(
+      `Ist diese Einmalzahlung jedes Jahr zu erwarten, zählt sie zum regelmäßigen Entgelt: ${rechnung} — über `
+      + `${euro(OG)} €. Dann liegt die Beschäftigung in KEINEM Monat im Übergangsbereich. Das entscheidet ein `
+      + 'Mensch — gerechnet wurde nach dem Monatsentgelt.')
+  }
+  return hinweise
 }
 
 /**

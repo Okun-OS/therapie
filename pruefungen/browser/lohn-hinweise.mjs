@@ -781,6 +781,72 @@ check('GEGENPROBE: Die Prämie ist erfasst — im Dezember stehen jetzt zwei Ein
   wiederDezember?.monat === 'Dezember 2026' && wiederDezember.zahlungen.length === 2 && wiederDezember.zahlungen.some(z => z.includes('250,00 €')) && wiederDezember.zahlungen.some(z => z.includes('10.000,00 €')),
   JSON.stringify(wiederDezember?.zahlungen))
 
+// ══ 9. Die Stammdaten sagen, was der Haken „Pauschsteuer" bedeutet ══════════
+/*
+ * §335 Bis dahin buchte das Programm beim Minijob die Pauschsteuer von 2 % IMMER — auch ohne den Haken in den
+ * Lohn-Stammdaten, und der ist anfangs nicht gesetzt. Jetzt gilt der Haken; deshalb steht in der Maske, was mit
+ * ihm und was ohne ihn geschieht. Hier wird NICHT gespeichert — gelesen wird, was die Maske sagt.
+ */
+console.log('\n=== 9. Lohn-Stammdaten: der Haken „Pauschsteuer" erklärt sich ===')
+/*
+ * Die Maske lädt die Stammdaten beim Öffnen — und wer vorher etwas wählt, dem setzt die eintreffende Antwort die
+ * Wahl zurück. Über die Oberfläche geht das nicht (die Felder stehen erst da, wenn geladen ist); auf dem
+ * Entwicklungsserver aber lädt die Maske ZWEIMAL (er übersetzt die Schnittstelle beim ersten Aufruf und lädt die
+ * Seite danach neu), und beim ersten Lauf nach einer Änderung an der Maske waren zwei Checks rot, an denen das
+ * Programm nichts falsch gemacht hatte. Gewartet wird deshalb, bis das Netz ruht — nicht eine feste Zeit allein.
+ */
+const kurz = e => String(e?.message ?? e).split('\n')[0].slice(0, 110)
+/**
+ * Die Akte einer Person öffnen und die Lohn-Stammdaten aufklappen. Gibt zurück, was dabei geschah — ein Klick, der
+ * ins Leere geht, darf nicht stumm bleiben: Bei einem der ersten Läufe öffnete sich der Dialog der zweiten Person
+ * nicht, der Helfer verschluckte es, und der Check danach war rot, ohne zu sagen, warum.
+ */
+const stammdatenOeffnen = async id => {
+  await seite.goto(`${BASIS}/company/employees`, { waitUntil: 'domcontentloaded' })
+  // Erst wenn die Liste fertig geladen ist, steht die Zeile still.
+  await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
+  const zeile = await seite.getByText(NAME[id], { exact: true }).first().click({ timeout: 20000 }).then(() => 'Zeile angeklickt').catch(e => `Zeile NICHT angeklickt (${kurz(e)})`)
+  const dialog = await seite.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: 10000 }).then(() => 'Dialog offen').catch(() => 'KEIN Dialog')
+  const maske = await seite.getByRole('button', { name: /Lohn-Stammdaten/ }).click({ timeout: 15000 }).then(() => 'Maske aufgeklappt').catch(e => `Maske NICHT aufgeklappt (${kurz(e)})`)
+  await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
+  await seite.waitForTimeout(600)
+  await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
+  return `${zeile} · ${dialog} · ${maske}`
+}
+const wegRuhig = await stammdatenOeffnen(RUHIG)
+const art = seite.locator('select').filter({ has: seite.locator('option[value="minijob"]') })
+await art.selectOption('minijob').catch(() => {})
+const erklaerung = () => seite.locator('[data-lohn="pauschsteuer-erklaerung"]').innerText({ timeout: 8000 }).then(t => t.replace(/\s+/g, ' ').trim()).catch(() => null)
+const ohneHaken = await erklaerung()
+const hakenGesetzt = await seite.getByLabel('2 % Pauschsteuer (Arbeitgeber)').isChecked().catch(() => null)
+// `innerText` liest auch, was nicht dargestellt wird — ob der Satz DASTEHT, sagt erst die Sichtbarkeit.
+const zuSehen = await seite.locator('[data-lohn="pauschsteuer-erklaerung"]').isVisible().catch(() => false)
+check('Als Minijob gewählt, der Haken ist NICHT gesetzt: Die Maske sagt — sichtbar —, dass dann nach den Steuermerkmalen besteuert wird, der Lohn bescheinigt wird und keine Pauschsteuer anfällt',
+  hakenGesetzt === false && zuSehen && ohneHaken === 'Ohne den Haken wird nach den Steuermerkmalen (ELStAM) besteuert: Der Lohn wird bescheinigt und gehört in die Steuererklärung; eine Pauschsteuer fällt nicht an.',
+  `Haken ${hakenGesetzt} · zu sehen ${zuSehen} · „${ohneHaken}" · ${wegRuhig}`)
+await seite.getByLabel('2 % Pauschsteuer (Arbeitgeber)').check().catch(() => {})
+const mitHaken = await erklaerung()
+schlecht = await unlesbar(seite, '[data-lohn="minijob-angaben"]')
+await bild('8-stammdaten-minijob')
+check('Den Haken gesetzt: Jetzt sagt sie, dass der Arbeitgeber 2 % pauschal trägt und der Verdienst nicht in die Steuererklärung gehört — und beide Sätze sind lesbar',
+  mitHaken === 'Der Arbeitgeber trägt 2 % pauschal; beim Arbeitnehmer wird keine Lohnsteuer einbehalten, und der Verdienst gehört nicht in die Steuererklärung.' && schlecht.length === 0,
+  `„${mitHaken}" · ${schlecht.join(' · ')}`)
+await art.selectOption('regulaer').catch(() => {})
+const beimRegelfall = await seite.locator('[data-lohn="pauschsteuer-erklaerung"]').count().catch(() => -1)
+check('GEGENPROBE: Bei regulärer Beschäftigung gibt es die Wahl nicht — weder der Haken noch die Erklärung stehen da',
+  beimRegelfall === 0 && await seite.getByLabel('2 % Pauschsteuer (Arbeitgeber)').count().catch(() => -1) === 0, `Erklärungen: ${beimRegelfall}`)
+// Wer noch NIE Lohn-Stammdaten hatte: „Ohne Stammdaten" — dort ist über die Pauschsteuer noch nicht entschieden.
+const wegStamm = await stammdatenOeffnen(STAMM)
+const artNeu = seite.locator('select').filter({ has: seite.locator('option[value="minijob"]') })
+const gewaehlt = await artNeu.selectOption('minijob').then(() => 'gewählt').catch(e => `nicht gewählt: ${String(e.message).split('\n')[0].slice(0, 120)}`)
+const vorgesetzt = await seite.getByLabel('2 % Pauschsteuer (Arbeitgeber)').isChecked().catch(() => null)
+const dazu = await erklaerung()
+// Was die Maske in diesem Augenblick zeigt — für den Fall, dass der Check rot ist.
+const lage = `${wegStamm} · ${gewaehlt} · Art jetzt „${await artNeu.inputValue().catch(() => '—')}" · Auswahlfelder ${await seite.locator('select').count().catch(() => -1)} · Dialog „${(await seite.locator('[role="dialog"] h2, [role="dialog"] h3').first().innerText().catch(() => '—')).slice(0, 40)}"`
+check('Wer zum ERSTEN Mal „Minijob" wählt, bekommt den Haken vorgesetzt — der übliche Fall —, und darunter steht, was er bedeutet; bei „Ohne Hinweis", wo schon ohne Haken gespeichert ist, blieb er aus (oben)',
+  vorgesetzt === true && hakenGesetzt === false && (dazu ?? '').startsWith('Der Arbeitgeber trägt 2 % pauschal'),
+  `neu: Haken ${vorgesetzt} · gespeichert ohne: Haken ${hakenGesetzt} · „${dazu}" · ${lage}`)
+
 // ══ Schluss ═════════════════════════════════════════════════════════════════
 console.log('\n=== Schluss ===')
 check('Keine Seite hat in dieser Prüfung einen Programmfehler geworfen', ausnahmen.length === 0, ausnahmen.join(' ‖ '))
