@@ -4,6 +4,7 @@ import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'rea
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { Modal } from '@/components/ui/Modal'
 import {
   ChevronLeft, ChevronRight, Download, Plus, Calculator,
   CheckCircle, AlertTriangle, Euro, Users, Upload, RotateCcw, Gift, FileText,
@@ -16,8 +17,7 @@ import { Gescheitert } from '@/components/kita/Gescheitert'
 import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
 import { gruppieren, HINWEISARTEN, type GespeicherterHinweis } from '@/lib/lohnhinweise'
 import { useToast } from '@/lib/toast-context'
-import { calculatePayroll } from '@/lib/payroll-engine'
-import type { PayrollInput, PayrollResult } from '@/lib/payroll-engine'
+import type { PayrollResult } from '@/lib/payroll-engine'
 
 const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
   'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember']
@@ -59,221 +59,400 @@ interface PayrollEntryData {
   totalAgCost: number
   /** Die Rechengrößen, mit denen diese Abrechnung gerechnet wurde — Quelle und Prüfdatum */
   grundlage?: string | null
+  /** §342 Aus der Eingabe entstanden („Einzelne Abrechnung von Hand"), nicht aus dem Lohnlauf */
+  vonHand?: boolean
 }
 
 function fmt(n: number): string {
   return n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'
 }
 
+/** §342 Was die Lohn-Stammdaten zu einer Person sagen — soweit die Maske es vorbelegt oder nennt. */
+interface StammFuerMaske {
+  lohnart?: string | null
+  stundenlohn?: number | null
+  monatsgehalt?: number | null
+  steuerklasse?: number | null
+  kinderfreibetraege?: number | null
+  versicherungsart?: string | null
+  pkvBeitrag?: number | null
+  konfession?: string | null
+  bundesland?: string | null
+  beschaeftigungsart?: string | null
+  pauschalsteuer?: boolean | null
+}
+type Stammlage =
+  | { zustand: 'leer' | 'laedt' | 'keine' | 'fehler' }
+  | { zustand: 'da'; profil: StammFuerMaske }
+
+interface Formular {
+  employeeId: string
+  monthlyWage?: number
+  hourlyWage?: number
+  regularHours: number
+  overtimeHours: number
+  nightHours: number
+  sundayHours: number
+  holidayHours: number
+  saturdayHours: number
+  vacationDays: number
+  sickDays: number
+  taxClass: TaxClass
+  childCount: number
+  insuranceType: 'GKV' | 'PKV'
+  pkvMonthly?: number
+  churchTax: boolean
+  bundesland: string
+}
+
+/** Was aus den Stammdaten einer Person stammt — beim Wechsel der Person fängt es neu an. */
+const OHNE_PERSON = {
+  monthlyWage: undefined, hourlyWage: undefined, taxClass: 1 as TaxClass, childCount: 0,
+  insuranceType: 'GKV' as const, pkvMonthly: undefined, churchTax: false, bundesland: '',
+}
+
+interface Vorschau {
+  ergebnis: PayrollResult
+  hinweise: { art: string; text: string }[]
+  betrieb: string[]
+}
+
+const ART_NAMEN: Record<string, string> = {
+  regulaer: 'reguläre Beschäftigung',
+  minijob: 'Minijob',
+  kurzfristig: 'kurzfristige Beschäftigung',
+  uebergangsbereich: 'Beschäftigung im Übergangsbereich',
+}
+
+/**
+ * §342 Die einzelne Abrechnung von Hand.
+ *
+ * WAS HIER STAND
+ * Eine leere Maske: Lohn, Stunden, Steuerklasse, Versicherung — für jede Person von vorn einzutippen, mit
+ * „Klasse 1, gesetzlich, keine Kirchensteuer" als Vorgabe. „Berechnen" rief den Rechenkern IM BROWSER auf, nur mit
+ * dem Eingetippten; gespeichert wurde, was danach der Server rechnete — mit einem Teil der Stammdaten. Zwei
+ * Rechnungen, und keine kannte die Beschäftigungsart: Ein Minijob wurde hier wie dort als Regelfall gerechnet,
+ * mit vollen Beiträgen. „Speichern" schloss die Maske, was immer der Server antwortete — auch auf eine Ablehnung.
+ *
+ * WIE JETZT
+ * Wer eine Person wählt, bekommt ihre Lohn-Stammdaten vorbelegt und liest, als was sie beschäftigt ist.
+ * „Berechnen" fragt den Server (`vorschau`): dieselbe Rechnung, die „Speichern" danach speichert — samt dem, was
+ * der Server ablehnt (eine Pfändung, eine Einmalzahlung, Kurzarbeit …). Wer danach etwas ändert, rechnet neu:
+ * Gespeichert wird nur, was als Ergebnis dasteht. Und eine Antwort, die keine Zustimmung ist, bleibt stehen.
+ *
+ * UND WO SIE STEHT
+ * Die Maske war mit `fixed inset-0` in die Seite gebaut. Das Fenster war damit aber nicht ihr Rahmen: Der Inhalt
+ * der Seite trägt von seiner Einblend-Animation ein `transform` (`.page-in`, `forwards`), und daran hängt alles,
+ * was darin `fixed` ist. Auf einer langen Seite — einem Dezember mit dreißig Abrechnungen — lag die Maske in der
+ * Mitte der SEITE, weit unter dem Bildschirm: Nach dem Klick stand die abgedunkelte Seite da und sonst nichts.
+ * Und die Leiste am unteren Rand lag über ihrem unteren Teil. Gefunden von der Prüfung im Browser, die „Berechnen"
+ * nicht anklicken konnte, und am Bildschirmfoto bestätigt. Die Maske steht jetzt im gemeinsamen Dialog (`Modal`):
+ * Er hängt am Fenster, nicht an der Seite, und die Leiste weicht ihm. (Die Ursache trifft jeden Dialog, der wie
+ * diese Maske gebaut ist — das ist ein eigener Punkt, §345.)
+ */
 function EntryModal({
   employees,
-  initialEntry,
+  vorhandene,
   year,
   month,
-  onSave,
+  onGespeichert,
   onClose,
 }: {
   employees: Employee[]
-  initialEntry?: Partial<PayrollEntryData>
+  /** Die Abrechnungen, die für diesen Monat schon dastehen — Speichern ersetzt einen Entwurf */
+  vorhandene: PayrollEntryData[]
   year: number
   month: number
-  onSave: (entry: PayrollEntryData) => void
+  onGespeichert: () => void
   onClose: () => void
 }) {
-  const [form, setForm] = useState<Partial<PayrollInput> & { employeeId: string; monthlyWage?: number; hourlyWage?: number }>({
-    employeeId: initialEntry?.employeeId ?? '',
-    monthlyWage: initialEntry?.monthlyWage,
-    hourlyWage: initialEntry?.hourlyWage,
-    regularHours: initialEntry?.regularHours ?? 160,
-    overtimeHours: initialEntry?.overtimeHours ?? 0,
-    nightHours: initialEntry?.nightHours ?? 0,
-    sundayHours: initialEntry?.sundayHours ?? 0,
-    holidayHours: initialEntry?.holidayHours ?? 0,
-    saturdayHours: initialEntry?.saturdayHours ?? 0,
-    vacationDays: initialEntry?.vacationDays ?? 0,
-    sickDays: initialEntry?.sickDays ?? 0,
-    taxClass: (initialEntry?.taxClass as TaxClass) ?? 1,
-    childCount: initialEntry?.childCount ?? 0,
-    insuranceType: initialEntry?.insuranceType ?? 'GKV',
-    churchTax: initialEntry?.churchTax ?? false,
-    bundesland: initialEntry?.bundesland ?? '',
+  const [form, setForm] = useState<Formular>({
+    employeeId: '',
+    regularHours: 160, overtimeHours: 0, nightHours: 0, sundayHours: 0, holidayHours: 0, saturdayHours: 0,
+    vacationDays: 0, sickDays: 0,
+    ...OHNE_PERSON,
   })
-  const [result, setResult] = useState<PayrollResult | null>(null)
-  const [rechenFehler, setRechenFehler] = useState<string | null>(null)
-  const [wageMode, setWageMode] = useState<'monthly' | 'hourly'>(initialEntry?.monthlyWage != null ? 'monthly' : 'hourly')
+  const [wageMode, setWageMode] = useState<'monthly' | 'hourly'>('hourly')
+  const [stamm, setStamm] = useState<Stammlage>({ zustand: 'leer' })
+  const [vorschau, setVorschau] = useState<Vorschau | null>(null)
+  const [meldung, setMeldung] = useState<string | null>(null)
+  const [rechnet, setRechnet] = useState(false)
+  const [speichert, setSpeichert] = useState(false)
+  /** Die letzte Anfrage gewinnt — für die Vorschau und für das Laden der Stammdaten je eine Zählung */
+  const anfrage = useRef(0)
+  const stammAnfrage = useRef(0)
 
-  function calc() {
-    const input: PayrollInput = {
-      ...form,
-      jahr: year,
-      hourlyWage: wageMode === 'hourly' ? form.hourlyWage : undefined,
-      monthlyWage: wageMode === 'monthly' ? form.monthlyWage : undefined,
-      taxClass: (form.taxClass as TaxClass) ?? 1,
-      childCount: form.childCount ?? 0,
-      insuranceType: form.insuranceType ?? 'GKV',
-      churchTax: form.churchTax ?? false,
-      regularHours: form.regularHours ?? 0,
-      overtimeHours: form.overtimeHours ?? 0,
-      nightHours: form.nightHours ?? 0,
-      sundayHours: form.sundayHours ?? 0,
-      holidayHours: form.holidayHours ?? 0,
-      saturdayHours: form.saturdayHours ?? 0,
-      vacationDays: form.vacationDays ?? 0,
-      sickDays: form.sickDays ?? 0,
-      bundesland: form.bundesland || undefined,
-    }
-    // Fuer ein Jahr ohne geprueft hinterlegte Rechengroessen bricht der Kern ab.
-    // Das gehoert der Leitung gesagt und nicht in der Konsole versteckt.
+  /** Ein Ergebnis gilt für die Eingabe, aus der es gerechnet wurde. Ändert sie sich, ist es keines mehr. */
+  function verwerfen() {
+    anfrage.current++
+    setVorschau(null)
+    setMeldung(null)
+    setRechnet(false)
+  }
+  function aendern(teil: Partial<Formular>) {
+    setForm(f => ({ ...f, ...teil }))
+    verwerfen()
+  }
+
+  async function personWaehlen(id: string) {
+    // Was zur Person davor gehörte, bleibt nicht stehen — sonst rechnete die nächste mit deren Lohn und Klasse.
+    aendern({ employeeId: id, ...OHNE_PERSON })
+    const nummer = ++stammAnfrage.current
+    if (!id) { setStamm({ zustand: 'leer' }); return }
+    setStamm({ zustand: 'laedt' })
     try {
-      setResult(calculatePayroll(input))
-      setRechenFehler(null)
-    } catch (fehler) {
-      setResult(null)
-      setRechenFehler(fehler instanceof Error ? fehler.message : 'Berechnung nicht möglich.')
+      const res = await fetch(`/api/employees/${id}/payroll-profile`)
+      const antwort = await res.json().catch(() => ({}))
+      if (nummer !== stammAnfrage.current) return
+      if (!res.ok) { setStamm({ zustand: 'fehler' }); return }
+      const p = (antwort.profil ?? null) as StammFuerMaske | null
+      if (!p) { setStamm({ zustand: 'keine' }); return }
+      setStamm({ zustand: 'da', profil: p })
+      if (p.lohnart === 'monat') setWageMode('monthly')
+      if (p.lohnart === 'stunde') setWageMode('hourly')
+      aendern({
+        monthlyWage: p.lohnart === 'monat' ? (p.monatsgehalt ?? undefined) : undefined,
+        hourlyWage: p.lohnart === 'stunde' ? (p.stundenlohn ?? undefined) : undefined,
+        taxClass: ([1, 2, 3, 4, 5, 6].includes(Number(p.steuerklasse)) ? Number(p.steuerklasse) : 1) as TaxClass,
+        childCount: p.kinderfreibetraege ?? 0,
+        insuranceType: p.versicherungsart === 'PKV' ? 'PKV' : 'GKV',
+        pkvMonthly: p.pkvBeitrag ?? undefined,
+        churchTax: !!p.konfession && p.konfession !== 'keine',
+        bundesland: p.bundesland ?? '',
+      })
+    } catch {
+      if (nummer === stammAnfrage.current) setStamm({ zustand: 'fehler' })
     }
   }
 
-  function handleSave() {
-    if (!result || !form.employeeId) return
-    const emp = employees.find(e => e.id === form.employeeId)
-    onSave({
-      employeeId: form.employeeId,
-      employeeName: emp?.name ?? form.employeeId,
-      year,
-      month,
-      status: 'draft',
-      hourlyWage: wageMode === 'hourly' ? form.hourlyWage : undefined,
-      monthlyWage: wageMode === 'monthly' ? form.monthlyWage : undefined,
-      regularHours: form.regularHours ?? 0,
-      overtimeHours: form.overtimeHours ?? 0,
-      nightHours: form.nightHours ?? 0,
-      sundayHours: form.sundayHours ?? 0,
-      holidayHours: form.holidayHours ?? 0,
-      saturdayHours: form.saturdayHours ?? 0,
-      vacationDays: form.vacationDays ?? 0,
-      sickDays: form.sickDays ?? 0,
-      taxClass: (form.taxClass as TaxClass) ?? 1,
-      childCount: form.childCount ?? 0,
-      insuranceType: form.insuranceType ?? 'GKV',
-      pkv: form.pkvMonthly,
-      churchTax: form.churchTax ?? false,
-      bundesland: form.bundesland,
-      brutto: result.brutto,
-      netto: result.netto,
-      lohnsteuer: result.lohnsteuerMonthly,
-      rvAN: result.rvAN,
-      kvAN: result.kvAN,
-      pvAN: result.pvAN,
-      avAN: result.avAN,
-      totalDeductions: result.totalDeductions,
-      totalAgCost: result.totalAgCost,
-    })
+  /** Was an den Server geht — für die Vorschau und für das Speichern dasselbe. */
+  const werte = () => ({
+    employeeId: form.employeeId,
+    year,
+    month,
+    hourlyWage: wageMode === 'hourly' ? form.hourlyWage : undefined,
+    monthlyWage: wageMode === 'monthly' ? form.monthlyWage : undefined,
+    regularHours: form.regularHours,
+    overtimeHours: form.overtimeHours,
+    nightHours: form.nightHours,
+    sundayHours: form.sundayHours,
+    holidayHours: form.holidayHours,
+    saturdayHours: form.saturdayHours,
+    vacationDays: form.vacationDays,
+    sickDays: form.sickDays,
+    taxClass: form.taxClass,
+    childCount: form.childCount,
+    insuranceType: form.insuranceType,
+    pkv: form.insuranceType === 'PKV' ? form.pkvMonthly : undefined,
+    churchTax: form.churchTax,
+    bundesland: form.bundesland,
+  })
+
+  async function berechnen() {
+    if (!form.employeeId) return
+    const nummer = ++anfrage.current
+    setRechnet(true)
+    setMeldung(null)
+    setVorschau(null)
+    try {
+      const res = await fetch('/api/payroll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...werte(), vorschau: true }),
+      })
+      const antwort = await res.json().catch(() => ({}))
+      if (nummer !== anfrage.current) return
+      if (!res.ok || !antwort.ergebnis) {
+        setMeldung(fehlertext(antwort, 'Die Abrechnung ließ sich nicht rechnen.'))
+        return
+      }
+      setVorschau({
+        ergebnis: antwort.ergebnis as PayrollResult,
+        hinweise: Array.isArray(antwort.hinweise) ? antwort.hinweise : [],
+        betrieb: Array.isArray(antwort.betrieb) ? antwort.betrieb : [],
+      })
+    } catch {
+      if (nummer === anfrage.current) setMeldung(KEINE_VERBINDUNG)
+    } finally {
+      if (nummer === anfrage.current) setRechnet(false)
+    }
   }
 
-  const field = (k: keyof typeof form, label: string, type = 'number', min?: number) => (
+  /*
+   * Speichern ist keine Vorschau: Was einmal abgeschickt ist, wird nicht mehr verworfen — sonst stünde die
+   * Abrechnung da, und die Maske wüsste nichts davon. Solange gespeichert wird, ruht die Maske — an EINER Stelle:
+   * das `fieldset` unten sperrt alles darin, auch den Knopf „Speichern". (Hier standen dafür drei Sicherungen: das
+   * `fieldset`, ein eigenes `disabled` am Knopf und eine Abfrage in dieser Funktion. Die Gegenprobe, die EINE
+   * davon ausbaute, hätte keine Prüfung je gefunden — die beiden anderen fingen es auf.)
+   */
+  async function speichern() {
+    if (!vorschau || !form.employeeId) return
+    setSpeichert(true)
+    setMeldung(null)
+    try {
+      const res = await fetch('/api/payroll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(werte()),
+      })
+      const antwort = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setVorschau(null)
+        setMeldung(fehlertext(antwort, 'Die Abrechnung ließ sich nicht speichern.'))
+        return
+      }
+      onGespeichert()
+    } catch {
+      setMeldung(KEINE_VERBINDUNG)
+    } finally {
+      setSpeichert(false)
+    }
+  }
+
+  const zahlenfeld = (k: 'monthlyWage' | 'hourlyWage' | 'regularHours' | 'overtimeHours' | 'nightHours' | 'sundayHours'
+    | 'holidayHours' | 'saturdayHours' | 'vacationDays' | 'sickDays' | 'childCount' | 'pkvMonthly', label: string) => (
     <div>
-      <label className="block text-xs font-medium text-gray-700 mb-1">{label}</label>
+      <label htmlFor={`hand-${k}`} className="block text-xs font-medium text-gray-700 mb-1">{label}</label>
       <input
-        type={type}
-        min={min}
-        value={(form[k] as number | string | undefined) ?? ''}
-        onChange={e => setForm(f => ({ ...f, [k]: type === 'number' ? parseFloat(e.target.value) || 0 : e.target.value }))}
+        id={`hand-${k}`}
+        type="number"
+        min={0}
+        value={form[k] ?? ''}
+        onChange={e => aendern({ [k]: parseFloat(e.target.value) || 0 })}
         className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400"
       />
     </div>
   )
 
+  const result = vorschau?.ergebnis ?? null
+  const schonDa = vorhandene.find(e => e.employeeId === form.employeeId)
+  const profil = stamm.zustand === 'da' ? stamm.profil : null
+  const vereinbart = profil
+    ? (ART_NAMEN[profil.beschaeftigungsart ?? 'regulaer'] ?? profil.beschaeftigungsart ?? '')
+      + (profil.beschaeftigungsart === 'minijob' ? (profil.pauschalsteuer ? ' mit 2 % Pauschsteuer' : ' ohne Pauschsteuer') : '')
+    : ''
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center px-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div className="sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">
-          <h2 className="font-bold text-navy">Lohnabrechnung erfassen</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">&times;</button>
-        </div>
-        <div className="p-6 space-y-6">
+    <Modal open onClose={onClose} size="lg" schliesstAmRand={false}
+      title={`Einzelne Abrechnung von Hand · ${MONTH_NAMES[month - 1]} ${year}`}>
+      <div data-lohn="hand-maske">
+        <fieldset disabled={speichert} className="space-y-6 min-w-0">
           {/* Employee */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Mitarbeiter</label>
+            <label htmlFor="hand-person" className="block text-xs font-medium text-gray-700 mb-1">Mitarbeiter</label>
             <select
+              id="hand-person"
+              data-lohn="hand-person"
               value={form.employeeId}
-              onChange={e => setForm(f => ({ ...f, employeeId: e.target.value }))}
+              onChange={e => { void personWaehlen(e.target.value) }}
               className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400"
             >
               <option value="">Mitarbeiter wählen…</option>
               {employees.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
+            {/*
+              Was die Stammdaten zu dieser Person sagen — und was nicht. Die Beschäftigungsart fragt die Maske
+              nicht; sie gilt trotzdem, und deshalb steht sie hier, bevor jemand rechnet.
+            */}
+            {stamm.zustand !== 'leer' && (
+              <p className="mt-2 text-xs text-gray-700 leading-relaxed" data-lohn="hand-stammdaten" data-zustand={stamm.zustand} aria-live="polite">
+                {stamm.zustand === 'laedt' && 'Die Lohn-Stammdaten werden geladen …'}
+                {stamm.zustand === 'da' && (
+                  <>Aus den Lohn-Stammdaten vorbelegt: Lohn, Steuerklasse, Versicherung, Kirchensteuer und Bundesland.
+                    {' '}Vereinbart ist: <strong data-lohn="hand-vereinbart">{vereinbart}</strong> — das gilt auch für diese Abrechnung.</>
+                )}
+                {stamm.zustand === 'keine' && (
+                  <>Für diese Person gibt es keine Lohn-Stammdaten. Gerechnet wird als reguläre Beschäftigung, ohne
+                    die Umlagen U1 und U2; Minijob, Befreiungen und die Krankenkasse stehen in den Stammdaten.</>
+                )}
+                {stamm.zustand === 'fehler' && (
+                  <>Die Lohn-Stammdaten ließen sich nicht laden — die Felder unten sind nicht vorbelegt. Wo die
+                    Eingabe von den Stammdaten abweicht, steht es im Ergebnis.</>
+                )}
+              </p>
+            )}
           </div>
 
           {/* Wage */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-2">Vergütungsmodell</label>
+            <p className="block text-xs font-medium text-gray-700 mb-2">Vergütungsmodell</p>
             <div className="flex gap-2 mb-3">
-              <button onClick={() => setWageMode('monthly')} className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${wageMode === 'monthly' ? 'bg-navy text-white' : 'border border-gray-200 text-gray-600'}`}>Monatsgehalt</button>
-              <button onClick={() => setWageMode('hourly')} className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${wageMode === 'hourly' ? 'bg-navy text-white' : 'border border-gray-200 text-gray-600'}`}>Stundenlohn</button>
+              <button type="button" aria-pressed={wageMode === 'monthly'} onClick={() => { setWageMode('monthly'); verwerfen() }} className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${wageMode === 'monthly' ? 'bg-navy text-white' : 'border border-gray-200 text-gray-700'}`}>Monatsgehalt</button>
+              <button type="button" aria-pressed={wageMode === 'hourly'} onClick={() => { setWageMode('hourly'); verwerfen() }} className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${wageMode === 'hourly' ? 'bg-navy text-white' : 'border border-gray-200 text-gray-700'}`}>Stundenlohn</button>
             </div>
             {wageMode === 'monthly'
-              ? field('monthlyWage', 'Monatsgehalt (€)')
-              : field('hourlyWage', 'Stundenlohn (€/h)')}
+              ? zahlenfeld('monthlyWage', 'Monatsgehalt (€)')
+              : zahlenfeld('hourlyWage', 'Stundenlohn (€/h)')}
           </div>
 
           {/* Hours */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Stunden</p>
+            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Stunden</p>
             <div className="grid grid-cols-2 gap-3">
-              {field('regularHours', 'Regelarbeitszeit (h)')}
-              {field('overtimeHours', 'Überstunden (h)')}
-              {field('nightHours', 'Nachtstunden (h)')}
-              {field('sundayHours', 'Sonntagsstunden (h)')}
-              {field('holidayHours', 'Feiertagsstunden (h)')}
-              {field('saturdayHours', 'Samstagsstunden (h)')}
-              {field('vacationDays', 'Urlaubstage')}
-              {field('sickDays', 'Krankentage')}
+              {zahlenfeld('regularHours', 'Regelarbeitszeit (h)')}
+              {zahlenfeld('overtimeHours', 'Überstunden (h)')}
+              {zahlenfeld('nightHours', 'Nachtstunden (h)')}
+              {zahlenfeld('sundayHours', 'Sonntagsstunden (h)')}
+              {zahlenfeld('holidayHours', 'Feiertagsstunden (h)')}
+              {zahlenfeld('saturdayHours', 'Samstagsstunden (h)')}
+              {zahlenfeld('vacationDays', 'Urlaubstage')}
+              {zahlenfeld('sickDays', 'Krankentage')}
             </div>
+            {/* Die Maske fragt nach diesen Stunden — und rechnete nie etwas daraus. Das stand nirgends. */}
+            <p className="mt-2 text-xs text-gray-700 leading-relaxed" data-lohn="hand-zuschlaege">
+              Nacht-, Sonntags-, Feiertags- und Samstagsstunden werden hier nur festgehalten: Zuschläge rechnet
+              dieser Weg nicht. Sie entstehen im Lohnlauf („Abrechnung vorbereiten“) aus den erfassten Zeiten.
+            </p>
           </div>
 
           {/* Tax & Insurance */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Steuer & Sozialversicherung</p>
-            <div className="grid grid-cols-2 gap-3">
+            <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-3">Steuer & Sozialversicherung</p>
+            {/* Auf dem schmalen Bildschirm untereinander: „Kirchensteuerpflichtig" stieß in der halben Breite an den Rand. */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Steuerklasse</label>
+                <label htmlFor="hand-klasse" className="block text-xs font-medium text-gray-700 mb-1">Steuerklasse</label>
                 <select
+                  id="hand-klasse"
+                  data-lohn="hand-klasse"
                   value={form.taxClass}
-                  onChange={e => setForm(f => ({ ...f, taxClass: parseInt(e.target.value) as TaxClass }))}
+                  onChange={e => aendern({ taxClass: parseInt(e.target.value) as TaxClass })}
                   className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400"
                 >
                   {[1,2,3,4,5,6].map(k => <option key={k} value={k}>Klasse {k}</option>)}
                 </select>
               </div>
-              {field('childCount', 'Kinderfreibeträge')}
+              {zahlenfeld('childCount', 'Kinderfreibeträge')}
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">Krankenversicherung</label>
+                <label htmlFor="hand-versicherung" className="block text-xs font-medium text-gray-700 mb-1">Krankenversicherung</label>
                 <select
+                  id="hand-versicherung"
                   value={form.insuranceType}
-                  onChange={e => setForm(f => ({ ...f, insuranceType: e.target.value as 'GKV' | 'PKV' }))}
+                  onChange={e => aendern({ insuranceType: e.target.value as 'GKV' | 'PKV' })}
                   className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400"
                 >
                   <option value="GKV">GKV</option>
                   <option value="PKV">PKV</option>
                 </select>
               </div>
-              {form.insuranceType === 'PKV' && field('pkvMonthly', 'PKV-Prämie (€/Monat)')}
-              <div className="flex items-center gap-2 pt-5">
+              {form.insuranceType === 'PKV' && zahlenfeld('pkvMonthly', 'PKV-Prämie (€/Monat)')}
+              <div className="flex items-center gap-2 sm:pt-5">
                 <input
                   type="checkbox"
                   id="church"
-                  checked={form.churchTax ?? false}
-                  onChange={e => setForm(f => ({ ...f, churchTax: e.target.checked }))}
+                  checked={form.churchTax}
+                  onChange={e => aendern({ churchTax: e.target.checked })}
                   className="rounded"
                 />
                 <label htmlFor="church" className="text-sm text-gray-700">Kirchensteuerpflichtig</label>
               </div>
               {form.churchTax && (
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">Bundesland (für KiSt-Satz)</label>
+                  <label htmlFor="hand-land" className="block text-xs font-medium text-gray-700 mb-1">Bundesland (für KiSt-Satz)</label>
                   <input
-                    value={form.bundesland ?? ''}
-                    onChange={e => setForm(f => ({ ...f, bundesland: e.target.value }))}
+                    id="hand-land"
+                    value={form.bundesland}
+                    onChange={e => aendern({ bundesland: e.target.value })}
                     placeholder="z.B. BY, BW, NW…"
                     className="w-full text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-teal-400"
                   />
@@ -284,88 +463,138 @@ function EntryModal({
 
           {/* Calculate */}
           <button
-            onClick={calc}
-            className="w-full py-3 rounded-xl bg-teal-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-teal-700 transition-colors"
+            type="button"
+            onClick={() => { void berechnen() }}
+            disabled={!form.employeeId || rechnet || stamm.zustand === 'laedt'}
+            data-lohn="hand-berechnen"
+            className="w-full py-3 rounded-xl bg-teal-600 text-white font-semibold flex items-center justify-center gap-2 hover:bg-teal-700 transition-colors disabled:opacity-50"
           >
-            <Calculator size={16} /> Berechnen
+            <Calculator size={16} /> {rechnet ? 'Wird gerechnet …' : 'Berechnen'}
           </button>
 
-          {rechenFehler && (
-            <div className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3">
-              <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-              <p className="text-xs text-amber-900">{rechenFehler}</p>
+          {/* Eine Ablehnung oder ein Fehler — bleibt stehen, bis sich an der Eingabe etwas ändert. */}
+          {meldung && (
+            <div role="alert" data-lohn="hand-meldung" className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3">
+              <AlertTriangle size={16} className="text-amber-700 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-900 leading-relaxed">{meldung}</p>
             </div>
           )}
 
           {/* Result */}
-          {result && (
-            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 space-y-3">
-              <p className="text-xs font-semibold text-teal-800 uppercase tracking-wide">Ergebnis</p>
-              <p className="text-[11px] text-teal-700">{result.grundlage}</p>
-              {result.warnings.length > 0 && result.warnings.map((w, i) => (
-                <div key={i} className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2">
-                  <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-xs text-amber-800">{w}</p>
-                </div>
-              ))}
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="col-span-2 flex justify-between bg-white rounded-xl p-3">
+          {result && vorschau && (
+            <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4 space-y-3" data-lohn="hand-ergebnis">
+              <p className="text-xs font-semibold text-teal-900 uppercase tracking-wide">Ergebnis</p>
+              {/* Als was gerechnet wurde, steht für sich — nicht vor der langen Zeile mit den Rechengrößen. */}
+              <p className="text-sm text-teal-900">
+                Abgerechnet als: <strong data-lohn="hand-art">{ART_NAMEN[result.beschaeftigungsart] ?? result.beschaeftigungsart}</strong>
+              </p>
+              <p className="text-[11px] text-teal-800 leading-relaxed">{result.grundlage}</p>
+              {(vorschau.hinweise.length > 0 || vorschau.betrieb.length > 0) && (
+                <ul className="space-y-1.5">
+                  {vorschau.hinweise.map((h, i) => (
+                    <li key={`h${i}`} data-lohn="hand-hinweis" data-art={h.art} className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2">
+                      <AlertTriangle size={14} className="text-amber-700 shrink-0 mt-0.5" />
+                      <p className="text-xs text-amber-900 leading-relaxed">
+                        {h.art !== 'hinweis' && <span className="font-semibold">{(HINWEISARTEN as Record<string, string>)[h.art] ?? h.art}. </span>}
+                        {h.text}
+                      </p>
+                    </li>
+                  ))}
+                  {vorschau.betrieb.map((text, i) => (
+                    <li key={`b${i}`} data-lohn="hand-hinweis" data-art="betrieb" className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl p-2">
+                      <AlertTriangle size={14} className="text-amber-700 shrink-0 mt-0.5" />
+                      <p className="text-xs text-amber-900 leading-relaxed"><span className="font-semibold">{HINWEISARTEN.betrieb}. </span>{text}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {/*
+                Auf dem schmalen Bildschirm EINE Spalte, und kein Betrag bricht um: In zwei Spalten stand „− 94,50"
+                in der einen Zeile und „€" in der nächsten (`betrag`).
+              */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+                <div className="sm:col-span-2 flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="font-semibold text-navy">Brutto</span>
-                  <span className="font-bold text-navy">{fmt(result.brutto)}</span>
+                  <span className="font-bold text-navy whitespace-nowrap" data-lohn="hand-brutto">{fmt(result.brutto)}</span>
                 </div>
-                <div className="flex justify-between bg-white rounded-xl p-3">
+                <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="text-gray-600">Lohnsteuer</span>
-                  <span className="text-red-600 font-medium">− {fmt(result.lohnsteuerMonthly)}</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.lohnsteuerMonthly)}</span>
                 </div>
                 {result.kirchensteuerMonthly > 0 && (
-                  <div className="flex justify-between bg-white rounded-xl p-3">
+                  <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                     <span className="text-gray-600">Kirchensteuer</span>
-                    <span className="text-red-600 font-medium">− {fmt(result.kirchensteuerMonthly)}</span>
+                    <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.kirchensteuerMonthly)}</span>
                   </div>
                 )}
                 {result.soliMonthly > 0 && (
-                  <div className="flex justify-between bg-white rounded-xl p-3">
+                  <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                     <span className="text-gray-600">Soli</span>
-                    <span className="text-red-600 font-medium">− {fmt(result.soliMonthly)}</span>
+                    <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.soliMonthly)}</span>
                   </div>
                 )}
-                <div className="flex justify-between bg-white rounded-xl p-3">
+                <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="text-gray-600">RV-AN</span>
-                  <span className="text-red-600 font-medium">− {fmt(result.rvAN)}</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.rvAN)}</span>
                 </div>
-                <div className="flex justify-between bg-white rounded-xl p-3">
+                <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="text-gray-600">KV-AN</span>
-                  <span className="text-red-600 font-medium">− {fmt(result.kvAN)}</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.kvAN)}</span>
                 </div>
-                <div className="flex justify-between bg-white rounded-xl p-3">
+                <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="text-gray-600">PV-AN</span>
-                  <span className="text-red-600 font-medium">− {fmt(result.pvAN)}</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.pvAN)}</span>
                 </div>
-                <div className="flex justify-between bg-white rounded-xl p-3">
+                <div className="flex justify-between gap-3 bg-white rounded-xl p-3">
                   <span className="text-gray-600">AV-AN</span>
-                  <span className="text-red-600 font-medium">− {fmt(result.avAN)}</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap">− {fmt(result.avAN)}</span>
                 </div>
-                <div className="col-span-2 flex justify-between bg-teal-100 rounded-xl p-3">
+                <div className="sm:col-span-2 flex justify-between gap-3 bg-white rounded-xl p-3">
+                  <span className="text-gray-600">Abzüge zusammen</span>
+                  <span className="text-red-600 font-medium whitespace-nowrap" data-lohn="hand-abzuege">− {fmt(result.totalDeductions)}</span>
+                </div>
+                <div className="sm:col-span-2 flex justify-between gap-3 bg-teal-100 rounded-xl p-3">
                   <span className="font-bold text-teal-900">Netto</span>
-                  <span className="font-bold text-teal-700 text-lg">{fmt(result.netto)}</span>
+                  <span className="font-bold text-teal-800 text-lg whitespace-nowrap" data-lohn="hand-netto">{fmt(result.netto)}</span>
                 </div>
-                <div className="col-span-2 flex justify-between bg-gray-100 rounded-xl p-3 text-xs">
-                  <span className="text-gray-600">AG-Gesamtkosten</span>
-                  <span className="font-semibold text-gray-700">{fmt(result.totalAgCost)}</span>
+                <div className="sm:col-span-2 flex justify-between gap-3 bg-gray-100 rounded-xl p-3 text-xs">
+                  <span className="text-gray-700">AG-Gesamtkosten</span>
+                  <span className="font-semibold text-gray-700 whitespace-nowrap">{fmt(result.totalAgCost)}</span>
                 </div>
               </div>
+              {schonDa && schonDa.status === 'draft' && (
+                <p className="text-xs text-teal-900 leading-relaxed" data-lohn="hand-ersetzt">
+                  Für diese Person steht in diesem Monat schon ein Entwurf (Brutto {fmt(schonDa.brutto)}, Netto {fmt(schonDa.netto)}
+                  {schonDa.vonHand ? ', von Hand gerechnet' : ', aus dem Lohnlauf'}). Speichern ersetzt ihn.
+                </p>
+              )}
               <button
-                onClick={handleSave}
-                disabled={!form.employeeId}
+                type="button"
+                onClick={() => { void speichern() }}
+                data-lohn="hand-speichern"
                 className="w-full py-2.5 rounded-xl bg-navy text-white font-semibold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
               >
-                Speichern
+                {speichert ? 'Wird gespeichert …' : 'Speichern'}
               </button>
             </div>
           )}
-        </div>
+
+          {/*
+            Der Knopf zum Schließen steht oben in der Kopfzeile — und die läuft mit dem Inhalt aus dem Bild. Wer
+            unten beim Ergebnis steht, soll nicht erst nach oben rollen müssen, um die Maske zu verlassen. (Ein
+            Klick daneben schließt sie nicht: Er nähme mit, was eingegeben ist.)
+          */}
+          <button
+            type="button"
+            onClick={onClose}
+            data-lohn="hand-abbrechen"
+            className="w-full py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+          >
+            {vorschau ? 'Schließen, ohne zu speichern' : 'Abbrechen'}
+          </button>
+        </fieldset>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -480,16 +709,6 @@ export default function PayrollPage() {
     gezeigt.current = { year, month }
     void load()
   }, [year, month, load])
-
-  async function handleSave(entry: PayrollEntryData) {
-    await fetch('/api/payroll', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(entry),
-    })
-    setShowModal(false)
-    load()
-  }
 
   async function handleApprove(id: string) {
     await fetch('/api/payroll', {
@@ -736,6 +955,7 @@ export default function PayrollPage() {
           </button>
           <button
             onClick={() => setShowModal(true)}
+            data-lohn="von-hand"
             className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
             <Plus size={16} /> Einzelne Abrechnung von Hand
@@ -852,6 +1072,12 @@ export default function PayrollPage() {
                     <tr className="border-b border-gray-50 hover:bg-gray-50 transition-colors" data-lohn="abrechnung">
                       <td className="px-4 py-3 font-medium text-navy">
                         <span data-lohn="name">{e.employeeName}</span>
+                        {/* §342 Woher diese Abrechnung stammt, steht an ihr — nicht erst in den aufgeklappten Hinweisen. */}
+                        {e.vonHand && (
+                          <span data-lohn="marke-von-hand" className="ml-2 inline-flex items-center rounded-full bg-slate-100 text-slate-800 border border-slate-300 px-2 py-0.5 text-xs font-medium">
+                            von Hand
+                          </span>
+                        )}
                         {eigene.length > 0 && (
                           <button
                             type="button"
@@ -923,12 +1149,19 @@ export default function PayrollPage() {
         </p>
       </div>
 
+      {/*
+        §342 Die Maske gehört zu IHREM Monat (`key`), wie die der Einmalzahlungen: Wechselt er, fängt sie neu an.
+        Sie liegt über der Seite, aber sie fängt die Tastatur nicht ein — wer mit der Tabulatortaste hinter sie auf
+        „Nächster Monat" gerät, hätte sonst ein Ergebnis für den Dezember vor sich und speicherte es für den Januar.
+      */}
       {showModal && (
         <EntryModal
+          key={`${year}-${month}`}
           employees={employees}
+          vorhandene={entries}
           year={year}
           month={month}
-          onSave={handleSave}
+          onGespeichert={() => { setShowModal(false); void load() }}
           onClose={() => setShowModal(false)}
         />
       )}

@@ -66,8 +66,14 @@ export function Laufhinweise({ gruppen, alleOffen, alleUmschalten }: {
         <div className="flex items-start gap-2">
           <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <div>
+            {/*
+              §342 Hier stand „Aus der letzten Vorbereitung dieses Monats". Seit die einzelne Abrechnung von Hand
+              ihre Hinweise hat, stimmte das nicht mehr: In einem Monat, in dem noch niemand „Abrechnung
+              vorbereiten" gedrückt hat, stand der Satz über den Hinweisen einer Abrechnung von Hand. Gesehen am
+              Bildschirmfoto. Woher ein Hinweis stammt, sagt er selbst (und die Marke „von Hand" an der Zeile).
+            */}
             <p className="text-sm font-semibold text-navy" data-lohn="hinweise-kopf">
-              Aus der letzten Vorbereitung dieses Monats: {gruppen.anzahl} {gruppen.anzahl === 1 ? 'Hinweis' : 'Hinweise'}
+              Zu den Abrechnungen dieses Monats: {gruppen.anzahl} {gruppen.anzahl === 1 ? 'Hinweis' : 'Hinweise'}
             </p>
             {gruppen.stand && (
               <p className="text-xs text-gray-600 mt-0.5">Stand {standText(gruppen.stand)} Uhr</p>

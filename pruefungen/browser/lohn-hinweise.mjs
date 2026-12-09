@@ -418,7 +418,7 @@ check('Der Lauf geht durch und rechnet zwei Abrechnungen: „Hinweis Grenze" und
     && JSON.stringify(stand.dateien) === JSON.stringify(['CSV Export', 'Belege zustellen', 'SEPA-Datei', 'DATEV-Export']),
   `HTTP ${lauf.status} ${lauf.rumpf?.error ?? ''} · ${namen(stand).join(' | ')} · ${JSON.stringify(stand?.dateien)}`)
 check('Über der Liste steht der Kasten — mit der Zahl ALLER Hinweise, die die Schnittstelle für diesen Monat nennt',
-  stand?.kasten && (daten?.hinweise?.length ?? 0) >= 5 && stand.kopf === `Aus der letzten Vorbereitung dieses Monats: ${daten.hinweise.length} Hinweise`,
+  stand?.kasten && (daten?.hinweise?.length ?? 0) >= 5 && stand.kopf === `Zu den Abrechnungen dieses Monats: ${daten.hinweise.length} Hinweise`,
   `${stand?.kopf} · Schnittstelle ${daten?.hinweise?.length}`)
 const texteOhne = s => s.ohne.reduce((n, g) => n + g.personen.reduce((m, p) => m + p.texte.length, 0), 0)
 check('… und jeder davon hat einen Ort auf der Seite: zum Betrieb, bei „keine Abrechnung", an einer Abrechnung — zusammen so viele, wie oben steht',
@@ -505,7 +505,7 @@ stand = await lesen()
 daten = await roh()
 check('Das Weihnachtsgeld ist gelöscht und der Monat neu vorbereitet: Der Hinweis zur Jahresgrenze ist weg, und die Marke zählt jetzt EINEN (die Steuerklasse 6 bleibt) — die übrigen Hinweise stehen weiter da',
   lauf.status === 200 && zeile(stand, GRENZE)?.marke === '1 Hinweis' && JSON.stringify(stand.hinweiszeilen) === JSON.stringify(['Steuerklasse 6: volle Besteuerung ohne Freibeträge.']) && !JSON.stringify(stand).includes('Jahresgrenze')
-    && texteOhne(stand) === 3 && stand.betrieb.length >= 1 && stand.kopf === `Aus der letzten Vorbereitung dieses Monats: ${daten.hinweise.length} Hinweise`
+    && texteOhne(stand) === 3 && stand.betrieb.length >= 1 && stand.kopf === `Zu den Abrechnungen dieses Monats: ${daten.hinweise.length} Hinweise`
     && daten.hinweise.length === Number(kopfNachLauf.match(/(\d+) Hinweis/)?.[1]) - 1,
   `${stand.kopf} · Marke ${zeile(stand, GRENZE)?.marke} · vorher ${kopfNachLauf}`)
 
@@ -805,7 +805,29 @@ const stammdatenOeffnen = async id => {
   await seite.goto(`${BASIS}/company/employees`, { waitUntil: 'domcontentloaded' })
   // Erst wenn die Liste fertig geladen ist, steht die Zeile still.
   await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})
-  const zeile = await seite.getByText(NAME[id], { exact: true }).first().click({ timeout: 20000 }).then(() => 'Zeile angeklickt').catch(e => `Zeile NICHT angeklickt (${kurz(e)})`)
+  let zeile = await seite.getByText(NAME[id], { exact: true }).first().click({ timeout: 20000 }).then(() => 'Zeile angeklickt').catch(e => `Zeile NICHT angeklickt (${kurz(e)})`)
+  if (zeile !== 'Zeile angeklickt') {
+    /*
+     * §342 Was in diesem Augenblick dasteht — damit ein roter Lauf seine Ursache nennt. Zweimal war dieser Klick ins
+     * Leere gegangen (bei §335 und bei §342), und beide Male stand danach nur „Timeout" da: zu wenig, um zu sagen, ob
+     * die Liste leer war, ob etwas über der Zeile lag oder ob die Seite eine andere war.
+     */
+    const lage = await seite.evaluate(name => {
+      const t = el => (el?.innerText ?? '').replace(/\s+/g, ' ').trim()
+      const treffer = Array.from(document.querySelectorAll('body *')).filter(el => el.children.length === 0 && t(el) === name)
+      const el = treffer[0]
+      const r = el?.getBoundingClientRect()
+      const oben = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null
+      return {
+        pfad: location.pathname, treffer: treffer.length,
+        flaeche: r ? `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)} im Fenster ${innerWidth}×${innerHeight}` : null,
+        oben: oben ? `${oben.tagName.toLowerCase()}.${String(oben.className).slice(0, 60)}${oben === el || el?.contains(oben) ? ' (die Zeile selbst)' : ''}` : null,
+        dialoge: document.querySelectorAll('[role="dialog"]').length,
+        text: t(document.querySelector('main')).slice(0, 160),
+      }
+    }, NAME[id]).catch(e => ({ fehler: kurz(e) }))
+    zeile += ` · LAGE ${JSON.stringify(lage)}`
+  }
   const dialog = await seite.locator('[role="dialog"]').first().waitFor({ state: 'visible', timeout: 10000 }).then(() => 'Dialog offen').catch(() => 'KEIN Dialog')
   const maske = await seite.getByRole('button', { name: /Lohn-Stammdaten/ }).click({ timeout: 15000 }).then(() => 'Maske aufgeklappt').catch(e => `Maske NICHT aufgeklappt (${kurz(e)})`)
   await seite.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {})

@@ -33,6 +33,8 @@ import type { PrismaClient } from '@prisma/client'
  * deshalb für sich und nicht an einer Zeile.
  */
 export const HINWEISARTEN = {
+  // §342 Die Abrechnung stammt aus der Eingabe, nicht aus dem Lohnlauf (`einzelabrechnung.ts`).
+  vonHand: 'Von Hand gerechnet',
   hinweis: 'Hinweis zur Abrechnung',
   veraltet: 'Steuermerkmale veraltet',
   ausgeglichen: 'Korrektur ausgeglichen',
@@ -177,6 +179,14 @@ export function gruppieren(zeilen: GespeicherterHinweis[], mitAbrechnung: Iterab
     personen.set(z.employeeId, eintrag)
     jeGrund.set(grund, personen)
   }
+  /*
+   * §342 An einer von Hand gerechneten Abrechnung steht ZUERST, dass sie es ist — der Satz rahmt alles, was danach
+   * kommt. Gelesen werden die Zeilen nach Art und Text geordnet; „vonHand" stünde damit hinter allem anderen.
+   */
+  for (const id of Object.keys(jeAbrechnung)) {
+    const liste = jeAbrechnung[id]
+    jeAbrechnung[id] = [...liste.filter(h => h.art === 'vonHand'), ...liste.filter(h => h.art !== 'vonHand')]
+  }
   return {
     betrieb,
     // Feste Reihenfolge der Gründe — der zuerst, an dem jemand kein Geld bekommt, obwohl er gearbeitet hat (§136).
@@ -198,20 +208,27 @@ type Db = Pick<PrismaClient, 'payrollHinweis' | '$transaction'>
  *
  *   `ersetzen`   Der Lauf hat den ganzen Betrieb gerechnet: Was er zum Betrieb
  *                zu sagen hat, ist alles, was es zu sagen gibt.
- *   `ergaenzen`  Der Lauf hat nur einen Teil gerechnet (einen Standort). Was
- *                er meldet, kommt dazu — aber er entfernt nichts: Ein Hinweis
- *                wie „der Umlagesatz der Kasse X ist nicht hinterlegt" stammt
- *                von den Menschen, die bei X versichert sind, und die können
- *                an einem anderen Standort arbeiten.
- *   `lassen`     Eine einzelne Abrechnung von Hand: Über den Betrieb sagt sie
- *                nichts.
+ *   `ergaenzen`  Der Lauf hat nur einen Teil gerechnet (einen Standort, oder
+ *                eine einzelne Abrechnung von Hand). Was er meldet, kommt
+ *                dazu — aber er entfernt nichts: Ein Hinweis wie „der
+ *                Umlagesatz der Kasse X ist nicht hinterlegt" stammt von den
+ *                Menschen, die bei X versichert sind, und die können an einem
+ *                anderen Standort arbeiten.
  *
  * Die erste Fassung kannte nur „ersetzen oder nicht" und ersetzte bei jedem
  * Lauf. Der Lauf eines Standorts hätte damit die Hinweise entfernt, die aus
  * den anderen Standorten stammten — aufgefallen beim Schreiben der
  * Dokumentation, vor dem Commit.
+ *
+ * §342 Es gab eine dritte Art, `lassen`, für die einzelne Abrechnung von Hand:
+ * Was sie zum Betrieb meldete, wurde verworfen. Das war richtig, solange sie
+ * ohne die Umlagesätze rechnete und der Rechenkern deshalb JEDES Mal meldete,
+ * sie fehlten. Seit sie mit ihnen rechnet, stimmt, was sie meldet — und sie
+ * ergänzt wie der Lauf eines Standorts. Niemand ruft `lassen` mehr auf; eine
+ * Möglichkeit, die keiner benutzt und deren Beschreibung nicht mehr stimmt,
+ * steht hier nicht mehr.
  */
-export type Betriebshinweise = 'ersetzen' | 'ergaenzen' | 'lassen'
+export type Betriebshinweise = 'ersetzen' | 'ergaenzen'
 
 /**
  * Die Hinweise eines Laufs speichern: Die Zeilen der genannten Personen werden
@@ -237,7 +254,6 @@ export async function hinweiseErsetzen(db: Db, lauf: {
   zeilen: Hinweiszeile[]
 }): Promise<number> {
   let zeilen = bereinigen(lauf.zeilen)
-    .filter(z => z.employeeId !== null || lauf.betrieb !== 'lassen')
   if (lauf.betrieb === 'ergaenzen' && zeilen.some(z => z.employeeId === null)) {
     // Was zum Betrieb schon dasteht, wird nicht noch einmal angelegt.
     const da = new Set((await db.payrollHinweis.findMany({

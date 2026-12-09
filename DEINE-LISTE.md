@@ -672,6 +672,85 @@ Abrechnung ändert** (§335, 09.12.2026).
 rechnet kein Jahr, dessen Größen nicht hinterlegt und geprüft sind — für 2027
 steht das noch aus.
 
+### 🟡 Entscheiden: Was soll die „Einzelne Abrechnung von Hand" sein? — gefunden am 09.12.
+
+> **Hat Zeit:** Der Lohn ist seit dem 09.12.2026 gesperrt (deine Entscheidung — die
+> Zulassung dauert zu lange). Dieser und die folgenden Lohn-Punkte warten, bis du
+> ihn wieder freigibst. Eine Ausnahme, weil sie echte Abrechnungen betrifft: die
+> Bitte weiter unten, die 2026 schon von Hand gerechneten Abrechnungen anzusehen.
+
+Auf der Abrechnungsseite gibt es zwei Wege zu einer Abrechnung: den Lohnlauf
+(„Abrechnung vorbereiten") und daneben „Einzelne Abrechnung von Hand" — eine
+Maske, in die jemand Lohn, Stunden, Steuerklasse und Versicherung eintippt.
+
+**Was daran falsch war und behoben ist (§342, zur Kenntnis):** Der zweite Weg
+rechnete an den Lohn-Stammdaten vorbei. Ein Minijob über 550 € kam dort mit
+116,33 € Abzug heraus statt mit 19,80 € — als wäre er eine gewöhnliche
+Beschäftigung. Er kannte auch keine Umlagen, keinen Teilmonat, und an einer
+Pfändung, einer Einmalzahlung, einer Korrektur, der betrieblichen
+Altersvorsorge und der Kurzarbeit rechnete er vorbei. Jetzt gilt:
+
+- Was in den Stammdaten steht, gilt auch hier (Minijob, Befreiung,
+  Pauschsteuer, die Kasse mit ihren Umlagen, Ein- und Austritt). Die Maske ist
+  vorbelegt und sagt, als was die Person beschäftigt ist.
+- Wo nur der Lohnlauf richtig rechnen kann — eine laufende Pfändung, eine
+  Einmalzahlung in dem Monat, eine Korrektur, ein Vertrag zur Altersvorsorge,
+  Kurzarbeit —, lehnt die Maske ab und sagt, warum.
+- Eine so entstandene Abrechnung trägt in der Liste die Marke **„von Hand"**,
+  und an ihr steht, wo die Eingabe von den Stammdaten abweicht.
+
+- [ ] **Bitte ansehen: Abrechnungen, die 2026 schon von Hand gerechnet
+      wurden.** Sie tragen die Marke NICHT (das ließ sich nachträglich nicht
+      erkennen) und sind nicht neu gerechnet. Betroffen sind vor allem
+      Minijobber, kurzfristig Beschäftigte und Entgelte bis 2.000 €: Wenn dort
+      Kranken-, Pflege- oder Arbeitslosenbeiträge abgezogen wurden, war es
+      dieser Fehler. Ein Entwurf wird mit „Abrechnung vorbereiten" richtig
+      neu gerechnet; für einen freigegebenen Monat gibt es „Abrechnungen
+      prüfen" — **dort bitte jede Abweichung ansehen, bevor du sie
+      übernimmst** (siehe unten, §343).
+
+**Die Entscheidung.** Heute ist die Maske ein Rechner aus eingegebenen Zahlen.
+Das hat Grenzen, die sich nicht wegprogrammieren lassen:
+
+- Eingetippte Stunden stehen nur in dieser einen Abrechnung. Die Datei für
+  das Lohnbüro und die Zuschläge kommen aus der Zeiterfassung — dort fehlen
+  sie.
+- Nacht-, Sonntags- und Feiertagszuschläge rechnet der Weg nicht. Die Maske
+  fragt nach den Stunden und sagt jetzt dazu, dass daraus nichts wird.
+- „Abrechnungen prüfen" (die Aufrollung) rechnet jeden freigegebenen Monat
+  aus Stammdaten und Zeiterfassung nach. Eine von Hand gerechnete Abrechnung
+  erscheint dort als Abweichung — als Rückforderung oder Nachzahlung, die es
+  nicht gibt. **Das ist noch nicht behoben (§343); bis dahin: Abweichungen
+  bei Abrechnungen mit der Marke „von Hand" nicht übernehmen.**
+
+- [ ] **Entscheide, was der Knopf sein soll:**
+  - *Eine Person neu rechnen* (mein Vorschlag): derselbe Weg wie der
+    Lohnlauf, nur für EINE Person — aus Stammdaten und Zeiterfassung, mit
+    Pfändung, Einmalzahlung und allem anderen. Was jemand ausnahmsweise von
+    Hand ändern will (etwa Stunden, die nicht gestempelt wurden), wird als
+    benannte Abweichung eingegeben und steht so an der Abrechnung. Dann gibt
+    es EINE Rechnung, und die Ablehnungen von heute fallen weg.
+  - *Der freie Rechner bleibt*, wie er jetzt ist: mit den Stammdaten, mit den
+    Ablehnungen und mit der Marke. Dann gehört mit dem ersten Kunden
+    besprochen, wofür er gedacht ist — und die Aufrollung lässt solche
+    Abrechnungen aus.
+- [ ] **Soll der Lohnlauf eine von Hand gerechnete Abrechnung neu rechnen?**
+      Heute ja, solange sie ein Entwurf ist — das war immer so; neu ist, dass
+      er es SAGT (an der Zeile steht dann, dass dort eine von Hand gerechnete
+      stand, mit ihren Zahlen). Die Alternative: Er lässt sie stehen, bis
+      jemand sie ausdrücklich freigibt oder zurückgibt. Mein Vorschlag: so
+      lassen, bis über den ersten Punkt entschieden ist.
+- [ ] **Braucht die Abrechnung von Hand die Freigabe des Monats?** Der
+      Lohnlauf rechnet erst, wenn die Standortleitung den Monat freigegeben
+      hat (§136) — weil er die Zeiterfassung liest. Die Maske liest sie nicht
+      und rechnet deshalb auch in einem offenen Monat. Für die
+      Geschäftsführung halte ich das für richtig (eine Abschlagszahlung, ein
+      Austritt mitten im Monat). Ob auch die Standortleitung das können soll,
+      hängt an der Frage darüber: „Darf die Standortleitung Löhne sehen?"
+
+Ich habe an diesen drei Punkten nichts entschieden. Bis du es tust, bleibt es,
+wie es jetzt ist.
+
 ### 🟡 Entscheiden: Darf die Standortleitung Löhne sehen? — gefunden am 09.12.
 
 Das Programm beantwortet die Frage heute an zwei Stellen verschieden.

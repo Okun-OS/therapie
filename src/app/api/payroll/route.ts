@@ -2,8 +2,17 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole, resolveCustomerId } from '@/lib/session'
 import { allowedLocationScope, assertEmployeeAccess } from '@/lib/scope'
-import { calculatePayroll, type PayrollInput } from '@/lib/payroll-engine'
-import { hinweiseErsetzen, hinweiseLesen, zurPerson, istBetriebssache } from '@/lib/lohnhinweise'
+import { calculatePayroll } from '@/lib/payroll-engine'
+import { hinweiseErsetzen, hinweiseLesen, zurPerson, zumBetrieb, istBetriebssache } from '@/lib/lohnhinweise'
+import { abrechnungsFelder } from '@/lib/payroll-monat'
+import { svTageImMonat } from '@/lib/teilmonat'
+import { lohnjahrOderFehler } from '@/lib/lohnjahre'
+import { umlageGrundlagen } from '@/lib/umlagen-lauf'
+import { bavFuerMonat } from '@/lib/bav-lauf'
+import { kaufmaennisch } from '@/lib/runden'
+import {
+  NICHT_BESCHAEFTIGT, sperrgruende, sperrtext, eingabeVonHand, hinweiseVonHand, meldungenVerteilen,
+} from '@/lib/einzelabrechnung'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +28,10 @@ export const dynamic = 'force-dynamic'
  * 2. POST hat den ganzen Anfragekörper in die Datenbank geschrieben, samt
  *    Brutto und Netto. Damit bestimmte der Browser, was ausgezahlt wird.
  *    Jetzt liefert er nur noch die Bemessungsgrundlagen; gerechnet wird hier.
+ *
+ * §342 Und ein drittes: POST — die einzelne Abrechnung von Hand — rechnete an
+ * den Lohn-Stammdaten vorbei. Was daran falsch war und was jetzt gilt, steht
+ * in `lib/einzelabrechnung.ts`.
  */
 
 /** Die Abrechnung samt Prüfung, dass der Aufrufer sie überhaupt sehen darf. */
@@ -83,6 +96,14 @@ export async function POST(req: NextRequest) {
   const employeeId = typeof body.employeeId === 'string' ? body.employeeId : ''
   const year = Number(body.year)
   const month = Number(body.month)
+  /*
+   * §342 `vorschau`: rechnen, prüfen, antworten — und nichts schreiben.
+   *
+   * Die Maske rechnete ihre Vorschau im Browser, mit dem, was eingegeben war, und ohne die Stammdaten; gespeichert
+   * wurde dann, was DIESE Stelle rechnete. Zwei Rechnungen, die sich unterscheiden konnten, und die im Browser
+   * wusste nichts von einer Pfändung. Jetzt gibt es eine: Die Vorschau ist derselbe Weg bis vor das Speichern.
+   */
+  const vorschau = body.vorschau === true
 
   if (!employeeId || !year || !month || month < 1 || month > 12) {
     return NextResponse.json(
@@ -115,45 +136,75 @@ export async function POST(req: NextRequest) {
     }, { status: 409 })
   }
 
-  const zahl = (v: unknown) => {
-    const n = Number(v)
-    return Number.isFinite(n) && n >= 0 ? n : 0
+  // Für ein Jahr ohne geprüfte Rechengrößen wird nicht gerechnet — das gehört gesagt, bevor irgendetwas
+  // nachgeschlagen wird, das diese Größen braucht.
+  let groessen
+  try {
+    groessen = lohnjahrOderFehler(year)
+  } catch (fehler) {
+    return NextResponse.json(
+      { error: fehler instanceof Error ? fehler.message : 'Berechnung nicht möglich' },
+      { status: 400 },
+    )
   }
+
   const profil = await prisma.employeePayrollProfile.findUnique({ where: { employeeId } })
 
-  // Der Browser liefert nur die Bemessungsgrundlagen. Was daraus wird,
-  // entscheidet der Rechenkern — nicht der Absender.
-  const eingabe: PayrollInput = {
-    jahr: year,
-    hourlyWage: body.hourlyWage != null ? zahl(body.hourlyWage) : undefined,
-    monthlyWage: body.monthlyWage != null ? zahl(body.monthlyWage) : undefined,
-    regularHours: zahl(body.regularHours),
-    overtimeHours: zahl(body.overtimeHours),
-    nightHours: zahl(body.nightHours),
-    sundayHours: zahl(body.sundayHours),
-    holidayHours: zahl(body.holidayHours),
-    saturdayHours: zahl(body.saturdayHours),
-    vacationDays: zahl(body.vacationDays),
-    sickDays: zahl(body.sickDays),
-    nightSurcharge: body.nightSurcharge != null ? zahl(body.nightSurcharge) : undefined,
-    sundaySurcharge: body.sundaySurcharge != null ? zahl(body.sundaySurcharge) : undefined,
-    holidaySurcharge: body.holidaySurcharge != null ? zahl(body.holidaySurcharge) : undefined,
-    saturdaySurcharge: body.saturdaySurcharge != null ? zahl(body.saturdaySurcharge) : undefined,
-    taxClass: ([1, 2, 3, 4, 5, 6].includes(Number(body.taxClass))
-      ? Number(body.taxClass) : 1) as PayrollInput['taxClass'],
-    childCount: zahl(body.childCount),
-    hasChildren: profil?.hatKinder ?? mitarbeiter.hasChildren ?? undefined,
-    childrenUnder25: profil?.kinderUnter25 ?? undefined,
-    insuranceType: body.insuranceType === 'PKV' ? 'PKV' : 'GKV',
-    pkvMonthly: body.pkv != null ? zahl(body.pkv) : (profil?.pkvBeitrag ?? undefined),
-    zusatzbeitragPercent: profil?.zusatzbeitrag ?? undefined,
-    rvExempt: profil?.rentenversicherungspflichtig === false,
-    freibetragMonat: profil?.freibetragMonat ?? undefined,
-    hinzurechnungMonat: profil?.hinzurechnungMonat ?? undefined,
-    faktor: profil?.faktor ?? undefined,
-    churchTax: body.churchTax === true,
-    bundesland: typeof body.bundesland === 'string' ? body.bundesland : (profil?.bundesland ?? undefined),
+  // §122 Ein- und Austritt: Wer in diesem Monat nicht beschäftigt war, bekommt keine Abrechnung — auch nicht von
+  // Hand. Ein Teilmonat kürzt Gehalt und Bemessungsgrenzen, wie im Lohnlauf.
+  const teil = svTageImMonat(year, month, profil?.eintrittsdatum, profil?.austrittsdatum)
+  if (!teil.beschaeftigt) {
+    return NextResponse.json({ error: NICHT_BESCHAEFTIGT }, { status: 409 })
   }
+
+  /*
+   * §342 Was nur der Lohnlauf berücksichtigt — gibt es davon etwas, wird hier nicht daran vorbeigerechnet.
+   *
+   * Jede Abfrage fragt, was der Lauf an seiner Stelle fragt: die Einmalzahlungen des Monats
+   * (`monatsGrundlagen`), die Korrekturen mit diesem Ausgleichsmonat (offen UND ausgeglichen — auch die schon
+   * ausgeglichene steckt in der Auszahlung), die laufenden Pfändungen (`pfaendungFuerMonat`), die Verträge zur
+   * Altersvorsorge (`bavFuerMonat` selbst) und die Kurzarbeit-Zeile des Monats (`kurzarbeitFuerMonat`).
+   */
+  const [boni, korrekturen, pfaendungen, altersvorsorge, kurzarbeit] = await Promise.all([
+    prisma.payrollBonus.findMany({
+      where: { customerId, jahr: year, monat: month, employeeId },
+      select: { betrag: true },
+    }),
+    prisma.payrollCorrection.count({
+      where: { customerId, employeeId, ausgleichJahr: year, ausgleichMonat: month, status: { in: ['offen', 'ausgeglichen'] } },
+    }),
+    prisma.pfaendung.count({ where: { employeeId, customerId, aktiv: true, erledigtAm: null } }),
+    bavFuerMonat(employeeId, customerId, year, month, groessen),
+    prisma.kurzarbeitMonat.findUnique({
+      where: { employeeId_jahr_monat: { employeeId, jahr: year, monat: month } },
+      select: { customerId: true },
+    }),
+  ])
+  const gruende = sperrgruende({
+    einmalzahlung: kaufmaennisch(boni.reduce((s, b) => s + b.betrag, 0)),
+    korrekturen,
+    pfaendungen,
+    altersvorsorge: altersvorsorge.ergebnis !== null,
+    kurzarbeit: !!kurzarbeit && kurzarbeit.customerId === customerId,
+  })
+  if (gruende.length > 0) {
+    return NextResponse.json({ error: sperrtext(gruende) }, { status: 409 })
+  }
+
+  // §159 Die Umlagen dieses Monats — dieselbe Stelle wie im Lohnlauf.
+  const umlagen = await umlageGrundlagen(customerId, year, month)
+
+  // Der Browser liefert nur die Bemessungsgrundlagen. Was daraus wird,
+  // entscheidet der Rechenkern — nicht der Absender. Und was der Browser nicht
+  // liefert, kommt aus den Lohn-Stammdaten.
+  const eingabe = eingabeVonHand(body, profil, {
+    jahr: year,
+    monat: month,
+    svTage: teil.svTage,
+    umlagesaetze: umlagen.saetzeFuer(profil?.krankenkasse),
+    umlagepflichtigU1: umlagen.u1Pflichtig,
+    hatKinderLautAkte: mitarbeiter.hasChildren,
+  })
 
   let r
   try {
@@ -165,6 +216,18 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Was an dieser Abrechnung steht: zuerst, dass sie von Hand gerechnet ist und wo sie von den Stammdaten
+  // abweicht; dann, was der Rechenkern zu ihr meldet. Was er zum Betrieb meldet, steht beim Betrieb.
+  const meldungen = meldungenVerteilen(r.warnings, istBetriebssache, !profil?.krankenkasse)
+  const hinweise = [
+    ...hinweiseVonHand(profil, eingabe, r.surchargesTotal),
+    ...meldungen.abrechnung.map(text => ({ art: 'hinweis' as const, text })),
+  ]
+
+  if (vorschau) {
+    return NextResponse.json({ vorschau: true, ergebnis: r, hinweise, betrieb: meldungen.betrieb })
+  }
+
   const daten = {
     employeeName: mitarbeiter.name,
     locationId: mitarbeiter.locationId,
@@ -172,46 +235,41 @@ export async function POST(req: NextRequest) {
     status: 'draft',
     hourlyWage: eingabe.hourlyWage ?? null,
     monthlyWage: eingabe.monthlyWage ?? null,
-    regularHours: eingabe.regularHours,
-    overtimeHours: eingabe.overtimeHours,
-    nightHours: eingabe.nightHours,
-    sundayHours: eingabe.sundayHours,
-    holidayHours: eingabe.holidayHours,
-    saturdayHours: eingabe.saturdayHours,
-    vacationDays: Math.round(eingabe.vacationDays),
-    sickDays: Math.round(eingabe.sickDays),
     taxClass: eingabe.taxClass,
     childCount: eingabe.childCount,
     insuranceType: eingabe.insuranceType,
     pkv: eingabe.pkvMonthly ?? null,
     churchTax: eingabe.churchTax,
     bundesland: eingabe.bundesland ?? null,
-    brutto: r.brutto,
-    surchargesTotal: r.surchargesTotal,
-    steuerfreieZuschlaege: r.steuerfreieZuschlaege,
-    svfreieZuschlaege: r.svfreieZuschlaege,
-    steuerBrutto: r.steuerBrutto,
-    svBrutto: r.svBrutto,
     /*
-     * §334 Was in diesem Monat beitragspflichtig war — auch auf diesem Weg, und bei JEDEM Überschreiben.
+     * §342 Die gerechneten Felder — dieselbe Liste wie im Lohnlauf (`abrechnungsFelder`), nicht eine eigene.
      *
-     * Die beiden Angaben gehören zum SV-Brutto, das eine Zeile darüber steht. Schriebe dieser Weg sie nicht mit,
-     * behielte ein Entwurf, den die Vorbereitung des Monats angelegt hat und der hier überschrieben wird, die
-     * Angaben der ALTEN Rechnung neben dem neuen Brutto — und die nächste Einmalzahlung des Jahres rechnete ihre
-     * Jahresgrenze mit einem Monat, den es so nicht mehr gibt.
+     * Hier stand eine eigene, kürzere. Überschrieb dieser Weg einen Entwurf des Lohnlaufs, blieb stehen, was sie
+     * nicht nannte: die Beschäftigungsart, die Pauschsteuer, die Umlagen, die SV-Tage, eine Einmalzahlung samt
+     * ihrer Steuer — neben einem neuen Brutto. (§334 hatte zwei solche Felder schon einzeln nachgetragen.)
      */
-    beitragspflichtigRv: r.beitragspflichtigRv,
-    beitragspflichtigKv: r.beitragspflichtigKv,
-    lohnsteuer: r.lohnsteuerMonthly,
-    kirchensteuer: r.kirchensteuerMonthly,
-    soli: r.soliMonthly,
-    rvAN: r.rvAN, kvAN: r.kvAN, pvAN: r.pvAN, avAN: r.avAN,
-    totalDeductions: r.totalDeductions,
-    netto: r.netto,
-    rvAG: r.rvAG, kvAG: r.kvAG, pvAG: r.pvAG, avAG: r.avAG,
-    totalAgCost: r.totalAgCost,
-    grundlage: r.grundlage,
+    ...abrechnungsFelder({
+      regularHours: eingabe.regularHours,
+      overtimeHours: eingabe.overtimeHours,
+      // Fortgezahlte Stunden kennt dieser Weg nicht getrennt: Was eingegeben ist, sind die bezahlten Stunden.
+      ausfallHours: 0,
+      nightHours: eingabe.nightHours,
+      sundayHours: eingabe.sundayHours,
+      holidayHours: eingabe.holidayHours,
+      saturdayHours: eingabe.saturdayHours,
+      vacationDays: eingabe.vacationDays,
+      sickDays: eingabe.sickDays,
+    }, r),
+    // Was nur der Lohnlauf kennt. Oben ist geprüft, dass es für diese Person und diesen Monat nichts davon gibt —
+    // hier steht es deshalb ausdrücklich auf null, damit von einem Entwurf davor nichts übrig bleibt.
+    korrekturNetto: 0,
+    pfaendungBetrag: 0,
+    bavMinderungSteuer: 0,
+    bavMinderungSv: 0,
+    bavZuschussAG: 0,
+    kugFiktivEntgelt: 0,
     auszahlungsbetrag: r.netto,
+    vonHand: true,
   }
 
   const entry = await prisma.payrollEntry.upsert({
@@ -221,19 +279,26 @@ export async function POST(req: NextRequest) {
   })
 
   /*
-   * §338 Was der Rechenkern zu dieser Abrechnung meldet, steht danach an ihr — und ersetzt, was ein früherer
-   * Lauf zu derselben Person gesagt hat: Die Hinweise gehören zu der Rechnung, die jetzt dasteht. Die Hinweise
-   * zum Betrieb bleiben, wie sie sind; über sie entscheidet die Vorbereitung des ganzen Monats.
+   * §338 Was zu dieser Abrechnung zu sagen ist, steht danach an ihr — und ersetzt, was ein früherer Lauf zu
+   * derselben Person gesagt hat: Die Hinweise gehören zu der Rechnung, die jetzt dasteht.
+   *
+   * §342 Die Hinweise zum Betrieb: Hier stand `lassen` — zu Recht, solange dieser Weg ohne die Umlagesätze
+   * rechnete und der Rechenkern deshalb jedes Mal meldete, sie seien nicht hinterlegt. Jetzt rechnet er mit ihnen,
+   * und was er zum Betrieb meldet, stimmt. Es kommt dazu (`ergaenzen`), wie beim Lauf eines Standorts: Entfernt
+   * wird nichts, denn über den übrigen Betrieb weiß eine einzelne Abrechnung nichts.
    */
   await hinweiseErsetzen(prisma, {
     customerId, year, month,
     erstelltVon: session.name ?? session.userId,
     personen: [employeeId],
-    betrieb: 'lassen',
-    zeilen: r.warnings.filter(w => !istBetriebssache(w)).map(w => zurPerson(mitarbeiter, 'hinweis', w)),
+    betrieb: 'ergaenzen',
+    zeilen: [
+      ...hinweise.map(h => zurPerson(mitarbeiter, h.art, h.text)),
+      ...meldungen.betrieb.map(zumBetrieb),
+    ],
   })
 
-  return NextResponse.json({ entry, warnings: r.warnings })
+  return NextResponse.json({ entry, warnings: r.warnings, hinweise, betrieb: meldungen.betrieb })
 }
 
 export async function PATCH(req: NextRequest) {

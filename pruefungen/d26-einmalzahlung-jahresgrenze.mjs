@@ -339,14 +339,31 @@ check('3.000 € im Monat, 3.000 € Weihnachtsgeld, dieselben acht Monate fehle
 // ══ G. Der zweite Weg, eine Abrechnung zu speichern ══════════════════════════
 console.log('\n=== G. Eine einzelne Abrechnung von Hand neu rechnen ===')
 const vorher = { rv: r.gespeichert?.beitragspflichtigRv, kv: r.gespeichert?.beitragspflichtigKv }
-const vonHand = await sende(gf, '/api/payroll', 'POST', {
+const maske = {
   employeeId: personId, year: JAHR, month: MONAT, monthlyWage: 7000, regularHours: 160, overtimeHours: 0,
   taxClass: 1, childCount: 0, insuranceType: 'GKV', churchTax: false,
-})
-const nachher = await prisma.payrollEntry.findUnique({ where: { employeeId_year_month: { employeeId: personId, year: JAHR, month: MONAT } } })
-check('Der Entwurf der Vorbereitung trug 6.000 € und 6.000 € (Gehalt und Prämie zu je 3.000 €); von Hand mit 7.000 € neu gerechnet, stehen 7.000 € zur Rente und 5.812,50 € zur Krankenversicherung da — die Angaben folgen dem neuen SV-Brutto',
+}
+const lesen = () => prisma.payrollEntry.findUnique({ where: { employeeId_year_month: { employeeId: personId, year: JAHR, month: MONAT } } })
+/*
+ * §342 Solange die Prämie für den Monat erfasst ist, rechnet der Einzelweg nicht: Er kennt keine Einmalzahlung —
+ * die 3.000 € gingen verloren. (Bis dahin überschrieb er an dieser Stelle den Entwurf samt Prämie, und diese
+ * Prüfung hielt nur fest, dass die beiden Angaben dem neuen SV-Brutto folgen.) Erst wird also die Ablehnung
+ * geprüft, dann die Prämie entfernt — der Entwurf trägt weiter die 6.000 € und 6.000 € des Laufs —, und dann das,
+ * worum es hier geht: dass der Weg schreibt.
+ */
+const mitPraemie = await sende(gf, '/api/payroll', 'POST', maske)
+const unberuehrt = await lesen()
+check('§342 Mit der erfassten Prämie lehnt der Einzelweg ab und nennt sie (3.000,00 €) — der Entwurf des Laufs steht unverändert da',
+  mitPraemie.status === 409 && /für diesen Monat ist eine Einmalzahlung erfasst \(3\.000,00 €\)/.test(mitPraemie.body?.error ?? '')
+    && cent(unberuehrt?.beitragspflichtigRv) === 600000 && cent(unberuehrt?.sonstigeBezuege) === 300000 && String(unberuehrt?.updatedAt) === String(r.gespeichert?.updatedAt),
+  `HTTP ${mitPraemie.status} ${mitPraemie.body?.error ?? ''} · ${unberuehrt?.beitragspflichtigRv} · Einmalzahlung ${unberuehrt?.sonstigeBezuege}`)
+await prisma.payrollBonus.deleteMany({ where: { employeeId: personId, jahr: JAHR, monat: MONAT } })
+const vonHand = await sende(gf, '/api/payroll', 'POST', maske)
+const nachher = await lesen()
+check('Der Entwurf der Vorbereitung trug 6.000 € und 6.000 € (Gehalt und Prämie zu je 3.000 €); ohne die Prämie von Hand mit 7.000 € neu gerechnet, stehen 7.000 € zur Rente und 5.812,50 € zur Krankenversicherung da — die Angaben folgen dem neuen SV-Brutto, und von der Prämie des Entwurfs davor ist nichts übrig',
   cent(vorher.rv) === 600000 && cent(vorher.kv) === 600000 && vonHand.status === 200
-    && cent(nachher?.svBrutto) === 700000 && cent(nachher?.beitragspflichtigRv) === 700000 && cent(nachher?.beitragspflichtigKv) === 581250,
+    && cent(nachher?.svBrutto) === 700000 && cent(nachher?.beitragspflichtigRv) === 700000 && cent(nachher?.beitragspflichtigKv) === 581250
+    && cent(nachher?.sonstigeBezuege) === 0 && cent(nachher?.brutto) === 700000,
   `HTTP ${vonHand.status} ${vonHand.body?.error ?? ''} · vorher ${vorher.rv}/${vorher.kv} · nachher ${nachher?.beitragspflichtigRv}/${nachher?.beitragspflichtigKv} · SV-Brutto ${nachher?.svBrutto}`)
 check('GEGENPROBE: Die Zahlen sind andere als vorher und andere als die des vollen Jahres aus F — der Weg schreibt, er lässt nichts stehen',
   cent(nachher?.beitragspflichtigRv) !== cent(vorher.rv) && cent(nachher?.beitragspflichtigKv) !== cent(vorher.kv)

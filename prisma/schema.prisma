@@ -1769,6 +1769,14 @@ model PayrollEntry {
   // Auszahlungsbetrag, NICHT das Netto — steuerlich und sozialversicherungs-
   // rechtlich ist das Geld verdient, es geht nur an jemand anderen.
   pfaendungBetrag       Float    @default(0)
+  /// §342 Diese Abrechnung stammt aus der Eingabe („Einzelne Abrechnung von
+  /// Hand"), nicht aus dem Lohnlauf.
+  ///
+  /// Ein eigenes Merkmal an der Abrechnung und nicht nur ein Hinweis
+  /// daneben: Hinweise ersetzt jeder Lauf, die Abrechnung kann stehen
+  /// bleiben. Der Lohnlauf setzt es zurueck, wenn er die Abrechnung neu
+  /// rechnet — und sagt dann, dass er eine von Hand gerechnete ersetzt hat.
+  vonHand               Boolean  @default(false)
   // Meta
   approvedBy            String?
   approvedAt            String?

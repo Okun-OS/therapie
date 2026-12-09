@@ -29,6 +29,17 @@ Voraussetzungen: Datenbank läuft, `npm run seed` ist gelaufen, `npm run dev`
 läuft. Fehlt eine davon, sagt der Läufer das im Klartext, statt mit
 unverständlichen Fehlern abzubrechen.
 
+**Gegenproben** (§342): Ob eine Prüfung findet, was sie finden soll, zeigt
+`python3 pruefungen/gegenproben/laeufer.py <runde>` — er baut je Gegenprobe
+einen Fehler in den Quelltext, lässt die zugehörige Prüfung laufen und stellt
+die Zeile zurück. Die Runden stehen in `pruefungen/gegenproben/` (bisher
+`s342.py`: `ea`, `lh`, `d26`, `d27`, `d29`, `lvh`, `lhb`); `laeufer.py muster`
+prüft, ob jedes Muster noch genau eine Stelle trifft. Die Runden an der
+Schnittstelle und im Browser brauchen den Entwicklungsserver (`npm run dev`),
+weil der Quelltext sich während des Laufs ändert. Solange eine Runde läuft:
+nichts an `src/` und an den Prüfungen ändern, und den Läufer nicht ein zweites
+Mal aufrufen.
+
 **Damit ALLE Prüfungen laufen, braucht es mehr als das** (§304). Hier stand
 nur der Absatz oben — und genau so war auch der automatische Lauf auf GitHub
 eingerichtet: Er lud einen der drei Testdaten-Sätze, startete keinen
@@ -52,7 +63,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3503 Checks in 80 Prüfungen — gegen eine frische Datenbank, so wie auf
+3563 Checks in 81 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -134,10 +145,12 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `d22-bescheinigungen.mjs` | Arbeitsbescheinigung, Krankengeld, Mutterschaftszuschuss |
 | `../solver-service/test_kita_zwei_etagen.py` | **Im Rechendienst** — Abnahme des Kita-Regelpakets am wirklich gelösten Plan: leerer Lauf, schwerer Lauf, Notlauf (`python3 -m pytest test_kita_zwei_etagen.py -q`) |
 | `d25-abrechnung-geht-auf.mjs` | §332 Die Abrechnung geht auf — am laufenden Programm und AUF DEN CENT (die Lohn-Prüfungen davor vergleichen mit zwei Cent Toleranz). Eine eigene Person, deren Stammdaten jeder Fall selbst setzt: die vier Beitragszeilen ergeben die Summe, das Netto ist Brutto minus dem, was dasteht (2.000,15 € → 423,02 €, nicht 423,03 €); das Beispiel der Barmer (2.500 €, Zusatzbeitrag für sich: 182,50 + 41,13 €); der Zuschlag für Kinderlose gesondert (56,29 €, nicht 56,30 €); der halbe Cent (256,215 → 256,22 €); Übergangsbereich nach den Beispielen von Haufe (1.400 €: 99,26 / 129,10 €; 604 € kinderlos: 2,70 €) und nach den Hinweisen des GKV-Spitzenverbands (der Abschlag für Kinder kürzt nur den Arbeitnehmer: 950 € mit einem und mit drei Kindern, der Arbeitgeber beide Male 19,74 €); die Kirchenlohnsteuer abgeschnitten; eine Prämie in EINER Rechnung mit dem Gehalt (372,03 €, nicht 372,02 €). Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 — die Prüfung sagt es als Erstes, wenn das Jahr ein anderes ist |
-| `d26-einmalzahlung-jahresgrenze.mjs` | §334 Die anteilige Jahresgrenze einer Einmalzahlung — am laufenden Programm, auf den Cent, fest für Dezember 2026 (33 Checks). Eine eigene Person; ihre früheren Monate legt die Prüfung selbst in die Datenbank — mit und ohne die gespeicherte Angabe, mit Teilmonat, mit privat versicherten Monaten, mit Lücken. **A** Ein Monat über der Grenze zählt nur bis zur Grenze (1.252,34 € statt 1.186,72 €). **B** Eine frühere Einmalzahlung zählt mit ihrem beitragspflichtigen Teil (Haufe, Praxis-Beispiel 9: 4.425 € statt 2.875 €). **C** Ältere Abrechnungen ohne die Angabe: der Ersatz, mit Hinweis und Monat; eine beitragsfreie Abfindung zählt nicht mit. **D** Die Grenze aus SV-Tagen (Eintritt am 16. März: 285 Tage, kein Krankenbeitrag auf das Weihnachtsgeld — 508,59 € statt 762,89 €). **E** Je Zweig getrennt (bis Juni privat versichert: von 15.000 € Prämie sind 10.875 € beitragspflichtig). **F** Monate ohne Abrechnung: Der Hinweis steht, wo es etwas ausmachen kann, und nicht, wo nicht — und die Gegenprobe zeigt, was er wert ist (mit den fehlenden Monaten 508,59 € statt 1.033,59 €). **G** Der zweite Weg, eine Abrechnung zu speichern, schreibt die Angaben mit. **H** Die Aufrollung rechnet dieselbe Grenze wie die Abrechnung. Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 |
-| `d27-lohn-hinweise.mjs` | §338 Die Hinweise der Abrechnung werden gespeichert — an der Schnittstelle, fest für Dezember 2026 (30 Checks). Eigene Personen an einem EIGENEN Standort (damit es eine Leitung gibt, die sie nicht sehen darf). **A** Was der Lauf meldet, steht danach bei den Abrechnungen: zur Person (die Jahresgrenze einer Einmalzahlung, mit ihren Zahlen), zu einer Person ohne Abrechnung („es fehlt …"), zum Betrieb (der fehlende Umlagesatz) — und nur in ihrem Monat. **B** Ein zweiter Lauf ersetzt, er häuft nicht an (dieselben Texte, neue Zeilen). **C** Die Leitung eines anderen Standorts sieht die Hinweise zur Person nicht, die zum Betrieb schon; Beschäftigte sehen keine. **D** Ein Hinweis, dessen Grund behoben ist, verschwindet mit dem nächsten Lauf — nicht vorher. **E** Die Hinweise einer freigegebenen Abrechnung bleiben DIESELBEN Zeilen. **F** Der Einzelweg ersetzt die Hinweise der Person und lässt die zum Betrieb stehen. **G** Eine Korrektur steht auch nach dem zweiten Lauf noch da, mit ihrem Betrag (die Antwort nennt sie nur beim ersten). **H** Die Texte der Pfändung kommen an — sie gingen vorher nirgends hin |
+| `d26-einmalzahlung-jahresgrenze.mjs` | §334 Die anteilige Jahresgrenze einer Einmalzahlung — am laufenden Programm, auf den Cent, fest für Dezember 2026 (34 Checks). Eine eigene Person; ihre früheren Monate legt die Prüfung selbst in die Datenbank — mit und ohne die gespeicherte Angabe, mit Teilmonat, mit privat versicherten Monaten, mit Lücken. **A** Ein Monat über der Grenze zählt nur bis zur Grenze (1.252,34 € statt 1.186,72 €). **B** Eine frühere Einmalzahlung zählt mit ihrem beitragspflichtigen Teil (Haufe, Praxis-Beispiel 9: 4.425 € statt 2.875 €). **C** Ältere Abrechnungen ohne die Angabe: der Ersatz, mit Hinweis und Monat; eine beitragsfreie Abfindung zählt nicht mit. **D** Die Grenze aus SV-Tagen (Eintritt am 16. März: 285 Tage, kein Krankenbeitrag auf das Weihnachtsgeld — 508,59 € statt 762,89 €). **E** Je Zweig getrennt (bis Juni privat versichert: von 15.000 € Prämie sind 10.875 € beitragspflichtig). **F** Monate ohne Abrechnung: Der Hinweis steht, wo es etwas ausmachen kann, und nicht, wo nicht — und die Gegenprobe zeigt, was er wert ist (mit den fehlenden Monaten 508,59 € statt 1.033,59 €). **G** Der zweite Weg, eine Abrechnung zu speichern: lehnt ab, solange die Prämie erfasst ist (§342), und schreibt ohne sie die Angaben mit — von der Prämie des Entwurfs davor bleibt nichts. **H** Die Aufrollung rechnet dieselbe Grenze wie die Abrechnung. Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 |
+| `d27-lohn-hinweise.mjs` | §338 Die Hinweise der Abrechnung werden gespeichert — an der Schnittstelle, fest für Dezember 2026 (31 Checks). Eigene Personen an einem EIGENEN Standort (damit es eine Leitung gibt, die sie nicht sehen darf). **A** Was der Lauf meldet, steht danach bei den Abrechnungen: zur Person (die Jahresgrenze einer Einmalzahlung, mit ihren Zahlen), zu einer Person ohne Abrechnung („es fehlt …"), zum Betrieb (der fehlende Umlagesatz) — und nur in ihrem Monat. **B** Ein zweiter Lauf ersetzt, er häuft nicht an (dieselben Texte, neue Zeilen). **C** Die Leitung eines anderen Standorts sieht die Hinweise zur Person nicht, die zum Betrieb schon; Beschäftigte sehen keine. **D** Ein Hinweis, dessen Grund behoben ist, verschwindet mit dem nächsten Lauf — nicht vorher. **E** Die Hinweise einer freigegebenen Abrechnung bleiben DIESELBEN Zeilen. **F** Der Einzelweg: lehnt ab, solange das Weihnachtsgeld erfasst ist — die Hinweise des Laufs bleiben dieselben Zeilen (§342); ohne es ersetzt er die Hinweise der Person (darunter „von Hand gerechnet" und die Abweichung von den Stammdaten) und entfernt und verdoppelt beim Betrieb nichts. **G** Eine Korrektur steht auch nach dem zweiten Lauf noch da, mit ihrem Betrag (die Antwort nennt sie nur beim ersten). **H** Die Texte der Pfändung kommen an — sie gingen vorher nirgends hin |
 | `d28-einmalzahlung-sonderformen.mjs` | §335 Eine Einmalzahlung im Minijob, in der kurzfristigen Beschäftigung und im Übergangsbereich — am laufenden Programm, fest für Dezember 2026 (24 Checks). Eine eigene Person, deren Stammdaten die Prüfung von Abschnitt zu Abschnitt umstellt. **A** Minijob 550 € + 300 €: die Sätze des Gesetzes auf den GANZEN Betrag (30,60 € Eigenanteil, 127,50 € und 110,50 € Pauschalen, 17,00 € Pauschsteuer) — vorher 83,25 € Abzug. **B** Mit Befreiung kein Abzug. **C** Minijob-Zentrale, Beispiel 1 (600 € + 600 €): gerechnet als Minijob, gesagt wird „650,00 € — über der Grenze". **D** Minijob OHNE Pauschsteuer: keine Pauschsteuer, Lohnsteuer nach den Steuermerkmalen, der Beleg (als PDF gelesen) behauptet nichts anderes, der Jahresabschluss bescheinigt den Lohn — vorher wurde beides zugleich gebucht. **E** Kurzfristig: beitragsfrei, auch die Prämie. **F** Übergangsbereich 700 € + 300 €: auf den Cent das durchgerechnete Beispiel 7 der TK für 1.000 €. **G** Über der Obergrenze (1.900 € + 300 €): Beiträge aus dem tatsächlichen Entgelt. **H** Gegenprobe: der Regelfall, unverändert |
+| `d29-einzelabrechnung.mjs` | §342 Die einzelne Abrechnung von Hand — am laufenden Programm, fest für Dezember 2026 (59 Checks). Zwei eigene Personen (eine ohne Lohn-Stammdaten) und eine eigene Krankenkasse mit eigenen Umlagesätzen. **A** Minijob: von Hand wie im Lauf — 19,80 € Abzug (vorher 116,33 €) —, und in JEDER gespeicherten Spalte dasselbe; die Spalten liest die Prüfung aus dem Datenmodell. **B** Übergangsbereich und Regelfall (Sachsen, Kirchensteuer, das leere Bundesland der Maske). **C** Was eingegeben ist, gilt, und steht als Abweichung an der Abrechnung. **D** Sechs Lagen, die nur der Lauf rechnen kann (Einmalzahlung, Korrektur — auch die ausgeglichene —, Pfändung, Altersvorsorge, Kurzarbeit, nicht beschäftigt) und die freigegebene Abrechnung: abgelehnt mit dem Grund, schon die Vorschau, nichts geschrieben; der Lauf berücksichtigt jede wirklich; ist sie entfernt, rechnet der Weg wieder. **E** Kein Feld des Entwurfs davor bleibt stehen — auf BEIDEN Wegen (jede Spalte trägt vorher einen Wert, den keine Rechnung ergibt). **F** Die Vorschau schreibt nichts und zeigt Zahlen und Hinweise, die danach gespeichert werden. **G** Teilmonat. **H** Der Lauf rechnet einen von Hand gerechneten Entwurf neu und sagt es, einmal. **I** Hinweise zum Betrieb: ergänzt, nicht verdoppelt, nichts entfernt; ohne Kasse an der Person geht nichts an den Betrieb. **J** Ohne Lohn-Stammdaten. **K** Rechte — und der Absender bestimmt weder Brutto und Netto noch Auszahlung, Freigabe, Beschäftigungsart oder das Merkmal (stand bis §342 in `d9`). Die U1 hängt an der Größe des Betriebs: Die Prüfung liest, ob er teilnimmt |
 | `browser/lohn-hinweise.mjs` | **Nicht im Gesamtlauf** — §338 die Abrechnungsseite im Browser, mit einem EIGENEN Betrieb (50 Checks). Der Lauf wird aus dem LEEREN Monat gestartet, mit dem Knopf, der dort steht (den gab es vorher nicht — das fand der erste Lauf dieser Prüfung). Danach: der Kasten über der Liste (wer keine Abrechnung hat, nach dem Grund; was den Betrieb betrifft), die Marke an der Abrechnung, die aufgeklappten Hinweise; nach dem Neuladen steht alles noch da; ein zweiter Lauf häuft nicht an, ein behobener Hinweis verschwindet. Die letzte Anfrage gewinnt (die Antwort für den November wird aufgehalten, bis der Dezember dasteht); während des Ladens steht nichts vom alten Monat da; ein Fehler sieht aus wie ein Fehler — auch das Kennwort `offline` und, in einem Fenster ohne den Dienst, die gescheiterte Anfrage selbst. Die vier Knöpfe, die mit den geladenen Abrechnungen etwas tun („CSV Export", „Belege zustellen", „SEPA-Datei", „DATEV-Export"), stehen nur da, wenn Abrechnungen DIESES Monats geladen sind — nicht im leeren Monat, nicht beim Laden, nicht nach einem Fehler. Und die Antwort auf den LAUF wird aufgehalten, während jemand weiterblättert: Danach lädt die Seite den Monat, der dasteht, nicht den des Klicks (Abschnitt 5b — er war rot, bevor das Programm geändert wurde), klappt dessen Hinweise nicht auf, und die Meldung sagt, für welchen Monat gerechnet wurde. Die Maske der Einmalzahlungen gehört zu ihrem Monat (Abschnitt 8b, ebenfalls erst rot): Auskunft und Bestätigung bleiben beim Blättern nicht stehen, und eine Eingabe, deren Antwort erst nach dem Blättern kommt, stellt nicht die Liste des alten Monats in die Maske des neuen. Dieselbe Seite für die Standortleitung (`/admin/payroll`), mit dem Verweis zum Monatsabschluss, den die Geschäftsführung nicht bekommt. Die Auskunft beim Erfassen einer Abfindung. Gemessen wird die Lesbarkeit JEDES Elements mit eigenem Text. §335 Dazu die Maske der Lohn-Stammdaten (`/company/employees`): Der Haken „2 % Pauschsteuer" erklärt sich — ohne ihn wird nach den Steuermerkmalen besteuert, mit ihm trägt der Arbeitgeber pauschal; wer zum ersten Mal „Minijob" wählt, bekommt ihn vorgesetzt, wer schon ohne gespeichert hat, nicht. Gespeichert wird dabei nichts. `node --env-file=.env pruefungen/browser/lohn-hinweise.mjs`, Bilder mit `KITA_BILDER=<Ordner>` |
+| `browser/lohn-von-hand.mjs` | **Nicht im Gesamtlauf** — §342 die Maske „Einzelne Abrechnung von Hand" im Browser, mit einem EIGENEN Betrieb (40 Checks). Die Maske steht IM Fenster, auch auf einer Seite, die länger ist als drei Fenster (gemessen, bevor irgendetwas rollt — der erste Lauf konnte „Berechnen" nicht anklicken, weil die Maske unter dem Bildschirm lag); vorbelegt aus den Stammdaten, mit der vereinbarten Beschäftigungsart; das Ergebnis kommt vom Server (Minijob: 19,80 € Abzug, 530,20 € netto, 731,45 € beim Arbeitgeber mit den Umlagen der Kasse); wer etwas ändert, hat kein Ergebnis mehr, und eine aufgehaltene Antwort kommt nicht mehr auf den Bildschirm; wer die Person wechselt, fängt neu an, und späte Stammdaten schreiben nichts hinein; eine Pfändung: abgelehnt, mit dem Grund, ohne „Speichern"; scheitert das Speichern, bleibt die Maske offen und sagt es; solange gespeichert wird, ruht sie, und ein zweiter Klick schickt nichts noch einmal; gespeichert trägt die Zeile „von Hand", und der Satz dazu steht als erster unter ihren Hinweisen; der Lohnlauf danach sagt, dass dort eine von Hand gerechnete stand; hinter der offenen Maske den Monat gewechselt: Sie fängt neu an; ein Klick daneben schließt sie nicht, der Knopf am Ende schon; in Telefonbreite bricht kein Betrag um, und jede Beschriftung hält Abstand zum Rand |
 | `browser/lohnverwaltung.mjs` | **Nicht im Gesamtlauf** — die Masken im echten Browser. Braucht Playwright: `node pruefungen/browser/lohnverwaltung.mjs` |
 | `browser/massnahmen.mjs` | **Nicht im Gesamtlauf** — Maßnahmen im echten Dienstplan entscheiden. Braucht Playwright, den Rechendienst und `npm run seed:kita` |
 | `desktop/huelle.mjs` | **Nicht im Gesamtlauf** — das Programm für den Rechner: welche Anlage, welche Adressen draußen bleiben, was die Seite darf. Braucht Electron und einen Bildschirm: `npm run desktop:pruefen` |
@@ -676,3 +689,75 @@ später, mit der Auskunft „Haken null". Ein Helfer darf einen gescheiterten
 Schritt überleben, aber er gibt zurück, was geschah, und der Check druckt es
 mit aus. Dasselbe gilt für das Lesen: `innerText` liest auch Text, der nicht
 dargestellt wird — ob etwas DASTEHT, sagt `isVisible`.
+
+**Zwei Wege zum selben Ergebnis vergleicht man Spalte für Spalte — und die
+Liste der Spalten liest man aus dem Datenmodell (§342).** Die einzelne
+Abrechnung von Hand führte ihre eigene Liste dessen, was sie aus den
+Stammdaten nimmt, und ihre eigene dessen, was sie speichert; beide waren
+kürzer als die des Lohnlaufs, und an beiden hing ein Fehler (der Minijob als
+Regelfall; Felder des Entwurfs davor, die stehen blieben). Eine Prüfung, die
+dafür wieder eine Liste von Hand führt, erbt das Problem. `d29` liest die
+Spalten der Abrechnung aus dem Datenmodell (`Prisma.dmmf`), rechnet dieselbe
+Person auf beiden Wegen und nennt jede Spalte, die sich unterscheidet; und
+für „kein Feld bleibt stehen" trägt jede Spalte vorher einen Wert, den keine
+Rechnung ergibt. Eine neue Spalte ist damit geprüft, ohne dass jemand an die
+Prüfung denkt.
+
+**Was in der Datenbank steht, ist nicht der Ausgangszustand der Prüfung
+(§342).** Dreimal in einem Schritt: `d29` erwartete eine U1 von 2,4 % und war
+rot, weil der Betrieb der Entwicklungsdatenbank dafür zu groß ist — das
+Programm hatte recht, auf beiden Wegen. „Nichts ist entfernt" bestand, wenn
+nichts dastand, das entfernt werden konnte. Und eine Prüfung in `d9` hing an
+einer Abrechnung von Hand für eine Person der Beispieldaten — bis der Weg
+ablehnte, weil frühere Läufe derselben Prüfung dort Korrekturen hinterlassen
+hatten. Was eine Prüfung voraussetzt, legt sie selbst hin (eine eigene
+Person, eine eigene Zeile zum Betrieb); was sie nicht bestimmen kann (die
+Größe des Betriebs), liest sie und bildet die Erwartung daraus; und was ein
+Weg MELDET, liest sie aus seiner Antwort, nicht aus dem, was am Ende zufällig
+dasteht.
+
+**Eine Prüfung im Browser findet auch, wonach niemand gesucht hat — wenn man
+ihren ersten Fehler liest (§342).** Der erste Lauf von
+`browser/lohn-von-hand.mjs` brach beim ersten Klick ab: „Berechnen" war
+verdeckt. Das sah aus wie ein Fehler der Prüfung (ein Element im Weg) und
+war einer des Programms: Die Maske lag auf einer langen Seite 1.400 Pixel
+unter dem Bildschirm, weil eine Animation vom Juli jeden Dialog, der in der
+Seite steht, an die Seite bindet statt an das Fenster. Ein Bildschirmfoto in
+dem Augenblick hat es gezeigt — die abgedunkelte Seite und sonst nichts. Wer
+in so einem Fall den Klick erzwingt (`force`) oder das Element ins Bild
+rollt, macht die Prüfung grün und lässt den Fehler stehen. Jede eigene
+Prüfung im Browser arbeitet auf einer kurzen Seite (ein eigener Betrieb mit
+vier Personen); was von der LÄNGE der Seite abhängt, braucht eine lange
+Seite, und sei sie für den Augenblick künstlich verlängert.
+
+**„Läuft nicht über" heißt nicht „steht lesbar da" (§342).** Auf dem schmalen
+Bildschirm brachen die Beträge der Vorschau mitten in der Zahl um („− 94,50"
+in der einen Zeile, „€" in der nächsten), und eine Beschriftung stieß an den
+Rand. Gemessen war, dass nichts über die Breite hinausragt — und das stimmte.
+Gesehen hat es das Bildschirmfoto. Die erste Messung dafür sah wieder nichts:
+Sie fragte das Element nach seinen Flächen, und ein Betrag in einer
+Flex-Zeile ist EIN Kasten, auch wenn sein Text darin umbricht. Gemessen
+werden die Zeilen des Textes (`Range.getClientRects`) und der Abstand jeder
+Beschriftung zum Rand — beide erst, nachdem sie am alten Zustand rot waren.
+
+**Was man noch einmal braucht, liegt nicht im Arbeitsverzeichnis (§342).** Der
+Läufer der Gegenproben — das Werkzeug, das eine Zeile im Quelltext ersetzt,
+die Prüfung laufen lässt und die Zeile zurückstellt — lag seit §328 mit rund
+660 Mustern aus zwölf Schritten nur im Arbeitsverzeichnis der Sitzung. Am
+09.12.2026 wurde der Container ersetzt, mitten in §342: Weg war die
+uneingecheckte Arbeit von sechs Stunden (aus dem Protokoll der Sitzung wieder
+abgespielt) und der Läufer samt allen Mustern (nicht wiederherzustellen; ihre
+Ergebnisse stehen in `STAND.md`, die Muster selbst nirgends). Er liegt jetzt
+hier: `pruefungen/gegenproben/laeufer.py`, die Muster je Schritt in einer
+Datei daneben (`s342.py`). Frühere Muster kommen wieder dazu, wenn ihr
+Bereich angefasst wird. Und zwischen zwei Einchecken liegt keine Arbeit von
+Stunden mehr: Ein Schritt, der so groß ist, wird geteilt.
+
+**Solange eine Runde läuft, ruft niemand den Läufer ein zweites Mal auf — auch
+nicht für den Musterabgleich (§342).** Der Läufer notiert vor jeder
+Veränderung, was er gerade tut, damit ein abgeschossener Lauf seinen
+eingebauten Fehler nicht stehen lässt: Der nächste Start stellt die Datei
+zurück. Ein zweiter Aufruf WÄHREND einer Runde hielt deren Notiz für so einen
+Rest und stellte die Datei zurück — mitten in der Gegenprobe. Die Notiz trägt
+jetzt die Nummer ihres Prozesses; lebt er, endet der zweite Aufruf mit einer
+Meldung und fasst nichts an.

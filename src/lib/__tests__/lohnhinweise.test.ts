@@ -21,15 +21,17 @@ const g = (id: string, employeeId: string | null, art: string, text: string, ers
   ({ id, employeeId, employeeName: employeeName ?? (employeeId === anna.id ? anna.name : employeeId === bert.id ? bert.name : null), art, text, erstelltAm })
 
 describe('Was für Hinweise es gibt', () => {
-  it('acht Arten, jede mit einem Wort für die Seite', () => {
+  it('neun Arten, jede mit einem Wort für die Seite', () => {
+    // §342 Die neunte: „vonHand" — die Abrechnung stammt aus der Eingabe, nicht aus dem Lohnlauf.
     expect(Object.keys(HINWEISARTEN).sort()).toEqual(
-      ['ausgeglichen', 'betrieb', 'hinweis', 'nichtBeschaeftigt', 'ohneFreigabe', 'unvollstaendig', 'veraltet', 'verschoben'])
+      ['ausgeglichen', 'betrieb', 'hinweis', 'nichtBeschaeftigt', 'ohneFreigabe', 'unvollstaendig', 'veraltet', 'verschoben', 'vonHand'])
     for (const wort of Object.values(HINWEISARTEN)) expect(wort.length).toBeGreaterThan(5)
   })
 
-  it('drei davon sagen, dass es KEINE Abrechnung gibt — die anderen fünf nicht', () => {
+  it('drei davon sagen, dass es KEINE Abrechnung gibt — die anderen sechs nicht', () => {
     expect(Object.keys(HINWEISARTEN).filter(istOhneAbrechnung).sort()).toEqual(['nichtBeschaeftigt', 'ohneFreigabe', 'unvollstaendig'])
     expect(istOhneAbrechnung('hinweis')).toBe(false)
+    expect(istOhneAbrechnung('vonHand')).toBe(false)
     expect(istOhneAbrechnung('gibt-es-nicht')).toBe(false)
   })
 
@@ -161,6 +163,30 @@ describe('Wie die Seite sie ordnet — `gruppieren`', () => {
     expect(gr.ohneAbrechnung[0].personen.map(p => p.employeeId)).toEqual(['e-bert'])
   })
 
+  /*
+   * §342 An einer von Hand gerechneten Abrechnung steht ZUERST, dass sie es ist. Gelesen werden die Zeilen nach Art
+   * und Text geordnet („ausgeglichen", „hinweis", „veraltet", „vonHand") — der Satz, der alles andere rahmt, stünde
+   * am Ende.
+   */
+  it('an einer Abrechnung steht „von Hand gerechnet" zuerst — die übrigen in der Reihenfolge, in der sie kamen', () => {
+    const anAnna = [
+      g('a', 'e-anna', 'ausgeglichen', 'Nachzahlung aus Oktober 2026: +12,34 € netto'),
+      g('b', 'e-anna', 'hinweis', 'Abweichend von den Lohn-Stammdaten: Steuerklasse 3 statt 1.'),
+      g('c', 'e-anna', 'veraltet', 'Die Steuermerkmale sind älter als drei Monate.'),
+      g('d', 'e-anna', 'vonHand', 'Entgelt und Stunden stammen aus der Eingabe, nicht aus der Zeiterfassung.'),
+    ]
+    expect(gruppieren(anAnna, ['e-anna']).jeAbrechnung['e-anna'].map(h => h.id)).toEqual(['d', 'a', 'b', 'c'])
+  })
+
+  it('GEGENPROBE: Ohne eine solche Zeile bleibt die Reihenfolge, wie sie kam — umgestellt wird nur für „vonHand"', () => {
+    const anAnna = [
+      g('a', 'e-anna', 'veraltet', 'Die Steuermerkmale sind älter als drei Monate.'),
+      g('b', 'e-anna', 'hinweis', 'Teilmonat: gerechnet mit 15 von 30 SV-Tagen.'),
+      g('c', 'e-anna', 'ausgeglichen', 'Nachzahlung aus Oktober 2026: +12,34 € netto'),
+    ]
+    expect(gruppieren(anAnna, ['e-anna']).jeAbrechnung['e-anna'].map(h => h.id)).toEqual(['a', 'b', 'c'])
+  })
+
   it('eine Zeile ohne Namen bekommt einen — sie darf nicht als leere Zeile dastehen', () => {
     const gr = gruppieren([{ id: '9', employeeId: 'e-x', employeeName: null, art: 'unvollstaendig', text: 'Es fehlt: Lohnart.', erstelltAm: '2026-12-09T10:00:00.000Z' }], [])
     expect(gr.ohneAbrechnung[0].personen[0].name).toBe('Ohne Namen')
@@ -207,24 +233,30 @@ describe('Ein Lauf ersetzt, was er angefasst hat — `hinweiseErsetzen`', () => 
 
   it('wer angefasst wurde und zu wem es nichts mehr zu sagen gibt, verliert seine Zeilen — ein behobener Hinweis verschwindet', async () => {
     const { db, aufrufe } = merkDb()
-    const n = await hinweiseErsetzen(db, { ...lauf, personen: ['e-anna'], betrieb: 'lassen', zeilen: [] })
+    const n = await hinweiseErsetzen(db, { ...lauf, personen: ['e-anna'], betrieb: 'ergaenzen', zeilen: [] })
     expect(n).toBe(0)
     const schritte = schritteVon(aufrufe)
     expect(schritte.map(s => s.art)).toEqual(['deleteMany'])
     expect(schritte[0].args.where).toEqual({ customerId: 'kunde-1', year: 2026, month: 12, OR: [{ employeeId: { in: ['e-anna'] } }] })
   })
 
-  it('der Einzelweg („lassen") rührt die Hinweise zum Betrieb nicht an: weder gelöscht noch angelegt — und er fragt auch nicht nach ihnen', async () => {
+  /*
+   * §342 Hier stand der Test zu `lassen`: Die einzelne Abrechnung von Hand rührte die Hinweise zum Betrieb nicht an
+   * und verwarf, was sie selbst dazu meldete. Die Art gibt es nicht mehr — der Einzelweg rechnet jetzt mit den
+   * Umlagesätzen und ergänzt wie der Lauf eines Standorts (der Test darunter). Dass er es tut, prüft `d29`.
+   */
+  it('eine einzelne Abrechnung von Hand ergänzt die Hinweise zum Betrieb — ihre Zeile zur Person ersetzt sie, den Hinweis zum Betrieb legt sie an, wenn er noch nicht dasteht', async () => {
     const { db, aufrufe } = merkDb(['Kein U1-Satz hinterlegt.'])
     const n = await hinweiseErsetzen(db, {
-      ...lauf, personen: ['e-anna'], betrieb: 'lassen',
-      zeilen: [zurPerson(anna, 'hinweis', 'Steuerklasse 6.'), zumBetrieb('Kein U2-Satz hinterlegt.')],
+      ...lauf, personen: ['e-anna'], betrieb: 'ergaenzen',
+      zeilen: [zurPerson(anna, 'vonHand', 'Entgelt und Stunden stammen aus der Eingabe.'), zumBetrieb('Kein U1-Satz hinterlegt.'), zumBetrieb('Kein U2-Satz hinterlegt.')],
     })
-    expect(n).toBe(1)
-    expect(aufrufe.map(a => a.art)).toEqual(['transaction'])
+    expect(n).toBe(2)
     const schritte = schritteVon(aufrufe)
     expect(schritte[0].args.where?.OR).toEqual([{ employeeId: { in: ['e-anna'] } }])
-    expect(schritte[1].args.data?.map(d => d.art)).toEqual(['hinweis'])
+    expect(schritte[1].args.data?.map(d => [d.art, d.text])).toEqual([
+      ['vonHand', 'Entgelt und Stunden stammen aus der Eingabe.'], ['betrieb', 'Kein U2-Satz hinterlegt.'],
+    ])
   })
 
   /*
@@ -282,7 +314,7 @@ describe('Ein Lauf ersetzt, was er angefasst hat — `hinweiseErsetzen`', () => 
 
   it('nichts zu löschen und nichts anzulegen: Die Datenbank wird nicht gefragt', async () => {
     const { db, aufrufe } = merkDb()
-    expect(await hinweiseErsetzen(db, { ...lauf, personen: [], betrieb: 'lassen', zeilen: [] })).toBe(0)
+    expect(await hinweiseErsetzen(db, { ...lauf, personen: [], betrieb: 'ergaenzen', zeilen: [] })).toBe(0)
     expect(aufrufe).toEqual([])
   })
 
@@ -377,8 +409,9 @@ describe('Wächter: Kein Hinweis nur in der Antwort', () => {
     expect(vorbereitung).toMatch(/const ganzerBetrieb = !locationId && \(scope\.kind === 'all' \|\| session\.role === 'company'\)/)
   })
 
-  it('der Einzelweg speichert seine Hinweise und liest die des Monats mit den Abrechnungen', () => {
-    expect(einzeln).toMatch(/await hinweiseErsetzen\(prisma, \{[\s\S]{0,220}personen: \[employeeId\],\s*betrieb: 'lassen',/)
+  it('der Einzelweg speichert seine Hinweise — die zur Person ersetzt er, die zum Betrieb ergänzt er — und liest die des Monats mit den Abrechnungen', () => {
+    // §342 Hier stand `betrieb: 'lassen'`: Was dieser Weg zum Betrieb meldete, wurde verworfen (siehe `lohnhinweise.ts`).
+    expect(einzeln).toMatch(/await hinweiseErsetzen\(prisma, \{[\s\S]{0,220}personen: \[employeeId\],\s*betrieb: 'ergaenzen',\s*zeilen: \[\s*\.\.\.hinweise\.map\(h => zurPerson\(mitarbeiter, h\.art, h\.text\)\),\s*\.\.\.meldungen\.betrieb\.map\(zumBetrieb\),/)
     expect(einzeln).toMatch(/const hinweise = await hinweiseLesen\(prisma, \{[\s\S]{0,120}standorte: scope\.kind === 'all' \? null : scope\.ids,/)
     expect(einzeln).toMatch(/NextResponse\.json\(\{ entries, hinweise, year, month \}\)/)
   })

@@ -11,9 +11,17 @@ interface ModalProps {
   title?: string
   children: React.ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
+  /**
+   * §342 Ein Klick neben den Dialog schließt ihn — außer hier steht `false`.
+   *
+   * Für eine Maske, in der jemand Zahlen eingegeben hat: Ein Klick daneben (beim Markieren eines Feldes über den
+   * Rand hinaus, auf dem Tablett mit dem Handballen) nähme sonst alles Eingegebene mit. Geschlossen wird sie dann
+   * mit ihrem Knopf.
+   */
+  schliesstAmRand?: boolean
 }
 
-export function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
+export function Modal({ open, onClose, title, children, size = 'md', schliesstAmRand = true }: ModalProps) {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => { setMounted(true) }, [])
@@ -44,7 +52,7 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
   return createPortal(
     <div
       style={{ position: 'fixed', inset: 0, zIndex: 9999, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '1rem' }}
-      onClick={onClose}
+      onClick={schliesstAmRand ? onClose : undefined}
     >
       {/*
         §293 `role="dialog"` und `aria-modal` — zweierlei Nutzen.
@@ -71,7 +79,8 @@ export function Modal({ open, onClose, title, children, size = 'md' }: ModalProp
         {title && (
           <div className="flex items-center justify-between p-5 border-b border-gray-100">
             <h2 className="text-lg font-semibold text-navy">{title}</h2>
-            <button onClick={onClose} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+            {/* §342 Der Knopf trug nur ein Zeichen — ein Vorleseprogramm sagte „Schaltfläche" und sonst nichts. */}
+            <button onClick={onClose} aria-label="Schließen" className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
               <X size={20} className="text-gray-500" />
             </button>
           </div>

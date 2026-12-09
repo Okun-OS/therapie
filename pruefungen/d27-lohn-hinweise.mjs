@@ -257,20 +257,42 @@ check('GEGENPROBE: Die Hinweise zum Betrieb hat derselbe Lauf ersetzt — neue Z
 // ══ F. Der Einzelweg ═════════════════════════════════════════════════════════
 console.log('\n=== F. Eine einzelne Abrechnung von Hand rechnen ===')
 await sende(gf, '/api/payroll', 'PATCH', { id: eintrag?.id, status: 'draft', notes: '' })
-const betriebVorher = zumBetrieb(await lesen())
-const vonHand = await sende(gf, '/api/payroll', 'POST', {
+const maske = {
   employeeId: personId, year: JAHR, month: MONAT, monthlyWage: 3000, regularHours: 160, overtimeHours: 0,
   taxClass: 6, childCount: 0, insuranceType: 'GKV', churchTax: false,
-})
+}
+/*
+ * §342 Für den Monat ist das Weihnachtsgeld erfasst — damit lehnt der Einzelweg ab (er kennt keine Einmalzahlung,
+ * sie ginge verloren). Bis dahin überschrieb er hier den Entwurf samt Weihnachtsgeld. Erst die Ablehnung: Was der
+ * Lauf zu sagen hatte, muss danach noch dastehen. Dann ohne das Weihnachtsgeld, worum es in diesem Abschnitt geht.
+ */
+const vorDemVersuch = await lesen()
+const abgelehnt = await sende(gf, '/api/payroll', 'POST', maske)
+stand = await lesen()
+check('§342 Solange das Weihnachtsgeld erfasst ist, lehnt der Einzelweg ab und nennt es (6.500,00 €) — die Hinweise des Laufs stehen weiter da, dieselben Zeilen, auch der zur Jahresgrenze',
+  abgelehnt.status === 409 && /für diesen Monat ist eine Einmalzahlung erfasst \(6\.500,00 €\)/.test(abgelehnt.body.error ?? '')
+    && zurPerson(stand).length >= 1 && gleich(zurPerson(stand).map(h => h.id).sort(), zurPerson(vorDemVersuch).map(h => h.id).sort())
+    && zurPerson(stand).some(h => h.text.includes(GRENZE)),
+  `HTTP ${abgelehnt.status} ${abgelehnt.body.error ?? ''} · ${zurPerson(stand).length}/${zurPerson(vorDemVersuch).length}`)
+await praemieWeg()
+const betriebVorher = zumBetrieb(await lesen())
+const vonHand = await sende(gf, '/api/payroll', 'POST', maske)
 stand = await lesen()
 const warnungen = (vonHand.body.warnings ?? [])
-check('Von Hand mit Steuerklasse 6 gerechnet: Der Rechenkern meldet es — und genau seine Hinweise zur Person stehen danach da; der zur Jahresgrenze aus dem Lauf davor ist ersetzt',
+const genannt6 = (vonHand.body.hinweise ?? []).map(h => h.text).sort()
+check('Ohne das Weihnachtsgeld, von Hand mit Steuerklasse 6 gerechnet: Der Rechenkern meldet es — und an der Abrechnung steht genau, was die Antwort nennt: dass sie von Hand gerechnet ist, wo sie von den Stammdaten abweicht, und was der Rechenkern zur Person meldet; der Hinweis zur Jahresgrenze aus dem Lauf davor ist ersetzt',
   vonHand.status === 200 && warnungen.includes('Steuerklasse 6: volle Besteuerung ohne Freibeträge.')
-    && zurPerson(stand).some(h => h.text === 'Steuerklasse 6: volle Besteuerung ohne Freibeträge.')
-    && zurPerson(stand).every(h => warnungen.includes(h.text)) && !zurPerson(stand).some(h => h.text.includes(GRENZE)),
+    && zurPerson(stand).some(h => h.art === 'hinweis' && h.text === 'Steuerklasse 6: volle Besteuerung ohne Freibeträge.')
+    && zurPerson(stand).filter(h => h.art === 'vonHand').length === 1
+    && zurPerson(stand).some(h => h.text === 'Abweichend von den Lohn-Stammdaten: Steuerklasse 6 statt 1 · Monatsgehalt 3.000,00 € statt 6.500,00 €.')
+    && genannt6.length >= 3 && gleich(texte(zurPerson(stand)), genannt6) && !zurPerson(stand).some(h => h.text.includes(GRENZE)),
   `HTTP ${vonHand.status} ${vonHand.body.error ?? ''} · ${zurPerson(stand).map(h => h.text.slice(0, 50)).join(' ‖ ')}`)
-check('… die Hinweise zum Betrieb hat dieser Weg nicht angefasst (dieselben Zeilen wie vorher), und was der Rechenkern zum Betrieb meldet, steht nicht an der Person',
-  gleich(zumBetrieb(stand).map(h => h.id).sort(), betriebVorher.map(h => h.id).sort()) && !zurPerson(stand).some(h => /U1-Satz|U2-Satz|Insolvenzgeldumlage für/.test(h.text)))
+check('… die Hinweise zum Betrieb: nichts entfernt und nichts verdoppelt — dieselben Zeilen wie vorher, denn was dieser Weg zum Betrieb meldet (der fehlende Satz der Kasse), stand schon da; und an der Person steht davon nichts',
+  betriebVorher.length >= 1 && gleich(zumBetrieb(stand).map(h => h.id).sort(), betriebVorher.map(h => h.id).sort())
+    && (vonHand.body.betrieb ?? []).some(t => t.includes(KASSE)) && !zurPerson(stand).some(h => /U1-Satz|U2-Satz|Insolvenzgeldumlage für/.test(h.text)),
+  `Betrieb ${zumBetrieb(stand).length}/${betriebVorher.length} · gemeldet: ${(vonHand.body.betrieb ?? []).map(t => t.slice(0, 60)).join(' ‖ ')}`)
+// Der Monat bekommt sein Weihnachtsgeld zurück — die Abschnitte danach rechnen ihn wieder im Lauf.
+await praemieAnlegen()
 
 // ══ G. Eine Korrektur bleibt stehen ══════════════════════════════════════════
 console.log('\n=== G. Eine Korrektur aus einer Aufrollung ===')

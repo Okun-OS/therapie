@@ -583,8 +583,19 @@ export function abrechnungRechnen(
   return { eingabe, ergebnis: calculatePayroll(eingabe) }
 }
 
-/** Die berechneten Felder, wie sie am PayrollEntry gespeichert werden. */
-export function abrechnungsFelder(g: MonatsGrundlage, r: PayrollResult) {
+/** Die Stunden und Tage einer Abrechnung — aus der Zeiterfassung (Lohnlauf) oder aus der Eingabe (§342). */
+export type AbrechnungsStunden = Pick<MonatsGrundlage,
+  'regularHours' | 'overtimeHours' | 'ausfallHours' | 'nightHours' | 'sundayHours' | 'holidayHours'
+  | 'saturdayHours' | 'vacationDays' | 'sickDays'>
+
+/**
+ * Die berechneten Felder, wie sie am PayrollEntry gespeichert werden.
+ *
+ * §342 EINE Liste für beide Wege zu einer Abrechnung. Die einzelne Abrechnung von Hand führte ihre eigene — mit
+ * weniger Feldern: Überschrieb sie einen Entwurf des Lohnlaufs, blieben dessen Beschäftigungsart, Pauschsteuer,
+ * Umlagen und Einmalzahlung neben einem neuen Brutto stehen.
+ */
+export function abrechnungsFelder(g: AbrechnungsStunden, r: PayrollResult) {
   return {
     regularHours: g.regularHours,
     overtimeHours: g.overtimeHours,

@@ -18,6 +18,20 @@ console.log(`Aufzurollen: ${String(vorMonat).padStart(2, '0')}.${vorJahr} · Aus
 
 // §123 Ausgangszustand herstellen — sonst besteht die Prüfung nur einzeln
 await zuruecksetzen(gf, pruefMonate(jahr, monat))
+/*
+ * §342 Die Bankverbindung des Betriebs — ohne sie gibt es keine SEPA-Datei, und die liest diese Prüfung weiter
+ * unten. Sie verließ sich darauf, dass `d-lohn` vorher gelaufen war und sie hinterlegt hatte: Im Gesamtlauf stimmt
+ * das (die Reihenfolge ist alphabetisch), allein auf einer frischen Datenbank war ein Check rot. Aufgefallen am
+ * 09.12.2026, als der Container ersetzt war und die Prüfung zum ersten Mal ohne ihre Vorgänger lief.
+ */
+await sende(gf, '/api/org-settings', 'PATCH', {
+  organizationName: 'Reha-Zentrum Köln GmbH',
+  strasse: 'Bonner Straße 210', plz: '50968', ort: 'Köln',
+  betriebsnummer: '12345678', steuernummer: '215/5711/0325',
+  iban: 'DE89370400440532013000', bic: 'COBADEFFXXX',
+  kontoinhaber: 'Reha-Zentrum Köln GmbH',
+  datevBeraternummer: '12345', datevMandantennummer: '678',
+})
 
 // ── Abschottung von /api/payroll ───────────────────────────────────────────
 console.log('=== Abschottung der Lohn-Schnittstelle ===')
@@ -68,14 +82,13 @@ check('Und hat auch nichts verändert',
   nachFremd.status === 'draft' && !nachFremd.notes,
   `Status ${nachFremd.status}, Notiz ${JSON.stringify(nachFremd.notes)}`)
 
-const erfunden = await sende(gf, '/api/payroll', 'POST', {
-  employeeId: annaId, year: vorJahr, month: vorMonat,
-  monthlyWage: 3400, regularHours: 160, taxClass: 1,
-  brutto: 999999, netto: 999999, lohnsteuer: 0,
-})
-check('Der Browser kann Brutto und Netto NICHT selbst bestimmen',
-  erfunden.status === 200 && erfunden.body.entry.netto !== 999999,
-  `netto ${erfunden.body.entry?.netto} statt 999999`)
+/*
+ * §342 Hier stand die Prüfung „Der Browser kann Brutto und Netto NICHT selbst bestimmen": eine Abrechnung von Hand
+ * für Anna im Vormonat, mit erfundenem Brutto und Netto im Anfragekörper. Sie steht jetzt in `d29` (Abschnitt K),
+ * an einer eigenen Person. Hier konnte sie nicht bleiben: Der Einzelweg lehnt ab, sobald in dem Monat eine
+ * Korrektur ausgeglichen wird — und für Anna sind das in einer Datenbank, in der diese Prüfung schon einmal lief,
+ * die Korrekturen der Läufe davor. Die Prüfung hätte damit an ihrem eigenen Rest gehangen.
+ */
 
 const mitarbeiterLiest = await hole(anna, `/api/payroll?year=${vorJahr}&month=${vorMonat}`)
 check('Ein Mitarbeiter kommt an die Lohnliste nicht heran',

@@ -7,15 +7,13 @@ import { pfaendungFuerMonat } from '@/lib/pfaendung-lauf'
 import { bavFuerMonat } from '@/lib/bav-lauf'
 import { kurzarbeitFuerMonat, kurzarbeitFestschreiben } from '@/lib/kurzarbeit-lauf'
 import { hinweise as abfindungHinweise } from '@/lib/abfindung'
-import {
-  betriebsgroesse, saetzeFuerMonat,
-  type Umlagesaetze, type Katalogeintrag, type Kassenwahl,
-} from '@/lib/umlagen'
+import { umlageGrundlagen } from '@/lib/umlagen-lauf'
 import { elstamStandBewerten } from '@/lib/elstam'
 import { korrekturText } from '@/lib/aufrollung'
 import { freigabelagen } from '@/lib/monatsfreigabe'
 import { lohnjahrOderFehler } from '@/lib/lohnjahre'
 import { hinweiseErsetzen, zurPerson, zumBetrieb, istBetriebssache, mitBetrag, type Hinweiszeile } from '@/lib/lohnhinweise'
+import { ersetztText } from '@/lib/einzelabrechnung'
 
 /** Erster Beschaeftigungsmonat im Abrechnungsjahr — 1, wenn schon vorher dabei. */
 function eintrittsMonatImJahr(eintritt: string | null | undefined, jahr: number): number {
@@ -74,44 +72,9 @@ export async function POST(req: NextRequest) {
   })
   const profilVon = new Map(profile.map(p => [p.employeeId, p]))
 
-  // §159 Die Umlagen. Zwei Dinge werden einmal fuer den ganzen Lauf bestimmt:
-  // die Saetze je Krankenkasse (sie stehen in deren Satzung) und die
-  // Betriebsgroesse (sie entscheidet ueber die Teilnahme am U1-Verfahren).
-  //
-  // Gezaehlt wird ueber ALLE aktiven Beschaeftigten des Unternehmens, nicht
-  // nur ueber die des abgerechneten Standorts: §3 AAG stellt auf den
-  // Arbeitgeber ab, nicht auf den Betriebsteil.
-  const alleFuerGroesse = await prisma.employee.findMany({
-    where: { customerId, active: true },
-    select: { weeklyHours: true },
-  })
-  const groesse = betriebsgroesse(
-    alleFuerGroesse.map(e => ({ wochenstunden: e.weeklyHours ?? 0 })))
-
-  // §175 Die Umlagesätze DIESES Abrechnungsmonats.
-  //
-  // Vorher stand hier „der eine Satz je Kasse". Das ging so lange gut, wie
-  // keine Kasse ihre Sätze unterjährig ändert — allein 2026 tun das drei:
-  // die DAK zum 1. September (U1 von 3,90 auf 1,80 % bei 80 % Erstattung),
-  // die IKK classic zum 1. August, die AOK Sachsen-Anhalt die U2 zum 1. Juli.
-  // Eine Augustabrechnung mit dem Januarsatz wäre falsch, ohne dass etwas
-  // fehlt oder warnt.
-  const [kassenwahlen, katalogRoh] = await Promise.all([
-    prisma.krankenkassensatz.findMany({ where: { customerId } }),
-    prisma.umlageKatalog.findMany(),
-  ])
-  const wahlListe: Kassenwahl[] = kassenwahlen.map(w => ({
-    kasse: w.kasse, u1Erstattung: w.u1Erstattung, u1Satz: w.u1Satz,
-    u2Satz: w.u2Satz, gueltigAb: w.gueltigAb,
-  }))
-  const katalogListe: Katalogeintrag[] = katalogRoh.map(k => ({
-    kasse: k.kasse, u1Erstattung: k.u1Erstattung, u1Satz: k.u1Satz,
-    u2Satz: k.u2Satz, gueltigAb: k.gueltigAb, geprueft: k.geprueft,
-  }))
-  const umlageFuer = (kasse?: string | null): Umlagesaetze => {
-    if (!kasse) return { u1: null, u2: null, u1Erstattung: null }
-    return saetzeFuerMonat(kasse, wahlListe, katalogListe, year, month)
-  }
+  // §159/§175 Die Umlagen dieses Monats: die Sätze je Krankenkasse und die Teilnahme am U1-Verfahren. Seit §342 an
+  // EINER Stelle für beide Wege zu einer Abrechnung (`umlagen-lauf.ts`) — der Einzelweg rechnete ohne sie.
+  const umlagen = await umlageGrundlagen(customerId, year, month)
 
   // Stunden, Abwesenheiten und Zuschläge des Monats — ein Durchlauf für alle
   const grundlagen = await monatsGrundlagen(customerId, year, month, mitarbeiter.map(m => {
@@ -254,7 +217,7 @@ export async function POST(req: NextRequest) {
     // ändert sich still, was jemand geprüft und unterschrieben hat.
     const vorhanden = await prisma.payrollEntry.findUnique({
       where: { employeeId_year_month: { employeeId: m.id, year, month } },
-      select: { id: true, status: true },
+      select: { id: true, status: true, vonHand: true, brutto: true, netto: true },
     })
     if (vorhanden && vorhanden.status !== 'draft') {
       gesperrt.push(m.name)
@@ -343,8 +306,8 @@ export async function POST(req: NextRequest) {
         bav ?? undefined,
         kurzarbeit ?? undefined,
         {
-          saetze: umlageFuer(p!.krankenkasse),
-          pflichtigU1: groesse.u1Pflichtig,
+          saetze: umlagen.saetzeFuer(p!.krankenkasse),
+          pflichtigU1: umlagen.u1Pflichtig,
         },
       ).ergebnis
     } catch (fehler) {
@@ -462,6 +425,16 @@ export async function POST(req: NextRequest) {
       kugFiktivEntgelt: kurzarbeit?.fiktivEntgelt ?? 0,
     }
 
+    /*
+     * §342 Der Entwurf, der hier steht, war von Hand gerechnet — der Lauf rechnet ihn neu und SAGT es.
+     *
+     * Ein Entwurf wird bei jedem Lauf neu gerechnet; das gilt auch für den, den jemand über „Einzelne Abrechnung
+     * von Hand" angelegt hat. Bisher geschah das kommentarlos: Wer eine Abrechnung von Hand berichtigt und danach
+     * den Monat noch einmal vorbereitet hatte — etwa wegen einer anderen Person —, fand die Zahlen des Laufs vor
+     * und keinen Hinweis, dass dort vorher andere standen.
+     */
+    if (vorhanden?.vonHand) sage(m, ersetztText(vorhanden))
+
     const eintrag = await prisma.payrollEntry.upsert({
       where: { employeeId_year_month: { employeeId: m.id, year, month } },
       create: {
@@ -479,6 +452,8 @@ export async function POST(req: NextRequest) {
         bavMinderungSv: bav?.minderungSv ?? 0,
         bavZuschussAG: bav?.zuschussAG ?? 0,
         ...kugFelder,
+        // §342 Was der Lauf gerechnet hat, ist nicht mehr von Hand.
+        vonHand: false,
       },
     })
 
