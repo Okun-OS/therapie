@@ -4,6 +4,8 @@ import { requireRole, resolveCustomerId, resolveLocationId } from '@/lib/session
 import { allowedLocationScope } from '@/lib/scope'
 import { aggregateWithRules, DEFAULT_SURCHARGE_RULES } from '@/lib/surcharge-engine'
 import { zuschlagsStundenlohn } from '@/lib/payroll-monat'
+import { kaufmaennisch } from '@/lib/runden'
+import { summeWieAbrechnung, zuschlagsart, type Zuschlagsart } from '@/lib/zuschlagssumme'
 import type {
   ConfiguredSurchargeRule, EmployeeSurchargeRow, RuleResult,
 } from '@/lib/surcharge-engine'
@@ -144,7 +146,7 @@ export async function GET(req: NextRequest) {
     // Auf Cent gerundet, genau wie in `monatsGrundlagen` (§276) — sonst
     // stünde hier wieder eine andere Zahl als in der Abrechnung, nur eben
     // eine um Bruchteile eines Cents andere.
-    const lohn = roh != null ? Math.round(roh * 100) / 100 : null
+    const lohn = roh != null ? kaufmaennisch(roh) : null
     if (lohn && lohn > 0) lohnJeMenschStamm[prof.employeeId] = lohn
   }
 
@@ -158,6 +160,8 @@ export async function GET(req: NextRequest) {
     ?? null
 
   const zeilenJeMensch = new Map<string, EmployeeSurchargeRow>()
+  /** §329 Zu welcher Zuschlagsart eine Regel gehört — dieselbe Zuordnung wie in der Abrechnung. */
+  const artVonRegel = new Map<string, Zuschlagsart>()
   let irgendwoStandard = false
   let einRegelwerk: (typeof regelwerke)[number] | null = null
 
@@ -171,6 +175,7 @@ export async function GET(req: NextRequest) {
       ? (regelwerk!.rules as unknown as ConfiguredSurchargeRule[])
       : DEFAULT_SURCHARGE_RULES
     if ((regelwerk?.rules ?? []).length === 0) irgendwoStandard = true
+    for (const regel of regeln) artVonRegel.set(regel.id, zuschlagsart(regel.type, regel.name))
 
     /*
      * Die Reihenfolge, in der ein Stundenlohn gefunden wird:
@@ -233,6 +238,21 @@ export async function GET(req: NextRequest) {
         }
       }
     }
+  }
+
+  /*
+   * §329 Die Summe je Mensch — gebildet WIE IN DER ABRECHNUNG.
+   *
+   * Die Abrechnung (und mit ihr die Übergabe an das Lohnbüro) rundet je Zuschlagsart auf den Cent und zählt
+   * dann zusammen: Nacht 2,58 € und Sonntag 5,33 € sind 7,91 €. Diese Seite zählte erst zusammen und rundete
+   * dann — 2,58333 + 5,33333 = 7,91667, also 7,92 €. Ein Cent Unterschied für denselben Menschen im selben
+   * Monat, sobald zwei Zuschlagsarten zusammenkommen. Die Summe kommt deshalb jetzt von hier, mit derselben
+   * Zuordnung der Regeln zu den Arten und derselben Rundung; die Seite zählt nicht mehr selbst.
+   */
+  for (const zeile of Array.from(zeilenJeMensch.values())) {
+    zeile.gesamt = summeWieAbrechnung(zeile.byRule.map(r => ({
+      art: artVonRegel.get(r.ruleId) ?? zuschlagsart('', r.ruleName), euros: r.euros,
+    })))
   }
 
   const rows = Array.from(zeilenJeMensch.values())

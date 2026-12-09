@@ -39,6 +39,24 @@ describe('§328 Bildschirm und Datei runden einen Betrag gleich', () => {
     expect(HALBE_CENT.filter(betrag => ziffern(betrag.toFixed(2)) !== ziffern(formatEuros(betrag))).length).toBeGreaterThan(0)
   })
 
+  /*
+   * §329 Und das Rauschen einer Summe: Derselbe Zuschlag, aus denselben Tagen in anderer Reihenfolge summiert,
+   * ist einmal 8,475000000000001 und einmal 8,474999999999998. Das Werkzeug des Browsers allein macht aus dem
+   * zweiten 8,47 € — erst die gemeinsame Rundung davor (`runden.ts`) nennt für beide 8,48 €.
+   */
+  it('§329 das Rauschen einer Summe ändert nicht, was dasteht — auf dem Bildschirm und in der Datei', () => {
+    for (const betrag of [8.474999999999998, 8.475, 8.475000000000001]) {
+      expect(formatEuros(betrag), String(betrag)).toMatch(/^8,48\s€$/)
+      expect(euroZahl(betrag), String(betrag)).toBe('8.48')
+    }
+    expect(formatEuros(1.275)).toMatch(/^1,28\s€$/)
+    expect(euroZahl(1.0049999999999999)).toBe('1.01')
+  })
+
+  it('GEGENPROBE: Das Werkzeug des Browsers allein macht aus 8,474999999999998 eine 8,47', () => {
+    expect(new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(8.474999999999998)).toBe('8.47')
+  })
+
   it('die Zuschlagsübersicht schreibt keinen Betrag mehr mit `toFixed` in die Datei', () => {
     const seite = readFileSync(join(process.cwd(), 'src/app/admin/surcharges/page.tsx'), 'utf8')
     expect(seite).not.toMatch(/[eE]uros\.toFixed\(/)

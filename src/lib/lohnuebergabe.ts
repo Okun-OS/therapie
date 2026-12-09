@@ -36,6 +36,7 @@
 
 import type { MonatsGrundlage } from './payroll-monat'
 import { zuschlagSteuerfrei } from './zuschlag-steuerfrei'
+import { kaufmaennisch } from './runden'
 
 export interface UebergabePerson {
   name: string
@@ -80,7 +81,8 @@ export interface UebergabeZeile {
   grundlohn: number | null
 }
 
-const auf2 = (n: number) => Math.round(n * 100) / 100
+// §329 Dieselbe Rundung wie in den Monatsgrundlagen und auf dem Bildschirm — siehe `runden.ts`.
+const auf2 = (n: number) => kaufmaennisch(n)
 
 /**
  * Eine Zeile aus den Monatsgrundlagen.

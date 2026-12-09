@@ -52,7 +52,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3380 Checks in 76 Prüfungen — gegen eine frische Datenbank, so wie auf
+3391 Checks in 76 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -441,6 +441,20 @@ jeden Tag um eine Minute — eine Prüfung, die an den Daten des Tages hängt,
 ist an manchen Tagen eine andere Prüfung. Der Blick dorthin fand einen
 echten Fehler daneben: Die CSV-Datei der Zuschlagsübersicht hätte für
 denselben Betrag 8,47 geschrieben.
+
+**Und was daraus folgte (§329): Der Fall, um den es geht, steht fest.** `v`
+legt seither ein eigenes Haus an — eigenes Regelwerk ohne Feiertagsregel (kein
+Kalender redet mit), drei eigene Beschäftigte, jede Zahl im Kopf der Prüfung
+von Hand vorgerechnet: ein halber Cent aus drei Tagen (8,475 → 8,48), ein
+halber Cent, den die alte Rundung ABrundete (1,275 → 1,28; mit dem Rechner
+gesucht, weil man ihn der Zahl nicht ansieht), und zwei Zuschlagsarten, deren
+gerundete Zeilen 7,91 ergeben, die gerundete Summe aber 7,92. Die Daten des
+Beispielbetriebs prüft sie weiter mit — als Stichprobe, nicht als Beweis.
+Beim Umbau fiel ein bestehender Test an: „frei und pflichtig ergeben den
+gezahlten Betrag" ging mit der alten Rundung nur deshalb auf, weil sie die
+eine Hälfte zufällig auf- und die andere abrundete. Ein Test, der an EINEM
+Beispiel hängt, prüft das Beispiel. Dort steht jetzt jeder Grundlohn mal jede
+Viertelstunde — elftausend Fälle, gegen die Rechnung in ganzen Zahlen.
 
 **Läufe um Mitternacht werden wiederholt.** Eine Gegenproben-Runde, die über
 den Tageswechsel läuft, trifft mit einzelnen Läufen den Augenblick, in dem

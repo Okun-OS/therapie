@@ -16,17 +16,21 @@ Zuletzt aktualisiert: **09.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes Stufe 7: Termine und Abstimmungen |
-| **Zuletzt fertig** | §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **3380/3380 in 76 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2477 Modultests · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Aktenfelder 77/77 (neu), Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe: 303 eingebaute Fehler (118 in der Systemprüfung der Felder, 10 in der Editions-Prüfung, 3 in der Lohnübergabe, 79 in den Modultests, 93 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben neun unentdeckt oder fielen nur durch einen Absturz der Prüfung auf (vier in den Modultests, drei in der Systemprüfung, zwei im Browser); alle Lücken sind geschlossen und die Fälle wiederholt. Zwei Gegenproben fragten nichts (zwei Schlösser an einer Tür), drei waren rot aus dem falschen Grund und sind neu gebaut; neun liefen gegen eine Wegwerf-Datenbank — sechs davon, weil sie mehr löschen als das Programm · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub für `cce1b05`: **3380/3380 in 76 Prüfungen, beide Läufe** (100 Dateien Modultests, 2477 Tests bestanden) · live ausgerollt und nachgesehen: Stand `cce1b05`; die neuen Adressen (`/api/kita/aktenfelder`, `/api/kita/aktenfelder/…`, `/api/kita/kinder/…/angaben`) antworten ohne Anmeldung mit 401; die Migration ist durch (auf Railway startet der Server nur nach gelungener Migration) · **nicht geprüft:** ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
-| **Als Nächstes** | Zuerst zwei eigene Funde aus §328, jeder als eigener Schritt: **§329 Lohn — EINE kaufmännische Rundung** für Abrechnung, Übergabedatei und Anzeige (an einem exakten halben Cent kann heute ein Cent zwischen Bildschirm und Datei liegen) und **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert. Danach Stufe 7: Termine und Abstimmungen |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Vor Stufe 7 (Termine und Abstimmungen) stehen drei eigene Funde, die zuerst behoben werden — einer in der Kita, zwei im Lohn (siehe „Als Nächstes") |
+| **Zuletzt fertig** | §329 **Lohn — eine Rundung für jeden Zuschlagsbetrag**: Ein Zuschlag auf einem halben Cent stand je nach Ort mit zwei Beträgen da — in der Abrechnung und der Datei für das Lohnbüro nach der Binärzahl gerundet (1,275 € wurden 1,27 €), auf dem Bildschirm kaufmännisch (1,28 €), und welcher herauskam, hing an der Reihenfolge, in der die Datenbank die Tage lieferte. Jetzt rundet EINE Funktion kaufmännisch: in den Monatsgrundlagen, der Übergabedatei, der Aufteilung steuerfrei/steuerpflichtig und der Zuschlagsübersicht samt ihrer Datei; die Tage werden in fester Reihenfolge gelesen. Dabei gefunden und behoben: Die Übersicht zählte erst zusammen und rundete dann (Nacht 2,58 € + Zulage 5,33 € standen dort als 7,92 €, in der Datei als 7,91 €) — sie nennt jetzt die Summe der Abrechnung; und steuerfrei + steuerpflichtig konnten zusammen einen Cent mehr ergeben als der gezahlte Zuschlag. **Beim Abschluss gemessen und NICHT behoben:** Die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die ausgewiesene Summe (§332, unten beim Lohn). Davor §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **3391/3391 in 76 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2509 Modultests (102 Dateien) · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Aktenfelder 77/77, Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe zu §329: 38 eingebaute Fehler (27 in den Modultests, 10 am laufenden Programm, einer aus §328 wiederholt), alle gefunden — nach der letzten Runde sind nur noch die Kommentarköpfe zweier Dateien umformuliert worden, und die 27 der Modultests sind danach wiederholt; die 303 Gegenproben zu §328 stehen in dessen Eintrag · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub und der Stand live: stehen im Nachtrag zu diesem Schritt (ein eigener Commit, sobald beides nachgesehen ist) · **nicht geprüft (§329):** die Zahl im Browser selbst — geprüft sind die Antwort der Schnittstelle, die schreibenden Funktionen und am Quelltext, dass die Seite genau diese benutzt (der Nachzug holt das nach); ein Mensch, der an zwei Standorten arbeitet (§331); eine Aufrollung über den Wechsel der Rundung hinweg; zwei Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und gemessen, aber nicht behoben:** die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe (§332) — und weiter aus Stufe 6, dritter Teil: ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
+| **Als Nächstes** | Zuerst der **Nachzug zu §329**: Die Seite der Zuschlagsübersicht hält „die letzte Anfrage gewinnt" nicht ein und zeigt nach einer gescheiterten Anfrage die Zeilen des vorigen Monats — mit einer Prüfung im Browser, die auch die Zahl auf dem Bildschirm selbst liest. Dann drei eigene Funde, jeder als eigener Schritt, vor jeder neuen Stufe: **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert (aus §328); **§331 Lohn — Bildschirm und Abrechnung wählen das Regelwerk verschieden** (wer in zwei Häusern oder zwei Bundesländern arbeitet, bekommt zwei verschiedene Zuschläge genannt); **§332 Lohn — die Abrechnung geht nicht auf** (Beitragszeilen ergeben nicht die Summe; am halben Cent falsch gerundet — beide gemessen am 09.12.2026). Danach Stufe 7: Termine und Abstimmungen |
 | **Danach** | Stufe 8–11 (Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
 > Umlagen U1/U2/Insolvenzgeld und die drei Bescheinigungen — mit Masken zum
 > Erfassen. Gemeldet wird weiterhin über den Steuerberater, bis zur
-> Zertifizierung (Fahrplan Teil 4/5).
+> Zertifizierung (Fahrplan Teil 4/5). **Vollständig heißt: im Umfang.** Am
+> 09.12.2026 sind zwei Rechenfehler gemessen und noch nicht behoben — die
+> Beitragszeilen ergeben nicht immer die Summe (§332), und Bildschirm und
+> Abrechnung wählen das Zuschlagsregelwerk verschieden (§331). Beide stehen
+> unten beim Lohn.
 
 > **Verkaufsfertig aus Sicht des Datenschutzes** (§152–§154): Verzeichnis der
 > Verarbeitungstätigkeiten (Art. 30), technische und organisatorische
@@ -45,7 +49,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Mitarbeiter & Stammdaten** (A) | ✅ fertig, nachgewiesen | — |
 | **Arbeitszeit** (B) | ✅ fertig, nachgewiesen | — |
 | **Abwesenheit** (C) | ✅ fertig, nachgewiesen | — |
-| **Lohn** (D) | ✅ vollständig (§155–§162) | — |
+| **Lohn** (D) | ⚠️ vollständig im Umfang (§155–§162), zwei offene Rechenfehler | §331 Regelwerk des Arbeitsorts; §332 Beiträge je Zweig runden, Summe aus den Zeilen |
 | **Kommunikation** (E) | ✅ fertig, nachgewiesen | — |
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
@@ -120,6 +124,165 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [x] ~~**Oberflächen** für Pfändung, bAV, Kurzarbeit und Umlagesätze~~ ✅ §162 —
       alle vier auf `/company/lohnverwaltung`. Dabei fand sich ein Fehler, den
       die HTTP-Prüfungen nicht finden konnten: „undefined" als Pfändungsart
+- [x] ~~**Zwei Rundungen für denselben Zuschlag**~~ ✅ §329 — ein Zuschlag,
+      der auf einem halben Cent liegt, stand je nach Ort mit zwei
+      verschiedenen Beträgen da. Jetzt rundet EINE Funktion, für jeden
+      Zuschlagsbetrag. (Die Abrechnung selbst — Beiträge, Summen, Netto —
+      rundet weiter mit ihrer eigenen Zeile: der nächste Punkt, §332)
+  - **Was war:** Die Monatsgrundlagen der Abrechnung und die Datei für das
+    Lohnbüro rundeten mit `Math.round(n × 100) / 100`. Das rundet nicht den
+    Betrag, sondern die Binärzahl, als die der Rechner ihn ablegt: 1,275 €
+    (17 Minuten Nacht zu 18 € die Stunde, 25 %) liegen dort knapp unter dem
+    halben Cent und wurden 1,27 €. Der Bildschirm rundete kaufmännisch:
+    1,28 €. Von den 10 000 Beträgen unter 100 €, die auf einem halben Cent
+    enden, rundete die alte Zeile 572 ab. Dazu hing das Ergebnis an der
+    Reihenfolge: Drei Nachtdienste zu je 2,825 € sind, in der einen
+    Reihenfolge summiert, 8,475000000000001 € und in der anderen
+    8,474999999999998 € — 8,48 oder 8,47 €, je nachdem, wie die Datenbank
+    die Tage lieferte (eine Sortierung stand nicht da)
+  - **Was jetzt gilt:** `kaufmaennisch()` in `src/lib/runden.ts` — ein
+    Betrag, der bis auf ein Zehnmillionstel Cent auf einem halben Cent liegt,
+    IST der halbe Cent und wird von der Null weg gerundet. Die Toleranz
+    fängt nur, was der Rechner an einem exakten halben Cent verfälscht: Ein
+    Zuschlag ist Minuten × Stundenlohn in Cent × Prozent ÷ 600 000 und
+    liegt, wenn nicht genau auf dem halben Cent, mindestens ein
+    Sechstausendstel Cent daneben. Durch diese Funktion gehen jetzt die
+    Zuschlagsbeträge und der Stundenlohn der Monatsgrundlagen, die
+    Übergabedatei, die Aufteilung in steuerfrei und steuerpflichtig, die
+    Zuschlagsübersicht auf dem Bildschirm und ihre Datei. Die Tage eines
+    Monats werden in fester Reihenfolge gelesen
+  - **Dabei gefunden und behoben — zwei Fehler, die es auch ohne halben
+    Cent gab:**
+    - Die Zuschlagsübersicht zählte die ungerundeten Beträge aller Regeln
+      zusammen und rundete einmal; die Abrechnung rundet je Zuschlagsart und
+      zählt dann zusammen. Nacht 2,58333 € und eine eigene Zulage 5,33333 €
+      standen auf dem Bildschirm als 7,92 € und in der Datei als 2,58 + 5,33
+      = 7,91 € — ein Cent für denselben Menschen im selben Monat, sobald
+      zwei Arten zusammenkamen. Die Summe kommt jetzt von der Schnittstelle,
+      gebildet wie in der Abrechnung (`zuschlagssumme.ts`); die Seite zählt
+      nicht mehr selbst
+    - Steuerfrei und steuerpflichtig wurden jede für sich gerundet. Liegt
+      die Grenze der Steuerfreiheit auf einem halben Cent, liegen beide
+      Hälften darauf — und ergaben zusammen einen Cent MEHR als den
+      gezahlten Zuschlag. Mit der alten Rundung ging es meist auf, weil sie
+      die eine Hälfte zufällig auf- und die andere abrundete. Jetzt wird der
+      steuerfreie Teil einmal gerundet und der Rest abgezogen; die Summe
+      „steuerfrei" ist die Summe der drei Zeilen, die dastehen
+  - **Was sich für das Lohnbüro ändert:** einzelne Beträge um einen Cent,
+    und nur in diesen Fällen. Die Datei eines früheren Monats, heute noch
+    einmal erzeugt, und eine Aufrollung rechnen mit der neuen Rundung — an
+    einem halben Cent kann dort ein Cent Differenz zum damaligen Stand
+    stehen, ohne dass sich an den Zeiten etwas geändert hat. Steht mit zwei
+    Fragen an den Steuerberater in `DEINE-LISTE.md`
+  - **Nachweis:** 2509 Modultests, davon 32 neue: `runden.test.ts` zählt alle 10 000 halben Cents unter 100 € durch und rechnet 42 000 Produkte in ganzen Zahlen gegen; `zuschlagssumme.test.ts` (Zuordnung der Regeln, Summe der gerundeten Zeilen, Wächter für Seite und Rechenwege); vier Eigenschaften der Aufteilung steuerfrei/pflichtig über jeden Grundlohn mal jede Viertelstunde; zwei zum Rauschen einer Summe · `v-lohnuebergabe` am laufenden Programm 52/52 (vorher 41) mit eigenem Haus: ein halber Cent aus drei Tagen in verdrehter Reihenfolge (8,475 → 8,48 €), einer, den die alte Zeile abrundete (1,275 → 1,28 €), zwei Zuschlagsarten (2,58 + 5,33 = 7,91 €, nicht 7,92 €) — je in der Datei und in der Antwort der Übersicht · Gesamtlauf 3391/3391 in 76 Prüfungen, frische Datenbank, Produktionsmodus; zwölf Browser-Prüfungen gegen denselben Bau grün · 38 Gegenproben, alle gefunden (27 in den Modultests, 10 am laufenden Programm, eine aus §328 wiederholt) · GitHub und live: Zeile „Nachweisstand" oben
+  - **Vier eigene Fehler in diesem Schritt:**
+    1. **Ein falsches Beispiel.** Ich hatte als Beleg geschrieben, 2,675 €
+       würden von der alten Zeile abgerundet. Sie werden es nicht — der
+       Rechner legt gerade diese Zahl günstig ab. Aufgefallen ist es, als der
+       Test alle 10 000 halben Cents durchzählte, statt meinem Beispiel zu
+       glauben. Dort stehen jetzt gezählte Zahlen (572 von 10 000; 1,005,
+       1,015, 0,145 und 1,275 gehören dazu)
+    2. **Ein Test, der nur aus Zufall bestand.** „Frei und pflichtig ergeben
+       den gezahlten Betrag" hing an EINEM Beispiel und ging dort mit der
+       alten Rundung auf. Mit der richtigen Rundung fiel er um — und zeigte
+       den zweiten Fehler oben. Er läuft jetzt über jeden Grundlohn mal jede
+       Viertelstunde, gegen die Rechnung in ganzen Zahlen
+    3. **Eine Prüfung, die an den Daten des Tages hing.** `v-lohnuebergabe`
+       sah den halben Cent nur an Tagen, an denen die Beispieldaten ihn
+       zufällig ergaben (sie wandern mit dem Kalender). Sie legt jetzt ein
+       eigenes Haus mit eigenem Regelwerk und drei eigenen Beschäftigten an;
+       jede Zahl steht von Hand vorgerechnet im Kopf der Prüfung
+    4. **Ein Satz, der mehr behauptete, als gebaut war.** Im Kopf von
+       `runden.ts` stand „für jeden Betrag, der auf einer Abrechnung steht".
+       Geschrieben, bevor ich nachgesehen hatte, wie die Abrechnung selbst
+       rundet. Nachgemessen: mit der alten Zeile (§332). Der Satz nennt jetzt,
+       wer die Funktion benutzt und wer noch nicht
+  - **Beim Nachsehen gefunden und NOCH OFFEN — der Nachzug ist der nächste
+    Schritt:** Die Seite der Zuschlagsübersicht hält „die letzte Anfrage
+    gewinnt" nicht ein: Wer zweimal schnell den Monat wechselt, kann die
+    Zeilen des einen Monats unter der Überschrift des anderen sehen — und sie
+    so in die Datei „Übersicht" schreiben. Und scheitert die Anfrage, bleiben
+    die Zeilen des vorigen Monats stehen (ohne Netz) oder es heißt „für
+    diesen Monat gibt es keine Zeiterfassungsdaten" (bei einem Fehler des
+    Servers) — beides stimmt dann nicht. Gelesen am Code, nicht nachgestellt;
+    es ist älter als dieser Schritt. Mit dem Nachzug kommt eine Prüfung im
+    Browser, die auch die Zahl auf dem Bildschirm selbst liest
+  - **Nicht geprüft:** die Zahl im Browser selbst — geprüft sind die Antwort
+    der Schnittstelle, die Funktionen, die den Betrag schreiben, und am
+    Quelltext, dass die Seite genau diese benutzt; ein Mensch, der an zwei
+    Standorten arbeitet (das Haus der Prüfung hat eigene Beschäftigte an
+    EINEM Standort — siehe §331); eine Aufrollung über den Wechsel der
+    Rundung hinweg (oben beschrieben, nicht nachgestellt); die beiden Fragen
+    an den Steuerberater: Der steuerfreie Höchstbetrag wird kaufmännisch
+    gerundet (kann einen halben Cent über der rechnerischen Grenze liegen),
+    und er wird aus Stunden gebildet, die auf zwei Stellen gerundet sind
+    (von 1,28 € Nachtzuschlag zu genau 25 % werden 0,02 € versteuert)
+- [ ] **Die Abrechnung geht nicht auf — die Beitragszeilen ergeben nicht
+      die Summe, und am halben Cent wird falsch gerundet** (§332). Gefunden
+      am 09.12.2026 beim Abschluss von §329, gemessen an der echten
+      Rechenmaschine (`calculatePayroll`), nicht geschätzt:
+  - **Die Zeilen ergeben nicht die Summe.** Jeder Zweig (Renten-, Kranken-,
+    Pflege-, Arbeitslosenversicherung) wird für sich gerundet ausgewiesen;
+    die Summe der Abzüge ist aber die gerundete Summe der UNGERUNDETEN
+    Zweige, und das Netto rechnet mit ihr. Bei 2.000,15 € brutto: 186,01 +
+    175,01 + 36,00 + 26,00 = 423,02 € — ausgewiesen werden 423,03 €, und das
+    Netto ist 1.486,04 statt 1.486,05 €. Von 57 143 Bruttobeträgen zwischen
+    1.500 und 5.500 € (jeder siebte Cent) weicht die Summe in 34,8 % von
+    ihren Zeilen ab (ein Kind, Zusatzbeitrag 2,9 %; kinderlos mit 2,5 %:
+    35,7 %), in 0,3 bis 0,6 % um zwei Cent. Gezählt an krummen Beträgen, wie
+    sie bei Stundenlohn entstehen; glatte Gehälter sind nicht eigens gezählt
+  - **Am halben Cent wird falsch gerundet** — dieselbe Zeile wie in §329,
+    nur hier: 2.755,00 € × 9,3 % = 256,215 € werden 256,21 statt 256,22 €
+    Rentenbeitrag; 2.106,00 € × 8,75 % = 184,275 € werden 184,27 statt
+    184,28 € Krankenbeitrag; 2.115,00 € × 1,3 % werden 27,49 statt 27,50 €.
+    Von 5 270 Abrechnungen mit einem Zweig auf einem halben Cent: Rente 16
+    von 340 falsch, Kranken 1 639 von 4 250, Pflege 290 von 680,
+    Arbeitslosen 90 von 340
+  - **Dieselbe Zeile in dreizehn weiteren Lohn-Modulen und zwei
+    Schnittstellen**, in zwei Schreibweisen: `Math.round(n × 100) / 100`
+    (Minijob/Übergangsbereich, Aufrollung, Einmalbezug, Jahresabschluss,
+    Teilmonat, zwei Summen der Monatsgrundlagen) und dieselbe mit `+
+    Number.EPSILON` (bAV, Bescheinigungen, Umlagen, Kurzarbeit, Abfindung,
+    Mehrfachbeschäftigung, Pfändung). Die zweite sollte genau diesen Fehler
+    verhindern und tut es oberhalb von rund 2 € nicht — gemessen: gleich
+    viele falsche Rundungen wie ohne
+  - **Die Regel dazu** (Beitragsverfahrensverordnung, am 09.12.2026 auf
+    gesetze-im-internet.de nachgelesen): §1 Abs. 2 — „Die Rechengänge
+    werden ohne Rundung der einzelnen Zwischenergebnisse durchgeführt", das
+    Ergebnis auf zwei Dezimalstellen, die zweite wird erhöht, wenn die
+    dritte 5 bis 9 ist (also kaufmännisch). §2 Abs. 1 — der halbe
+    Beitragssatz auf das Entgelt, das GERUNDETE Ergebnis verdoppelt; tragen
+    beide nicht je die Hälfte, ist der Beitrag „die Summe der getrennt
+    berechneten gerundeten Anteile". Die Summe der Abzüge ist danach die
+    Summe gerundeter Zweige — nicht, wie im Programm, die gerundete Summe
+    ungerundeter
+  - **Zu tun:** jede Stelle lesen statt blind ersetzen (offen: ob der
+    Zusatzbeitrag der Krankenkasse und der Zuschlag für Kinderlose je für
+    sich gerundet werden — das Programm rechnet beide mit dem
+    zusammengezählten Satz; bei der
+    Kirchensteuer ist offen, ob gerundet oder abgeschnitten wird), die
+    Arbeitgeberseite und den Einmalbezug mit ansehen, ein Wächter „keine
+    zweite Geldrundung", Gegenproben. Danach zeigt eine Aufrollung alter
+    Monate Ein-Cent-Differenzen — das gehört vorher mit dem Steuerberater
+    besprochen. **Nicht angefasst in §329**, weil es Abrechnungen ändert und
+    einen eigenen Nachweis braucht
+- [ ] **Bildschirm und Abrechnung wählen das Regelwerk verschieden** (§331).
+      Gefunden beim Lesen für §329. Die Zuschlagsübersicht rechnet jeden
+      Dienst mit dem Regelwerk und dem Bundesland des Standorts, an dem
+      gestempelt wurde. Die Monatsgrundlagen der Abrechnung rechnen ALLE
+      Dienste eines Menschen mit dem Regelwerk seines Stammstandorts und dem
+      Bundesland aus seinen Stammdaten. Wer in zwei Häusern mit
+      verschiedenen Regelwerken arbeitet — oder in zwei Bundesländern, wo
+      nicht dieselben Tage Feiertag sind —, bekommt auf dem Bildschirm einen
+      anderen Zuschlag genannt als in der Abrechnung und der Datei für das
+      Lohnbüro: nicht um Cents, sondern um ganze Zuschläge. Dazu kennt nur
+      die Übersicht den am Regelwerk hinterlegten Stundenlohn (für einen
+      Menschen oder als Vorgabe); die Abrechnung nimmt den Grundlohn aus den
+      Stammdaten. Die Prüfung `v` sieht beides nicht: Die Beispieldaten
+      haben ein Regelwerk, und ihr eigenes Haus hat eigene Beschäftigte.
+      **Nicht nachgestellt** — gelesen am Code, an beiden Stellen. Zu
+      klären, welche Regel gilt (nach meinem Verständnis der Arbeitsort —
+      keine Rechtsauskunft), dann beide Wege auf dieselbe Rechnung
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
@@ -926,7 +1089,7 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
        ungerundeten Zahl. An genau der Stelle, um die es geht (ein halber
        Cent), prüfte sie das Falsche, in beide Richtungen. Fünf Wochen
        fiel es nicht auf, weil die Testdaten keinen solchen Betrag ergaben
-  - **Bekannt und NICHT behoben — als Nächstes, vor Stufe 7:** In der
+  - **Damals bekannt und nicht behoben — seit §329 behoben:** In der
     Lohnrechnung runden zwei Stellen verschieden. Die Monatsgrundlagen und
     die Übergabedatei runden mit `Math.round(n × 100) / 100`, der Bildschirm
     kaufmännisch. An einem exakten halben Cent können beide um einen Cent
@@ -942,21 +1105,12 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
     eine Gruppe dazu speichert, kann eine Zeile ohne Kind liegen bleiben. Für
     die Einträge der freien Felder ist das mit der Sperre ausgeschlossen (und
     geprüft); für die anderen Tabellen steht es als eigener Punkt unten
-- [ ] **Lohn: zwei Rundungen für denselben Betrag** (§329, als Nächstes).
-      Die Monatsgrundlagen (`payroll-monat.ts`) und die Übergabedatei
-      (`lohnuebergabe.ts`) runden Zuschläge mit `Math.round(n × 100) / 100`;
-      der Bildschirm rundet kaufmännisch auf der Dezimalzahl. An einem
-      exakten halben Cent können beide um einen Cent auseinanderliegen —
-      1,005 € werden 1,00 in der Datei und 1,01 € auf dem Bildschirm —, und
-      welches Ergebnis herauskommt, hängt an der Reihenfolge, in der die Tage
-      summiert werden. Am 09.12.2026 nannten beide denselben Betrag (8,48 €
-      für einen Nachtzuschlag von 8,475 €); die Prüfung `v-lohnuebergabe`
-      vergleicht seit §328, was dasteht, und meldet den anderen Fall, sobald
-      die Testdaten ihn ergeben. Zu tun: EINE Rundung für Abrechnung, Datei
-      und Anzeige, unempfindlich gegen das Rauschen der Summe — das ändert
-      Beträge um höchstens einen Cent, und der Steuerberater sollte es wissen
+- [x] ~~**Lohn: zwei Rundungen für denselben Zuschlag**~~ ✅ §329 — erledigt;
+      der Eintrag steht beim Lohn (oben, „Lohn — der aktuelle Schwerpunkt").
+      Beim Abschluss sind zwei weitere Funde in der Lohnrechnung dazugekommen
+      (§331, §332) — sie stehen dort als offen
 - [ ] **Eine Zeile ohne Kind — wenn ein Kind restlos entfernt wird, während
-      jemand etwas dazu speichert.** `kindRestlosEntfernen` löscht, was zu dem
+      jemand etwas dazu speichert** (§330, als Nächstes). `kindRestlosEntfernen` löscht, was zu dem
       Kind gehört, und dann das Kind. Speichert im selben Augenblick jemand
       einen Kontakt, eine Abmeldung oder eine Gruppenzuordnung dazu, kann die
       Zeile NACH dem Löschen entstehen und bleibt dann ohne Kind liegen — in

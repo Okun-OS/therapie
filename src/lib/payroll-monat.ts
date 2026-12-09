@@ -25,6 +25,9 @@ import {
 } from './ausfallstunden'
 import { AU_ARTEN } from './bem'
 import { getPublicHolidayName } from './holidays'
+import { kaufmaennisch } from './runden'
+// §329 Die Zuordnung einer Regel zu ihrer Zuschlagsart stand hier; sie steht jetzt bei der Summe, die sie mit der Übersicht teilt.
+import { zuschlagsart } from './zuschlagssumme'
 
 export interface MonatsGrundlage {
   regularHours: number
@@ -133,17 +136,6 @@ export async function zuschlagsregelnLaden(
   }))
 }
 
-/** Zuschlagsart einer Regel — bestimmt, in welcher Zeile sie auf der Abrechnung landet. */
-function kategorie(typ: string, name: string): 'night' | 'saturday' | 'sunday' | 'holiday' | 'overtime' | 'other' {
-  const t = `${typ} ${name}`.toLowerCase()
-  if (t.includes('night') || t.includes('nacht')) return 'night'
-  if (t.includes('holiday') || t.includes('feiertag')) return 'holiday'
-  if (t.includes('sunday') || t.includes('sonntag')) return 'sunday'
-  if (t.includes('saturday') || t.includes('samstag')) return 'saturday'
-  if (t.includes('overtime') || t.includes('überstunde') || t.includes('ueberstunde')) return 'overtime'
-  return 'other'
-}
-
 export interface MitarbeiterMonat {
   employeeId: string
   weeklyHours: number
@@ -201,6 +193,10 @@ export async function monatsGrundlagen(
   const [zeiten, abwesenheiten, stammdaten, planProfile] = await Promise.all([
     prisma.timeLog.findMany({
       where: { employeeId: { in: ids }, date: { gte: von, lte: bis }, clockOut: { not: null } },
+      // §329 Eine feste Reihenfolge: Eine Summe aus Kommazahlen hängt in der letzten Stelle an der Reihenfolge,
+      // und ohne diese Zeile bestimmte sie die Datenbank. Die Rundung fängt das jetzt ab — es soll trotzdem
+      // nicht vom Zufall abhängen, welche Zahl gerundet wird.
+      orderBy: [{ date: 'asc' }, { clockIn: 'asc' }, { id: 'asc' }],
     }),
     prisma.absence.findMany({
       where: { employeeId: { in: ids }, startDate: { lte: bis }, endDate: { gte: von } },
@@ -292,7 +288,7 @@ export async function monatsGrundlagen(
      * ist damit auch der, mit dem gerechnet wurde — nachrechenbar von Hand.
      */
     const satzRoh = zuschlagsStundenlohn(m.lohnart, m.stundenlohn, m.monatsgehalt, m.weeklyHours)
-    const satz = satzRoh != null ? Math.round(satzRoh * 100) / 100 : null
+    const satz = satzRoh != null ? kaufmaennisch(satzRoh) : null
     g.zuschlagsStundenlohn = satz
 
     let minuten = 0
@@ -308,7 +304,7 @@ export async function monatsGrundlagen(
       for (const r of treffer.byRule) {
         const regel = regeln.find(x => x.id === r.ruleId)
         const stunden = r.minutes / 60
-        switch (kategorie(regel?.type ?? '', r.ruleName)) {
+        switch (zuschlagsart(regel?.type ?? '', r.ruleName)) {
           case 'night': g.nightHours += stunden; g.nightSurcharge += r.euros; break
           case 'saturday': g.saturdayHours += stunden; g.saturdaySurcharge += r.euros; break
           case 'sunday': g.sundayHours += stunden; g.sundaySurcharge += r.euros; break
@@ -373,7 +369,12 @@ export async function monatsGrundlagen(
       'nightSurcharge', 'saturdaySurcharge', 'sundaySurcharge', 'holidaySurcharge',
       'overtimeSurcharge', 'otherSurcharge',
     ] as const) {
-      g[feld] = Math.round(g[feld] * 100) / 100
+      /*
+       * §329 Kaufmännisch, mit der EINEN Funktion (`runden.ts`). Hier stand `Math.round(x * 100) / 100` — das
+       * rundet einen halben Cent je nach Binärdarstellung auf oder ab, und die Summe eines Monats lag je nach
+       * Reihenfolge der Tage einmal knapp darüber und einmal knapp darunter.
+       */
+      g[feld] = kaufmaennisch(g[feld])
     }
   }
 

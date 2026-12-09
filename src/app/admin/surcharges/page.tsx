@@ -61,6 +61,16 @@ const RULE_TYPE_COLORS: Record<string, string> = {
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
+/**
+ * §329 Die Summe der Zuschläge eines Menschen: die, die die Schnittstelle liefert — gebildet wie in der
+ * Abrechnung (je Zuschlagsart auf den Cent gerundet, dann zusammengezählt).
+ *
+ * Hier zählte die Seite selbst die ungerundeten Beträge der Regeln zusammen und rundete dann. Sobald zwei
+ * Zuschlagsarten zusammenkamen, konnte das einen Cent mehr ergeben als in der Datei für das Lohnbüro — für
+ * denselben Menschen im selben Monat. Der Rückfall auf die alte Rechnung gilt nur für eine Antwort ohne Summe.
+ */
+const summeVon = (row: EmployeeSurchargeRow) => row.gesamt ?? row.byRule.reduce((s, r) => s + r.euros, 0)
+
 function rateDisplay(rule: ConfiguredSurchargeRule): string {
   if (rule.rateType === 'percent') return `+${rule.rateValue}%`
   if (rule.rateType === 'fixed_per_hour') return `${rule.rateValue.toFixed(2)} €/h`
@@ -134,7 +144,7 @@ function BerechnungTab() {
 
     const headers = ['Mitarbeiter', 'Gesamtminuten', ...ruleIds.map(id => ruleNames.get(id) ?? id), 'Gesamtbetrag (€)']
     const csvRows = rows.map(row => {
-      const totalEuros = row.byRule.reduce((s, r) => s + r.euros, 0)
+      const totalEuros = summeVon(row)
       const ruleCols = ruleIds.map(id => {
         const r = row.byRule.find(b => b.ruleId === id)
         return r ? `${r.minutes}min / ${euroZahl(r.euros)}€` : ''
@@ -282,7 +292,7 @@ function BerechnungTab() {
               <tbody>
                 {rows.map((row, i) => {
                   const ruleMap = new Map(row.byRule.map(r => [r.ruleId, r]))
-                  const totalEuros = row.byRule.reduce((s, r) => s + r.euros, 0)
+                  const totalEuros = summeVon(row)
                   return (
                     <tr key={row.employeeId} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
                       <td className="px-5 py-3 font-medium text-navy sticky left-0 bg-inherit">{row.employeeName}</td>
@@ -324,7 +334,8 @@ function BerechnungTab() {
                       )
                     })}
                     <td className="px-4 py-3 text-right text-xs font-bold text-emerald-700">
-                      {canSeeAmounts && formatEuros(Array.from(ruleColTotals.values()).reduce((s, t) => s + t.euros, 0))}
+                      {/* §329 Die Summe der Summen — nicht noch einmal aus den Spalten gerechnet (siehe `summeVon`). */}
+                      {canSeeAmounts && formatEuros(rows.reduce((s, row) => s + summeVon(row), 0))}
                     </td>
                   </tr>
                 </tfoot>

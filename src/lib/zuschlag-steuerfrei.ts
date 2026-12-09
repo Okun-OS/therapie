@@ -19,6 +19,8 @@
  * auf; die Lohnprüfungen belegen, dass dabei dasselbe herauskommt.
  */
 
+import { kaufmaennisch } from './runden'
+
 /** Höchstsätze, bis zu denen ein Zuschlag steuerfrei bleibt. */
 export const FREI_NACHT = 0.25       // Nachtarbeit 20:00–06:00 Uhr
 export const FREI_SONNTAG = 0.50     // Sonntagsarbeit
@@ -71,7 +73,8 @@ export interface ZuschlagAufteilung {
   hinweis?: string
 }
 
-const auf2 = (n: number) => Math.round(n * 100) / 100
+// §329 Dieselbe Rundung wie in den Monatsgrundlagen und auf dem Bildschirm — siehe `runden.ts`.
+const auf2 = (n: number) => kaufmaennisch(n)
 
 /**
  * Steuerfrei ist immer nur der tatsächlich gezahlte Zuschlag, höchstens aber
@@ -129,9 +132,23 @@ export function zuschlagSteuerfrei(lage: ZuschlagLage): ZuschlagAufteilung {
       continue
     }
     const frei = Math.min(gezahlt, Math.min(grundlohn, GRUNDLOHN_GRENZE_STEUER) * stundenzahl * satz)
-    steuerfrei += frei
+    /*
+     * §329 EINMAL runden, den Rest abziehen — und die Summe aus den gerundeten Teilen bilden.
+     *
+     * Hier stand `{ frei: auf2(frei), pflichtig: auf2(gezahlt - frei) }`: zwei Hälften desselben Betrags, jede
+     * für sich gerundet. Liegt die Grenze auf einem halben Cent (19,50 € × 11 Stunden × 25 % = 53,625 €),
+     * liegen BEIDE Hälften auf einem halben Cent. Rundet man beide kaufmännisch, ist ihre Summe einen Cent
+     * höher als der gezahlte Zuschlag. Mit der alten Rundung ging es nur deshalb meist auf, weil sie die eine
+     * Hälfte zufällig auf- und die andere abrundete — aufgefallen ist es erst, als die Rundung richtig wurde.
+     *
+     * Und `steuerfrei` war die gerundete Summe der UNGERUNDETEN Teile: In der Übergabe standen dann drei
+     * Spalten (Nacht, Sonntag, Feiertag steuerfrei), die zusammen einen Cent neben der Summenspalte liegen
+     * konnten. Jetzt ist die Summe die Summe dessen, was dasteht.
+     */
+    const freiGerundet = auf2(frei)
+    steuerfrei += freiGerundet
     svfrei += Math.min(gezahlt, Math.min(grundlohn, GRUNDLOHN_GRENZE_SV) * stundenzahl * satz)
-    jeArt[art] = { frei: auf2(frei), pflichtig: auf2(gezahlt - frei) }
+    jeArt[art] = { frei: freiGerundet, pflichtig: auf2(gezahlt - freiGerundet) }
   }
 
   return { steuerfrei: auf2(steuerfrei), svfrei: auf2(svfrei), jeArt }

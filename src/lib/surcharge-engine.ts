@@ -11,6 +11,7 @@
  */
 
 import { isPublicHoliday } from './holidays'
+import { kaufmaennisch } from './runden'
 
 // ── Rule types (mirrors Prisma SurchargeRule) ───────────────────────────────
 
@@ -61,6 +62,12 @@ export interface EmployeeSurchargeRow {
   employeeName: string
   byRule: RuleResult[]
   totalWorkedMinutes: number
+  /**
+   * §329 Die Summe der Zuschläge dieses Menschen, gebildet wie in der Abrechnung: je Zuschlagsart auf den Cent
+   * gerundet, dann zusammengezählt. Setzt die Schnittstelle der Übersicht; die Rechenmaschine hier kennt keine
+   * Zuschlagsarten.
+   */
+  gesamt?: number
 }
 
 // ── Utility ─────────────────────────────────────────────────────────────────
@@ -296,8 +303,13 @@ export function minutesToHours(minutes: number): string {
   return m > 0 ? `${h}h ${m}m` : `${h}h`
 }
 
+/*
+ * §329 Erst kaufmännisch runden (`runden.ts`), dann schreiben. Vorher rundete das Werkzeug des Browsers — auf
+ * der Dezimalzahl, also anders als die Abrechnung, und empfindlich für das Rauschen einer Summe: 8,474999999999998
+ * (derselbe Zuschlag, die Tage anders herum summiert) wurde 8,47 €.
+ */
 export function formatEuros(amount: number): string {
-  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(kaufmaennisch(amount))
 }
 
 /**
@@ -315,5 +327,5 @@ export function formatEuros(amount: number): string {
  * Zuschlag von genau einem halben Cent.
  */
 export function euroZahl(amount: number): string {
-  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(amount)
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(kaufmaennisch(amount))
 }

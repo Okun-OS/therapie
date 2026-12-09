@@ -19,6 +19,7 @@
 // steuerfrei und steuerpflichtig nicht getrennt. Jeder dieser drei Punkte
 // hat unten seine eigene Prüfung — sonst hieße „behoben" nur „angefasst".
 
+import { PrismaClient } from '@prisma/client'
 import { BASIS, pruefer, login, hole } from './helfer.mjs'
 
 const { check, bilanz } = pruefer()
@@ -324,9 +325,14 @@ check('Jeder Mensch steht dabei nur einmal darin',
  * Abrechnung; die Anzeige folgt ihr jetzt. Diese Prüfung ist das Band
  * zwischen beiden: Reißt es, stehen wieder zwei Wahrheiten da.
  */
+/*
+ * §329 Der Bildschirm zeigt je Mensch die Summe, die die Schnittstelle liefert (`gesamt`) — gebildet wie in der
+ * Abrechnung. Vorher zählte die Seite die ungerundeten Beträge der Regeln selbst zusammen; das stand hier nach.
+ * Wer keine Zuschläge hatte, steht in der Übersicht nicht — für ihn nennt der Bildschirm nichts, also null.
+ */
 const uebersichtBetrag = (name) => {
   const r = (uebersichtGf.body?.rows ?? []).find(x => x.employeeName === name)
-  return (r?.byRule ?? []).reduce((s, b) => s + b.euros, 0)
+  return r ? r.gesamt : 0
 }
 /*
  * §328 Verglichen wird, was DASTEHT — nicht die ungerundete Zahl dahinter.
@@ -345,6 +351,9 @@ const abweichungen = zeilen
   .map(z => ({ name: z.name, datei: wieAufDemBildschirm(z.zuschlaegeGesamt), bildschirm: wieAufDemBildschirm(uebersichtBetrag(z.name)) }))
   .filter(x => x.datei !== x.bildschirm)
 
+check('Jede Zeile der Übersicht trägt ihre Summe — die Seite rechnet sie nicht selbst',
+  (uebersichtGf.body?.rows ?? []).length > 0 && (uebersichtGf.body?.rows ?? []).every(r => typeof r.gesamt === 'number'),
+  (uebersichtGf.body?.rows ?? []).filter(r => typeof r.gesamt !== 'number').map(r => r.employeeName).join(', ') || 'alle')
 check('Bildschirm und Übergabedatei nennen denselben Betrag — auf den Cent',
   zeilen.length > 0 && abweichungen.length === 0,
   abweichungen.map(a => `${a.name}: Datei ${a.datei}, Bildschirm ${a.bildschirm}`).join(' · ') || 'alle gleich')
@@ -355,6 +364,132 @@ check('GEGENPROBE: Der Vergleich schlägt an, wenn ein Cent fehlt — und bleibt
 check('Über mehrere Standorte wird kein einzelnes Bundesland behauptet',
   (mehrfach.body?.standorte ?? 0) <= 1 || mehrfach.body?.bundesland === undefined,
   `Bundesland: ${mehrfach.body?.bundesland ?? '— (richtig, mehrere Standorte)'}`)
+
+// ══ §329 Der halbe Cent und die Summe aus zwei Arten — im EIGENEN Haus, von Hand vorgerechnet ══════════════
+console.log('\n=== §329 Runden: ein eigenes Haus, drei eigene Beschäftigte, jede Zahl von Hand vorgerechnet ===')
+/*
+ * WARUM ES DAS BRAUCHT
+ * Alles oben rechnet mit den Testdaten des Beispielbetriebs, und die verschieben sich jeden Tag um eine Minute.
+ * Ob darunter ein Zuschlag von genau einem halben Cent ist oder ein Mensch mit zwei Zuschlagsarten, entscheidet
+ * der Kalender: Am 09.12.2026 war es zum ersten Mal so weit — nach fünf Wochen, in denen die Prüfung die Stelle
+ * nie gesehen hatte, um die es geht. Eine Prüfung, die an den Daten des Tages hängt, ist an manchen Tagen eine
+ * andere Prüfung. Hier steht der Fall deshalb fest:
+ *
+ *   Ein eigenes Haus mit einem eigenen Regelwerk — zwei Regeln, keine für Feiertage (kein Kalender redet mit):
+ *     Nachtzuschlag  20:00–06:00   25 %    (Art „Nacht")
+ *     Spätzulage     14:00–20:00   50 %    (Art „Sonstige")
+ *
+ *   HALBERCENT   22,60 €/h · drei Dienste 20:00–20:30, je 30 Minuten Nacht
+ *     je Dienst   30/60 × 22,60 × 25 % = 2,825 €
+ *     im Monat    3 × 2,825 = 8,475 €  →  8,48 €   (der halbe Cent, aus drei Tagen summiert)
+ *     steuerfrei  22,60 × 1,5 h × 25 % = 8,475 €  →  frei 8,48 €, pflichtig 0,00 €
+ *
+ *   ABGERUNDET   18,00 €/h · ein Dienst 20:00–20:17, 17 Minuten Nacht
+ *     im Monat    17/60 × 18 × 25 % = 1,275 €  →  1,28 €
+ *     Diesen halben Cent rundete die alte Schreibweise AB (im Rechner liegt 1,275 knapp darunter): In der Datei
+ *     stand 1,27, auf dem Bildschirm 1,28 €. Der Fall ist mit dem Rechner gesucht — von den halben Cent bis
+ *     100 € verfehlte sie 572.
+ *
+ *   ZWEIARTEN    20,00 €/h · ein Dienst 19:28–20:31: 32 Minuten Spätzulage, 31 Minuten Nacht
+ *     Nacht       31/60 × 20 × 25 % = 2,58333 €  →  2,58 €
+ *     Spätzulage  32/60 × 20 × 50 % = 5,33333 €  →  5,33 €
+ *     Summe       2,58 + 5,33 = 7,91 €   — erst zusammengezählt und dann gerundet wären es 7,92 €
+ */
+const prisma = new PrismaClient()
+const ORT = 'v-pruef-rundungshaus'
+const REGELWERK = 'v-pruef-regelwerk'
+const HALB = 'v-pruef-halbercent', ZWEI = 'v-pruef-zweiarten', AB = 'v-pruef-abgerundet'
+const NAME_HALB = 'Rundung Halbercent (Prüfung)', NAME_ZWEI = 'Rundung Zweiarten (Prüfung)', NAME_AB = 'Rundung Abgerundet (Prüfung)'
+const EIGENE = [HALB, ZWEI, AB]
+async function rundungshausWeg() {
+  await prisma.timeLog.deleteMany({ where: { employeeId: { in: EIGENE } } })
+  await prisma.employeePayrollProfile.deleteMany({ where: { employeeId: { in: EIGENE } } })
+  await prisma.employee.deleteMany({ where: { id: { in: EIGENE } } })
+  await prisma.surchargeRuleSet.deleteMany({ where: { id: REGELWERK } })
+  await prisma.location.deleteMany({ where: { id: ORT } })
+}
+for (const ereignis of ['uncaughtException', 'unhandledRejection']) {
+  process.on(ereignis, async fehler => {
+    console.error('✗ Die Prüfung ist abgebrochen:', fehler)
+    await rundungshausWeg().catch(e => console.error('Aufräumen nach dem Abbruch gescheitert:', e))
+    process.exit(1)
+  })
+}
+await rundungshausWeg()
+const kundeId = (await prisma.user.findUnique({ where: { email: GESCHAEFTSFUEHRUNG }, select: { customerId: true } }))?.customerId
+await prisma.location.create({ data: { id: ORT, customerId: kundeId, name: 'Rundungshaus (Prüfung)', address: 'Prüfweg 329', city: 'Berlin', state: 'BE', adminId: 'v-pruefung' } })
+await prisma.surchargeRuleSet.create({
+  data: {
+    id: REGELWERK, customerId: kundeId, locationId: ORT, name: 'Regelwerk der Rundungsprüfung', onboardingCompleted: true,
+    rules: {
+      create: [
+        { name: 'Nachtzuschlag', type: 'night', timeStart: '20:00', timeEnd: '06:00', daysOfWeek: [], rateType: 'percent', rateValue: 25, priority: 0, sortOrder: 0 },
+        { name: 'Spätzulage', type: 'custom', timeStart: '14:00', timeEnd: '20:00', daysOfWeek: [], rateType: 'percent', rateValue: 50, priority: 1, sortOrder: 1 },
+      ],
+    },
+  },
+})
+for (const [id, name, lohn, nummer] of [[HALB, NAME_HALB, 22.6, '90329'], [ZWEI, NAME_ZWEI, 20, '90330'], [AB, NAME_AB, 18, '90331']]) {
+  await prisma.employee.create({ data: { id, name, email: `${id}@pruefung.test`, role: 'Fachkraft', position: 'Fachkraft', weeklyHours: 40, joinedAt: '2024-01-01', locationId: ORT, customerId: kundeId } })
+  await prisma.employeePayrollProfile.create({ data: { employeeId: id, customerId: kundeId, personalnummer: nummer, lohnart: 'stunde', stundenlohn: lohn } })
+}
+const tagImVormonat = n => `${jahr}-${String(monat).padStart(2, '0')}-${String(n).padStart(2, '0')}`
+const stempeln = (employeeId, tag, clockIn, clockOut, minuten) => prisma.timeLog.create({
+  data: { employeeId, locationId: ORT, date: tagImVormonat(tag), clockIn, clockOut, totalMinutes: minuten, breakMinutes: 0, quelle: 'app' },
+})
+// Absichtlich NICHT in der Reihenfolge der Tage angelegt: Die Summe darf nicht an der Reihenfolge hängen.
+await stempeln(HALB, 12, '20:00', '20:30', 30)
+await stempeln(HALB, 10, '20:00', '20:30', 30)
+await stempeln(HALB, 11, '20:00', '20:30', 30)
+await stempeln(ZWEI, 10, '19:28', '20:31', 63)
+await stempeln(AB, 10, '20:00', '20:17', 17)
+
+const rDatei = await hole(leitung, `/api/lohnuebergabe?jahr=${jahr}&monat=${monat}`)
+const rSicht = await hole(leitung, `/api/surcharges?year=${jahr}&month=${monat}`)
+const inDatei = name => (rDatei.body?.zeilen ?? []).find(z => z.name === name) ?? {}
+const aufSchirm = name => (rSicht.body?.rows ?? []).find(r => r.employeeName === name) ?? {}
+const regelBetrag = (name, regel) => (aufSchirm(name).byRule ?? []).find(b => b.ruleName === regel)?.euros
+const inCent = betrag => (typeof betrag === 'number' ? Math.round(betrag * 100) : NaN)
+
+let zDatei = inDatei(NAME_HALB), zSchirm = aufSchirm(NAME_HALB)
+check('Der halbe Cent: drei Dienste zu je 2,825 € sind 8,48 € — in der Datei für das Lohnbüro',
+  rDatei.status === 200 && zDatei.zuschlaegeGesamt === 8.48 && zDatei.nachtStunden === 1.5,
+  `Zuschläge gesamt ${zDatei.zuschlaegeGesamt}, Nachtstunden ${zDatei.nachtStunden}`)
+check('… und auf dem Bildschirm: dieselben 8,48 €',
+  rSicht.status === 200 && zSchirm.gesamt === 8.48 && Math.abs(regelBetrag(NAME_HALB, 'Nachtzuschlag') - 8.475) < 1e-9,
+  `Summe ${zSchirm.gesamt}, Nachtzuschlag ungerundet ${regelBetrag(NAME_HALB, 'Nachtzuschlag')}`)
+check('Steuerfrei und steuerpflichtig ergeben zusammen den Zuschlag — auch wenn die Grenze selbst auf dem halben Cent liegt (8,475 €)',
+  zDatei.zuschlagNachtFrei === 8.48 && zDatei.zuschlagNachtPflichtig === 0 && zDatei.zuschlaegeSteuerfrei === 8.48 && zDatei.zuschlaegeSteuerpflichtig === 0
+    && inCent(zDatei.zuschlagNachtFrei) + inCent(zDatei.zuschlagNachtPflichtig) === inCent(zDatei.zuschlaegeGesamt),
+  `frei ${zDatei.zuschlagNachtFrei}, pflichtig ${zDatei.zuschlagNachtPflichtig}`)
+
+zDatei = inDatei(NAME_AB); zSchirm = aufSchirm(NAME_AB)
+check('Ein halber Cent, den die alte Rundung ABrundete: 17 Minuten Nacht zu 18 € sind 1,275 € — in der Datei 1,28, nicht 1,27',
+  zDatei.zuschlaegeGesamt === 1.28 && inCent(zDatei.zuschlagNachtFrei) + inCent(zDatei.zuschlagNachtPflichtig) === 128,
+  `Zuschläge gesamt ${zDatei.zuschlaegeGesamt} (frei ${zDatei.zuschlagNachtFrei}, pflichtig ${zDatei.zuschlagNachtPflichtig})`)
+check('… und auf dem Bildschirm dieselben 1,28 € — vor §329 standen hier zwei Zahlen für denselben Zuschlag',
+  zSchirm.gesamt === 1.28 && Math.round(1.275 * 100) === 127, `Summe ${zSchirm.gesamt}`)
+
+zDatei = inDatei(NAME_ZWEI); zSchirm = aufSchirm(NAME_ZWEI)
+check('Zwei Zuschlagsarten: In der Datei stehen Nacht 2,58 € und Sonstige 5,33 € — zusammen 7,91 €',
+  inCent(zDatei.zuschlagNachtFrei) + inCent(zDatei.zuschlagNachtPflichtig) === 258 && zDatei.zuschlagSonstige === 5.33 && zDatei.zuschlaegeGesamt === 7.91,
+  `Nacht ${zDatei.zuschlagNachtFrei} + ${zDatei.zuschlagNachtPflichtig}, Sonstige ${zDatei.zuschlagSonstige}, gesamt ${zDatei.zuschlaegeGesamt}`)
+check('… und der Bildschirm nennt dieselbe Summe: 7,91 € — die Summe der gerundeten Zeilen, wie in der Abrechnung',
+  zSchirm.gesamt === 7.91, `Summe ${zSchirm.gesamt}`)
+const ungerundet = (regelBetrag(NAME_ZWEI, 'Nachtzuschlag') ?? NaN) + (regelBetrag(NAME_ZWEI, 'Spätzulage') ?? NaN)
+check('GEGENPROBE: Erst zusammengezählt und dann gerundet — die alte Rechnung der Seite — wären es 7,92 €; die beiden Regeln sind einzeln, was vorgerechnet ist',
+  Math.round(ungerundet * 100 + 1e-7) === 792 && Math.abs(regelBetrag(NAME_ZWEI, 'Nachtzuschlag') - 31 / 60 * 20 * 0.25) < 1e-9
+    && Math.abs(regelBetrag(NAME_ZWEI, 'Spätzulage') - 32 / 60 * 20 * 0.5) < 1e-9, `ungerundet zusammen ${ungerundet}`)
+const alleMenschen = (rDatei.body?.zeilen ?? []).map(z => ({ name: z.name, datei: inCent(z.zuschlaegeGesamt), schirm: inCent((rSicht.body?.rows ?? []).find(r => r.employeeName === z.name)?.gesamt ?? 0) }))
+check('Mit dem eigenen Haus dabei: Für JEDEN Menschen nennen Bildschirm und Datei denselben Cent',
+  alleMenschen.length >= 3 && alleMenschen.every(a => a.datei === a.schirm), alleMenschen.filter(a => a.datei !== a.schirm).map(a => `${a.name}: Datei ${a.datei}, Bildschirm ${a.schirm}`).join(' · ') || `${alleMenschen.length} Menschen`)
+
+await rundungshausWeg()
+check('Endzustand: Vom eigenen Haus ist nichts mehr da',
+  await prisma.location.count({ where: { id: ORT } }) === 0 && await prisma.employee.count({ where: { id: { in: EIGENE } } }) === 0
+    && await prisma.timeLog.count({ where: { employeeId: { in: EIGENE } } }) === 0 && await prisma.surchargeRuleSet.count({ where: { id: REGELWERK } }) === 0
+    && await prisma.employeePayrollProfile.count({ where: { employeeId: { in: EIGENE } } }) === 0)
+await prisma.$disconnect()
 
 const fehlschlaege = bilanz()
 process.exit(fehlschlaege > 0 ? 1 : 0)

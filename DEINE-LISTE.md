@@ -445,6 +445,33 @@ normales Mandat, nach Zeit abgerechnet. Entscheidend ist, dass die Bestätigung
 
 **Blockiert:** den ersten echten Kunden. Details: `ABLAUFPLAN.md`, Punkt 1.
 
+**Drei Dinge zur Rundung der Zuschläge, die er wissen und zwei davon
+entscheiden sollte** (§329, 09.12.2026):
+
+- **Geändert, zur Kenntnis:** Ein Zuschlag von genau einem halben Cent wird
+  jetzt immer AUFgerundet (kaufmännisch) — in der Abrechnung, in der Datei für
+  das Lohnbüro und auf dem Bildschirm, mit derselben Rechnung. Vorher hing es
+  am Rechner, ob 1,275 € zu 1,27 oder 1,28 wurden, und Bildschirm und Datei
+  konnten für denselben Zuschlag zwei Zahlen nennen. Das ändert einzelne
+  Beträge um einen Cent; Summen bleiben, wie sie waren, außer an solchen
+  Stellen. **Folge für alte Monate:** Wird die Datei eines früheren Monats
+  noch einmal erzeugt oder ein Monat aufgerollt, rechnet das Programm mit der
+  neuen Rundung — an einem halben Cent kann dann ein Cent Differenz zum
+  damaligen Stand dastehen, ohne dass sich an den Zeiten etwas geändert hat.
+- [ ] **Frage 1 — die Grenze der Steuerfreiheit (§3b EStG):** Der steuerfreie
+      Höchstbetrag ist ein Produkt (Grundlohn × Stunden × 25 %) und hat oft
+      mehr als zwei Nachkommastellen. Das Programm rundet ihn kaufmännisch —
+      er kann also bis zu einem halben Cent ÜBER der rechnerischen Grenze
+      liegen. Ist das üblich, oder wird der steuerfreie Teil abgerundet?
+- [ ] **Frage 2 — die Stunden hinter der Grenze:** Die Grenze wird aus den
+      Nachtstunden des Monats gebildet, und die stehen auf zwei Stellen
+      gerundet in den Monatsgrundlagen (17 Minuten sind 0,28 Stunden statt
+      0,2833). Der steuerfreie Teil kann dadurch ein bis zwei Cent kleiner
+      oder größer sein als bei minutengenauer Rechnung: Im Beispiel werden von
+      1,28 € Nachtzuschlag (genau 25 %) 0,02 € versteuert, obwohl alles
+      steuerfrei wäre. Soll minutengenau gerechnet werden? Dann baue ich das
+      um — es ändert die Aufteilung frei/pflichtig um Cents, nicht die Summe.
+
 ### 🟡 Eine echte ELStAM-Änderungsliste besorgen — mitgefragt am 21.10.
 Der Import ist gebaut, aber nur an nachgebauten Dateien geprüft. Eine echte
 Liste zeigt, ob das Format stimmt.

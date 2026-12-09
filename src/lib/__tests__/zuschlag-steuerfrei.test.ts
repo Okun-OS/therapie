@@ -244,3 +244,65 @@ describe('§275 Mehrere Arten zugleich', () => {
     expect(r.steuerfrei).toBe(30.40)   // 17,37 × 7 × 0,25 = 30,3975
   })
 })
+
+/*
+ * §329 Der halbe Cent in der Aufteilung.
+ *
+ * Bis hierher prüfte EIN Fall, dass „frei" und „pflichtig" zusammen den gezahlten Betrag ergeben — und der ging
+ * mit der alten Rundung nur deshalb auf, weil sie die eine Hälfte zufällig auf- und die andere abrundete. Als die
+ * Rundung richtig wurde, schlug genau dieser Test an: Beide Hälften lagen auf einem halben Cent, beide wurden
+ * aufgerundet, die Summe war einen Cent zu hoch.
+ */
+describe('§329 frei und pflichtig ergeben den gezahlten Betrag — auch am halben Cent', () => {
+  const cent = (betrag: number) => Math.round(betrag * 100)
+
+  it('die Grenze liegt auf einem halben Cent: 19,50 € × 11 Stunden × 25 % = 53,625 €', () => {
+    const r = zuschlagSteuerfrei({ ...LEER, grundlohn: 19.5, nachtBetrag: 77.77, nachtStunden: 11 })
+    expect(r.jeArt.nacht.frei).toBe(53.63)
+    expect(r.jeArt.nacht.pflichtig).toBe(24.14)
+    expect(cent(r.jeArt.nacht.frei) + cent(r.jeArt.nacht.pflichtig)).toBe(7777)
+    expect(r.steuerfrei).toBe(53.63)
+  })
+
+  it('für jeden Grundlohn, jede Stundenzahl und jeden gezahlten Betrag: die beiden Teile sind zusammen der Betrag — auf den Cent', () => {
+    let geprueft = 0, anDerGrenzeHalb = 0
+    for (const grundlohn of [12.5, 13.41, 17.37, 19.5, 20, 21.98, 22.6, 24.99, 25, 31.5]) {
+      for (let viertel = 1; viertel <= 160; viertel++) {
+        const stunden = viertel / 4
+        for (const gezahlt of [0.01, 5, 12.34, 53.63, 77.77, 123.45, 999]) {
+          const r = zuschlagSteuerfrei({ ...LEER, grundlohn, nachtBetrag: gezahlt, nachtStunden: stunden })
+          if (cent(r.jeArt.nacht.frei) + cent(r.jeArt.nacht.pflichtig) !== cent(gezahlt)) {
+            throw new Error(`${grundlohn} €/h, ${stunden} h, gezahlt ${gezahlt}: frei ${r.jeArt.nacht.frei} + pflichtig ${r.jeArt.nacht.pflichtig}`)
+          }
+          if (r.jeArt.nacht.frei < 0 || r.jeArt.nacht.pflichtig < 0) throw new Error('negativer Teil')
+          geprueft++
+        }
+        // Die Grenze in Zehntausendstel Euro: Grundlohn (Cent) × Viertelstunden × 25 % ÷ 4 = Cent × Viertel × 6,25.
+        if ((Math.round(Math.min(grundlohn, 50) * 100) * viertel * 625) % 10000 === 5000) anDerGrenzeHalb++
+      }
+    }
+    expect(geprueft).toBe(10 * 160 * 7)
+    // Unter den Fällen sind genug, deren Grenze GENAU auf einem halben Cent liegt — sonst prüfte der Test die Stelle nicht.
+    expect(anDerGrenzeHalb).toBeGreaterThan(50)
+  })
+
+  it('die Summe „steuerfrei" ist die Summe der drei Zeilen, die dastehen — nicht einen Cent daneben', () => {
+    for (const grundlohn of [13.41, 17.37, 19.5, 21.98, 22.6]) {
+      for (const stunden of [0.25, 0.75, 1.5, 7, 11, 13.25, 40.75]) {
+        const r = zuschlagSteuerfrei({
+          grundlohn,
+          nachtBetrag: 999, nachtStunden: stunden,
+          sonntagBetrag: 999, sonntagStunden: stunden + 0.25,
+          feiertagBetrag: 999, feiertagStunden: stunden + 0.5,
+        })
+        expect(cent(r.steuerfrei), `${grundlohn} €/h, ${stunden} h`).toBe(cent(r.jeArt.nacht.frei) + cent(r.jeArt.sonntag.frei) + cent(r.jeArt.feiertag.frei))
+      }
+    }
+  })
+
+  it('GEGENPROBE: Beide Hälften für sich kaufmännisch gerundet — das ergäbe an der Grenze 53,625 € einen Cent zu viel', () => {
+    const grenze = 19.5 * 11 * 0.25
+    const beideGerundet = Math.round(grenze * 100 + 1e-7) + Math.round((77.77 - grenze) * 100 + 1e-7)
+    expect(beideGerundet).toBe(7778)
+  })
+})
