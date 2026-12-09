@@ -518,6 +518,66 @@ die Quellen stehen in `STAND.md`.
       denselben Betrag wie zwei getrennte Rechnungen; darunter kann es einen
       Cent ausmachen. Welche Rechnung ist die des Büros?
 
+**Die Jahresgrenze einer Einmalzahlung — was sich geändert hat, und drei
+Fragen dazu** (§334, 09.12.2026). Weihnachtsgeld, Urlaubsgeld und Prämien sind
+nur so weit beitragspflichtig, wie unter der anteiligen Jahresgrenze noch Raum
+ist (§23a Abs. 3 SGB IV). Das Programm rechnete diesen Raum an drei Stellen
+falsch. Gemessen, nicht geschätzt; die Quellen stehen in `STAND.md`.
+
+- **Geändert, zur Kenntnis:**
+  - Als „bisher beitragspflichtig" zählte das ganze Entgelt, eine Zahl für
+    beide Grenzen. Jetzt zählt je Grenze, worauf wirklich Beiträge erhoben
+    wurden: ein Monat höchstens bis zu seiner Grenze, eine frühere
+    Einmalzahlung mit ihrem beitragspflichtigen Teil. Vorher blieb von einer
+    Einmalzahlung zu viel frei, wenn im Jahr schon ein Monat über einer
+    Grenze lag (im Beispiel 65,62 € Krankenbeitrag je Seite zu wenig).
+  - Die anteilige Grenze wird aus den Versicherungstagen gebildet, nicht mehr
+    aus vollen Monaten ab dem Eintrittsmonat. Vorher bekam zu viel Grenze,
+    wer mitten im Monat anfing — bei einem Gehalt über der Bemessungsgrenze
+    wurde auf sein Weihnachtsgeld Krankenbeitrag abgezogen, der nicht
+    geschuldet war (im Beispiel 254,30 € je Seite).
+  - Monate, in denen jemand privat versichert war, zählen für die Grenze der
+    Kranken- und Pflegeversicherung nicht mit.
+  - Bleibt ein Teil einer Einmalzahlung frei, nennt der Hinweis jetzt die
+    Zahlen zum Nachrechnen: die Grenze, die Tage, was bisher beitragspflichtig
+    war. **Aber:** Die Hinweise je Person zeigt die Abrechnungsseite bisher
+    nicht an — keinen, auch keinen der älteren (Märzklausel, gescheiterte
+    Pfändung). Gefunden bei diesem Schritt; es ist der nächste (§338).
+  - **Folge für alte Monate:** Wird ein Monat mit Einmalzahlung aufgerollt,
+    zeigt das Programm den Unterschied zwischen alter und neuer Rechnung.
+  - **Abrechnungen von vor diesem Tag** tragen die neue Angabe nicht. Für sie
+    rechnet das Programm einen Ersatz und sagt es, wenn es an der Zahl etwas
+    ändern kann. Wer sichergehen will, bereitet die Monate dieses Jahres, in
+    denen eine Einmalzahlung lag, noch einmal vor — das geht, solange sie
+    Entwürfe sind.
+  - **Ein Betrieb, der mitten im Jahr zu diesem Programm kommt:** Die Monate
+    davor kennt das Programm nicht. Es zählt sie als unverbraucht (das führt
+    zu mehr Beitrag, nicht zu weniger) und sagt es, wo es etwas ausmachen
+    kann — bei einem Gehalt an der Bemessungsgrenze heißt das: Auf das
+    Weihnachtsgeld des ersten Jahres fällt Krankenbeitrag an, der nicht
+    geschuldet ist. Richtig wird es mit Vortragswerten; die baue ich als
+    eigenen Schritt (§336).
+- [ ] **Frage 5 — eine frühere Einmalzahlung, nur zum Teil beitragspflichtig:**
+      Im Praxis-Beispiel 9 von Haufe (5.075 € im Monat; Urlaubsgeld im Mai,
+      davon 3.687,50 € beitragspflichtig zur Krankenversicherung; im August
+      900 € Mehrarbeit, davon 737,50 €) steht die Dezember-Zeile hinter einer
+      Bezahlschranke. Ich rechne für 5.000 € Weihnachtsgeld: bisher
+      beitragspflichtig 12 × 5.075 + 737,50 + 3.687,50 = 65.325 €, Raum bis
+      69.750 € also 4.425 €. Kommt das Lohnprogramm des Büros auf dieselbe
+      Zahl?
+- [ ] **Frage 6 — Wechsel von privat zu gesetzlich im Lauf des Jahres:** Die
+      Techniker Krankenkasse schreibt, die Grenze sei „getrennt für jeden
+      Zweig" zu bilden, wenn die Versicherungspflicht für unterschiedliche
+      Zeiträume besteht, und rechnet kein Beispiel vor. Ich rechne: bis Juni
+      privat, ab Juli gesetzlich mit 4.000 €, im Dezember 15.000 € Prämie →
+      für die Krankenversicherung 180 Tage, Grenze 34.875 €, beitragspflichtig
+      10.875 €. Stimmt das — und gilt dasselbe für Monate als Minijob?
+- [ ] **Frage 7 — Übernahme mitten im Jahr:** Welche Vortragswerte gibt ein
+      Lohnbüro mit, wenn ein Betrieb das Programm wechselt (bis dahin
+      beitragspflichtiges Entgelt je Zweig, SV-Tage, Steuerbrutto, bisherige
+      Einmalzahlungen — noch etwas)? Ich möchte die Eingabe so bauen, wie die
+      Zahlen geliefert werden.
+
 **Für das Lohnjahr 2027 vormerken** (gelesen bei TK und Haufe, Stand November
 2026, NICHT am Gesetz geprüft): Der Zuschlag für Kinderlose soll von 0,6 auf
 0,9 % steigen; für den Übergangsbereich gelten neue Formeln (im Faktor F steht

@@ -52,7 +52,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3416 Checks in 77 Prüfungen — gegen eine frische Datenbank, so wie auf
+3449 Checks in 78 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -134,6 +134,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `d22-bescheinigungen.mjs` | Arbeitsbescheinigung, Krankengeld, Mutterschaftszuschuss |
 | `../solver-service/test_kita_zwei_etagen.py` | **Im Rechendienst** — Abnahme des Kita-Regelpakets am wirklich gelösten Plan: leerer Lauf, schwerer Lauf, Notlauf (`python3 -m pytest test_kita_zwei_etagen.py -q`) |
 | `d25-abrechnung-geht-auf.mjs` | §332 Die Abrechnung geht auf — am laufenden Programm und AUF DEN CENT (die Lohn-Prüfungen davor vergleichen mit zwei Cent Toleranz). Eine eigene Person, deren Stammdaten jeder Fall selbst setzt: die vier Beitragszeilen ergeben die Summe, das Netto ist Brutto minus dem, was dasteht (2.000,15 € → 423,02 €, nicht 423,03 €); das Beispiel der Barmer (2.500 €, Zusatzbeitrag für sich: 182,50 + 41,13 €); der Zuschlag für Kinderlose gesondert (56,29 €, nicht 56,30 €); der halbe Cent (256,215 → 256,22 €); Übergangsbereich nach den Beispielen von Haufe (1.400 €: 99,26 / 129,10 €; 604 € kinderlos: 2,70 €) und nach den Hinweisen des GKV-Spitzenverbands (der Abschlag für Kinder kürzt nur den Arbeitnehmer: 950 € mit einem und mit drei Kindern, der Arbeitgeber beide Male 19,74 €); die Kirchenlohnsteuer abgeschnitten; eine Prämie in EINER Rechnung mit dem Gehalt (372,03 €, nicht 372,02 €). Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 — die Prüfung sagt es als Erstes, wenn das Jahr ein anderes ist |
+| `d26-einmalzahlung-jahresgrenze.mjs` | §334 Die anteilige Jahresgrenze einer Einmalzahlung — am laufenden Programm, auf den Cent, fest für Dezember 2026 (33 Checks). Eine eigene Person; ihre früheren Monate legt die Prüfung selbst in die Datenbank — mit und ohne die gespeicherte Angabe, mit Teilmonat, mit privat versicherten Monaten, mit Lücken. **A** Ein Monat über der Grenze zählt nur bis zur Grenze (1.252,34 € statt 1.186,72 €). **B** Eine frühere Einmalzahlung zählt mit ihrem beitragspflichtigen Teil (Haufe, Praxis-Beispiel 9: 4.425 € statt 2.875 €). **C** Ältere Abrechnungen ohne die Angabe: der Ersatz, mit Hinweis und Monat; eine beitragsfreie Abfindung zählt nicht mit. **D** Die Grenze aus SV-Tagen (Eintritt am 16. März: 285 Tage, kein Krankenbeitrag auf das Weihnachtsgeld — 508,59 € statt 762,89 €). **E** Je Zweig getrennt (bis Juni privat versichert: von 15.000 € Prämie sind 10.875 € beitragspflichtig). **F** Monate ohne Abrechnung: Der Hinweis steht, wo es etwas ausmachen kann, und nicht, wo nicht — und die Gegenprobe zeigt, was er wert ist (mit den fehlenden Monaten 508,59 € statt 1.033,59 €). **G** Der zweite Weg, eine Abrechnung zu speichern, schreibt die Angaben mit. **H** Die Aufrollung rechnet dieselbe Grenze wie die Abrechnung. Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 |
 | `browser/lohnverwaltung.mjs` | **Nicht im Gesamtlauf** — die Masken im echten Browser. Braucht Playwright: `node pruefungen/browser/lohnverwaltung.mjs` |
 | `browser/massnahmen.mjs` | **Nicht im Gesamtlauf** — Maßnahmen im echten Dienstplan entscheiden. Braucht Playwright, den Rechendienst und `npm run seed:kita` |
 | `desktop/huelle.mjs` | **Nicht im Gesamtlauf** — das Programm für den Rechner: welche Anlage, welche Adressen draußen bleiben, was die Seite darf. Braucht Electron und einen Bildschirm: `npm run desktop:pruefen` |
@@ -526,3 +527,27 @@ noch eine Gegenprobe im Quelltext.
 den Tageswechsel läuft, trifft mit einzelnen Läufen den Augenblick, in dem
 „heute" für Server und Prüfung nicht dasselbe ist. Der Läufer schreibt die
 Uhrzeit an jede Zeile; was zwischen 23:58 und 00:04 lief, läuft noch einmal.
+
+**Geprüft wird die Zahl VOR der Kappung (§334).** Regel 2 — nichts zählen, was
+gedeckelt sein kann — gilt auch für Geld. Der beitragspflichtige Teil einer
+Einmalzahlung ist „die Einmalzahlung, höchstens der Raum unter der
+Jahresgrenze". Im veröffentlichten Beispiel der Techniker Krankenkasse ist
+das Urlaubsgeld ganz beitragspflichtig — mit der richtigen Grenze (20.537,50 €
+aus 106 Tagen) genauso wie mit der falschen (23.250 € aus vier vollen
+Monaten). Ein Test, der nur den Beitrag vergleicht, besteht mit beiden. Die
+Tests vergleichen deshalb die Grenze und den Unterschiedsbetrag selbst
+(8.170,83 € statt 10.883,33 €); der Rechenkern gibt sie dafür heraus. Wo eine
+Zahl durch ein `Math.min` geht, gehört die Zahl davor in den Vergleich.
+
+**Ein Test, der eine Wahrscheinlichkeit prüft, ist ab und zu rot (§334).**
+„Vergibt keine zwei gleichen" verglich 200 Kennungen, deren letzte vier
+Zeichen Zufall waren. Zwei aus derselben Millisekunde treffen sich bei 1,7
+Millionen Möglichkeiten selten — bei 200 auf einmal aber in einem von rund 90
+Läufen (nachgestellt: 217 von 20.000; meine Schätzung davor lag bei einem von
+85). Der Test stand seit Monaten im Lauf, hier und zweimal je Push auf
+GitHub, und war am 09.12.2026 zum ersten Mal rot — mitten in einem Schritt,
+der mit ihm nichts zu tun hatte. Zwei Dinge daraus: Ein Test behauptet nur,
+was das Programm ZUSICHERT — hier sichert es jetzt zu (zwei der vier Zeichen
+zählen hoch), und der Test prüft einen ganzen Umlauf. Und ein roter Test, der
+„nichts mit meiner Änderung zu tun hat", wird gelesen, nicht wiederholt, bis
+er grün ist.

@@ -12,7 +12,8 @@
  */
 
 import { prisma } from './prisma'
-import { voraussichtlicherJahreslohn, beschaeftigtSeitMonat } from './einmalbezug'
+import { voraussichtlicherJahreslohn, beschaeftigtSeitMonat, bisherJeGrenze } from './einmalbezug'
+import { lohnjahr } from './lohnjahre'
 import { svTageImMonat } from './teilmonat'
 import { calculatePayroll, type PayrollInput, type PayrollResult } from './payroll-engine'
 import type { Umlagesaetze } from './umlagen'
@@ -61,6 +62,14 @@ export interface MonatsGrundlage {
   /** Jahreswerte, die die Steuer auf Einmalzahlungen braucht */
   bisherSteuerBrutto: number
   bisherBeitragspflichtig: number
+  /** §334 … je Bemessungsgrenze, und die früheren Monate, für die nur ein Ersatz gerechnet werden konnte */
+  bisherBeitragspflichtigRv?: number
+  bisherBeitragspflichtigKv?: number
+  bisherErsatzMonate?: number[]
+  /** §334 Die SV-Tage der früheren Monate je Grenze, und die Monate seit dem Eintritt ohne Abrechnung */
+  bisherSvTageRv?: number
+  bisherSvTageKv?: number
+  bisherFehlendeMonate?: number[]
   bisherigeEinmalzahlungen: number
   eintrittsMonat: number
   /** §122 SV-Tage des Monats — weniger als 30 heißt Teilmonat */
@@ -182,11 +191,14 @@ export async function monatsGrundlagen(
         customerId, year, month: { lt: month },
         employeeId: { in: mitarbeiter.map(m => m.employeeId) },
       },
-      select: { employeeId: true, steuerBrutto: true, svBrutto: true, sonstigeBezuege: true },
+      select: {
+        employeeId: true, month: true, steuerBrutto: true, svBrutto: true, sonstigeBezuege: true,
+        svTage: true, beitragspflichtigRv: true, beitragspflichtigKv: true, insuranceType: true,
+      },
     }),
     prisma.payrollBonus.findMany({
       where: { customerId, jahr: year, monat: { lt: month }, employeeId: { in: mitarbeiter.map(m => m.employeeId) } },
-      select: { employeeId: true, betrag: true, beitragsfrei: true },
+      select: { employeeId: true, monat: true, betrag: true, beitragsfrei: true },
     }),
   ])
 
@@ -257,10 +269,49 @@ export async function monatsGrundlagen(
     g.bisherBeitragspflichtig = kaufmaennisch(Math.max(0,
       vormonate.reduce((s, e) => s + e.svBrutto + e.sonstigeBezuege, 0)
       - frueherBeitragsfrei))
+    /*
+     * §334 Dieselbe Frage, je Bemessungsgrenze beantwortet (`bisherJeGrenze`).
+     *
+     * Die Zeile darüber zählt das ganze SV-Brutto und die ganzen Einmalzahlungen — EINE Zahl für beide Grenzen.
+     * Sie bleibt als Rückfall für ein Jahr ohne hinterlegte Grenzen; gerechnet wird mit den beiden darunter.
+     */
+    /*
+     * §334 Der Eintrittsmonat kommt aus dem Eintrittsdatum, wenn der Aufrufer ihn nicht nennt.
+     *
+     * Hier stand `m.eintrittsMonat ?? 1`. Die Vorbereitung des Monats nennt ihn, die Aufrollung nennt nur das
+     * Datum — sie rechnete die Jahresgrenze deshalb immer ab Januar, auch für jemanden, der im Juni anfing, und
+     * meldete für dessen Weihnachtsgeld einen Unterschied, den es nicht gab.
+     */
+    const eintrittsMonat = m.eintrittsMonat ?? beschaeftigtSeitMonat(m.eintrittsdatum, year)
+    const groessen = lohnjahr(year)
+    if (groessen) {
+      const beitragsfreiJeMonat = new Map<number, number>()
+      for (const b of frueherBonusse) {
+        if (b.employeeId === m.employeeId && b.beitragsfrei) {
+          beitragsfreiJeMonat.set(b.monat, (beitragsfreiJeMonat.get(b.monat) ?? 0) + b.betrag)
+        }
+      }
+      const bisher = bisherJeGrenze(
+        vormonate.map(e => ({
+          monat: e.month, svBrutto: e.svBrutto, sonstigeBezuege: e.sonstigeBezuege, svTage: e.svTage,
+          beitragspflichtigRv: e.beitragspflichtigRv, beitragspflichtigKv: e.beitragspflichtigKv,
+          versicherung: e.insuranceType,
+        })),
+        beitragsfreiJeMonat,
+        { rvMonat: groessen.bbgRvAvMonat, kvMonat: groessen.bbgKvPvMonat },
+        { von: eintrittsMonat, bis: month - 1 },
+      )
+      g.bisherBeitragspflichtigRv = bisher.rv
+      g.bisherBeitragspflichtigKv = bisher.kv
+      g.bisherErsatzMonate = bisher.ersatzMonate
+      g.bisherSvTageRv = bisher.tageRv
+      g.bisherSvTageKv = bisher.tageKv
+      g.bisherFehlendeMonate = bisher.fehlendeMonate
+    }
     g.bisherigeEinmalzahlungen = kaufmaennisch(
       frueherBonusse.filter(b => b.employeeId === m.employeeId)
         .reduce((s, b) => s + b.betrag, 0))
-    g.eintrittsMonat = m.eintrittsMonat ?? 1
+    g.eintrittsMonat = eintrittsMonat
 
     // §122 Ein Teilmonat kürzt Gehalt und Bemessungsgrenzen. Wer im Monat gar
     // nicht beschäftigt war, bekommt keine Abrechnung.
@@ -472,6 +523,12 @@ export function abrechnungRechnen(
     sonstigeBezuege: g.sonstigeBezuege,
     sonstigeBezuegeBeitragsfrei: g.sonstigeBezuegeBeitragsfrei,
     bisherBeitragspflichtig: g.bisherBeitragspflichtig,
+    bisherBeitragspflichtigRv: g.bisherBeitragspflichtigRv,
+    bisherBeitragspflichtigKv: g.bisherBeitragspflichtigKv,
+    bisherErsatzMonate: g.bisherErsatzMonate,
+    bisherSvTageRv: g.bisherSvTageRv,
+    bisherSvTageKv: g.bisherSvTageKv,
+    bisherFehlendeMonate: g.bisherFehlendeMonate,
     eintrittsMonat: g.eintrittsMonat,
     hourlyWage: stamm.lohnart === 'stunde' ? (stamm.stundenlohn ?? undefined) : undefined,
     monthlyWage: stamm.lohnart === 'monat' ? (stamm.monatsgehalt ?? undefined) : undefined,
@@ -561,6 +618,9 @@ export function abrechnungsFelder(g: MonatsGrundlage, r: PayrollResult) {
     svfreieZuschlaege: r.svfreieZuschlaege,
     steuerBrutto: r.steuerBrutto,
     svBrutto: r.svBrutto,
+    // §334 Was in diesem Monat beitragspflichtig war — für die Jahresgrenze der nächsten Einmalzahlung.
+    beitragspflichtigRv: r.beitragspflichtigRv,
+    beitragspflichtigKv: r.beitragspflichtigKv,
     lohnsteuer: r.lohnsteuerMonthly,
     kirchensteuer: r.kirchensteuerMonthly,
     soli: r.soliMonthly,

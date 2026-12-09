@@ -19,7 +19,7 @@
 
 import { lohnjahrOderFehler, type Lohnjahr } from './lohnjahre'
 import { lohnsteuerBerechnen, pflegesaetze } from './lohnsteuer-pap'
-import { einmalbezugBeitraege } from './einmalbezug'
+import { einmalbezugBeitraege, zaehltZurKrankenversicherung } from './einmalbezug'
 import { artBestimmen, beitraegeNachArt, individuellBesteuert } from './beschaeftigungsart'
 import { anteiligeBbg, type TeilmonatErgebnis } from './teilmonat'
 import { anteiligeGrenze, lage as mehrfachLage } from './mehrfachbeschaeftigung'
@@ -160,6 +160,26 @@ export interface PayrollInput {
   jahresArbeitslohn?: number
   /** Bisher beitragspflichtiges Entgelt des Jahres bis zum Vormonat */
   bisherBeitragspflichtig?: number
+  /**
+   * §334 … je Bemessungsgrenze: Was beitragspflichtig WAR, ist für die
+   * Krankenversicherung eine andere Zahl als für die Rente, sobald ein Monat
+   * über einer Grenze lag oder eine frühere Einmalzahlung nur zum Teil
+   * beitragspflichtig war. Fehlen sie, gilt `bisherBeitragspflichtig` für beide.
+   */
+  bisherBeitragspflichtigRv?: number
+  bisherBeitragspflichtigKv?: number
+  /** §334 Frühere Monate, für die nur ein Ersatz gerechnet werden konnte — wird als Hinweis weitergesagt */
+  bisherErsatzMonate?: number[]
+  /**
+   * §334 Die SV-Tage der früheren Monate dieses Jahres, je Grenze. Mit den
+   * Tagen des laufenden Monats ergeben sie die Tage, aus denen die anteilige
+   * Jahresgrenze gebildet wird. Fehlen sie, wird in vollen Monaten ab
+   * `eintrittsMonat` gerechnet.
+   */
+  bisherSvTageRv?: number
+  bisherSvTageKv?: number
+  /** §334 Frühere Monate seit dem Eintritt, für die keine Abrechnung vorliegt — wird als Hinweis weitergesagt */
+  bisherFehlendeMonate?: number[]
   /** Erster Beschäftigungsmonat im Jahr — für die anteilige Jahresgrenze */
   eintrittsMonat?: number
   /**
@@ -208,6 +228,25 @@ export interface PayrollResult {
   svfreieZuschlaege: number
   steuerBrutto: number      // Brutto, auf das Lohnsteuer erhoben wird
   svBrutto: number          // Brutto, auf das Sozialabgaben erhoben werden
+  /**
+   * §334 Was davon in diesem Monat BEITRAGSPFLICHTIG war, je Grenze: das
+   * laufende Entgelt bis zur Grenze des Monats plus der beitragspflichtige
+   * Teil der Einmalzahlung. Die nächste Einmalzahlung des Jahres braucht genau
+   * diese beiden Zahlen (§23a Abs. 3 SGB IV).
+   */
+  beitragspflichtigRv: number
+  beitragspflichtigKv: number
+  /**
+   * §334 Die Jahresgrenze der Einmalzahlung dieses Monats, zum Nachrechnen: die
+   * anteilige Grenze je Zweig, was unter ihr noch frei war, und der Teil der
+   * Einmalzahlung, auf den Beiträge erhoben wurden. `null`, wenn der Monat
+   * keine beitragspflichtige Einmalzahlung hat.
+   */
+  einmalzahlungJahresgrenze: {
+    grenzeRv: number; grenzeKv: number
+    raumRv: number; raumKv: number
+    pflichtigRv: number; pflichtigKv: number
+  } | null
   /** §156 Was zur betrieblichen Altersvorsorge umgewandelt wurde */
   bavUmwandlung: number
   /** §157 Kurzarbeitergeld — steuerfrei, beitragsfrei, kommt zur Auszahlung hinzu */
@@ -399,6 +438,8 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   const rvBase = cent(Math.min(svBrutto, bbgRv))
   const kvBase = cent(Math.min(svBrutto, bbgKv))
   const gkv = input.insuranceType === 'GKV'
+  // §334 Zählt dieser Monat für die Jahresgrenze der Kranken- und Pflegeversicherung? Eine Regel, eine Stelle.
+  const zurKv = zaehltZurKrankenversicherung(input.insuranceType)
 
   // Krankenversicherung — der Zusatzbeitrag der jeweiligen Kasse zählt, nicht
   // der Durchschnitt; der ist nur die Rückfallebene, wenn er nicht hinterlegt ist.
@@ -444,8 +485,20 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
         monat: input.monat ?? 12,
         betrag: beitragspflichtigerBonus,
         bisherBeitragspflichtig: input.bisherBeitragspflichtig ?? 0,
+        bisherRv: input.bisherBeitragspflichtigRv,
+        bisherKv: input.bisherBeitragspflichtigKv,
         laufendesEntgelt: svBrutto,
+        // §334 Beitragspflichtig ist das laufende Entgelt nur bis zur Grenze des Monats — je Grenze, und so,
+        // wie der Rechenkern sie für diesen Menschen gebildet hat (Teilmonat, Mehrfachbeschäftigung).
+        laufendRv: rvBase,
+        laufendKv: zurKv ? kvBase : 0,
         eintrittsMonat: input.eintrittsMonat,
+        // §334 Die Tage des Jahres: die der früheren Monate und die dieses Monats — ein privat versicherter
+        // Monat zählt für die Krankenversicherung nicht mit.
+        svTageRv: input.bisherSvTageRv != null ? input.bisherSvTageRv + svTage : undefined,
+        svTageKv: input.bisherSvTageKv != null ? input.bisherSvTageKv + (zurKv ? svTage : 0) : undefined,
+        ersatzMonate: input.bisherErsatzMonate,
+        monateOhneAbrechnung: input.bisherFehlendeMonate,
         versicherung: input.insuranceType,
         zusatzbeitragProzent: input.zusatzbeitragPercent,
         bundesland: input.bundesland,
@@ -648,6 +701,15 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     svfreieZuschlaege: frei.svfrei,
     steuerBrutto,
     svBrutto,
+    beitragspflichtigRv: cent(rvBase + (bonusSv?.pflichtigRv ?? 0)),
+    // Privat Versicherte zahlen keinen entgeltabhängigen Krankenbeitrag — für diese Grenze ist nichts
+    // beitragspflichtig, und der Monat zählt für sie auch nicht mit seinen Tagen (`zaehltZurKrankenversicherung`).
+    beitragspflichtigKv: zurKv ? cent(kvBase + (bonusSv?.pflichtigKv ?? 0)) : 0,
+    einmalzahlungJahresgrenze: bonusSv ? {
+      grenzeRv: bonusSv.grenzeRv, grenzeKv: bonusSv.grenzeKv,
+      raumRv: bonusSv.raumRv, raumKv: bonusSv.raumKv,
+      pflichtigRv: bonusSv.pflichtigRv, pflichtigKv: bonusSv.pflichtigKv,
+    } : null,
     bavUmwandlung,
     kug,
     kugSvAG,

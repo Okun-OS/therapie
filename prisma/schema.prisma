@@ -1661,6 +1661,14 @@ model PayrollEntry {
   svfreieZuschlaege     Float    @default(0)
   steuerBrutto          Float    @default(0)
   svBrutto              Float    @default(0)
+  /// §334 Was in diesem Monat BEITRAGSPFLICHTIG war, je Bemessungsgrenze: das
+  /// laufende Entgelt bis zur Grenze des Monats plus der beitragspflichtige
+  /// Teil einer Einmalzahlung. Gebraucht fuer die anteilige Jahresgrenze der
+  /// NAECHSTEN Einmalzahlung (§23a Abs. 3 SGB IV) — das ganze SV-Brutto taugt
+  /// dafuer nicht: Ein Monat ueber der Grenze zaehlte sonst zu hoch. Leer bei
+  /// Abrechnungen von vor §334; dann rechnet `bisherJeGrenze` einen Ersatz.
+  beitragspflichtigRv   Float?
+  beitragspflichtigKv   Float?
   lohnsteuer            Float    @default(0)
   kirchensteuer         Float    @default(0)
   soli                  Float    @default(0)

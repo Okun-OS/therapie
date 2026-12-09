@@ -181,6 +181,16 @@ export async function POST(req: NextRequest) {
     svfreieZuschlaege: r.svfreieZuschlaege,
     steuerBrutto: r.steuerBrutto,
     svBrutto: r.svBrutto,
+    /*
+     * §334 Was in diesem Monat beitragspflichtig war — auch auf diesem Weg, und bei JEDEM Überschreiben.
+     *
+     * Die beiden Angaben gehören zum SV-Brutto, das eine Zeile darüber steht. Schriebe dieser Weg sie nicht mit,
+     * behielte ein Entwurf, den die Vorbereitung des Monats angelegt hat und der hier überschrieben wird, die
+     * Angaben der ALTEN Rechnung neben dem neuen Brutto — und die nächste Einmalzahlung des Jahres rechnete ihre
+     * Jahresgrenze mit einem Monat, den es so nicht mehr gibt.
+     */
+    beitragspflichtigRv: r.beitragspflichtigRv,
+    beitragspflichtigKv: r.beitragspflichtigKv,
     lohnsteuer: r.lohnsteuerMonthly,
     kirchensteuer: r.kirchensteuerMonthly,
     soli: r.soliMonthly,

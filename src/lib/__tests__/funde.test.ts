@@ -183,4 +183,25 @@ describe('Kennungen', () => {
     const viele = new Set(Array.from({ length: 200 }, () => neueKennung('fehler')))
     expect(viele.size).toBe(200)
   })
+
+  /*
+   * §334 (dabei behoben) Der Test darüber war in rund einem von 90 Läufen ohne Grund rot: Vier Zufallszeichen
+   * machen zwei Kennungen aus derselben Millisekunde nur wahrscheinlich verschieden. Seit zwei der vier Zeichen
+   * hochzählen, ist es sicher — für einen ganzen Umlauf von 1.296 Kennungen, auch wenn alle in dieselbe
+   * Millisekunde fallen. (Mit vier Zufallszeichen träfen sich bei 1.296 Kennungen in vier von zehn Läufen zwei.)
+   */
+  it('… auch 1.296 hintereinander nicht, gleich in welcher Millisekunde — zwei der vier Zeichen zählen hoch', () => {
+    const viele = Array.from({ length: 1296 }, () => neueKennung('fehler'))
+    expect(new Set(viele).size).toBe(1296)
+    // Die Zeichen, die hochzählen, kommen in einem Umlauf jedes genau einmal vor.
+    expect(new Set(viele.map(k => k.split('-')[2].slice(0, 2))).size).toBe(1296)
+    // … und jede einzelne hat die Form — auch die mit einem kleinen Zählerstand, der aufgefüllt werden muss.
+    expect(viele.filter(k => !/^F-[0-9A-Z]+-[0-9A-Z]{4}$/.test(k))).toEqual([])
+  })
+
+  it('die Form bleibt: Buchstabe, Zeit, vier Zeichen aus Ziffern und Großbuchstaben', () => {
+    for (const art of ['fehler', 'verbesserung', 'wunsch', 'frage']) {
+      expect(neueKennung(art)).toMatch(/^[FVWQ]-[0-9A-Z]+-[0-9A-Z]{4}$/)
+    }
+  })
 })

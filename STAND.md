@@ -16,10 +16,10 @@ Zuletzt aktualisiert: **09.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Vor Stufe 7 (Termine und Abstimmungen) stehen vier eigene Funde, die zuerst behoben werden — einer in der Kita, zwei im Lohn, einer quer durch die älteren Seiten (siehe „Als Nächstes") |
-| **Zuletzt fertig** | §332 **Lohn — die Abrechnung geht auf**: Die Beiträge werden jetzt gerechnet, wie die Beitragsverfahrensverordnung es vorschreibt — je Zweig der halbe Satz, gerundet; der Zusatzbeitrag der Kasse und der Zuschlag für Kinderlose für sich; die Summe der Abzüge ist die Summe der Zeilen, das Netto das Brutto minus dem, was dasteht. Vorher ergaben die Zeilen bei rund jedem dritten krummen Brutto nicht die Summe (2.000,15 €: 423,02 gegen 423,03 €), und am halben Cent wurde falsch gerundet. **Mehr als Cents im Übergangsbereich:** Der Arbeitgeber trug den Abschlag, den ein Arbeitnehmer für seine Kinder bekommt (950 €, drei Kinder: 22,22 statt 19,74 € im Monat), und der Zuschlag für Kinderlose wurde von der falschen Einnahme gerechnet (604 €: 0,01 statt 2,40 €). Die Kirchenlohnsteuer wird abgeschnitten statt gerundet; eine Einmalzahlung wird mit dem laufenden Entgelt in einer Rechnung verbeitragt. Jede Zahl ist an veröffentlichten Beispielen belegt (Barmer, Haufe, GKV-Spitzenverband). Davor §329 (Nachzug) **Die Zuschlagsübersicht im Browser**: Was §329 an der Schnittstelle und am Quelltext belegt hatte, liest jetzt eine Prüfung im Browser — und beim ersten Öffnen standen drei ältere Fehler der Seite da, die behoben sind: Nach einem schnellen Monatswechsel konnten die Zeilen des einen Monats unter der Überschrift des anderen stehen (und so in die Datei gehen); ohne Netz blieben die alten Zeilen stehen, bei einem Fehler des Servers hieß es „keine Zeiterfassungsdaten"; und unter den Spalten standen nicht die Summen der Zellen darüber. Davor §329 **Lohn — eine Rundung für jeden Zuschlagsbetrag**: Ein Zuschlag auf einem halben Cent stand je nach Ort mit zwei Beträgen da — in der Abrechnung und der Datei für das Lohnbüro nach der Binärzahl gerundet (1,275 € wurden 1,27 €), auf dem Bildschirm kaufmännisch (1,28 €), und welcher herauskam, hing an der Reihenfolge, in der die Datenbank die Tage lieferte. Jetzt rundet EINE Funktion kaufmännisch: in den Monatsgrundlagen, der Übergabedatei, der Aufteilung steuerfrei/steuerpflichtig und der Zuschlagsübersicht samt ihrer Datei; die Tage werden in fester Reihenfolge gelesen. Dabei gefunden und behoben: Die Übersicht zählte erst zusammen und rundete dann (Nacht 2,58 € + Zulage 5,33 € standen dort als 7,92 €, in der Datei als 7,91 €) — sie nennt jetzt die Summe der Abrechnung; und steuerfrei + steuerpflichtig konnten zusammen einen Cent mehr ergeben als der gezahlte Zuschlag. **Beim Abschluss gemessen und NICHT behoben:** Die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die ausgewiesene Summe (§332, unten beim Lohn). Davor §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **3416/3416 in 77 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2555 Modultests (104 Dateien) · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Zuschlagsübersicht 34/34, Kita-Aktenfelder 77/77, Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe zu §332: 50 eingebaute Fehler (36 am Rechenkern und an der Abrechnung in den Modultests, 14 am laufenden Programm), auf dem endgültigen Stand alle gefunden — in der ersten Runde blieb einer unentdeckt (die Rente im Übergangsbereich für beide Seiten aus der kleinen Einnahme: den Anteil des Arbeitgebers hielt kein Modultest fest); die Lücke ist geschlossen, der Fall und drei gleichartige sind wiederholt · die Gegenproben zu §329 (38), zum Nachzug (23) und zu §328 (303) stehen in deren Einträgen · der Rechendienst ist unverändert (237 Tests bestanden, zuletzt gelaufen zu §329) · der automatische Lauf auf GitHub für `a176e15`: **3416/3416 in 77 Prüfungen, beide Läufe** (104 Dateien Modultests, 2555 Tests bestanden) · live ausgerollt und nachgesehen: `a176e15` — die Browser-Prüfungen laufen nicht auf GitHub und nicht gegen die Live-Seite; eine Abrechnung ist dort nicht noch einmal gerechnet worden · **nicht geprüft (§332):** Sachsen im Übergangsbereich; die Kirchenlohnsteuer außerhalb Bayerns am Gesetz; eine Einmalzahlung im Minijob und im Übergangsbereich; ein Abgleich mit dem Lohnprogramm eines Steuerberaters — alle Beispiele stammen aus veröffentlichten Quellen; der Beleg als PDF; vier Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und bekannt, nicht nachgezogen:** die älteren Lohn-Prüfungen vergleichen mit zwei Cent Toleranz (60 Stellen, dazu 90 in den Modultests) · **nicht geprüft (Nachzug):** ein echtes Telefon oder Tablet (gemessen in 1280 Punkten Breite); eine wirklich langsame Leitung (hergestellt ist die Reihenfolge der Antworten, nicht ihre Dauer); ein Betrieb mit vielen Häusern; ob andere ältere Seiten dieselben Fehler haben (§333, grob gezählt, nicht gelesen); der zweite Fall von „ohne Netz" auf den Seiten der Kita-Edition — **und eine Frage an dich:** ob die Standortleitung Löhne sehen darf (`DEINE-LISTE.md`) · **nicht geprüft (§329):** die Zahl im Browser selbst — geprüft sind die Antwort der Schnittstelle, die schreibenden Funktionen und am Quelltext, dass die Seite genau diese benutzt (der Nachzug holt das nach); ein Mensch, der an zwei Standorten arbeitet (§331); eine Aufrollung über den Wechsel der Rundung hinweg; zwei Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und gemessen, aber nicht behoben:** die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe (§332) — und weiter aus Stufe 6, dritter Teil: ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
-| **Als Nächstes** | Vier eigene Funde, jeder als eigener Schritt, vor jeder neuen Stufe — in der Reihenfolge des möglichen Schadens: **§334 Lohn — bei einer Einmalzahlung zählt das Programm Monate über der Bemessungsgrenze zu hoch als schon verbeitragt** (gemessen: 65,62 € Krankenbeitrag je Seite zu wenig in einem Beispiel; nur in Monaten mit Einmalzahlung und einem Entgelt über einer Grenze); **§331 Lohn — Bildschirm und Abrechnung wählen das Regelwerk verschieden** (wer in zwei Häusern oder zwei Bundesländern arbeitet, bekommt zwei verschiedene Zuschläge genannt); **§333 ältere Seiten nach den Grundsätzen aus §318 durchsehen** (zuerst die Abrechnungen eines Monats, wo die Zeilen des falschen Monats am teuersten wären); **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert (selten: zwei Menschen im selben Augenblick). Danach Stufe 7: Termine und Abstimmungen |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Vor Stufe 7 (Termine und Abstimmungen) stehen sieben eigene Funde, die zuerst behoben werden — fünf im Lohn, einer quer durch die älteren Seiten, einer in der Kita (siehe „Als Nächstes") |
+| **Zuletzt fertig** | §334 **Lohn — die Jahresgrenze einer Einmalzahlung**: Weihnachtsgeld, Urlaubsgeld und Prämien sind nur so weit beitragspflichtig, wie unter der anteiligen Jahresgrenze noch Raum ist (§23a Abs. 3 SGB IV). In allen drei Teilen dieser Rechnung lag das Programm daneben, und alle drei sind behoben. **Was bisher beitragspflichtig war:** Gezählt wurde das ganze Entgelt, eine Zahl für beide Grenzen — ein Monat über der Bemessungsgrenze und eine frühere Einmalzahlung, die nur zum Teil beitragspflichtig war, zählten zu hoch, und von der nächsten Einmalzahlung blieb zu viel frei (gemessen: 65,62 € Krankenbeitrag je Seite zu wenig; im Beispiel von Haufe 1.550 € zu wenig beitragspflichtig). Jede Abrechnung speichert jetzt, was in ihrem Monat beitragspflichtig war, je Grenze. **Die Grenze selbst:** Sie wurde in vollen Monaten ab dem Eintrittsmonat gebildet statt aus den Versicherungstagen — wer am 16. März anfing, bekam fünfzehn Tage zu viel Grenze und zahlte auf sein Weihnachtsgeld Krankenbeitrag, der nicht geschuldet war (im Beispiel 254,30 € je Seite). **Je Zweig getrennt:** Monate, in denen jemand privat versichert war, zählen für die Kranken- und Pflegeversicherung nicht mit. Dazu meldet der Rechenkern jetzt, was er über die Vormonate NICHT weiß — ältere Abrechnungen ohne die neue Angabe, Monate ganz ohne Abrechnung —, aber nur dort, wo es an der Zahl etwas ändern kann; und bleibt ein Teil frei, nennt der Hinweis die Grenze, die Tage und den Betrag zum Nachrechnen. **Aber:** Diese Hinweise stehen in der Antwort der Schnittstelle — auf der Abrechnungsseite steht von den Hinweisen je Person bisher KEINER, auch kein älterer (§338, als Nächstes). Belegt am Beratungsblatt der Techniker Krankenkasse (06/2026 — ein ganzes Jahr mit Teilmonat und zwei Einmalzahlungen, auf den Cent), an Haufe und an lohn-info. Dabei behoben: Die Aufrollung zählte die Jahresgrenze immer ab Januar; der zweite Weg, eine Abrechnung zu speichern, schrieb die neue Angabe nicht mit; und ein alter Test war in einem von 90 Läufen ohne Grund rot (die Kennung eines Fundes). Davor §332 **Lohn — die Abrechnung geht auf**: Die Beiträge werden jetzt gerechnet, wie die Beitragsverfahrensverordnung es vorschreibt — je Zweig der halbe Satz, gerundet; der Zusatzbeitrag der Kasse und der Zuschlag für Kinderlose für sich; die Summe der Abzüge ist die Summe der Zeilen, das Netto das Brutto minus dem, was dasteht. Vorher ergaben die Zeilen bei rund jedem dritten krummen Brutto nicht die Summe (2.000,15 €: 423,02 gegen 423,03 €), und am halben Cent wurde falsch gerundet. **Mehr als Cents im Übergangsbereich:** Der Arbeitgeber trug den Abschlag, den ein Arbeitnehmer für seine Kinder bekommt (950 €, drei Kinder: 22,22 statt 19,74 € im Monat), und der Zuschlag für Kinderlose wurde von der falschen Einnahme gerechnet (604 €: 0,01 statt 2,40 €). Die Kirchenlohnsteuer wird abgeschnitten statt gerundet; eine Einmalzahlung wird mit dem laufenden Entgelt in einer Rechnung verbeitragt. Jede Zahl ist an veröffentlichten Beispielen belegt (Barmer, Haufe, GKV-Spitzenverband). Davor §329 (Nachzug) **Die Zuschlagsübersicht im Browser**: Was §329 an der Schnittstelle und am Quelltext belegt hatte, liest jetzt eine Prüfung im Browser — und beim ersten Öffnen standen drei ältere Fehler der Seite da, die behoben sind: Nach einem schnellen Monatswechsel konnten die Zeilen des einen Monats unter der Überschrift des anderen stehen (und so in die Datei gehen); ohne Netz blieben die alten Zeilen stehen, bei einem Fehler des Servers hieß es „keine Zeiterfassungsdaten"; und unter den Spalten standen nicht die Summen der Zellen darüber. Davor §329 **Lohn — eine Rundung für jeden Zuschlagsbetrag**: Ein Zuschlag auf einem halben Cent stand je nach Ort mit zwei Beträgen da — in der Abrechnung und der Datei für das Lohnbüro nach der Binärzahl gerundet (1,275 € wurden 1,27 €), auf dem Bildschirm kaufmännisch (1,28 €), und welcher herauskam, hing an der Reihenfolge, in der die Datenbank die Tage lieferte. Jetzt rundet EINE Funktion kaufmännisch: in den Monatsgrundlagen, der Übergabedatei, der Aufteilung steuerfrei/steuerpflichtig und der Zuschlagsübersicht samt ihrer Datei; die Tage werden in fester Reihenfolge gelesen. Dabei gefunden und behoben: Die Übersicht zählte erst zusammen und rundete dann (Nacht 2,58 € + Zulage 5,33 € standen dort als 7,92 €, in der Datei als 7,91 €) — sie nennt jetzt die Summe der Abrechnung; und steuerfrei + steuerpflichtig konnten zusammen einen Cent mehr ergeben als der gezahlte Zuschlag. **Beim Abschluss gemessen und NICHT behoben:** Die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die ausgewiesene Summe (§332, unten beim Lohn). Davor §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **3449/3449 in 78 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2608 Modultests (105 Dateien) · Bauen sauber, alle 111 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Zuschlagsübersicht 34/34, Kita-Aktenfelder 77/77, Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe zu §334: 83 eingebaute Fehler (57 am Rechenkern und an der Jahresgrenze in den Modultests, 5 an der Kennung der Funde, 21 am laufenden Programm) — im Lauf alle gefunden; sechs Lücken in den eigenen Prüfungen waren beim Entwerfen der Gegenproben aufgefallen und vorher geschlossen (fünf in den Modultests, eine am laufenden Programm) · Gegenprobe zu §332: 50 eingebaute Fehler (36 am Rechenkern und an der Abrechnung in den Modultests, 14 am laufenden Programm), auf dem endgültigen Stand alle gefunden — in der ersten Runde blieb einer unentdeckt (die Rente im Übergangsbereich für beide Seiten aus der kleinen Einnahme: den Anteil des Arbeitgebers hielt kein Modultest fest); die Lücke ist geschlossen, der Fall und drei gleichartige sind wiederholt · die Gegenproben zu §329 (38), zum Nachzug (23) und zu §328 (303) stehen in deren Einträgen · der Rechendienst ist unverändert (237 Tests bestanden, zuletzt gelaufen zu §329) · der automatische Lauf auf GitHub und der Stand live: stehen im Nachtrag zu diesem Schritt (ein eigener Commit, sobald beides nachgesehen ist) · **nicht geprüft (§334):** ein Abgleich mit dem Lohnprogramm eines Steuerberaters — die Beispiele stammen von TK, Haufe und lohn-info, und wo die Quelle keine Zahl druckt (der Dezember bei Haufe, der Wechsel von privat zu gesetzlich, der Eintritt mitten im Monat, der Wiedereintritt), ist es MEINE Rechnung nach ihrem Wortlaut; Versicherungstage kennt das Programm nur aus Ein- und Austritt — Krankengeld, Elternzeit und unbezahlter Urlaub über einen Monat kürzen sie noch nicht, die Grenze ist für solche Jahre weiter zu hoch (das Jahr aus dem Beispiel der TK rechnen die Modultests mit vorgegebenen Tagen, das laufende Programm kann so einen Monat nicht herstellen); Minijob und kurzfristige Beschäftigung in der Jahresgrenze, und die Einmalzahlung im Minijob überhaupt (§335); ein Jahr, in dem jemand zur Rente versicherungspflichtig und zur Arbeitslosenversicherung frei war — beide teilen sich im Programm eine Grenze und eine Zeit; ob im Übergangsbereich das tatsächliche Entgelt oder die geminderte Einnahme als „bisher beitragspflichtig" zählt (gespeichert wird das tatsächliche); eine Einmalzahlung in einem Monat ohne laufendes Entgelt; die Märzklausel und die Mehrfachbeschäftigung (beide weiter nur gemeldet); eine Aufrollung über diesen Schritt hinweg an einem echten Fall — sie zeigt für Monate mit Einmalzahlung jetzt den Unterschied zur alten Rechnung, und sie schreibt die gespeicherte Angabe des aufgerollten Monats nicht fort; ob es in Produktion ältere Abrechnungen mit einer nur teilweise beitragspflichtigen Einmalzahlung gibt (dort habe ich nicht nachgesehen); die Hinweise auf dem Bildschirm — es gibt sie dort nicht: Die Abrechnungsseite zeigt von der Vorbereitung eines Monats nur die Zusammenfassung und die Liste „ohne Freigabe", die Hinweise je Person liest bisher niemand (§338); die Schwelle des Hinweises auf Monate ohne Abrechnung deckt eine frühere Einmalzahlung in so einem Monat nicht ab; drei Fragen an den Steuerberater (`DEINE-LISTE.md`) · **nicht geprüft (§332):** Sachsen im Übergangsbereich; die Kirchenlohnsteuer außerhalb Bayerns am Gesetz; eine Einmalzahlung im Minijob und im Übergangsbereich; ein Abgleich mit dem Lohnprogramm eines Steuerberaters — alle Beispiele stammen aus veröffentlichten Quellen; der Beleg als PDF; vier Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und bekannt, nicht nachgezogen:** die älteren Lohn-Prüfungen vergleichen mit zwei Cent Toleranz (60 Stellen, dazu 90 in den Modultests) · **nicht geprüft (Nachzug):** ein echtes Telefon oder Tablet (gemessen in 1280 Punkten Breite); eine wirklich langsame Leitung (hergestellt ist die Reihenfolge der Antworten, nicht ihre Dauer); ein Betrieb mit vielen Häusern; ob andere ältere Seiten dieselben Fehler haben (§333, grob gezählt, nicht gelesen); der zweite Fall von „ohne Netz" auf den Seiten der Kita-Edition — **und eine Frage an dich:** ob die Standortleitung Löhne sehen darf (`DEINE-LISTE.md`) · **nicht geprüft (§329):** die Zahl im Browser selbst — geprüft sind die Antwort der Schnittstelle, die schreibenden Funktionen und am Quelltext, dass die Seite genau diese benutzt (der Nachzug holt das nach); ein Mensch, der an zwei Standorten arbeitet (§331); eine Aufrollung über den Wechsel der Rundung hinweg; zwei Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und gemessen, aber nicht behoben:** die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe (§332) — und weiter aus Stufe 6, dritter Teil: ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
+| **Als Nächstes** | Sieben eigene Funde, jeder als eigener Schritt, vor jeder neuen Stufe — in der Reihenfolge des möglichen Schadens: **§338 Lohn — die Hinweise der Abrechnung stehen nirgends auf dem Bildschirm** (gefunden bei §334: Die Vorbereitung eines Monats liefert je Person Hinweise — zur Märzklausel, zur Mehrfachbeschäftigung, zu einer gescheiterten Pfändung, seit §334 zur Jahresgrenze —, und die Seite zeigt nur die Zusammenfassung; wer abrechnet, liest keinen davon); **§335 Lohn — eine Einmalzahlung im Minijob wird wie bei regulärer Beschäftigung verbeitragt** (gelesen bei §334, noch nicht gemessen: Ein Minijobber bekäme auf sein Weihnachtsgeld Kranken-, Pflege- und Arbeitslosenbeitrag abgezogen; Minijobs sind in Kitas und Praxen häufig); **§331 Lohn — Bildschirm und Abrechnung wählen das Regelwerk verschieden** (wer in zwei Häusern oder zwei Bundesländern arbeitet, bekommt zwei verschiedene Zuschläge genannt); **§336 Lohn — Vortragswerte für einen Betrieb, der mitten im Jahr zu diesem Programm wechselt** (bis dahin zählt eine Einmalzahlung die Monate davor als unverbraucht und meldet es); **§337 Lohn — die Arbeitsbescheinigung nennt das Entgelt ungekappt** (gelesen, nicht gemessen; trifft Entgelte über der Bemessungsgrenze); **§333 ältere Seiten nach den Grundsätzen aus §318 durchsehen** (zuerst die Abrechnungen eines Monats, wo die Zeilen des falschen Monats am teuersten wären); **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert (selten: zwei Menschen im selben Augenblick). Danach Stufe 7: Termine und Abstimmungen |
 | **Danach** | Stufe 8–11 (Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
@@ -31,10 +31,17 @@ Zuletzt aktualisiert: **09.12.2026**
 > die seit Monaten dastanden (§332) — bis hin zu einem falsch verteilten
 > Pflegebeitrag im Übergangsbereich. Belegt ist die neue Rechnung an
 > veröffentlichten Beispielen, an keiner echten Abrechnung eines Lohnbüros.
-> Offen sind noch zwei gemessene Fehler: Bei einer Einmalzahlung wird ein
-> Monat über der Bemessungsgrenze zu hoch als schon verbeitragt gezählt
-> (§334), und Bildschirm und Abrechnung wählen das Zuschlagsregelwerk
-> verschieden (§331). Alles steht unten beim Lohn.
+> Am selben Tag ist die Jahresgrenze einer Einmalzahlung richtiggestellt
+> worden (§334) — bisher Beitragspflichtiges je Grenze, die Grenze aus
+> Versicherungstagen, je Zweig getrennt. Dabei gefunden: Die Hinweise, die
+> die Abrechnung je Person ausgibt, zeigt die Seite nicht an (§338 — der
+> nächste Schritt). Offen sind außerdem drei Fehler, die am Quelltext
+> gelesen und noch nicht gemessen sind: Eine Einmalzahlung im Minijob wird
+> wie bei regulärer Beschäftigung verbeitragt (§335), Bildschirm und
+> Abrechnung wählen das Zuschlagsregelwerk verschieden (§331), und die
+> Arbeitsbescheinigung nennt das Entgelt ungekappt (§337). Dazu fehlen
+> Vortragswerte für einen Wechsel mitten im Jahr (§336). Alles steht unten
+> beim Lohn.
 
 > **Verkaufsfertig aus Sicht des Datenschutzes** (§152–§154): Verzeichnis der
 > Verarbeitungstätigkeiten (Art. 30), technische und organisatorische
@@ -53,7 +60,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Mitarbeiter & Stammdaten** (A) | ✅ fertig, nachgewiesen | — |
 | **Arbeitszeit** (B) | ✅ fertig, nachgewiesen | — |
 | **Abwesenheit** (C) | ✅ fertig, nachgewiesen | — |
-| **Lohn** (D) | ⚠️ vollständig im Umfang (§155–§162), zwei offene Rechenfehler | §334 Einmalzahlung über der Bemessungsgrenze; §331 Regelwerk des Arbeitsorts. Die Beitragsrechnung ist seit §332 nach der Verordnung gebaut und an veröffentlichten Beispielen belegt — an keiner echten Abrechnung |
+| **Lohn** (D) | ⚠️ vollständig im Umfang (§155–§162), drei offene Rechenfehler und zwei Lücken | §338 die Hinweise der Abrechnung stehen nicht auf der Seite; §335 Einmalzahlung im Minijob; §331 Regelwerk des Arbeitsorts; §337 Arbeitsbescheinigung ungekappt; §336 Vortragswerte. Die Beitragsrechnung ist seit §332 nach der Verordnung gebaut, die Jahresgrenze der Einmalzahlung seit §334 — beides an veröffentlichten Beispielen belegt, an keiner echten Abrechnung |
 | **Kommunikation** (E) | ✅ fertig, nachgewiesen | — |
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
@@ -410,32 +417,233 @@ Nach Dringlichkeit, nicht nach Bereich.
     Änderungen an, die bei TK und Haufe beschrieben und nicht am Gesetz
     geprüft sind: Zuschlag für Kinderlose 0,9 %, neue Formeln für den
     Übergangsbereich, Geringfügigkeitsgrenze 633 €
-- [ ] **Einmalzahlung: „schon verbeitragt" zählt Monate über der
-      Bemessungsgrenze zu hoch** (§334). Gemessen am 09.12.2026 beim
-      Abschluss von §332, älter als dieser Schritt (seit §120): Für die
-      anteilige Jahresgrenze zählt, was bisher BEITRAGSPFLICHTIG war. Das
-      Programm zählt das ganze Entgelt, auch den Teil über der Monatsgrenze,
-      und eine Zahl für beide Grenzen. Elf Monate zu 5.000 €, im Dezember
-      7.000 € Gehalt und 8.500 € Prämie: beitragspflichtig waren bis dahin
-      55.000 € + 5.812,50 €, es bleibt Raum für 8.937,50 € — die Prämie wäre
-      ganz beitragspflichtig, 1.252,34 € Krankenbeitrag je Seite. Das
-      Programm rechnet mit 7.000 € für den Dezember, lässt 750 € der Prämie
-      frei und kommt auf 1.186,72 € — 65,62 € zu wenig je Seite, dazu
-      13,50 € Pflege —, und es meldet dabei, die Prämie liege über der
-      Jahresgrenze. Derselbe Fehler bei FRÜHEREN Einmalzahlungen: Sie zählen
-      mit ihrem ganzen Betrag statt mit ihrem beitragspflichtigen Teil. Im
-      Beispiel von Haufe (5.075 € im Monat, Urlaubsgeld im Mai nur zu
-      3.687,50 € beitragspflichtig, im August 900 € Mehrarbeit über der
-      Grenze, 5.000 € Weihnachtsgeld im Dezember) bleiben danach 4.425 € des
-      Weihnachtsgelds beitragspflichtig zur Kranken- und Pflegeversicherung —
-      das Programm kommt auf 2.875 €. (Die Dezember-Zeile des Beispiels
-      steht hinter einer Bezahlschranke; die 4.425 € sind meine Rechnung
-      nach dem Wortlaut von §23a Abs. 3 SGB IV, das Urlaubsgeld und der
-      August stehen gedruckt da.) Betrifft Monate mit Einmalzahlung, wenn
-      vorher ein Entgelt über einer Grenze lag oder eine frühere
-      Einmalzahlung nur teilweise beitragspflichtig war — bei allen anderen
-      stimmt die Rechnung. Zu tun: je Grenze zählen, was beitragspflichtig
-      WAR, und es je Abrechnung speichern
+- [x] **Die Jahresgrenze einer Einmalzahlung** (§334, 09.12.2026) —
+      gemessen beim Abschluss von §332, älter als dieser Schritt (seit §120).
+      Eine Einmalzahlung ist beitragspflichtig, „soweit das bisher gezahlte
+      beitragspflichtige Arbeitsentgelt die anteilige
+      Beitragsbemessungsgrenze nicht erreicht" (§23a Abs. 3 SGB IV). Drei
+      Dinge stecken in dem Satz, und in jedem lag das Programm daneben
+  - **Was gemessen wurde (1) — bisher beitragspflichtig:** Das Programm
+    zählte das ganze Entgelt, auch den Teil über der Monatsgrenze, und eine
+    Zahl für beide Grenzen. Elf Monate zu 5.000 €, im Dezember 7.000 € Gehalt
+    und 8.500 € Prämie: beitragspflichtig waren bis dahin 55.000 € +
+    5.812,50 €, es bleibt Raum für 8.937,50 € — die Prämie ist ganz
+    beitragspflichtig, 1.252,34 € Krankenbeitrag je Seite. Das Programm
+    rechnete mit 7.000 € für den Dezember, ließ 750 € der Prämie frei und kam
+    auf 1.186,72 € — 65,62 € zu wenig je Seite, dazu 13,50 € Pflege —, und es
+    meldete dabei, die Prämie liege über der Jahresgrenze. Derselbe Fehler
+    bei FRÜHEREN Einmalzahlungen: Sie zählten mit ihrem ganzen Betrag statt
+    mit ihrem beitragspflichtigen Teil. Im Beispiel von Haufe (5.075 € im
+    Monat, Urlaubsgeld im Mai nur zu 3.687,50 € beitragspflichtig, im August
+    900 € Mehrarbeit über der Grenze, 5.000 € Weihnachtsgeld im Dezember)
+    sind 4.425 € des Weihnachtsgelds beitragspflichtig — das Programm kam auf
+    2.875 €
+  - **(2) — die anteilige Grenze:** Sie wird aus den SV-Tagen gebildet, an
+    denen eine versicherungspflichtige Beschäftigung bestand (Jahresgrenze ×
+    Tage ÷ 360). Das Programm zählte volle Monate ab dem Eintrittsmonat.
+    Eintritt am 16. März, 6.500 € im Monat, 6.500 € Weihnachtsgeld: 285 Tage,
+    Grenze der Krankenversicherung 55.218,75 €, ausgeschöpft — auf das
+    Weihnachtsgeld fällt kein Krankenbeitrag an. Das Programm bildete
+    58.125 € (zehn volle Monate), ließ 2.906,25 € beitragspflichtig und zog
+    254,30 € Krankenbeitrag je Seite ab, die nicht geschuldet sind. Dazu ein
+    Widerspruch im Programm selbst: Wer im März ging und im September
+    wiederkam, bekam die Grenze erst ab September, das Entgelt aber ab Januar
+    gezählt — vom Weihnachtsgeld blieb dann zu viel frei
+  - **(3) — je Zweig getrennt:** Besteht die Versicherungspflicht in den
+    Zweigen für unterschiedliche Zeiträume, wird die Grenze für jeden Zweig
+    getrennt gebildet. Das Programm kannte eine Zeit für alle. Januar bis
+    Juni privat versichert, ab Juli gesetzlich (Teilzeit, 4.000 €), im
+    Dezember 15.000 € Prämie: Für die Krankenversicherung zählen 180 Tage,
+    Grenze 34.875 €, beitragspflichtig sind 10.875 € — das Programm kam auf
+    7.350 €
+  - **Die Quellen:** §23a Abs. 3 SGB IV. Techniker Krankenkasse,
+    Beratungsblatt „Beiträge aus Einmalzahlungen" (Stand 06/2026): die
+    Rechenweise in Tagen (Abschnitt 5), der Satz „getrennt für jeden Zweig",
+    und Beispiel 5 — ein Jahr mit einem Teilmonat (16 SV-Tage im März) und
+    zwei Einmalzahlungen, mit Grenze, beitragspflichtigem Entgelt und
+    Unterschiedsbetrag für April und November und dem Entgelt der
+    Jahresmeldung. Haufe („Sozialversicherungsbeiträge aus Weihnachtsgeld
+    berechnen", 25.11.2026; „Praxis-Beispiele: Einmalzahlungen", 9) und
+    lohn-info.de („Einmalige Zuwendungen", 2026). **Was davon MEINE Rechnung
+    ist:** die Dezember-Zeile im Beispiel 9 von Haufe (sie steht hinter einer
+    Bezahlschranke; Urlaubsgeld und August stehen gedruckt da), der Wechsel
+    von privat zu gesetzlich (die TK nennt den Satz und rechnet kein Beispiel
+    vor), der Eintritt mitten im Monat mit einem Entgelt über der Grenze, der
+    Wiedereintritt
+  - **Was jetzt gilt:** Jede Abrechnung speichert, was in ihrem Monat
+    beitragspflichtig war — je Grenze: das laufende Entgelt bis zur Grenze des
+    Monats plus der beitragspflichtige Teil einer Einmalzahlung (zwei neue
+    Spalten, Migration `20261209120000_lohn_beitragspflichtig`; für einen
+    privat versicherten Monat steht zur Krankenversicherung null). Die nächste
+    Einmalzahlung des Jahres zählt diese Angaben zusammen und bildet ihre
+    Grenze aus den gespeicherten SV-Tagen aller Abrechnungen des Jahres —
+    auch derer aus einer früheren Beschäftigung beim selben Betrieb; privat
+    versicherte Monate zählen für die Krankenversicherung nicht
+    (`bisherJeGrenze`, `jahresgrenzeNachTagen`, `zaehltZurKrankenversicherung`
+    in `src/lib/einmalbezug.ts`). Der Rechenkern meldet die Grenze, den Raum
+    und den beitragspflichtigen Teil je Zweig (`einmalzahlungJahresgrenze`),
+    und bleibt ein Teil frei, stehen diese Zahlen im Hinweis: „Kranken- und
+    Pflegeversicherung: Jahresgrenze 55.218,75 € (285 SV-Tage), davon bisher
+    beitragspflichtig 55.218,75 € — beitragspflichtig sind 0,00 € von
+    6.500,00 €."
+  - **Was das Programm NICHT weiß, und wie es damit umgeht:**
+    *Ältere Abrechnungen* tragen die Angabe nicht. Für sie wird ein Ersatz
+    gerechnet: das laufende Entgelt an der Grenze des Monats gekappt (sicher
+    richtig), eine Einmalzahlung GANZ gezählt, abzüglich dessen, was davon
+    beitragsfrei war. War sie nur zum Teil beitragspflichtig, ist das zu viel
+    gezählt. *Monate ohne Abrechnung* — ein Betrieb, der im Lauf des Jahres
+    zu diesem Programm wechselt — werden mit 30 Tagen und ohne Entgelt
+    gezählt: Das ist die Annahme, die zu MEHR Beitrag führt; zu viel
+    Abgeführtes lässt sich erstatten, zu wenig Abgeführtes trägt nach drei
+    Monaten der Betrieb allein (§28g SGB IV). Eine Zahl für diese Monate wird
+    nicht erfunden. Beides MELDET der Rechenkern, mit den Monaten — aber nur,
+    wo es an der heutigen Zahl etwas ändern kann: den Ersatz, wenn die
+    heutige Einmalzahlung nicht ohnehin ganz beitragspflichtig ist; die
+    fehlenden Monate, wenn der Raum auch dann nicht reichte, wenn jeder von
+    ihnen seine Grenze ganz verbraucht hätte. An den Zahlen für solche Jahre
+    hat sich nichts geändert — neu ist, dass es gemeldet wird. Richtig wird es
+    mit Vortragswerten (§336). **Gemeldet heißt bisher: in der Antwort der
+    Schnittstelle.** Die Abrechnungsseite zeigt die Hinweise je Person nicht
+    an — keinen, auch keinen der älteren (§338)
+  - **Drei Dinge, die beim Nachlesen dazukamen und mit behoben sind:**
+    Die Aufrollung bekam den Eintrittsmonat nie genannt und zählte die
+    Jahresgrenze deshalb immer ab Januar — für jemanden, der im Juni anfing,
+    eine andere als die Abrechnung selbst; der Eintrittsmonat kommt jetzt aus
+    dem Eintrittsdatum. Der zweite Weg, eine Abrechnung zu speichern (eine
+    einzelne von Hand neu rechnen), schreibt die beiden Angaben mit. Und der
+    Hinweis „teilweise beitragsfrei" stand auch bei privat Versicherten da,
+    wenn nur unter der Grenze der Krankenversicherung kein Raum war — die sie
+    nicht betrifft
+  - **Für das Lohnbüro:** steht mit drei Fragen in `DEINE-LISTE.md`. Wer
+    einen Monat mit Einmalzahlung aufrollt, bekommt jetzt den Unterschied
+    zwischen alter und neuer Rechnung als Abweichung genannt
+  - **Nachweis:** 2608 Modultests, davon 53 neue:
+    `einmalzahlung-jahresgrenze.test.ts` (51 — die Beispiele von TK, Haufe und
+    lohn-info; das Jahr aus dem Beispiel der TK Monat für Monat durch den
+    Rechenkern, mit Grenze, Unterschiedsbetrag und dem Entgelt der
+    Jahresmeldung auf den Cent; jede alte Rechnung als Zahl daneben) und zwei
+    zur Kennung der Funde · die neue Prüfung `d26-einmalzahlung-jahresgrenze`
+    am laufenden Programm 33/33, durch die ganze Kette (Stammdaten →
+    Vormonate in der Datenbank → Abrechnung → gespeicherter Eintrag →
+    Aufrollung), auf den Cent · Gesamtlauf 3449/3449 in 78
+    Prüfungen, frische Datenbank, Produktionsmodus; dreizehn
+    Browser-Prüfungen gegen denselben Bau grün · 83 Gegenproben
+    (57 in den Modultests, 5 an der Kennung,
+    21 am laufenden Programm): im Lauf alle gefunden; sechs Lücken in den eigenen Prüfungen waren beim Entwerfen der Gegenproben aufgefallen und vorher geschlossen (fünf in den Modultests, eine am laufenden Programm) · GitHub und live:
+    Zeile „Nachweisstand" oben
+  - **Geprüft wird die ungekappte Zahl.** Der beitragspflichtige Teil ist
+    „die Einmalzahlung, höchstens der Raum" — an ihm allein sieht man nicht,
+    ob die Grenze stimmt: Im Beispiel der TK ist das Urlaubsgeld in jeder
+    Rechnung ganz beitragspflichtig. Die Tests vergleichen deshalb die Grenze
+    und den Unterschiedsbetrag selbst (8.170,83 € statt 10.883,33 €)
+  - **Eigene Fehler in diesem Schritt:**
+    1. **Die erste Fassung hätte einen Fall schlechter gemacht, als er war.**
+       Sie speicherte für einen privat versicherten Monat zur
+       Krankenversicherung null — richtig —, ließ die Jahresgrenze aber weiter
+       alle Monate zählen. Wer im Lauf des Jahres versicherungspflichtig
+       wird, hätte die Grenze des ganzen Jahres bekommen und nichts davon
+       verbraucht: mehr zu viel Beitrag als vorher zu wenig. Aufgefallen
+       beim Gegenlesen der eigenen Änderung gegen den ganzen Rechenkern,
+       bevor die Gegenproben liefen; daraus sind die Teile (2) und (3)
+       entstanden. Hätte ich den Satz des Gesetzes zuerst ganz gelesen statt
+       den Fund, mit dem der Schritt begann, wäre es ein Entwurf gewesen und
+       kein Umbau
+    2. **„Das Programm sagt es" geschrieben, bevor ich nachgesehen hatte,
+       wo.** Die Hinweise stehen in der Antwort der Schnittstelle. Die Seite
+       zeigt sie nicht — keinen der Hinweise je Person, seit es sie gibt
+       (§338). Die Prüfung `d26` liest die Antwort der Schnittstelle und war
+       grün. Geprüft war, dass etwas gemeldet wird, nicht, dass es jemand
+       lesen kann
+    3. **Der zweite Speicherweg war vergessen.** Eine einzelne Abrechnung von
+       Hand neu rechnen schreibt dieselbe Zeile wie die Vorbereitung des
+       Monats — ohne die neuen Angaben. Die der alten Rechnung wären neben
+       dem neuen Brutto stehen geblieben. Gefunden, als ich alle Stellen
+       suchte, die eine Abrechnung schreiben; das gehört VOR eine neue
+       Spalte, nicht danach
+    4. **Ein Hinweis, der immer dasteht.** Die erste Fassung meldete den
+       Ersatz bei jeder Einmalzahlung, sobald im Jahr eine ältere
+       Abrechnung mit Einmalzahlung lag — auch wenn die heutige ohnehin ganz
+       beitragspflichtig war und nichts fehlen konnte
+    5. **Sechs Lücken in den eigenen Prüfungen fielen erst beim Entwerfen der
+       Gegenproben auf**, nicht beim Schreiben der Prüfungen: ein negativer
+       Raum zur Rente, die Rückgabe bei privat Versicherten ohne Tage, das
+       ungekappte Entgelt zur Rente durch den Rechenkern, der LAUFENDE Monat
+       als Teilmonat, die gespeicherte Angabe über beiden Grenzen — und am
+       laufenden Programm die beitragsfreie Abfindung eines Vormonats. Alle
+       vor dem Lauf geschlossen; im Lauf selbst blieb dann keine Gegenprobe
+       unentdeckt
+    6. **In der Zeile „Nachweisstand" standen nach §332 2554 Modultests** —
+       verzählt, es waren 2555. Im Nachtrag zu §332 berichtigt
+    7. **Ein eigener Test war seit Monaten in rund einem von 90 Läufen ohne
+       Grund rot** (die Kennung eines Fundes, vier Zufallszeichen). Am
+       09.12.2026 zum ersten Mal gesehen — mitten in diesem Schritt, mit dem
+       er nichts zu tun hat — und behoben. Meine erste Schätzung der
+       Häufigkeit (einer von 85) stand schon im Kommentar, bevor ich sie
+       nachgestellt hatte (217 von 20.000)
+  - **NICHT geprüft:** steht in der Zeile „Nachweisstand" oben, Abschnitt
+    „nicht geprüft (§334)"
+- [ ] **Die Hinweise der Abrechnung stehen nirgends auf dem Bildschirm**
+      (§338). Gefunden am 09.12.2026 bei §334, als ich nachsah, WO die neuen
+      Hinweise landen. Die Vorbereitung eines Monats gibt je Person Hinweise
+      zurück — alles, was der Rechenkern meldet: die Märzklausel („bitte mit
+      dem Steuerberater klären"), die Mehrfachbeschäftigung, den Teilmonat,
+      die Kurzarbeit, „Einmalzahlung teilweise beitragsfrei", seit §334 den
+      Ersatz und die Monate ohne Abrechnung; dazu Hinweise zur betrieblichen
+      Altersvorsorge, zur Abfindung, zu einer GESCHEITERTEN PFÄNDUNG. Die
+      Seite zeigt nach dem Vorbereiten eine kurze Meldung mit der
+      Zusammenfassung und, bleibend, die Liste „ohne Freigabe" (§136). Die
+      Hinweise je Person zeigt sie nicht, und die Zusammenfassung zählt sie
+      nicht. Im Quelltext steht „Sie wird gemeldet" — gemeldet wurde bisher
+      an niemanden. Nach dem Neuladen wären sie ohnehin weg: Sie stehen nur
+      in der Antwort, nicht an der Abrechnung. Zu bauen: die Hinweise mit der
+      Abrechnung speichern (sie gehören zur Rechnung), an der Zeile und nach
+      dem Lauf bleibend zeigen, die übrigen Listen des Laufs ebenso; mit
+      Prüfung im Browser. **Der nächste Schritt**
+- [ ] **Eine Einmalzahlung im Minijob wird wie bei regulärer Beschäftigung
+      verbeitragt** (§335). Gelesen am 09.12.2026 bei §334, **nicht
+      nachgestellt.** Für Minijob, kurzfristige Beschäftigung und
+      Übergangsbereich hat das laufende Entgelt seine eigene Rechnung; eine
+      Einmalzahlung läuft daneben durch die Rechnung des Regelfalls
+      (`payroll-engine.ts`, Zweig `sonderBeitraege`). Ein Minijobber bekäme
+      auf sein Weihnachtsgeld danach Kranken-, Pflege-, Arbeitslosen- und den
+      halben Rentenbeitrag abgezogen statt 3,6 % zur Rente, und der
+      Arbeitgeber zahlte den halben Regelbeitrag statt der Pauschalen. In
+      §332 stand das als „nicht geprüft" — es sieht nach falsch aus. Zu
+      klären an der Quelle (Minijob-Zentrale, Geringfügigkeits-Richtlinien;
+      für den Übergangsbereich das Beratungsblatt der TK): wie eine
+      Einmalzahlung im Minijob verbeitragt wird; ob der Minijob einer BLEIBT
+      (das regelmäßige Entgelt schließt sicher zu erwartende Einmalzahlungen
+      ein — das Programm ordnet nur nach dem Monatsentgelt ein); was im
+      Übergangsbereich gilt, wenn der Monat mit der Einmalzahlung über
+      2.000 € liegt; und was ein Minijob-Monat für die Jahresgrenze einer
+      späteren Einmalzahlung bedeutet. Erst messen, dann bauen
+- [ ] **Vortragswerte für einen Wechsel mitten im Jahr** (§336). Ein Betrieb,
+      der im Lauf des Jahres zu diesem Programm kommt, hat für die Monate
+      davor hier keine Abrechnungen. Für die Steuer rechnet §134 hoch; für
+      die Jahresgrenze der Sozialversicherung zählt §334 solche Monate als
+      unverbraucht und sagt es, wo es etwas ausmachen kann — bei einem
+      Entgelt an der Bemessungsgrenze heißt das: Auf das Weihnachtsgeld des
+      ersten Jahres fällt Krankenbeitrag an, der nicht geschuldet ist
+      (gemessen in `d26`, Fall F: 1.033,59 € statt 508,59 € je Seite). Jedes
+      Lohnprogramm kennt dafür Vortragswerte: je Person und Jahr das bis zum
+      Wechsel beitragspflichtige Entgelt je Grenze, die SV-Tage, das
+      Steuerbrutto, die bisherigen Einmalzahlungen. Zu bauen: Modell,
+      Eingabe in den Lohn-Stammdaten, Einbau in die Monatsgrundlagen (der
+      Vortrag ersetzt die fehlenden Monate), Löschfrist, Prüfung mit
+      Gegenprobe
+- [ ] **Die Arbeitsbescheinigung nennt das Entgelt ungekappt** (§337).
+      Gelesen am 09.12.2026 bei §334 (`src/lib/bescheinigungen.ts`), **nicht
+      nachgestellt.** Die Arbeitsbescheinigung nach §312 SGB III zählt als
+      Entgelt der letzten zwölf Monate das ganze SV-Brutto und die ganzen
+      Einmalzahlungen. Bescheinigt wird das BEITRAGSPFLICHTIGE Entgelt —
+      höchstens bis zur Bemessungsgrenze, Einmalzahlungen mit ihrem
+      beitragspflichtigen Teil. Wer über 8.450 € im Monat verdient, bekommt
+      zu viel bescheinigt. Ähnlich beim Krankengeld: Dort zählen die
+      Einmalzahlungen, die der Beitragsberechnung zugrunde lagen (§47 Abs. 2
+      Satz 6 SGB V); das Programm nimmt die ganzen — das Ergebnis ist am Ende
+      an der Grenze gedeckelt und deshalb selten falsch. Seit §334 trägt jede
+      Abrechnung genau die Zahlen, die hier gebraucht werden. Erst an der
+      Quelle nachlesen, messen, dann bauen
 - [ ] **Bildschirm und Abrechnung wählen das Regelwerk verschieden** (§331).
       Gefunden beim Lesen für §329. Die Zuschlagsübersicht rechnet jeden
       Dienst mit dem Regelwerk und dem Bundesland des Standorts, an dem

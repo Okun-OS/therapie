@@ -247,10 +247,31 @@ export const TOPF_TEXT: Record<Topf, string> = {
   rueckfrage: 'Rückfrage nötig',
 }
 
-/** Eine neue Kennung für einen Fund. */
+/**
+ * Eine neue Kennung für einen Fund: die Art, die Zeit, vier Zeichen.
+ *
+ * §334 (dabei behoben) WAS HIER STAND
+ *   const zufall = Math.random().toString(36).slice(2, 6).toUpperCase()
+ *
+ * Vier zufällige Zeichen — rund 1,7 Millionen Möglichkeiten. Zwei Kennungen aus DERSELBEN Millisekunde waren
+ * damit nur wahrscheinlich verschieden, nicht sicher. Bei 200 Kennungen auf einmal — so viele vergibt der Test
+ * „vergibt keine zwei gleichen" — treffen sich zwei davon in rund einem von 90 Läufen (nachgestellt: 217 von
+ * 20.000): Der Test war ab und zu ohne Grund rot, hier und auf GitHub. Gesehen zum ersten Mal am 09.12.2026.
+ *
+ * WIE JETZT
+ * Die ersten zwei der vier Zeichen zählen in diesem Prozess hoch (1.296 Werte, dann von vorn), die letzten zwei
+ * bleiben Zufall. In einem Prozess sind damit 1.296 Kennungen hintereinander SICHER verschieden, gleich in
+ * welcher Millisekunde; zwischen zwei Prozessen entscheiden weiter die Zeit und der Zufall. Die Form der Kennung
+ * (Buchstabe, Zeit, vier Zeichen) bleibt, wie sie war.
+ */
+const KENNUNG_UMLAUF = 36 * 36
+let kennungZaehler = Math.floor(Math.random() * KENNUNG_UMLAUF)
+const zweiZeichen = (n: number) => n.toString(36).padStart(2, '0').toUpperCase()
+
 export function neueKennung(art: string): string {
   const praefix = art === 'fehler' ? 'F' : art === 'verbesserung' ? 'V' : art === 'wunsch' ? 'W' : 'Q'
   const zeit = Date.now().toString(36).toUpperCase()
-  const zufall = Math.random().toString(36).slice(2, 6).toUpperCase()
-  return `${praefix}-${zeit}-${zufall}`
+  kennungZaehler = (kennungZaehler + 1) % KENNUNG_UMLAUF
+  const zufall = Math.floor(Math.random() * KENNUNG_UMLAUF)
+  return `${praefix}-${zeit}-${zweiZeichen(kennungZaehler)}${zweiZeichen(zufall)}`
 }
