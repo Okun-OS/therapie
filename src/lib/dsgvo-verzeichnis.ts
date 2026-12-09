@@ -690,6 +690,30 @@ const KINDER_ZWECKE: Record<string, {
       'Die Leitung der Einrichtung',
     ],
   },
+  /*
+   * §346 Die Termine der Einrichtung. Kein Datum eines Kindes — betroffen ist,
+   * wer den Termin angelegt und geändert hat.
+   */
+  termine: {
+    zweck:
+      'Ankündigung von Terminen des Hauses oder einzelner Gruppen an das Team '
+      + 'und an die Sorgeberechtigten: Elternabende, Feste, Ausflüge, AGs.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag — die Einrichtung '
+      + 'unterrichtet die Sorgeberechtigten über den Betrieb) und Art. 6 Abs. 1 '
+      + 'lit. f DSGVO (berechtigtes Interesse an der Organisation des Betriebs)',
+    betroffene:
+      'Beschäftigte (wer den Termin angelegt und zuletzt geändert hat). Kinder '
+      + 'und Dritte nur, wenn ein Termin sie entgegen der Regel nennt — das '
+      + 'Programm fragt nach, wenn der Nachname eines Kindes des Hauses im Text '
+      + 'steht.',
+    empfaenger: [
+      'Die Leitung der Einrichtung',
+      'Die Fachkräfte des Hauses',
+      'Die Sorgeberechtigten der Kinder des Hauses oder der genannten Gruppen — '
+        + 'nur Termine, die die Leitung für Eltern freigegeben hat',
+    ],
+  },
   elternzugang: {
     zweck:
       'Sorgeberechtigte melden die Anwesenheit ihres Kindes selbst, tragen '

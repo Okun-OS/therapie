@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7); die Abstimmungen folgen.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -1983,6 +1983,53 @@ nur er.
 Gesetzt, nicht hergeleitet (`DEINE-LISTE.md`): fünfundzwanzig Felder; nur die
 Träger-Ebene; Löschung mit dem Ende der Betreuung; die Gruppe sieht die
 Angaben hinter dem Knopf der Kontakte.
+
+### 12.1.7 Die Termine der Einrichtung — was sie sind, wer sie sieht, was nicht hineingehört
+
+Gebaut in §346, als erster Teil von Stufe 7.
+
+**Was ein Termin ist.** Eine Mitteilung der Einrichtung an alle, die er
+betrifft: Elternabend, Fest, Ausflug, AG. Er gilt einem Haus oder Gruppen —
+nie einem einzelnen Kind. Deshalb steht in der Tabelle keine Kennung eines
+Kindes, deshalb ist der Text nicht verschlüsselt, und deshalb darf das Team
+ihn ohne Dienstbindung lesen. Der Preis dafür ist eine Regel: **nichts über
+ein einzelnes Kind im Text.** Das Programm kann sie nicht durchsetzen; es
+fragt nach, wenn im Text der Nachname eines Kindes des Hauses steht.
+
+**Wer was sieht.**
+
+| | sieht | schreibt |
+|---|---|---|
+| Leitung, Träger | die Termine ihrer Häuser, auch „nur Team" | ja |
+| Fachkraft | die Termine ihres Hauses, auch „nur Team" — ohne Dienst, ohne Protokoll | nein |
+| Eltern | was ihre Kinder betrifft: das Haus und die Gruppe des Kindes am Tag des Termins | nein |
+
+Für Eltern gilt wie überall (§305): Gefragt wird von den eigenen Kindern
+aus. Die Anfrage trägt nichts, womit sich ein Haus oder eine Gruppe
+auswählen ließe; Gruppennamen und alles, was nur das Team angeht, verlassen
+den Server nicht.
+
+**Serien.** In der Datenbank steht eine Serie als EINE Zeile; ihre Tage
+werden beim Lesen gerechnet, für alle drei Sichten aus derselben Regel.
+Speicherte man die Tage einzeln, stünde die AG über kurz oder lang bei den
+Eltern an einem anderen Tag als im Dienstzimmer. Ein ausgefallener Tag steht
+an der Serie und bleibt in der Liste sichtbar — „fällt aus" ist eine
+Mitteilung, kein Löschen.
+
+**Die Frist.** 365 Tage nach dem letzten Tag. Das ist gesetzt und aus keinem
+Gesetz hergeleitet: lang genug, um im nächsten Jahr nachzusehen, wann das
+Sommerfest war; kurz genug, dass keine Sammlung alter Mitteilungen entsteht.
+
+**Was nicht dazugehört — und wohin es gehört.** Wer an einer AG teilnimmt,
+wer allein gehen darf, wer zu- oder absagt: Das sind Angaben über ein Kind.
+Sie gehören in die Akte (§12.1.6) oder in die Abstimmungen (der zweite Teil
+dieser Stufe), mit Löschfrist und Auskunft je Kind — nicht in einen Text,
+den alle Eltern der Gruppe lesen.
+
+**Schließzeiten** stehen mit in der Liste, werden hier aber nicht gepflegt.
+Dabei ist aufgefallen, dass sie sich derzeit in keiner Maske eintragen
+lassen (§347 in `STAND.md`) — und dass an der Antwort eine Entscheidung
+hängt: Ist eine Schließzeit immer Urlaub für das Team?
 
 ### 12.2 Offen geblieben
 

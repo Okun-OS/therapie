@@ -53,6 +53,7 @@ const BERICHT_TEXT: Record<string, string> = {
   aufenthalteAnonymisiert: 'Anwesenheiten, deren Namen entfernt wurden',
   belegungstage: 'Tage, für die eine Belegungszahl geschrieben wurde',
   notizenGeloescht: 'Notizen im Gruppenbuch gelöscht',
+  termineGeloescht: 'Termine gelöscht',
   betreuungsstaendeGeloescht: 'Frühere Betreuungszeiten gelöscht',
   aktenwerteGeloescht: 'Weitere Angaben in der Akte gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',

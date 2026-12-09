@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Blocks, UserRound, Briefcase } from 'lucide-react'
+import { Blocks, CalendarDays, UserRound, Briefcase } from 'lucide-react'
 import { useAuth } from '@/lib/auth-context'
 import { Logo } from '@/components/ui/Logo'
 import { AppRahmen } from '@/components/app/AppRahmen'
@@ -18,7 +18,7 @@ import { startpfad } from '@/lib/startpfad'
  * den Hilfeknopf. Nichts davon ist für Eltern gedacht, und fast alles davon
  * fragt Schnittstellen, die ihnen zu Recht verschlossen sind. Eltern
  * bekommen deshalb einen Rahmen, in dem nur steht, was sie brauchen: ihr
- * Kind und ihr Konto.
+ * Kind, die Termine der Einrichtung (§346) und ihr Konto.
  *
  * FÜR DIE ERZIEHERIN, DIE AUCH MUTTER IST
  * Derselbe Rahmen — mit Absicht. Wer hier ist, ist als Elternteil hier und
@@ -38,6 +38,8 @@ export function ElternRahmen({ children }: { children: React.ReactNode }) {
 
   const reiter: { href: string; text: string; icon: typeof Blocks; aktiv: boolean }[] = [
     { href: '/eltern', text: 'Meine Kinder', icon: Blocks, aktiv: pfad === '/eltern' },
+    // §346 Was in der Einrichtung ansteht — soweit es die eigenen Kinder betrifft.
+    { href: '/eltern/termine', text: 'Termine', icon: CalendarDays, aktiv: pfad.startsWith('/eltern/termine') },
     imDienst
       ? { href: startpfad(user!.role), text: 'Zur Arbeit', icon: Briefcase, aktiv: false }
       // Aktiv NUR auf der Kontoseite. Hier stand „alles außer /eltern" — an
@@ -85,7 +87,7 @@ export function ElternRahmen({ children }: { children: React.ReactNode }) {
         className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200"
         style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       >
-        <div className="max-w-xl mx-auto grid grid-cols-2">
+        <div className="max-w-xl mx-auto grid grid-cols-3">
           {reiter.map(r => (
             <Link
               key={r.href} href={r.href} aria-current={r.aktiv ? 'page' : undefined}

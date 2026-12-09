@@ -1508,6 +1508,71 @@ Zum Wissen — so rechnet es, und so steht es auch auf dem Bildschirm:
   war dort so schmal, dass der Name der Gruppe nicht zu lesen war, und die
   Zeilen der Wochentage standen nicht in einer Flucht.
 
+### 🟡 Kita-Edition: Schließzeiten — eine Lücke und eine Frage — gefunden am 09.12.
+
+Beim Bau der Termine ist mir aufgefallen: **Schließzeiten lassen sich in
+keiner Maske eintragen.** Das Programm rechnet an vier Stellen damit
+(Personalbedarf, Gruppenbuch, Verlauf in der Kinderakte, Terminliste) — aber
+eintragen kann sie heute niemand, außer über die Schnittstelle selbst.
+
+Ich habe die Maske NICHT einfach nachgebaut, weil daran eine Entscheidung
+hängt, die deine ist:
+
+- [ ] **Ist eine Schließzeit immer Urlaub für das Team?** So ist es heute
+      gebaut: Wer eine Schließzeit anlegt, bucht damit allen Beschäftigten
+      des Hauses für diese Tage genehmigten Pflichturlaub. Für drei Wochen
+      Sommerschließung kann das stimmen. Für einen Teamtag, einen
+      Fortbildungstag oder einen Brückentag, an dem das Haus für die Kinder
+      zu ist und das Team arbeitet, stimmt es nicht.
+      **Mein Vorschlag:** zwei Arten — „Betriebsferien" (zieht Urlaub ab, wie
+      heute) und „Schließtag für Kinder" (das Haus ist zu, das Team arbeitet,
+      kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
+      „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
+
+### 🟢 Kita-Edition: die Termine — fünf Dinge, die ich gesetzt habe
+
+Stufe 7 hat begonnen: Die Termine der Einrichtung sind gebaut.
+
+- **Die Leitung** (*Kinder → Termine*) legt an: Elternabend, Fest, Ausflug,
+  AG — für das ganze Haus oder einzelne Gruppen, einmalig, über mehrere Tage
+  oder als Serie. Ein einzelner Tag einer Serie kann ausfallen.
+- **Das Team** sieht die Termine seines Hauses unten auf der Seite „Gruppe".
+- **Eltern** haben in ihrer Leiste jetzt „Termine" — dort steht, was ihre
+  Kinder betrifft, mit dem Vornamen des Kindes an jeder Zeile.
+
+Fünf Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- [ ] **365 Tage nach seinem letzten Tag wird ein Termin gelöscht.** Lang
+      genug, um nachzusehen, wann im letzten Jahr das Sommerfest war. Die
+      Zahl steht in keinem Gesetz — ich habe sie gesetzt. Zu kurz, zu lang?
+- [ ] **Eine Serie läuft höchstens zwei Jahre** und braucht immer ein Ende.
+      Eine AG „für immer" gibt es nicht; danach legt man sie neu an.
+- [ ] **Das Team liest Termine ohne Dienstbindung** — also auch abends zu
+      Hause, als einzige Stelle der Kita-Edition. Begründung: In einem Termin
+      steht nichts über ein Kind. Die Bedingung dafür ist, dass das so
+      bleibt; deshalb fragt die Maske nach, wenn im Text der Nachname eines
+      Kindes des Hauses steht. (Einen Vornamen erkennt sie nicht.)
+- [ ] **Nur die Leitung legt Termine an** — nicht die Fachkraft. Ein Termin,
+      den Eltern lesen, ist eine Mitteilung der Einrichtung. Wenn
+      Gruppenleitungen ihre Elternabende selbst eintragen sollen, ist das
+      eine kleine Änderung — sag es mir.
+- [ ] **Eltern erfahren von einem neuen Termin nur, wenn sie nachsehen.** Es
+      geht keine Nachricht hinaus — auch nicht, wenn ein Tag ausfällt. Das
+      ist die vorsichtige Fassung (kein Postfach läuft voll). Eine E-Mail bei
+      „fällt aus" wäre das Erste, was ich nachbauen würde.
+
+Zum Wissen:
+
+- **Was Eltern NICHT sehen:** die Termine anderer Gruppen, die Namen der
+  Gruppen, und was die Leitung mit „nur Team" angelegt hat (ein Haken in der
+  Maske).
+- **Die Gruppe am Tag des Termins zählt.** Wechselt ein Kind im August die
+  Gruppe, sehen seine Eltern ab August die Elternabende der neuen.
+- **Schließzeiten stehen mit in der Liste** — siehe den Punkt darüber.
+- **Nicht gebaut:** Zu- und Absagen, Teilnehmerlisten, ein Kalender zum
+  Abonnieren. Die Abstimmungen („Wer kommt zum Sommerfest?") sind der nächste
+  Schritt.
+
 ### 🟢 Kita-Edition: eigene Felder in der Kinderakte — sechs Dinge, die ich gesetzt habe
 
 Stufe 6 (dritter Teil) ist gebaut, und damit die ganze Stufe 6. Der Träger

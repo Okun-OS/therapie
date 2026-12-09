@@ -355,8 +355,16 @@ let anfragen = 0
 seite.on('request', a => { if (new URL(a.url()).pathname === '/api/kita/gruppenbuch' && a.method() === 'GET' && new URL(a.url()).searchParams.has('unitId')) anfragen++ })
 await seite.goto(`${BASIS}/admin/kita`, { waitUntil: 'domcontentloaded' })
 await seite.waitForSelector('[data-kita-reiter="gruppenbuch"]', { timeout: 30000 }).catch(() => {})
+/*
+ * §346 Verglichen wird, was der Name sagt: „Gruppenbuch" gleich nach „Heute".
+ * Vorher stand hier `startsWith('Heute | Gruppenbuch | Kinder')` — der dritte
+ * Reiter gehörte nie zur Aussage, stand aber im Vergleich. Mit den Terminen
+ * (§346, zwischen Gruppenbuch und Kindern) wurde der Check rot, obwohl das
+ * Gruppenbuch an seiner Stelle steht. Wo die Termine stehen, prüft
+ * `browser/kita-termine.mjs`.
+ */
 check('In der Reiterleiste steht „Gruppenbuch" gleich nach „Heute"',
-  (await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.innerText.trim()).join(' | '))).startsWith('Heute | Gruppenbuch | Kinder'),
+  (await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.innerText.trim()).join(' | '))).startsWith('Heute | Gruppenbuch | '),
   await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.innerText.trim()).join(' | ')))
 check('Solange niemand den Reiter öffnet, wird kein Buch geladen — sonst stünde jeder Besuch der Seite im Zugriffsprotokoll', anfragen === 0, `${anfragen} Anfragen`)
 await seite.locator('[data-kita-reiter="gruppenbuch"]').click()

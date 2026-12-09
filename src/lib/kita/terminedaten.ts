@@ -1,0 +1,221 @@
+import { prisma } from '../prisma'
+import { gruppeAm } from './tagesliste'
+import { nachnameImText } from './gruppenbuch'
+import {
+  vorkommen, giltFuerGruppe, terminVergleich, terminPruefen, type Terminzeile, type Termineingabe,
+} from './termine'
+import type { ElternSitzung } from './elternzugang'
+
+/**
+ * §346 Das Lesen der Termine — eine Stelle für die Leitung, das Team und die
+ * Eltern.
+ *
+ * Alle drei sehen dieselben Zeilen aus derselben Rechnung; sie unterscheiden
+ * sich nur darin, WELCHE Termine gefragt werden. Rechnete jede Schnittstelle
+ * die Tage einer Serie für sich, stünde die AG über kurz oder lang bei den
+ * Eltern an einem anderen Tag als im Dienstzimmer.
+ */
+
+export interface Terminfrage {
+  customerId: string
+  locationIds: string[]
+  von: string
+  bis: string
+  /** Nur, was die Leitung für die Eltern bestimmt hat. */
+  nurFuerEltern?: boolean
+}
+
+/**
+ * Die Termine dieser Häuser zwischen zwei Tagen — jedes Vorkommen eine Zeile,
+ * dazu die Schließzeiten der Häuser.
+ *
+ * Gefragt wird die Datenbank nach allem, was den Zeitraum berühren KANN
+ * (erster Tag bis letzter Tag); welche Tage einer Serie es sind, rechnet
+ * `vorkommen`.
+ */
+export async function termineLesen(f: Terminfrage): Promise<Terminzeile[]> {
+  if (f.locationIds.length === 0) return []
+  const [termine, schliesszeiten] = await Promise.all([
+    prisma.kitaTermin.findMany({
+      where: {
+        customerId: f.customerId, locationId: { in: f.locationIds },
+        datum: { lte: f.bis }, letzterTag: { gte: f.von },
+        ...(f.nurFuerEltern ? { fuerEltern: true } : {}),
+      },
+    }),
+    /*
+     * Die Schließzeiten kommen aus der Tabelle, mit der der Dienstplan
+     * rechnet. Sie haben keinen Kunden an der Zeile — die Häuser, nach denen
+     * hier gefragt wird, sind aber schon die der Sitzung.
+     */
+    prisma.closurePeriod.findMany({
+      where: { locationId: { in: f.locationIds }, startDate: { lte: f.bis }, endDate: { gte: f.von } },
+    }),
+  ])
+
+  const unitIds = Array.from(new Set(termine.flatMap(t => t.unitIds)))
+  const einheiten = unitIds.length
+    ? await prisma.planningUnit.findMany({ where: { id: { in: unitIds } }, select: { id: true, name: true } })
+    : []
+
+  const zeilen: Terminzeile[] = []
+  for (const t of termine) {
+    for (const v of vorkommen(t, f.von, f.bis)) {
+      zeilen.push({
+        id: t.id, quelle: 'termin', art: t.art, titel: t.titel, beschreibung: t.beschreibung, ort: t.ort,
+        tag: v.tag, bisTag: v.bisTag, datum: t.datum, von: t.von, bis: t.bis,
+        wiederholung: t.wiederholung, serieBis: t.serieBis, faelltAus: v.faelltAus,
+        fuerEltern: t.fuerEltern, locationId: t.locationId,
+        /*
+         * `ganzesHaus` steht ausdrücklich da und wird nicht aus „keine
+         * Gruppen" geschlossen: Wird die einzige Gruppe eines Termins
+         * aufgelöst, hätte er sonst plötzlich dem ganzen Haus gegolten.
+         */
+        ganzesHaus: t.unitIds.length === 0,
+        unitIds: t.unitIds,
+        gruppen: t.unitIds.flatMap(id => {
+          const u = einheiten.find(e => e.id === id)
+          return u ? [{ id: u.id, name: u.name }] : []
+        }),
+      })
+    }
+  }
+  for (const s of schliesszeiten) {
+    zeilen.push({
+      id: `schliesszeit:${s.id}`, quelle: 'schliesszeit', art: 'geschlossen', titel: s.name,
+      beschreibung: null, ort: null,
+      tag: s.startDate, bisTag: s.endDate > s.startDate ? s.endDate : null, datum: s.startDate, von: null, bis: null,
+      wiederholung: 'keine', serieBis: null, faelltAus: false,
+      fuerEltern: true, locationId: s.locationId, ganzesHaus: true, unitIds: [], gruppen: [],
+    })
+  }
+  return zeilen.sort(terminVergleich)
+}
+
+export interface Elterntermin {
+  id: string
+  quelle: 'termin' | 'schliesszeit'
+  art: string
+  titel: string
+  beschreibung: string | null
+  ort: string | null
+  tag: string
+  bisTag: string | null
+  von: string | null
+  bis: string | null
+  wiederholung: string
+  faelltAus: boolean
+  ganzesHaus: boolean
+  /** Die Vornamen der EIGENEN Kinder, die der Termin betrifft. */
+  kinder: string[]
+}
+
+/**
+ * §346 Was Eltern an Terminen sehen.
+ *
+ * Von den eigenen Kindern aus gefragt, wie überall bei den Eltern (§305):
+ * Erst die Häuser der eigenen Kinder, dann je Termin, welches eigene Kind er
+ * betrifft — ein Termin, der keines betrifft, verlässt den Server nicht.
+ *
+ * DIE GRUPPE AM TAG DES TERMINS, nicht die von heute: Wechselt ein Kind im
+ * August die Gruppe, gilt ihm ab August der Elternabend der neuen. Und ein
+ * Termin nach dem Ende der Betreuung betrifft das Kind nicht mehr.
+ *
+ * WAS NICHT MITGEHT: die Namen der Gruppen (die eigene steht ohnehin bei
+ * „Meine Kinder") und alles, was nur das Team lesen soll.
+ */
+export async function elterntermine(e: ElternSitzung, von: string, bis: string): Promise<Elterntermin[]> {
+  const ids = e.kinder.map(k => k.kindId)
+  const [kinder, zugehoerig] = await Promise.all([
+    prisma.kind.findMany({
+      where: { id: { in: ids }, customerId: e.customerId },
+      select: { id: true, vorname: true, locationId: true, betreuungVon: true, betreuungBis: true },
+      orderBy: [{ vorname: 'asc' }, { nachname: 'asc' }],
+    }),
+    prisma.kindGruppe.findMany({
+      where: { kindId: { in: ids } }, select: { kindId: true, unitId: true, von: true, bis: true },
+    }),
+  ])
+  const zeilen = await termineLesen({
+    customerId: e.customerId, locationIds: Array.from(new Set(kinder.map(k => k.locationId))),
+    von, bis, nurFuerEltern: true,
+  })
+
+  const ergebnis: Elterntermin[] = []
+  for (const z of zeilen) {
+    const letzter = z.bisTag ?? z.tag
+    const betroffen = kinder.filter(k => {
+      if (k.locationId !== z.locationId) return false
+      // Betreut an wenigstens einem Tag des Termins.
+      if (k.betreuungVon > letzter || (k.betreuungBis !== null && k.betreuungBis < z.tag)) return false
+      if (z.ganzesHaus) return true
+      return giltFuerGruppe(z.unitIds, gruppeAm(zugehoerig.filter(g => g.kindId === k.id), z.tag))
+    })
+    if (betroffen.length === 0) continue
+    ergebnis.push({
+      id: z.id, quelle: z.quelle, art: z.art, titel: z.titel, beschreibung: z.beschreibung, ort: z.ort,
+      tag: z.tag, bisTag: z.bisTag, von: z.von, bis: z.bis, wiederholung: z.wiederholung,
+      faelltAus: z.faelltAus, ganzesHaus: z.ganzesHaus, kinder: betroffen.map(k => k.vorname),
+    })
+  }
+  return ergebnis
+}
+
+/** Die Nachnamen der Kinder, die in diesem Haus heute betreut werden — für die Rückfrage beim Speichern. */
+export async function nachnamenImHaus(customerId: string, locationId: string, heute: string): Promise<string[]> {
+  const kinder = await prisma.kind.findMany({
+    where: { customerId, locationId, OR: [{ betreuungBis: null }, { betreuungBis: { gte: heute } }] },
+    select: { nachname: true },
+  })
+  return Array.from(new Set(kinder.map(k => k.nachname)))
+}
+
+/**
+ * Eine Eingabe annehmen: die Regeln (`terminPruefen`), dann das, wofür es die
+ * Datenbank braucht — gibt es die Gruppen in DIESEM Haus, und steht im Text
+ * der Nachname eines Kindes.
+ *
+ * EINE Stelle für Anlegen und Ändern. Zwei Schnittstellen, die jede für sich
+ * prüfen, prüfen irgendwann Verschiedenes — und der zweite Weg ist dann der,
+ * auf dem ein Termin für die Gruppe eines fremden Hauses entsteht.
+ *
+ * NICHTS ÜBER EIN EINZELNES KIND
+ * Steht im Titel, im Ort oder in der Beschreibung der Nachname eines Kindes
+ * des Hauses, kommt 409 mit dem Namen zurück — und mit `trotzdem: true` lässt
+ * sich derselbe Termin noch einmal schicken (dieselbe Regel wie im
+ * Gruppenbuch, §326: Das Programm weiß nicht, ob „beim Fischer" das Kind
+ * meint). Hier wiegt sie schwerer als dort: Diesen Text lesen die Eltern.
+ */
+export async function terminAnnehmen(e: {
+  customerId: string; locationId: string; roh: Record<string, unknown>; heute: string
+}): Promise<
+  | { ok: true; wert: Termineingabe }
+  | { ok: false; status: number; text: string; mehr?: Record<string, unknown> }
+> {
+  const p = terminPruefen(e.roh, e.heute)
+  if (!p.ok) return { ok: false, status: 400, text: p.text }
+
+  if (p.wert.unitIds.length > 0) {
+    const da = await prisma.planningUnit.count({
+      where: { id: { in: p.wert.unitIds }, locationId: e.locationId, type: 'gruppe' },
+    })
+    if (da !== p.wert.unitIds.length) {
+      return { ok: false, status: 400, text: 'Eine der Gruppen gibt es in diesem Haus nicht.' }
+    }
+  }
+
+  if (e.roh.trotzdem !== true) {
+    const worte = [p.wert.titel, p.wert.ort, p.wert.beschreibung].filter(Boolean).join('\n')
+    const name = nachnameImText(worte, await nachnamenImHaus(e.customerId, e.locationId, e.heute))
+    if (name) {
+      return {
+        ok: false, status: 409,
+        text: `Im Termin steht „${name}" — so heißt ein Kind dieses Hauses. In einen Termin gehört nichts über ein `
+          + 'einzelnes Kind: Ihn lesen das Team und die Eltern. Wenn das Wort hier etwas anderes meint, lässt sich '
+          + 'der Termin trotzdem speichern.',
+        mehr: { grund: 'name_im_text', name },
+      }
+    }
+  }
+  return { ok: true, wert: p.wert }
+}

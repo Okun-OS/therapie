@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Blocks, BookOpen, ChevronRight } from 'lucide-react'
 import { Gruppenliste } from '@/components/kita/Gruppenliste'
 import { Gruppenbuch } from '@/components/kita/Gruppenbuch'
+import { KitaTermine } from '@/components/kita/KitaTermine'
 
 /**
  * §302 „Gruppe" — die Tagesliste der Fachkraft.
@@ -21,6 +22,12 @@ import { Gruppenbuch } from '@/components/kita/Gruppenbuch'
  * Zugeklappt. Es öffnet sich erst, wenn jemand es aufschlägt: Jedes Öffnen
  * steht im Zugriffsprotokoll, und wer nur ein Kind anmelden will, soll dort
  * nicht jedes Mal auch als Leserin des Gruppenbuchs stehen.
+ *
+ * §346 DIE TERMINE GANZ UNTEN — UND OFFEN
+ * Anders als das Gruppenbuch stehen sie gleich da, auch außerhalb des
+ * Dienstes: In einem Termin steht nichts über ein Kind, also gibt es nichts
+ * zu protokollieren und nichts an den Dienst zu binden. Wann der Elternabend
+ * ist, will man am Abend vorher wissen.
  */
 export default function MeineGruppe() {
   const [buch, setBuch] = useState(false)
@@ -47,6 +54,8 @@ export default function MeineGruppe() {
           <ChevronRight size={18} className="text-gray-400 shrink-0" />
         </button>
       )}
+
+      <KitaTermine kompakt />
     </div>
   )
 }

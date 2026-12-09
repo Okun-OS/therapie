@@ -3510,6 +3510,63 @@ model KitaTuerschild {
   @@index([locationId])
 }
 
+/// §346 Ein Termin der Einrichtung: der Elternabend, das Sommerfest, der
+/// Ausflug, die AG am Mittwoch.
+///
+/// NICHTS UEBER EIN EINZELNES KIND. Ein Termin gilt einem Haus oder einzelnen
+/// Gruppen, und die Eltern dieser Gruppen lesen ihn. Deshalb haengt hier keine
+/// `kindId`, und deshalb fragt die Schnittstelle nach, wenn im Text der
+/// Nachname eines Kindes des Hauses steht (dieselbe Regel wie im Gruppenbuch,
+/// §326). Der Text liegt UNVERSCHLUESSELT: Er ist dazu da, von vielen gelesen
+/// zu werden — verschluesselt wird, was weh tut (Konzept §6.6).
+///
+/// EINE ZEILE JE TERMIN, AUCH BEI EINER SERIE. Die einzelnen Tage einer Serie
+/// werden beim Lesen gerechnet (`kita/termine.ts`), nicht gespeichert: Wer die
+/// AG von 15 auf 16 Uhr legt, aendert eine Zeile und nicht vierzig. Faellt ein
+/// einzelner Tag aus, steht er in `ausfaelle` — er bleibt in der Liste und
+/// traegt dort „faellt aus", statt still zu verschwinden.
+///
+/// Schliesszeiten stehen NICHT hier: Die gibt es schon (`ClosurePeriod`), der
+/// Dienstplan rechnet mit ihnen, und die Terminliste liest sie von dort.
+model KitaTermin {
+  id           String   @id @default(cuid())
+  customerId   String
+  locationId   String
+  /// Die Gruppen, fuer die der Termin gilt. Leer heisst: das ganze Haus.
+  unitIds      String[] @default([])
+  /// termin | elternabend | fest | ausflug | ag — fuer das Wort an der Zeile.
+  art          String   @default("termin")
+  titel        String
+  beschreibung String?
+  ort          String?
+  /// Der erste Tag.
+  datum        String
+  /// Der letzte Tag eines mehrtaegigen Termins — sonst leer.
+  bisDatum     String?
+  /// Beginn und Ende. Beide leer heisst: ganztaegig.
+  von          String?
+  bis          String?
+  /// keine | woechentlich | zweiwoechentlich | monatlich | jaehrlich
+  wiederholung String   @default("keine")
+  /// Bis zu diesem Tag wiederholt sich die Serie.
+  serieBis     String?
+  /// Einzelne Tage einer Serie, an denen sie ausfaellt.
+  ausfaelle    String[] @default([])
+  /// Auch die Eltern sehen ihn — sonst nur das Team.
+  fuerEltern   Boolean  @default(true)
+  /// Der letzte Tag, an dem der Termin stattfindet. Gerechnet beim Speichern;
+  /// daran haengt, wann er geloescht wird (`kita/loeschkonzept.ts`).
+  letzterTag   String
+  /// Die Konten, die angelegt und zuletzt geaendert haben.
+  angelegtVon  String
+  geaendertVon String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([customerId, letzterTag])
+  @@index([locationId, datum])
+}
+
 /// §307 Dass ein Kind an einem Tag nicht erschienen ist — und was die Eltern
 /// darauf geantwortet haben.
 ///

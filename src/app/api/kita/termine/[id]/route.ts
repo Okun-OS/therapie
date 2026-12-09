@@ -1,0 +1,113 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { logAudit } from '@/lib/audit'
+import { requireKita, KITA_LEITUNG, type KitaSitzung } from '@/lib/kita/zugang'
+import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
+import { istTag } from '@/lib/kita/auswertung'
+import { istSerientag, letzterTagVon } from '@/lib/kita/termine'
+import { terminAnnehmen } from '@/lib/kita/terminedaten'
+
+export const dynamic = 'force-dynamic'
+
+const fehler = (text: string, status = 400, mehr: Record<string, unknown> = {}) =>
+  NextResponse.json({ error: text, ...mehr }, { status })
+
+/**
+ * Den Termin holen — aber nur, wenn er zu diesem Träger gehört und in einem
+ * Haus liegt, das diese Sitzung sehen darf. Fremd und unbekannt sehen von
+ * außen gleich aus (404), wie bei den Kindern (`kindHolen`).
+ */
+async function terminHolen(k: KitaSitzung, id: string) {
+  return prisma.kitaTermin.findFirst({
+    where: { id, customerId: k.customerId, locationId: { in: k.standortIds } },
+  })
+}
+
+/**
+ * §346 Einen Termin ändern.
+ *
+ *   PATCH /api/kita/termine/<id>  { titel, datum, … , trotzdem? }      der ganze Termin, neu
+ *   PATCH /api/kita/termine/<id>  { ausfall: JJJJ-MM-TT, faelltAus }   EIN Tag einer Serie
+ *
+ * GEÄNDERT WIRD DER GANZE TERMIN
+ * Die Maske schickt alle Angaben, und alle werden geprüft wie beim Anlegen —
+ * dieselbe Funktion. Bei einer Serie heißt das: alle ihre Tage. Einen
+ * einzelnen Tag anders zu legen gibt es nicht; er fällt aus, und für den
+ * Ersatz gibt es einen eigenen Termin. Das ist mit Absicht grob: Eine Serie
+ * mit Ausnahmen je Tag ist die Stelle, an der Kalender unlesbar werden.
+ *
+ * DAS HAUS BLEIBT. Ein Termin zieht nicht um; `locationId` in der Anfrage
+ * wird nicht gelesen.
+ *
+ * EIN TAG FÄLLT AUS
+ * Nur ein Tag, an dem die Serie wirklich stattfindet. Er bleibt in der Liste
+ * stehen, mit dem Wort dazu — die Eltern sollen lesen, DASS die AG ausfällt,
+ * statt sie in der Liste zu vermissen.
+ */
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const k = await requireKita(req, KITA_LEITUNG)
+  if (k instanceof NextResponse) return k
+  const { id } = params
+  const termin = await terminHolen(k, id)
+  if (!termin) return fehler('Termin nicht gefunden', 404)
+  const b = await req.json().catch(() => ({})) as Record<string, unknown>
+
+  if (b.ausfall !== undefined) {
+    if (!istTag(b.ausfall)) return fehler('Der Tag muss die Form JJJJ-MM-TT haben.')
+    if (typeof b.faelltAus !== 'boolean') return fehler('Fällt der Tag aus — ja oder nein?')
+    if (!istSerientag(termin, b.ausfall)) {
+      return fehler('An diesem Tag findet der Termin nicht statt — ausfallen kann nur ein Tag der Serie.')
+    }
+    const ausfaelle = b.faelltAus
+      ? Array.from(new Set([...termin.ausfaelle, b.ausfall])).sort()
+      : termin.ausfaelle.filter(t => t !== b.ausfall)
+    await prisma.kitaTermin.update({ where: { id }, data: { ausfaelle, geaendertVon: k.session.userId } })
+    await logAudit({
+      userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
+      action: 'update', entityType: 'KitaTermin', entityId: id,
+      customerId: k.customerId, details: { ausfall: b.ausfall, faelltAus: b.faelltAus },
+    })
+    return NextResponse.json({ ok: true, ausfaelle })
+  }
+
+  const { tag: heute } = jetztImBetrieb()
+  const a = await terminAnnehmen({ customerId: k.customerId, locationId: termin.locationId, roh: b, heute })
+  if (!a.ok) return fehler(a.text, a.status, a.mehr)
+
+  // Ausfälle, die nach der Änderung auf keinen Tag der Serie mehr fallen, gehen mit — sie hingen an nichts mehr.
+  const regel = { ...a.wert, ausfaelle: [] as string[] }
+  const ausfaelle = termin.ausfaelle.filter(t => istSerientag(regel, t))
+  await prisma.kitaTermin.update({
+    where: { id },
+    data: { ...a.wert, ausfaelle, letzterTag: letzterTagVon(a.wert), geaendertVon: k.session.userId },
+  })
+  await logAudit({
+    userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
+    action: 'update', entityType: 'KitaTermin', entityId: id,
+    customerId: k.customerId, details: { datum: a.wert.datum, wiederholung: a.wert.wiederholung },
+  })
+  return NextResponse.json({ ok: true })
+}
+
+/**
+ * Einen Termin löschen — bei einer Serie alle ihre Tage.
+ *
+ * Wirklich weg, nicht „abgesagt": Ein Termin ist keine Aufzeichnung, die
+ * jemand aufbewahren müsste. Wer den Eltern sagen will, dass etwas NICHT
+ * stattfindet, lässt den Tag einer Serie ausfallen oder schreibt es in den
+ * Titel.
+ */
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const k = await requireKita(req, KITA_LEITUNG)
+  if (k instanceof NextResponse) return k
+  const { id } = params
+  const termin = await terminHolen(k, id)
+  if (!termin) return fehler('Termin nicht gefunden', 404)
+  await prisma.kitaTermin.delete({ where: { id } })
+  await logAudit({
+    userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
+    action: 'delete', entityType: 'KitaTermin', entityId: id,
+    customerId: k.customerId, details: { locationId: termin.locationId, datum: termin.datum },
+  })
+  return NextResponse.json({ ok: true })
+}

@@ -48,6 +48,7 @@ import { besetzungAllerHaeuserFestschreiben } from './personalbedarf'
 import { zeitenAus } from './betreuungszeit'
 import { wertText, type Feldart } from './aktenfelder'
 import { aktenfelderSperren } from './aktenfelderdaten'
+import { TERMIN } from './termine'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -201,6 +202,29 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'Satz lässt sich nicht anonymisieren, also geht er ganz.',
   },
   {
+    id: 'termine',
+    bezeichnung: 'Termine der Einrichtung',
+    beschreibung: 'Was die Einrichtung für ein Haus oder einzelne Gruppen ankündigt — ein Elternabend, ein Fest, '
+      + 'ein Ausflug, eine AG. Zum Haus oder zur Gruppe, nicht zu einem einzelnen Kind; dazu, wer aus der '
+      + 'Einrichtung den Termin angelegt und zuletzt geändert hat.',
+    /*
+     * §346 KEIN Modell am Kind — wie bei den Notizen im Gruppenbuch: Ein
+     * Termin (`KitaTermin`) hängt an Haus und Gruppen und steht deshalb in
+     * keiner Auskunft zu einem Kind. Die Schnittstelle fragt nach, wenn im
+     * Text der Nachname eines Kindes des Hauses steht. Dass die Termine
+     * trotzdem auf jedem Weg verschwinden, halten eigene Prüfungen fest
+     * (`kita-termine.test.ts`, „Termine im Löschkonzept").
+     */
+    modelle: [],
+    behandlung: 'loeschen',
+    wann: `${TERMIN.aufbewahrungTage} Tage nach dem letzten Tag des Termins — bei einer Serie nach ihrem letzten Tag. `
+      + 'Löscht die Einrichtung einen Termin, ist er sofort weg.',
+    begruendung:
+      'Ein Termin hat seinen Zweck erfüllt, wenn er vorbei ist. Ein Jahr bleibt er stehen, damit sich im '
+      + 'Kita-Jahr noch nachsehen lässt, wann etwas war; eine Pflicht, ihn aufzubewahren, gibt es nicht — '
+      + 'die Frist ist gesetzt, nicht aus einem Gesetz hergeleitet.',
+  },
+  {
     id: 'elternzugang',
     bezeichnung: 'Eltern-Zugänge',
     beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
@@ -290,6 +314,8 @@ export interface Aufraeumbericht {
   elternmeldungenGeloescht: number
   /** §309 Meldungen „nicht erschienen". */
   meldungenGeloescht: number
+  /** §346 Termine, deren letzter Tag länger als die Frist zurückliegt. */
+  termineGeloescht: number
   /** §309 Eltern-Zugänge, an denen kein Kind mehr hing. */
   elternkontenEntfernt: number
 }
@@ -316,6 +342,8 @@ export async function kitaAufraeumen(
   const nachlaufGrenze = tagVor(heute, KONTAKT_NACHLAUF_TAGE)
   // Dieselbe Frist als Kalendertag — für alles, was nach Tagen zählt.
   const protokollTag = tagVor(heute, protokollTage)
+  // §346 Termine bleiben bis zu diesem Tag (einschließlich) stehen.
+  const terminGrenze = tagVor(heute, TERMIN.aufbewahrungTage)
 
   /*
    * §325 ZUERST festschreiben, dann ausdünnen.
@@ -347,7 +375,7 @@ export async function kitaAufraeumen(
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
       aktenwerteGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
-      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, elternkontenEntfernt: 0,
+      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, elternkontenEntfernt: 0,
     }
 
     /*
@@ -518,6 +546,18 @@ export async function kitaAufraeumen(
     // 7 ── §309 Die Meldungen „nicht erschienen" nach derselben Frist.
     bericht.meldungenGeloescht = (await db.kindMeldung.deleteMany({
       where: { customerId, datum: { lt: protokollTag } },
+    })).count
+
+    /*
+     * 7b ── §346 Die Termine, deren letzter Tag länger als die Frist her ist.
+     *
+     * Am LETZTEN Tag gemessen, nicht am ersten: Eine AG, die im September
+     * vor zwei Jahren begann und noch läuft, ist kein alter Termin.
+     * Dieselbe Grenze wie beim Anlegen (`terminPruefen`) — was die
+     * Schnittstelle annimmt, löscht dieser Lauf nicht in derselben Nacht.
+     */
+    bericht.termineGeloescht = (await db.kitaTermin.deleteMany({
+      where: { customerId, letzterTag: { lt: terminGrenze } },
     })).count
 
     return bericht
@@ -986,6 +1026,8 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KitaGruppenbuchnotiz = (await db.kitaGruppenbuchnotiz.deleteMany({
       where: { customerId },
     })).count
+    // §346 Die Termine der Häuser — Mitteilungen des Trägers, mit den Konten, die sie angelegt haben.
+    entfernt.KitaTermin = (await db.kitaTermin.deleteMany({ where: { customerId } })).count
     // §325 Die festgeschriebenen Zahlen des Rückblicks. Keine Personen — aber
     // Aufzeichnungen des Trägers, wie die Belegung darüber.
     entfernt.KitaBesetzungstag = (await db.kitaBesetzungstag.deleteMany({

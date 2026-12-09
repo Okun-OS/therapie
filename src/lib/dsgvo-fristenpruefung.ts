@@ -511,6 +511,23 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'bleiben sie in keinem Fall.',
   },
   {
+    /*
+     * §346 Die Termine. Die Frist ist GESETZT: Es gibt keine Vorschrift, die
+     * einen Elternabend aufzubewahren verlangte — und keine, die ein Jahr
+     * verböte.
+     */
+    id: 'kind_termine',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Ein Termin der Einrichtung hat seinen '
+      + 'Zweck erfüllt, wenn er vorbei ist; er nennt kein Kind, aber das Konto, '
+      + 'das ihn angelegt hat. Er bleibt 365 Tage nach seinem letzten Tag '
+      + 'stehen — damit sich im laufenden Kita-Jahr nachsehen lässt, wann etwas '
+      + 'war — und wird dann gelöscht (Art. 5 Abs. 1 lit. e DSGVO). Die Frist '
+      + 'ist gesetzt, nicht hergeleitet; löscht die Einrichtung einen Termin, '
+      + 'ist er sofort weg.',
+  },
+  {
     id: 'kind_elternzugang',
     sicherheit: 'auslegung',
     herleitung:

@@ -6,7 +6,7 @@ import { useAuth } from '@/lib/auth-context'
 import { ElternRahmen } from '@/components/eltern/ElternRahmen'
 
 /**
- * §305 Der Eltern-Bereich: `/eltern` und `/eltern/konto`.
+ * §305 Der Eltern-Bereich: `/eltern`, `/eltern/termine` (§346) und `/eltern/konto`.
  *
  * WAS HIER GEPRÜFT WIRD — UND WAS NICHT
  * Nur, ob jemand angemeldet ist. Ob dieses Konto Elternrechte hat, entscheidet
