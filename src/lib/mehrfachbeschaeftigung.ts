@@ -1,4 +1,5 @@
 import type { Lohnjahr } from './lohnjahre'
+import { kaufmaennisch } from './runden'
 
 /**
  * §158 Mehrfachbeschäftigung (§22 Abs. 2 SGB IV).
@@ -167,8 +168,10 @@ export function minijobNeben(
   }
 }
 
+// §332 Die EINE Rundung (`runden.ts`). Hier stand `Math.round((betrag + Number.EPSILON) * 100) / 100` — der Zusatz sollte den
+// halben Cent retten und tut es oberhalb von rund 2 € nicht mehr: Er ist dort kleiner als der Abstand zweier Kommazahlen.
 export function runde(betrag: number): number {
-  return Math.round((betrag + Number.EPSILON) * 100) / 100
+  return kaufmaennisch(betrag)
 }
 
 function euro(betrag: number): string {

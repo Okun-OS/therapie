@@ -52,7 +52,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3391 Checks in 76 Prüfungen — gegen eine frische Datenbank, so wie auf
+3416 Checks in 77 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -133,6 +133,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `d21-umlagen.mjs` | U1, U2 und Insolvenzgeld: Katalog und Erstattungsstufe, Stichtagswechsel, Betriebsgröße, Arbeitgeberkosten |
 | `d22-bescheinigungen.mjs` | Arbeitsbescheinigung, Krankengeld, Mutterschaftszuschuss |
 | `../solver-service/test_kita_zwei_etagen.py` | **Im Rechendienst** — Abnahme des Kita-Regelpakets am wirklich gelösten Plan: leerer Lauf, schwerer Lauf, Notlauf (`python3 -m pytest test_kita_zwei_etagen.py -q`) |
+| `d25-abrechnung-geht-auf.mjs` | §332 Die Abrechnung geht auf — am laufenden Programm und AUF DEN CENT (die Lohn-Prüfungen davor vergleichen mit zwei Cent Toleranz). Eine eigene Person, deren Stammdaten jeder Fall selbst setzt: die vier Beitragszeilen ergeben die Summe, das Netto ist Brutto minus dem, was dasteht (2.000,15 € → 423,02 €, nicht 423,03 €); das Beispiel der Barmer (2.500 €, Zusatzbeitrag für sich: 182,50 + 41,13 €); der Zuschlag für Kinderlose gesondert (56,29 €, nicht 56,30 €); der halbe Cent (256,215 → 256,22 €); Übergangsbereich nach den Beispielen von Haufe (1.400 €: 99,26 / 129,10 €; 604 € kinderlos: 2,70 €) und nach den Hinweisen des GKV-Spitzenverbands (der Abschlag für Kinder kürzt nur den Arbeitnehmer: 950 € mit einem und mit drei Kindern, der Arbeitgeber beide Male 19,74 €); die Kirchenlohnsteuer abgeschnitten; eine Prämie in EINER Rechnung mit dem Gehalt (372,03 €, nicht 372,02 €). Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 — die Prüfung sagt es als Erstes, wenn das Jahr ein anderes ist |
 | `browser/lohnverwaltung.mjs` | **Nicht im Gesamtlauf** — die Masken im echten Browser. Braucht Playwright: `node pruefungen/browser/lohnverwaltung.mjs` |
 | `browser/massnahmen.mjs` | **Nicht im Gesamtlauf** — Maßnahmen im echten Dienstplan entscheiden. Braucht Playwright, den Rechendienst und `npm run seed:kita` |
 | `desktop/huelle.mjs` | **Nicht im Gesamtlauf** — das Programm für den Rechner: welche Anlage, welche Adressen draußen bleiben, was die Seite darf. Braucht Electron und einen Bildschirm: `npm run desktop:pruefen` |
@@ -456,6 +457,27 @@ gezahlten Betrag" ging mit der alten Rundung nur deshalb auf, weil sie die
 eine Hälfte zufällig auf- und die andere abrundete. Ein Test, der an EINEM
 Beispiel hängt, prüft das Beispiel. Dort steht jetzt jeder Grundlohn mal jede
 Viertelstunde — elftausend Fälle, gegen die Rechnung in ganzen Zahlen.
+
+**Eine Abrechnung mit zwei Cent Toleranz zu prüfen, prüft keine Abrechnung (§332).**
+Neunzehn Lohn-Prüfungen liefen vor und nach §332 unverändert grün — über Beiträge,
+die sich geändert haben. Zwei Gründe, und beide stammen von mir: Sie rechnen mit
+glatten Gehältern (3.400 €; dort geht jede Rundung auf), und sie vergleichen mit
+`Math.abs(ist - soll) < 0.02`. Ein Cent Abweichung liegt darunter. Die Tests des
+Übergangsbereichs prüften dazu Eigenschaften („der Arbeitgeber trägt an der
+Untergrenze alles", „es steigt durchgehend an") — die stimmen auch, wenn der
+Arbeitgeber den Abschlag des Arbeitnehmers mitzahlt. Was eine Abrechnung richtig
+macht, ist der Betrag, und den hält nur ein Beispiel fest, das NICHT aus dem
+Programm stammt. `d25` und die beiden neuen Modultests vergleichen auf den Cent
+und nennen zu jeder Zahl die Quelle. Die 60 Vergleiche mit Toleranz in den älteren
+Lohn-Prüfungen und die 90 `toBeCloseTo` in den älteren Modultests sind NICHT
+nachgezogen; es steht in `STAND.md` als offen.
+
+**Welcher halbe Cent kippt, sieht man der Zahl nicht an — also sucht ihn der
+Rechner (§329, §332).** Dreimal habe ich ein Beispiel aus dem Kopf hingeschrieben
+(2,675 €, 8,475 €, 1.666,665 €), und dreimal rundet die alte Zeile gerade diese
+Zahl richtig: Der Rechner legt sie zufällig günstig ab. Die Beispiele in den
+Tests sind seither gesucht (ein Durchlauf über alle Beträge, gegen die Rechnung
+in ganzen Zahlen), und die Fundstelle steht im Test.
 
 **Am Quelltext geprüft ist nicht am Bildschirm geprüft (§329, Nachzug).** §329
 hatte „der Bildschirm nennt denselben Cent" an drei Stellen belegt: an der

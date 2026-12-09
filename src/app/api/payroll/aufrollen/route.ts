@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole, resolveCustomerId } from '@/lib/session'
 import { allowedLocationScope } from '@/lib/scope'
+import { kaufmaennisch } from '@/lib/runden'
 import { monatsGrundlagen, abrechnungRechnen } from '@/lib/payroll-monat'
 import {
   differenzBilden, werteAusErgebnis, ausgleichsMonat, korrekturText,
@@ -219,7 +220,7 @@ export async function POST(req: NextRequest) {
   const summe = angelegt.reduce((s, x) => s + x.differenzNetto, 0)
   return NextResponse.json({
     angelegt,
-    summeNetto: Math.round(summe * 100) / 100,
+    summeNetto: kaufmaennisch(summe),
     hinweis: angelegt.length === 0
       ? 'Keine neue Korrektur angelegt.'
       : `${angelegt.length} Korrekturen angelegt, zusammen `

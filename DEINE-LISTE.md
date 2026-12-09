@@ -472,6 +472,59 @@ entscheiden sollte** (§329, 09.12.2026):
       steuerfrei wäre. Soll minutengenau gerechnet werden? Dann baue ich das
       um — es ändert die Aufteilung frei/pflichtig um Cents, nicht die Summe.
 
+**Was sich in der Abrechnung selbst geändert hat, und vier Fragen dazu** (§332,
+09.12.2026). Das Programm rechnete die Beiträge an mehreren Stellen anders,
+als die Beitragsverfahrensverordnung es vorschreibt. Gemessen, nicht geschätzt;
+die Quellen stehen in `STAND.md`.
+
+- **Geändert, zur Kenntnis:**
+  - Die vier Beitragszeilen ergaben bei rund jedem dritten krummen Brutto
+    nicht die ausgewiesene Summe, und das Netto folgte der Summe (2.000,15 €:
+    Zeilen 423,02 €, Summe 423,03 €). Jetzt ist die Summe die Summe der
+    Zeilen und das Netto das Brutto minus dem, was dasteht.
+  - Der Zusatzbeitrag der Krankenkasse wird gesondert gerechnet und für sich
+    gerundet (vorher ein Satz mit dem allgemeinen Beitrag), der Zuschlag für
+    Kinderlose ebenso.
+  - Die Kirchenlohnsteuer wird abgeschnitten statt gerundet — vorher bei rund
+    der Hälfte aller Abrechnungen mit Kirchensteuer ein Cent zu viel.
+  - **Im Übergangsbereich (Midijob) mehr als Cents:** Der Arbeitgeber trug den
+    Abschlag, den ein Arbeitnehmer für seine Kinder bekommt (bei 950 € und drei
+    Kindern 22,22 € statt 19,74 € Pflegebeitrag im Monat), und bei Kinderlosen
+    wurde der Zuschlag von der falschen, kleineren Einnahme gerechnet (bei
+    604 € 0,01 € statt 2,40 €).
+  - Eine Einmalzahlung wird je Zweig MIT dem laufenden Entgelt in einer
+    Rechnung verbeitragt, nicht mehr für sich gerundet und dazugezählt.
+  - **Folge für alte Monate:** Wird ein Monat aufgerollt, rechnet das Programm
+    neu — es zeigt dann Cent-Differenzen, die nichts mit geänderten Zeiten zu
+    tun haben, und im Übergangsbereich die Beträge oben.
+- [ ] **Frage 1 — Kirchenlohnsteuer:** Dass Bruchteile eines Cents wegfallen,
+      steht für Bayern im Gesetz (§9 Abs. 2 AVKirchStG) und wird allgemein so
+      beschrieben. Für die anderen fünfzehn Länder habe ich es nicht am Gesetz
+      nachgelesen. Gilt es überall?
+- [ ] **Frage 2 — Sachsen im Übergangsbereich:** Dort trägt der Arbeitnehmer
+      mehr als die Hälfte der Pflegeversicherung. Wie sein Anteil im
+      Übergangsbereich gebildet wird, habe ich an keiner Quelle gefunden; das
+      Programm rechnet wie vorher (sein Satz von 2,3 % auf seine kleinere
+      Einnahme, der Arbeitgeber den Rest). Bitte ein Beispiel aus dem
+      Lohnprogramm des Büros zum Vergleich.
+- [ ] **Frage 3 — Einmalzahlung bei Minijob und im Übergangsbereich:** Das
+      Programm verbeitragt sie für sich und nach den Regeln des Regelfalls.
+      Ist das im Übergangsbereich richtig, oder gehört sie in die
+      beitragspflichtige Einnahme des Monats?
+- [ ] **Frage 4 — der Zuschuss des Arbeitgebers zur privaten
+      Krankenversicherung:** Die Höchstgrenze wird mit EINEM Satz gerechnet
+      (allgemeiner Beitragssatz plus durchschnittlicher Zusatzbeitrag, halbiert,
+      einmal gerundet) — so wie vorher. An der Bemessungsgrenze ergibt das
+      denselben Betrag wie zwei getrennte Rechnungen; darunter kann es einen
+      Cent ausmachen. Welche Rechnung ist die des Büros?
+
+**Für das Lohnjahr 2027 vormerken** (gelesen bei TK und Haufe, Stand November
+2026, NICHT am Gesetz geprüft): Der Zuschlag für Kinderlose soll von 0,6 auf
+0,9 % steigen; für den Übergangsbereich gelten neue Formeln (im Faktor F steht
+32,5 statt 28); die Geringfügigkeitsgrenze steigt auf 633 €. Das Programm
+rechnet kein Jahr, dessen Größen nicht hinterlegt und geprüft sind — für 2027
+steht das noch aus.
+
 ### 🟡 Entscheiden: Darf die Standortleitung Löhne sehen? — gefunden am 09.12.
 
 Das Programm beantwortet die Frage heute an zwei Stellen verschieden.

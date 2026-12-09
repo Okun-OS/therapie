@@ -1,3 +1,4 @@
+import { kaufmaennisch } from './runden'
 /**
  * §122 Teilmonate: wer mitten im Monat kommt oder geht.
  *
@@ -125,13 +126,13 @@ export function svTageImMonat(
  */
 export function anteiligesEntgelt(monatsgehalt: number, teil: TeilmonatErgebnis): number {
   if (teil.vollerMonat) return monatsgehalt
-  return Math.round(monatsgehalt * teil.anteil * 100) / 100
+  return kaufmaennisch(monatsgehalt * teil.anteil)
 }
 
 /** Anteilige Beitragsbemessungsgrenze — sie gilt nur für die Tage der Beschäftigung. */
 export function anteiligeBbg(monatsgrenze: number, teil: TeilmonatErgebnis): number {
   if (teil.vollerMonat) return monatsgrenze
-  return Math.round(monatsgrenze * teil.anteil * 100) / 100
+  return kaufmaennisch(monatsgrenze * teil.anteil)
 }
 
 /**
@@ -187,5 +188,5 @@ export function urlaubsabgeltung(
   // Arbeitstage je Monat: Wochenarbeitstage × 13 Wochen ÷ 3 Monate
   const arbeitstageProMonat = arbeitstageProWoche * (13 / 3)
   const tagesentgelt = durchschnittlichesMonatsentgelt / arbeitstageProMonat
-  return Math.round(offeneTage * tagesentgelt * 100) / 100
+  return kaufmaennisch(offeneTage * tagesentgelt)
 }

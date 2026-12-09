@@ -109,6 +109,33 @@ export function pflegeMerkmale(e: {
   }
 }
 
+/**
+ * §332 Die Sätze der Pflegeversicherung für EINEN Menschen — für den Regelfall,
+ * die Einmalzahlung und den Übergangsbereich aus derselben Stelle.
+ *
+ * Vorher stand diese Fallunterscheidung (Sachsen, kinderlos, Abschläge) dreimal
+ * da, und nicht dreimal gleich: Die laufende Abrechnung nahm die
+ * Kinderfreibeträge zu Hilfe, um „hat Kinder" zu erkennen, die Einmalzahlung
+ * nicht. Wer nur über die Freibeträge als Elternteil erkennbar war, zahlte auf
+ * sein Weihnachtsgeld den Zuschlag für Kinderlose und auf den laufenden Lohn
+ * nicht.
+ */
+export function pflegesaetze(
+  jahr: { pvSatz: number; pvSachsenAn: number; pvSachsenAg: number; pvZuschlagKinderlos: number; pvAbschlagJeKind: number },
+  e: { hatKinder?: boolean; kinderUnter25?: number; kinderfreibetraege?: number; bundesland?: string },
+): { an: number; ag: number; zuschlag: number; abschlag: number; gesamt: number; sachsen: boolean } {
+  const { pvz, pva } = pflegeMerkmale(e)
+  const sachsen = istSachsen(e.bundesland)
+  return {
+    an: sachsen ? jahr.pvSachsenAn : jahr.pvSatz / 2,
+    ag: sachsen ? jahr.pvSachsenAg : jahr.pvSatz / 2,
+    zuschlag: pvz === 1 ? jahr.pvZuschlagKinderlos : 0,
+    abschlag: pvz === 1 ? 0 : pva * jahr.pvAbschlagJeKind,
+    gesamt: sachsen ? jahr.pvSachsenAn + jahr.pvSachsenAg : jahr.pvSatz,
+    sachsen,
+  }
+}
+
 const cent = (euro: number) => Math.round(euro * 100)
 const euro = (cent: number) => Math.round(cent) / 100
 

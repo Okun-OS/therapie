@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { hinweise as abfindungHinweise, zusammenballung } from '@/lib/abfindung'
 import { requireRole, resolveCustomerId } from '@/lib/session'
 import { allowedLocationScope, assertEmployeeAccess } from '@/lib/scope'
+import { kaufmaennisch } from '@/lib/runden'
 
 export const dynamic = 'force-dynamic'
 
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
       customerId, locationId: mitarbeiter.locationId,
       jahr, monat, art,
       bezeichnung: body.bezeichnung?.trim() || STANDARD_BEZEICHNUNG[art],
-      betrag: Math.round(betrag * 100) / 100,
+      betrag: kaufmaennisch(betrag),
       // Eine echte Abfindung ist beitragsfrei — sie ist Entschädigung für den
       // Verlust des Arbeitsplatzes, kein Arbeitsentgelt.
       beitragsfrei: art === 'abfindung',

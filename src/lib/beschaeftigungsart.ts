@@ -32,7 +32,9 @@ import {
   lohnjahrOderFehler, geringfuegigkeitsgrenze, uebergangsbereichFaktor,
   type Lohnjahr,
 } from './lohnjahre'
-import { istSachsen, pflegeMerkmale } from './lohnsteuer-pap'
+import { pflegesaetze } from './lohnsteuer-pap'
+import { kaufmaennisch } from './runden'
+import { uebergangJeZurHaelfte, uebergangKrankenbeitrag, uebergangPflegebeitrag } from './beitragsrechnung'
 
 export type Beschaeftigungsart = 'regulaer' | 'minijob' | 'kurzfristig' | 'uebergangsbereich'
 
@@ -127,7 +129,8 @@ export interface BeitragsErgebnis {
   hinweise: string[]
 }
 
-const rund = (n: number) => Math.round(n * 100) / 100
+// §332 Die EINE Rundung (`runden.ts`) — `Math.round(n * 100) / 100` rundet am halben Cent die Binärzahl, nicht den Betrag.
+const rund = (n: number) => kaufmaennisch(n)
 
 /**
  * Die beitragspflichtige Einnahme im Übergangsbereich (§20 Abs.2a SGB IV).
@@ -229,35 +232,47 @@ export function beitraegeNachArt(e: BeitragsEingabe): BeitragsErgebnis | null {
   const gesamtBemessung = uebergangsbereichBemessung(e.entgelt, jahr)
   const anBemessung = uebergangsbereichBemessungAN(e.entgelt, jahr)
 
-  const kvSatz = jahr.kvBasisSatz
-    + (e.zusatzbeitragProzent ?? jahr.kvZusatzSatzDurchschnitt * 100) / 100
-  const { pvz, pva } = pflegeMerkmale({
-    hatKinder: e.hatKinder, kinderUnter25: e.kinderUnter25,
-  })
-  const sachsen = istSachsen(e.bundesland)
-  let pvAnSatz = sachsen ? jahr.pvSachsenAn : jahr.pvSatz / 2
-  if (pvz === 1) pvAnSatz += jahr.pvZuschlagKinderlos
-  else pvAnSatz -= pva * jahr.pvAbschlagJeKind
-  pvAnSatz = Math.max(0, pvAnSatz)
+  /*
+   * §332 Je Zweig nach §2 Abs. 2 der Beitragsverfahrensverordnung (`beitragsrechnung.ts`).
+   *
+   * WAS HIER STAND, UND WAS DARAN FALSCH WAR
+   *   const pvAN = rund(anBemessung * pvAnSatz)      // pvAnSatz: halber Satz PLUS Zuschlag MINUS Abschläge
+   *   const pvGesamt = rund(gesamtBemessung * pvGesamtSatz)
+   *   const pvAG = rund(pvGesamt - pvAN)
+   *
+   * 1. Der ARBEITGEBER trug den Abschlag. Sein Anteil ist „Gesamtbeitrag minus Arbeitnehmeranteil" — gemeint ist
+   *    der RECHNERISCHE Anteil des Arbeitnehmers, vor dem Abschlag. Hier war er schon gekürzt, also blieb für den
+   *    Arbeitgeber mehr. Im amtlichen Beispiel (950,00 € Entgelt, zwei Kinder unter 25): 20,01 € statt 18,56 €.
+   * 2. Beim Kinderlosen war es umgekehrt: Der Zuschlag stand im Anteil des Arbeitnehmers und minderte den des
+   *    Arbeitgebers — und er wurde auf die KLEINE Einnahme des Arbeitnehmers gerechnet statt auf die
+   *    beitragspflichtige. Bei 604 € Entgelt 0,01 € statt 2,40 €; der Gesamtbeitrag war um den Zuschlag zu klein.
+   * 3. Der Gesamtbeitrag jedes Zweigs wurde mit dem VOLLEN Satz einmal gerundet. Die Verordnung rundet den halben
+   *    und verdoppelt — das Ergebnis ist immer eine gerade Zahl Cent, das alte nicht.
+   * 4. Der Zusatzbeitrag der Kasse stand mit dem allgemeinen Beitrag in EINEM Satz. Er ist ein eigener Beitrag.
+   *
+   * Dass es nicht auffiel: Die Tests dazu prüften Eigenschaften (der Arbeitgeber trägt an der Untergrenze alles,
+   * es steigt durchgehend an) — die stimmen auch mit falschen Beträgen. Jetzt stehen die veröffentlichten
+   * Beispiele als Tests da (`beitragsrechnung.test.ts`).
+   */
+  const zusatz = (e.zusatzbeitragProzent ?? jahr.kvZusatzSatzDurchschnitt * 100) / 100
+  const pflege = pflegesaetze(jahr, { hatKinder: e.hatKinder, kinderUnter25: e.kinderUnter25, bundesland: e.bundesland })
+  const gkv = e.versicherung === 'GKV'
+  const KEIN = { an: 0, ag: 0 }
 
-  // Arbeitnehmer: halber Satz auf seine eigene, kleinere Bemessung
-  const rvAN = e.rvExempt ? 0 : rund(anBemessung * (jahr.rvSatz / 2))
-  const avAN = rund(anBemessung * (jahr.avSatz / 2))
-  const kvAN = e.versicherung === 'GKV' ? rund(anBemessung * (kvSatz / 2)) : 0
-  const pvAN = e.versicherung === 'GKV' ? rund(anBemessung * pvAnSatz) : 0
-
-  // Arbeitgeber: der Gesamtbeitrag auf die größere Bemessung, minus dem
-  // Arbeitnehmeranteil. So trägt er an der Untergrenze alles allein.
-  const rvGesamt = e.rvExempt ? 0 : rund(gesamtBemessung * jahr.rvSatz)
-  const avGesamt = rund(gesamtBemessung * jahr.avSatz)
-  const kvGesamt = e.versicherung === 'GKV' ? rund(gesamtBemessung * kvSatz) : 0
-  const pvGesamtSatz = sachsen ? jahr.pvSachsenAn + jahr.pvSachsenAg : jahr.pvSatz
-  const pvGesamt = e.versicherung === 'GKV' ? rund(gesamtBemessung * pvGesamtSatz) : 0
-
-  const rvAG = rund(Math.max(0, rvGesamt - rvAN))
-  const avAG = rund(Math.max(0, avGesamt - avAN))
-  const kvAG = rund(Math.max(0, kvGesamt - kvAN))
-  const pvAG = rund(Math.max(0, pvGesamt - pvAN))
+  const rv = e.rvExempt ? KEIN : uebergangJeZurHaelfte(gesamtBemessung, anBemessung, jahr.rvSatz)
+  const av = uebergangJeZurHaelfte(gesamtBemessung, anBemessung, jahr.avSatz)
+  const kv = gkv ? uebergangKrankenbeitrag(gesamtBemessung, anBemessung, jahr.kvBasisSatz, zusatz) : KEIN
+  const pv = gkv
+    ? uebergangPflegebeitrag(gesamtBemessung, anBemessung, {
+        satz: pflege.gesamt,
+        // Sachsen: Der Arbeitnehmer trägt mehr als die Hälfte. So gerechnet wie bisher; für den Übergangsbereich
+        // in Sachsen an keiner Quelle geprüft (`STAND.md`).
+        anSatz: pflege.sachsen ? pflege.an : undefined,
+        zuschlag: pflege.zuschlag, abschlag: pflege.abschlag,
+      })
+    : KEIN
+  const rvAN = rv.an, avAN = av.an, kvAN = kv.an, pvAN = pv.an
+  const rvAG = rv.ag, avAG = av.ag, kvAG = kv.ag, pvAG = pv.ag
 
   hinweise.push(
     `Übergangsbereich: Beiträge auf ${gesamtBemessung.toFixed(2)} € statt auf `

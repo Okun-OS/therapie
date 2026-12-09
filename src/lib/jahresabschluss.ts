@@ -1,3 +1,4 @@
+import { kaufmaennisch } from './runden'
 /**
  * §125 Jahresabschluss: die Werte, aus denen die Lohnsteuerbescheinigung wird.
  *
@@ -80,7 +81,8 @@ export interface JahresWerte {
   bescheinigungspflichtig: boolean
 }
 
-const rund = (n: number) => Math.round(n * 100) / 100
+// §332 Die EINE Rundung (`runden.ts`) — `Math.round(n * 100) / 100` rundet am halben Cent die Binärzahl, nicht den Betrag.
+const rund = (n: number) => kaufmaennisch(n)
 
 /**
  * Die Jahreswerte eines Mitarbeiters aus seinen Monatsabrechnungen.

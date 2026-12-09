@@ -239,26 +239,27 @@ export async function monatsGrundlagen(
     const g = ergebnis.get(m.employeeId)!
 
     const eigeneBonusse = bonusse.filter(b => b.employeeId === m.employeeId)
-    g.sonstigeBezuege = Math.round(eigeneBonusse.reduce((s, b) => s + b.betrag, 0) * 100) / 100
-    g.sonstigeBezuegeBeitragsfrei = Math.round(
-      eigeneBonusse.filter(b => b.beitragsfrei).reduce((s, b) => s + b.betrag, 0) * 100) / 100
+    // §332 Summen von Beträgen — mit der EINEN Rundung (`runden.ts`), wie alles Geld im Lohn.
+    g.sonstigeBezuege = kaufmaennisch(eigeneBonusse.reduce((s, b) => s + b.betrag, 0))
+    g.sonstigeBezuegeBeitragsfrei = kaufmaennisch(
+      eigeneBonusse.filter(b => b.beitragsfrei).reduce((s, b) => s + b.betrag, 0))
 
     const vormonate = frueherImJahr.filter(e => e.employeeId === m.employeeId)
-    g.bisherSteuerBrutto = Math.round(vormonate.reduce((s, e) => s + e.steuerBrutto, 0) * 100) / 100
+    g.bisherSteuerBrutto = kaufmaennisch(vormonate.reduce((s, e) => s + e.steuerBrutto, 0))
     // §158 Beitragsfreie Einmalzahlungen — vor allem echte Abfindungen — sind
     // kein Arbeitsentgelt (§14 SGB IV). Sie verbrauchen deshalb nichts von der
     // anteiligen Jahresgrenze. Sie mitzuzählen hieße, eine spätere
     // Einmalzahlung zu niedrig zu verbeitragen.
-    const frueherBeitragsfrei = Math.round(
+    const frueherBeitragsfrei = kaufmaennisch(
       frueherBonusse
         .filter(b => b.employeeId === m.employeeId && b.beitragsfrei)
-        .reduce((s, b) => s + b.betrag, 0) * 100) / 100
-    g.bisherBeitragspflichtig = Math.round(Math.max(0,
+        .reduce((s, b) => s + b.betrag, 0))
+    g.bisherBeitragspflichtig = kaufmaennisch(Math.max(0,
       vormonate.reduce((s, e) => s + e.svBrutto + e.sonstigeBezuege, 0)
-      - frueherBeitragsfrei) * 100) / 100
-    g.bisherigeEinmalzahlungen = Math.round(
+      - frueherBeitragsfrei))
+    g.bisherigeEinmalzahlungen = kaufmaennisch(
       frueherBonusse.filter(b => b.employeeId === m.employeeId)
-        .reduce((s, b) => s + b.betrag, 0) * 100) / 100
+        .reduce((s, b) => s + b.betrag, 0))
     g.eintrittsMonat = m.eintrittsMonat ?? 1
 
     // §122 Ein Teilmonat kürzt Gehalt und Bemessungsgrenzen. Wer im Monat gar

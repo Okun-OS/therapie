@@ -18,13 +18,15 @@
  */
 
 import { lohnjahrOderFehler, type Lohnjahr } from './lohnjahre'
-import { lohnsteuerBerechnen, istSachsen, pflegeMerkmale } from './lohnsteuer-pap'
+import { lohnsteuerBerechnen, pflegesaetze } from './lohnsteuer-pap'
 import { einmalbezugBeitraege } from './einmalbezug'
 import { artBestimmen, beitraegeNachArt, individuellBesteuert } from './beschaeftigungsart'
 import { anteiligeBbg, type TeilmonatErgebnis } from './teilmonat'
 import { anteiligeGrenze, lage as mehrfachLage } from './mehrfachbeschaeftigung'
 import { berechne as umlagenBerechnen, type Umlagesaetze } from './umlagen'
 import { zuschlagSteuerfrei, type ZuschlagAufteilung } from './zuschlag-steuerfrei'
+import { kaufmaennisch } from './runden'
+import { jeZurHaelfte, krankenbeitrag, pflegebeitrag, type Zweig } from './beitragsrechnung'
 
 // Kirchensteuer: 8 % in Bayern und Baden-Württemberg, sonst 9 %.
 // Die Feiertagslogik nutzt ausgeschriebene Ländernamen — beide Schreibweisen
@@ -278,22 +280,31 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     )
   }
 
+  /*
+   * §332 Jeder Teil des Bruttos ist ein Betrag in Cent, BEVOR darauf Steuer und Beitrag gerechnet werden.
+   *
+   * Hier stand `regularPay = input.hourlyWage * totalHours` — ungerundet. 13,90 € mal 151,67 Stunden sind
+   * 2.108,213 €; ausgezahlt und ausgewiesen wurden 2.108,21 €, die Beiträge aber rechneten mit den drei
+   * Stellen dahinter. Arbeitsentgelt ist, was gezahlt wird, und gezahlt werden ganze Cent.
+   */
   const totalHours = input.regularHours + input.overtimeHours
   let regularPay = 0
   if (input.monthlyWage != null) {
-    regularPay = round2(input.monthlyWage * teil.anteil)
+    regularPay = cent(input.monthlyWage * teil.anteil)
   } else if (input.hourlyWage != null) {
-    regularPay = input.hourlyWage * totalHours
+    regularPay = cent(input.hourlyWage * totalHours)
   } else {
     warnings.push('Kein Stundenlohn oder Monatsgehalt angegeben – Brutto = 0.')
   }
 
-  const surchargesTotal = (input.nightSurcharge ?? 0)
-    + (input.sundaySurcharge ?? 0)
-    + (input.holidaySurcharge ?? 0)
-    + (input.saturdaySurcharge ?? 0)
-    + (input.overtimeSurcharge ?? 0)
-    + (input.otherSurcharge ?? 0)
+  const surchargesTotal = cent(
+    cent(input.nightSurcharge ?? 0)
+    + cent(input.sundaySurcharge ?? 0)
+    + cent(input.holidaySurcharge ?? 0)
+    + cent(input.saturdaySurcharge ?? 0)
+    + cent(input.overtimeSurcharge ?? 0)
+    + cent(input.otherSurcharge ?? 0),
+  )
 
   // §157 In einem Monat mit Kurzarbeit wird nicht das vertragliche Entgelt
   // abgerechnet, sondern das tatsächlich erzielte. Die Zuschläge stehen schon
@@ -302,7 +313,7 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   // zeigen.
   if (input.kurzarbeitIstEntgelt != null) {
     const ist = Math.max(0, input.kurzarbeitIstEntgelt)
-    regularPay = round2(Math.max(0, ist - surchargesTotal))
+    regularPay = cent(Math.max(0, ist - surchargesTotal))
     warnings.push(
       `Kurzarbeit: Abgerechnet wurde das Istentgelt von ${ist.toFixed(2)} € `
       + 'aus der Kurzarbeit-Zeile, nicht das vertragliche Entgelt '
@@ -311,12 +322,13 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     )
   }
 
-  const overtimePay = (input.hourlyWage ?? 0) * input.overtimeHours
+  const overtimePay = cent((input.hourlyWage ?? 0) * input.overtimeHours)
   // §120 Einmalzahlungen gehören ins Gesamtbrutto, werden aber getrennt
-  // besteuert und getrennt verbeitragt.
-  const sonstigeBezuege = Math.max(0, input.sonstigeBezuege ?? 0)
-  const laufendesBrutto = regularPay + surchargesTotal
-  const brutto = laufendesBrutto + sonstigeBezuege
+  // besteuert. (Verbeitragt werden sie seit §332 MIT dem laufenden Entgelt in
+  // einer Rechnung je Zweig — siehe unten.)
+  const sonstigeBezuege = cent(Math.max(0, input.sonstigeBezuege ?? 0))
+  const laufendesBrutto = cent(regularPay + surchargesTotal)
+  const brutto = cent(laufendesBrutto + sonstigeBezuege)
 
   // §3b EStG: der steuer- und beitragsfreie Anteil der Zuschläge
   const frei = steuerfreieZuschlaege(input, regularPay)
@@ -326,13 +338,13 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   // §156 Die Entgeltumwandlung mindert beide Bemessungen — aber verschieden
   // stark. Wer hier mit einer Zahl rechnet, zieht im Bereich zwischen der
   // Beitrags- und der Steuergrenze zu wenig Sozialversicherung ab.
-  const bavUmwandlung = Math.max(0, input.bavUmwandlung ?? 0)
-  const bavMinderungSteuer = Math.max(0, input.bavMinderungSteuer ?? 0)
-  const bavMinderungSv = Math.max(0, input.bavMinderungSv ?? 0)
+  const bavUmwandlung = cent(Math.max(0, input.bavUmwandlung ?? 0))
+  const bavMinderungSteuer = cent(Math.max(0, input.bavMinderungSteuer ?? 0))
+  const bavMinderungSv = cent(Math.max(0, input.bavMinderungSv ?? 0))
 
-  const steuerBrutto = Math.max(
-    0, laufendesBrutto - frei.steuerfrei - bavMinderungSteuer)
-  const svBrutto = Math.max(0, laufendesBrutto - frei.svfrei - bavMinderungSv)
+  const steuerBrutto = cent(Math.max(
+    0, laufendesBrutto - frei.steuerfrei - bavMinderungSteuer))
+  const svBrutto = cent(Math.max(0, laufendesBrutto - frei.svfrei - bavMinderungSv))
 
   // §121 Welche Beschäftigungsart gilt wirklich? Der Übergangsbereich ist keine
   // Wahl, sondern folgt aus dem Entgelt.
@@ -366,47 +378,62 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
     ).hinweise)
   }
 
-  const rvBase = Math.min(svBrutto, bbgRv)
-  const rvAN = input.rvExempt ? 0 : rvBase * (jahr.rvSatz / 2)
-  const rvAG = input.rvExempt ? 0 : rvBase * (jahr.rvSatz / 2)
-
-  const avBase = Math.min(svBrutto, bbgRv)
-  const avAN = avBase * (jahr.avSatz / 2)
-  const avAG = avBase * (jahr.avSatz / 2)
+  /*
+   * §332 Die Beiträge — je Zweig EINE Rechnung nach der Beitragsverfahrensverordnung (`beitragsrechnung.ts`).
+   *
+   * WAS HIER STAND
+   *   const rvAN = rvBase * (jahr.rvSatz / 2)                       // ungerundet, und so für jeden Zweig
+   *   const svTotal = anRv + anKv + anPv + anAv + …                 // die Summe der UNGERUNDETEN Zweige
+   *   … rvAN: round2(anRv + …), …, svTotal: round2(svTotal)         // jede Zeile und die Summe für sich gerundet
+   *
+   * Vier Zeilen, jede für sich gerundet, und darunter eine Summe aus den ungerundeten Zahlen: Die Zeilen ergaben
+   * nicht die Summe, und das Netto folgte der Summe. Gemessen am 09.12.2026 über 57 143 Bruttobeträge zwischen
+   * 1.500 und 5.500 €: bei 34,8 % wich die Summe von ihren Zeilen ab, bei 0,3 % um zwei Cent. Bei 2.000,15 €:
+   * 186,01 + 175,01 + 36,00 + 26,00 = 423,02 €, ausgewiesen 423,03 € — ein Cent weniger Netto, als die
+   * Abrechnung selbst vorrechnet.
+   *
+   * WIE JETZT
+   * Jeder Zweig wird auf sein Entgelt gerechnet und gerundet, wie §2 der Verordnung es sagt; die Summe ist die
+   * Summe dieser Zeilen; das Netto ist das Brutto minus dem, was dasteht. Nichts wird später noch einmal gerundet.
+   */
+  const rvBase = cent(Math.min(svBrutto, bbgRv))
+  const kvBase = cent(Math.min(svBrutto, bbgKv))
+  const gkv = input.insuranceType === 'GKV'
 
   // Krankenversicherung — der Zusatzbeitrag der jeweiligen Kasse zählt, nicht
   // der Durchschnitt; der ist nur die Rückfallebene, wenn er nicht hinterlegt ist.
   const kvZusatz = (input.zusatzbeitragPercent ?? jahr.kvZusatzSatzDurchschnitt * 100) / 100
-  const kvSatz = jahr.kvBasisSatz + kvZusatz
-  const kvBase = Math.min(svBrutto, bbgKv)
-  let kvAN = 0
-  let kvAG = 0
-  if (input.insuranceType === 'GKV') {
-    kvAN = kvBase * (kvSatz / 2)
-    kvAG = kvBase * (kvSatz / 2)
-  } else {
-    // Privat versichert: der Arbeitgeber zahlt höchstens den halben Satz auf die
-    // Bemessungsgrenze, den Rest des Beitrags trägt der Arbeitnehmer selbst.
-    const zuschussGrenze = kvBase * (kvSatz / 2)
-    kvAG = Math.min(input.pkvEmployerSubsidy ?? zuschussGrenze, zuschussGrenze)
-    kvAN = Math.max(0, (input.pkvMonthly ?? 0) - kvAG)
-  }
-
   // Pflegeversicherung — Zuschlag für Kinderlose und Abschlag ab dem 2. Kind
   // nach denselben Merkmalen wie in der Steuer, damit beides zusammenpasst.
-  const { pvz, pva } = pflegeMerkmale({
+  const pvSaetze = pflegesaetze(jahr, {
     hatKinder: input.hasChildren,
     kinderUnter25: input.childrenUnder25,
     kinderfreibetraege: input.childCount,
+    bundesland: input.bundesland,
   })
-  const sachsen = istSachsen(input.bundesland)
-  const pvBase = Math.min(svBrutto, bbgKv)
-  let pvAnSatz = sachsen ? jahr.pvSachsenAn : jahr.pvSatz / 2
-  const pvAgSatz = sachsen ? jahr.pvSachsenAg : jahr.pvSatz / 2
-  if (pvz === 1) pvAnSatz += jahr.pvZuschlagKinderlos
-  else pvAnSatz -= pva * jahr.pvAbschlagJeKind
-  const pvAN = input.insuranceType === 'GKV' ? pvBase * Math.max(0, pvAnSatz) : 0
-  const pvAG = input.insuranceType === 'GKV' ? pvBase * pvAgSatz : 0
+
+  /**
+   * Alle vier Zweige auf einem Entgelt je Grenze. Eine Funktion, weil sie zweimal gebraucht wird: für das
+   * laufende Entgelt allein und für laufendes Entgelt MIT Einmalzahlung — der Unterschied ist der Anteil, der
+   * auf die Einmalzahlung entfällt, und nur der Gesamtwert wird gerundet (keine Zwischenergebnisse, §1 Abs. 2).
+   */
+  const zweigeAuf = (rvEntgelt: number, kvEntgelt: number): Zweige => ({
+    rv: input.rvExempt ? KEIN : jeZurHaelfte(rvEntgelt, jahr.rvSatz),
+    av: jeZurHaelfte(rvEntgelt, jahr.avSatz),
+    kv: gkv ? krankenbeitrag(kvEntgelt, jahr.kvBasisSatz, kvZusatz) : KEIN,
+    pv: gkv ? pflegebeitrag(kvEntgelt, pvSaetze) : KEIN,
+  })
+  const laufend = zweigeAuf(rvBase, kvBase)
+
+  // Privat versichert: der Arbeitgeber zahlt höchstens den halben Satz auf die
+  // Bemessungsgrenze, den Rest des Beitrags trägt der Arbeitnehmer selbst.
+  let pkv: Zweig | null = null
+  if (!gkv) {
+    const zuschussGrenze = cent(kvBase * ((jahr.kvBasisSatz + kvZusatz) / 2))
+    const ag = cent(Math.min(input.pkvEmployerSubsidy ?? zuschussGrenze, zuschussGrenze))
+    pkv = { ag, an: cent(Math.max(0, (input.pkvMonthly ?? 0) - ag)) }
+  }
+  const kvAG = pkv ? pkv.ag : laufend.kv.ag
 
   // §120 Beiträge auf die Einmalzahlung — anteilige Jahresgrenze statt Monatsgrenze
   const beitragspflichtigerBonus = Math.max(
@@ -424,6 +451,7 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
         bundesland: input.bundesland,
         hatKinder: input.hasChildren,
         kinderUnter25: input.childrenUnder25,
+        kinderfreibetraege: input.childCount,
         rvExempt: input.rvExempt,
       })
     : null
@@ -465,16 +493,45 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   })
   if (sonderBeitraege) warnings.push(...sonderBeitraege.hinweise)
 
-  const anRv = sonderBeitraege ? sonderBeitraege.rvAN : rvAN
-  const anKv = sonderBeitraege ? sonderBeitraege.kvAN : kvAN
-  const anPv = sonderBeitraege ? sonderBeitraege.pvAN : pvAN
-  const anAv = sonderBeitraege ? sonderBeitraege.avAN : avAN
-  const agRv = sonderBeitraege ? sonderBeitraege.rvAG : rvAG
-  const agKv = sonderBeitraege ? sonderBeitraege.kvAG : kvAG
-  const agPv = sonderBeitraege ? sonderBeitraege.pvAG : pvAG
-  const agAv = sonderBeitraege ? sonderBeitraege.avAG : avAG
+  /*
+   * §332 Was am Ende je Zweig dasteht.
+   *
+   * REGELFALL: EINE Rechnung je Zweig auf laufendes Entgelt und Einmalzahlung zusammen. Vorher wurde das
+   * Weihnachtsgeld für sich verbeitragt und gerundet und der laufende Lohn für sich, und beides addiert — zwei
+   * Rundungen, wo die Verordnung eine vorsieht.
+   *
+   * SONDERFORMEN (Minijob, kurzfristig, Übergangsbereich): Dort hat das laufende Entgelt seine eigene Rechnung.
+   * Eine Einmalzahlung wird wie bisher für sich und nach den Regeln des Regelfalls verbeitragt — ob das im
+   * Übergangsbereich so richtig ist, ist NICHT geprüft (`STAND.md`).
+   */
+  let zweige: Zweige
+  let svANSonstige = 0
+  let svAGSonstige = 0
+  if (sonderBeitraege) {
+    const s = sonderBeitraege
+    zweige = {
+      rv: { an: cent(s.rvAN + (bonusSv?.rvAN ?? 0)), ag: cent(s.rvAG + (bonusSv?.rvAG ?? 0)) },
+      kv: { an: cent(s.kvAN + (bonusSv?.kvAN ?? 0)), ag: cent(s.kvAG + (bonusSv?.kvAG ?? 0)) },
+      pv: { an: cent(s.pvAN + (bonusSv?.pvAN ?? 0)), ag: cent(s.pvAG + (bonusSv?.pvAG ?? 0)) },
+      av: { an: cent(s.avAN + (bonusSv?.avAN ?? 0)), ag: cent(s.avAG + (bonusSv?.avAG ?? 0)) },
+    }
+    svANSonstige = bonusSv?.svAN ?? 0
+    svAGSonstige = bonusSv?.svAG ?? 0
+  } else {
+    zweige = bonusSv
+      ? zweigeAuf(cent(rvBase + bonusSv.pflichtigRv), cent(kvBase + bonusSv.pflichtigKv))
+      : laufend
+    if (pkv) zweige = { ...zweige, kv: pkv }
+    if (bonusSv) {
+      // Der Anteil der Einmalzahlung: was MIT ihr mehr anfällt als ohne sie. So ergeben „laufend" und
+      // „auf die Einmalzahlung" zusammen genau die Zeile, die dasteht.
+      svANSonstige = cent(summeAN(zweige) - summeAN(pkv ? { ...laufend, kv: pkv } : laufend))
+      svAGSonstige = cent(summeAG(zweige) - summeAG(pkv ? { ...laufend, kv: pkv } : laufend))
+    }
+  }
 
-  const svTotal = anRv + anKv + anPv + anAv + (bonusSv?.svAN ?? 0)
+  // Die Summe der Abzüge ist die Summe der Zeilen, die dastehen — nicht noch einmal gerechnet.
+  const svTotal = summeAN(zweige)
 
   // ─ 3. Lohnsteuer nach dem amtlichen Programmablaufplan ────────────────────
   // Grundlage ist das Steuerbrutto — steuerfreie Zuschläge bleiben draußen.
@@ -516,25 +573,41 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   }
 
   // Die Gesamtwerte enthalten die Einmalzahlung — abgezogen wird beides zusammen.
-  const lohnsteuerMonthly = round2(steuer.lohnsteuer + steuer.lohnsteuerSonstige)
-  const soliMonthly = round2(steuer.soli + steuer.soliSonstige)
+  const lohnsteuerMonthly = cent(steuer.lohnsteuer + steuer.lohnsteuerSonstige)
+  const soliMonthly = cent(steuer.soli + steuer.soliSonstige)
   // Der Ablaufplan liefert die Bemessungsgrundlage nach §51a EStG, also mit
   // Kinderfreibetrag. Der Landessatz kommt von uns — er steht nicht im Plan.
-  const kirchensteuerSatz = kirchensteuerRate(input.bundesland)
-  const kirchensteuerSonstige = input.churchTax
-    ? round2(steuer.kirchensteuerBasisSonstige * kirchensteuerSatz)
-    : 0
+  /*
+   * §332 Bei der Kirchenlohnsteuer bleiben Bruchteile eines Cents UNBERÜCKSICHTIGT — sie wird abgeschnitten, nicht
+   * gerundet.
+   *
+   * Hier stand `round2(basis * satz)`. 123,50 € Bemessung zu 9 % sind 11,115 €: einbehalten werden 11,11 €, das
+   * Programm behielt 11,12 € ein — bei rund der Hälfte aller Abrechnungen mit Kirchensteuer ein Cent zu viel.
+   *
+   * Die Quelle: Für Bayern steht es im Gesetz (§9 Abs. 2 AVKirchStG: „Bei der Berechnung der Kircheneinkommensteuer
+   * und der Kirchenlohnsteuer bleiben Bruchteile von Cent unberücksichtigt"). Für die anderen Länder ist es die
+   * durchweg beschriebene Praxis; an deren Gesetzen ist es NICHT nachgelesen (`STAND.md`). Für kaufmännisches
+   * Runden gibt es keine Quelle.
+   *
+   * Gerechnet in ganzen Cent: Die Bemessung kommt als Cent-Betrag aus dem Ablaufplan, der Satz ist 8 oder 9 —
+   * so entsteht keine Kommazahl, die knapp neben der Grenze liegen könnte.
+   */
+  const kirchensteuerProzent = Math.round(kirchensteuerRate(input.bundesland) * 100)
+  const kirchensteuerAuf = (bemessung: number) => Math.floor(Math.round(bemessung * 100) * kirchensteuerProzent / 100) / 100
+  const kirchensteuerSonstige = input.churchTax ? kirchensteuerAuf(steuer.kirchensteuerBasisSonstige) : 0
   const kirchensteuerMonthly = input.churchTax
-    ? round2(steuer.kirchensteuerBasis * kirchensteuerSatz + kirchensteuerSonstige)
+    ? cent(kirchensteuerAuf(steuer.kirchensteuerBasis) + kirchensteuerSonstige)
     : 0
 
   // ─ 4. Net ─────────────────────────────────────────────────────────────────
-  const totalDeductions = svTotal + lohnsteuerMonthly + soliMonthly + kirchensteuerMonthly
+  // §332 Lauter Cent-Beträge, die so auf der Abrechnung stehen — das Netto ist ihre Differenz, nicht mehr die
+  // einer ungerundeten Nebenrechnung.
+  const totalDeductions = cent(svTotal + lohnsteuerMonthly + soliMonthly + kirchensteuerMonthly)
   // §156 Der umgewandelte Betrag ist bereits an die Versorgungseinrichtung
   // geflossen — er steht nicht mehr zur Auszahlung. Der Zuschuss des
   // Arbeitgebers mindert das Netto NICHT: Er kommt obendrauf und war nie Teil
   // des Entgelts.
-  const netto = Math.max(0, brutto - bavUmwandlung - totalDeductions)
+  const netto = cent(Math.max(0, brutto - bavUmwandlung - totalDeductions))
 
   // ─ 5. Employer costs ──────────────────────────────────────────────────────
   // §156 Das umgewandelte Entgelt ist für den Arbeitgeber weiterhin Aufwand —
@@ -543,8 +616,8 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   // §157 Die Beiträge auf das fiktive Entgelt sind echter Aufwand des
   // Betriebs: Er trägt sie allein und bekommt sie nicht erstattet. Sie hier
   // wegzulassen ließe Kurzarbeit billiger aussehen, als sie ist.
-  const kug = Math.max(0, input.kug ?? 0)
-  const kugSvAG = Math.max(0, input.kugSvAG ?? 0)
+  const kug = cent(Math.max(0, input.kug ?? 0))
+  const kugSvAG = cent(Math.max(0, input.kugSvAG ?? 0))
 
   // §159 Die Umlagen. Sie sind keine Sozialversicherungsbeiträge und tauchen
   // beim Arbeitnehmer nirgends auf — es sind reine Arbeitgeberkosten, die
@@ -560,59 +633,64 @@ export function calculatePayroll(input: PayrollInput): PayrollResult {
   )
   warnings.push(...umlagen.hinweise)
 
-  const totalAgCost = brutto + agRv + agKv + agPv + agAv
-    + (bonusSv?.svAG ?? 0)
+  const totalAgCost = cent(brutto + summeAG(zweige)
     + (sonderBeitraege?.pauschsteuerAG ?? 0)
     + kugSvAG
-    + umlagen.gesamt
+    + umlagen.gesamt)
 
   return {
-    brutto: round2(brutto),
-    regularPay: round2(regularPay),
-    overtimePay: round2(overtimePay),
-    surchargesTotal: round2(surchargesTotal),
+    brutto,
+    regularPay,
+    overtimePay,
+    surchargesTotal,
     grundlage: `${jahr.quelle} · geprüft ${jahr.geprueft}`,
     steuerfreieZuschlaege: frei.steuerfrei,
     svfreieZuschlaege: frei.svfrei,
-    steuerBrutto: round2(steuerBrutto),
-    svBrutto: round2(svBrutto),
-    bavUmwandlung: round2(bavUmwandlung),
-    kug: round2(kug),
-    kugSvAG: round2(kugSvAG),
+    steuerBrutto,
+    svBrutto,
+    bavUmwandlung,
+    kug,
+    kugSvAG,
     umlageU1: umlagen.u1,
     umlageU2: umlagen.u2,
     insolvenzgeldUmlage: umlagen.insolvenzgeld,
-    sonstigeBezuege: round2(sonstigeBezuege),
+    sonstigeBezuege,
     lohnsteuerSonstige: steuer.lohnsteuerSonstige,
     kirchensteuerSonstige,
     soliSonstige: steuer.soliSonstige,
-    svANSonstige: bonusSv?.svAN ?? 0,
-    svAGSonstige: bonusSv?.svAG ?? 0,
-    rvAN: round2(anRv + (bonusSv?.rvAN ?? 0)),
-    kvAN: round2(anKv + (bonusSv?.kvAN ?? 0)),
-    pvAN: round2(anPv + (bonusSv?.pvAN ?? 0)),
-    avAN: round2(anAv + (bonusSv?.avAN ?? 0)),
-    svTotal: round2(svTotal),
-    lohnsteuerMonthly: round2(lohnsteuerMonthly),
-    kirchensteuerMonthly: round2(kirchensteuerMonthly),
-    soliMonthly: round2(soliMonthly),
-    totalDeductions: round2(totalDeductions),
-    netto: round2(netto),
-    rvAG: round2(agRv + (bonusSv?.rvAG ?? 0)),
-    kvAG: round2(agKv + (bonusSv?.kvAG ?? 0)),
-    pvAG: round2(agPv + (bonusSv?.pvAG ?? 0)),
-    avAG: round2(agAv + (bonusSv?.avAG ?? 0)),
+    svANSonstige,
+    svAGSonstige,
+    rvAN: zweige.rv.an,
+    kvAN: zweige.kv.an,
+    pvAN: zweige.pv.an,
+    avAN: zweige.av.an,
+    svTotal,
+    lohnsteuerMonthly,
+    kirchensteuerMonthly,
+    soliMonthly,
+    totalDeductions,
+    netto,
+    rvAG: zweige.rv.ag,
+    kvAG: zweige.kv.ag,
+    pvAG: zweige.pv.ag,
+    avAG: zweige.av.ag,
     svTage,
     beschaeftigungsart: art,
     pauschsteuerAG: sonderBeitraege?.pauschsteuerAG ?? 0,
-    totalAgCost: round2(totalAgCost),
+    totalAgCost,
     warnings,
   }
 }
 
-function round2(n: number): number {
-  return Math.round(n * 100) / 100
-}
+/** §332 Auf Cent — mit der EINEN Rundung (`runden.ts`). Hier stand `Math.round(n * 100) / 100`. */
+const cent = (n: number) => kaufmaennisch(n)
+
+/** Die vier Zweige einer Abrechnung. */
+interface Zweige { rv: Zweig; av: Zweig; kv: Zweig; pv: Zweig }
+const KEIN: Zweig = { an: 0, ag: 0 }
+const summeAN = (z: Zweige) => cent(z.rv.an + z.kv.an + z.pv.an + z.av.an)
+const summeAG = (z: Zweige) => cent(z.rv.ag + z.kv.ag + z.pv.ag + z.av.ag)
+
 
 // ── DATEV CSV export ─────────────────────────────────────────────────────────
 

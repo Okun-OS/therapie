@@ -24,7 +24,11 @@
  */
 
 import { lohnjahrOderFehler } from './lohnjahre'
-import { istSachsen, pflegeMerkmale } from './lohnsteuer-pap'
+import { pflegesaetze } from './lohnsteuer-pap'
+import { kaufmaennisch } from './runden'
+import { jeZurHaelfte, krankenbeitrag, pflegebeitrag } from './beitragsrechnung'
+
+const KEIN = { an: 0, ag: 0 }
 
 export interface EinmalbezugEingabe {
   jahr: number
@@ -46,12 +50,18 @@ export interface EinmalbezugEingabe {
   bundesland?: string
   hatKinder?: boolean
   kinderUnter25?: number
+  /** §332 Kinderfreibeträge laut ELStAM — wie in der laufenden Abrechnung der Hinweis auf Kinder, wenn nichts anderes gesagt ist */
+  kinderfreibetraege?: number
   rvExempt?: boolean
 }
 
 export interface EinmalbezugErgebnis {
   /** Der Teil der Einmalzahlung, auf den Beiträge erhoben werden */
   beitragspflichtig: number
+  /** §332 … davon unter der Grenze der Renten- und Arbeitslosenversicherung */
+  pflichtigRv: number
+  /** §332 … und unter der Grenze der Kranken- und Pflegeversicherung (0 bei privat Versicherten) */
+  pflichtigKv: number
   rvAN: number; kvAN: number; pvAN: number; avAN: number
   rvAG: number; kvAG: number; pvAG: number; avAG: number
   svAN: number
@@ -72,10 +82,11 @@ export function anteiligeJahresgrenze(
   eintrittsMonat = 1,
 ): number {
   const monate = Math.max(0, auszahlungsMonat - Math.max(1, eintrittsMonat) + 1)
-  return Math.round(monatsgrenze * monate * 100) / 100
+  return kaufmaennisch(monatsgrenze * monate)
 }
 
-const rund = (n: number) => Math.round(n * 100) / 100
+// §332 Die EINE Rundung (`runden.ts`) — `Math.round(n * 100) / 100` rundet am halben Cent die Binärzahl, nicht den Betrag.
+const rund = (n: number) => kaufmaennisch(n)
 
 export function einmalbezugBeitraege(e: EinmalbezugEingabe): EinmalbezugErgebnis {
   const jahr = lohnjahrOderFehler(e.jahr)
@@ -83,7 +94,7 @@ export function einmalbezugBeitraege(e: EinmalbezugEingabe): EinmalbezugErgebnis
 
   if (e.betrag <= 0) {
     return {
-      beitragspflichtig: 0,
+      beitragspflichtig: 0, pflichtigRv: 0, pflichtigKv: 0,
       rvAN: 0, kvAN: 0, pvAN: 0, avAN: 0,
       rvAG: 0, kvAG: 0, pvAG: 0, avAG: 0,
       svAN: 0, svAG: 0, warnungen,
@@ -120,28 +131,32 @@ export function einmalbezugBeitraege(e: EinmalbezugEingabe): EinmalbezugErgebnis
     )
   }
 
-  const rvAN = e.rvExempt ? 0 : rund(pflichtigRv * (jahr.rvSatz / 2))
-  const rvAG = e.rvExempt ? 0 : rund(pflichtigRv * (jahr.rvSatz / 2))
-  const avAN = rund(pflichtigRv * (jahr.avSatz / 2))
-  const avAG = rund(pflichtigRv * (jahr.avSatz / 2))
+  /*
+   * §332 Dieselbe Rechnung wie für das laufende Entgelt (`beitragsrechnung.ts`): je Zweig der halbe Satz,
+   * gerundet; der Zusatzbeitrag der Kasse und der Zuschlag für Kinderlose für sich.
+   *
+   * Im Regelfall benutzt der Rechenkern diese Beträge NICHT mehr — er rechnet jeden Zweig EINMAL auf laufendes
+   * Entgelt und Einmalzahlung zusammen (`pflichtigRv`, `pflichtigKv` unten), wie es die Verordnung will: Die
+   * Rechengänge werden ohne Rundung der Zwischenergebnisse durchgeführt. Zwei Rundungen, eine für den Lohn und
+   * eine für das Weihnachtsgeld, sind zwei Zwischenergebnisse. Gebraucht werden die Beträge hier noch für die
+   * Vorschau einer Einmalzahlung und für die Sonderformen (Minijob, Übergangsbereich).
+   */
+  const rv = e.rvExempt ? KEIN : jeZurHaelfte(pflichtigRv, jahr.rvSatz)
+  const av = jeZurHaelfte(pflichtigRv, jahr.avSatz)
+  const rvAN = rv.an, rvAG = rv.ag, avAN = av.an, avAG = av.ag
 
   let kvAN = 0, kvAG = 0, pvAN = 0, pvAG = 0
   if (e.versicherung === 'GKV') {
-    const kvSatz = jahr.kvBasisSatz
-      + (e.zusatzbeitragProzent ?? jahr.kvZusatzSatzDurchschnitt * 100) / 100
-    kvAN = rund(pflichtigKv * (kvSatz / 2))
-    kvAG = rund(pflichtigKv * (kvSatz / 2))
-
-    const { pvz, pva } = pflegeMerkmale({
-      hatKinder: e.hatKinder, kinderUnter25: e.kinderUnter25,
-    })
-    const sachsen = istSachsen(e.bundesland)
-    let pvAnSatz = sachsen ? jahr.pvSachsenAn : jahr.pvSatz / 2
-    const pvAgSatz = sachsen ? jahr.pvSachsenAg : jahr.pvSatz / 2
-    if (pvz === 1) pvAnSatz += jahr.pvZuschlagKinderlos
-    else pvAnSatz -= pva * jahr.pvAbschlagJeKind
-    pvAN = rund(pflichtigKv * Math.max(0, pvAnSatz))
-    pvAG = rund(pflichtigKv * pvAgSatz)
+    const zusatz = (e.zusatzbeitragProzent ?? jahr.kvZusatzSatzDurchschnitt * 100) / 100
+    const kv = krankenbeitrag(pflichtigKv, jahr.kvBasisSatz, zusatz)
+    kvAN = kv.an
+    kvAG = kv.ag
+    const pv = pflegebeitrag(pflichtigKv, pflegesaetze(jahr, {
+      hatKinder: e.hatKinder, kinderUnter25: e.kinderUnter25, kinderfreibetraege: e.kinderfreibetraege,
+      bundesland: e.bundesland,
+    }))
+    pvAN = pv.an
+    pvAG = pv.ag
   } else {
     // Privat Versicherte zahlen ihren Beitrag unabhängig vom Entgelt — eine
     // Einmalzahlung erhöht ihn nicht.
@@ -153,6 +168,7 @@ export function einmalbezugBeitraege(e: EinmalbezugEingabe): EinmalbezugErgebnis
 
   return {
     beitragspflichtig: rund(Math.max(pflichtigRv, pflichtigKv)),
+    pflichtigRv: rund(pflichtigRv), pflichtigKv: e.versicherung === 'GKV' ? rund(pflichtigKv) : 0,
     rvAN, kvAN, pvAN, avAN,
     rvAG, kvAG, pvAG, avAG,
     svAN: rund(rvAN + kvAN + pvAN + avAN),

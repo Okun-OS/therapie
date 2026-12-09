@@ -28,6 +28,7 @@
  */
 
 import type { PayrollResult } from './payroll-engine'
+import { kaufmaennisch } from './runden'
 
 /** Die Werte einer Abrechnung, wie sie für einen Vergleich gebraucht werden. */
 export interface AbrechnungsWerte {
@@ -82,7 +83,8 @@ const BEZEICHNUNG: Record<keyof AbrechnungsWerte, string> = {
 
 /** Cent-genau vergleichen — Gleitkomma erzeugt sonst Geisterdifferenzen. */
 const cent = (n: number) => Math.round(n * 100)
-const rund = (n: number) => Math.round(n * 100) / 100
+// §332 Die EINE Rundung (`runden.ts`) — `Math.round(n * 100) / 100` rundet am halben Cent die Binärzahl, nicht den Betrag.
+const rund = (n: number) => kaufmaennisch(n)
 
 export function werteAusErgebnis(r: PayrollResult, stunden: {
   regularHours: number; overtimeHours: number
