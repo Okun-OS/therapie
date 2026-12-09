@@ -98,7 +98,11 @@ export async function GET(req: NextRequest) {
         date: { gte: dateFrom, lte: dateTo },
         clockOut: { not: null },
       },
-      orderBy: { date: 'asc' },
+      // §329 (Nachzug) Dieselbe feste Reihenfolge wie in den Monatsgrundlagen der Abrechnung. Hier stand nur das
+      // Datum: Zwei Dienste am selben Tag kamen, wie die Datenbank sie gerade lieferte — und die Summe aus
+      // Kommazahlen hängt in der letzten Stelle an der Reihenfolge. Die Rundung fängt das ab; es soll trotzdem
+      // nicht vom Zufall abhängen, und nicht auf dem Bildschirm anders als in der Abrechnung.
+      orderBy: [{ date: 'asc' }, { clockIn: 'asc' }, { id: 'asc' }],
     }),
   ])
 

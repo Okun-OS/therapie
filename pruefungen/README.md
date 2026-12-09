@@ -153,6 +153,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `browser/kita-gruppenbuch.mjs` | **Nicht im Gesamtlauf** — §326 das Gruppenbuch im Browser: der Reiter der Leitung (gleich nach „Heute"; geladen wird erst, wenn ihn jemand öffnet), ein vergangener Tag mit Datum in Worten, drei Zahlen und je Kind einem Schild mit einem Wort; was offen ist, in einem gelben Kasten ÜBER der Liste — je Sache ein Satz, und in ihm, was sich damit tun lässt (nicht „beides", wo es eines ist). Berichtigen, Nachtragen und „Klären" stehen am Aufenthalt und am Kind; ohne Begründung, ohne Gehzeit bleibt das Formular offen und sagt, was fehlt; steht die Besetzung des Tages fest, sagt das Formular, was die Änderung noch ändert. Notizen: der Zeilenumbruch bleibt; die Rückfrage zum Nachnamen steht im Feld, verschwindet mit dem nächsten Tastendruck und lässt sich übergehen; zurückgezogen steht da, von wem — der Text nirgends mehr. Was dasteht, gehört zum gewählten Tag und zur gewählten Gruppe — auch wenn die Antwort spät, in falscher Reihenfolge oder gar nicht kommt; ein Datum außerhalb nimmt das Feld nicht an; schließt sich das Buch, während es offen ist, geht der geladene Tag mit. **Das Monatsblatt:** ohne Rahmen der Anwendung, ein Zeichen je Tag mit Legende, Summen rechts und unten (jede Spalte nachgezählt), Wochenenden grau, die Spalten im Gleichgewicht; im Druck EINE Seite im Querformat, ohne Knöpfe und ohne Notizen — mit Haken mit ihnen. Am Telefon: nichts hängt aus dem Bild, ein langer Name bricht um, jede Zeitspanne steht in einer Zeile, das Blatt lässt sich in seinem Rahmen schieben. Die Fachkraft: das Buch zugeklappt unter der Tagesliste (ungeöffnet keine Anfrage), vierzehn Tage, kein Berichtigen; ohne Dienst zu — und der Satz spricht vom Gruppenbuch. Die Träger-Ebene wählt zuerst das Haus. Braucht Playwright; `KITA_BILDER=<Ordner>` für Bildschirmfotos |
 | `browser/kita-kinderakte.mjs` | **Nicht im Gesamtlauf** — §327 die Kinderakte im Browser. **Der Abgleich** steht als EINE Zeile über der Kinderliste und lädt nichts, bevor ihn jemand aufschlägt; aufgeschlagen: der Monat beim Namen, ein Satz („drei von vier Kindern"), die Liste mit Gruppe, der Zeit darüber in Stunden und Minuten und „an 3 von 7 Tagen"; darunter, was die Liste nicht wissen kann, und dass sie keine Abrechnung ist. Verspätet, überholt oder gescheitert geladen steht nie der Monat von vorher unter dem neuen Namen — und der Grund als Satz, nicht als „offline". **Ein Tipp auf ein Kind** öffnet die Akte, die Anwesenheit aufgeschlagen in dem Monat und oben im Bild. **Der Verlauf:** die Summe in den Worten des Gruppenbuchs; je Tag Datum, „war da", Zeiten, Gruppe — und daneben, was vereinbart WAR; drei Stunden darüber sind hervorgehoben, zehn Minuten nicht; „außerhalb der Zeit" ohne Hervorhebung; ein Freitag ohne Vereinbarung; Wochenenden stehen nicht in der Liste. Aus der Kinderliste geöffnet ist der Abschnitt ZU. **Die Betreuungszeiten:** seit wann sie gelten, was früher vereinbart war; „gelten ab" vorbelegt mit heute, kein Tag in der Zukunft; ein Tag vor der letzten Änderung wird mit einem Satz abgewiesen und die Eingabe bleibt stehen; danach steht die Fassung von eben bei den früheren, mit Zeitraum. Für ein Kind ohne Zeiten gibt es das Feld nicht. **Die Auskunft:** kein Feldname und kein Wert aus der Datenbank; auf einem englisch eingestellten Gerät in New York dasselbe Blatt mit derselben Uhrzeit. **Am Telefon:** nichts ragt hinaus, ein langer Name wird gekürzt, keine Uhrzeit bricht um, die Wochentage stehen in einer Flucht, das Feld „Gruppe" zeigt den Namen. Die Träger-Ebene wählt das Haus; im Zugriffsprotokoll steht beides in Worten. Mit `KITA_BILDER=<Ordner>` Bildschirmfotos |
 | `browser/kita-aktenfelder.mjs` | **Nicht im Gesamtlauf** — §328 die eigenen Felder der Kinderakte im Browser. **Bevor es Felder gibt:** Am Knopf beim Kind steht „Kontakte und Telefonnummern", die Akte hat keinen Abschnitt, und die Leitung liest, WER Felder anlegt. **Der Träger legt an:** Das Formular stellt beide Fragen mit ihren Folgen; vorbelegt ist die vorsichtige Antwort. Die Rückfrage bietet BEIDE Antworten an und ersetzt solange den Knopf zum Speichern; ein geänderter Name nimmt sie weg, und sie kommt für den neuen wieder; „Es ist eine" setzt den Haken und fragt nach der Grundlage, „Es ist keine" legt an. Ohne Vorschrift bleibt das Formular offen und sagt, was fehlt. **Die Leitung füllt die Akte:** alle Felder in der Reihenfolge des Anlegens; neben jedem, wer es sieht und worauf es beruht; je Art das passende Eingabefeld; das Feld für den Tag der Einwilligung nur dort, wo es gebraucht wird, und der Hinweis erst, wenn etwas eingetragen ist. Ohne den Tag: abgewiesen, das Feld hervorgehoben, NICHTS gespeichert; ohne Netz: ein Satz statt „offline". Nach dem Speichern steht im Formular, was gespeichert IST (der Text ohne seine Leerzeichen); eine halb getippte Angabe übersteht das Speichern der Stammdaten. Nach dem Ende der Betreuung kein Formular, am letzten Tag schon. **Die Kinderliste:** Wird der Filter umgestellt, während die erste Liste lädt, und kommt deren Antwort zuletzt, steht trotzdem die gewählte da. **Die Fachkraft am Telefon:** Am Knopf steht, dass mehr dahinter liegt als Nummern; danach die Angaben für die Gruppe — und keine andere, weder Grundlage noch Tag. **Ändern und Streichen:** Das Formular zeigt, was gespeichert ist (die Möglichkeiten eine je Zeile, Grundlage und Vorschrift), sperrt, was feststeht, und sagt warum; Streichen fragt mit der Zahl der Kinder; bei fünfundzwanzig Feldern steht statt „Feld anlegen", warum (bei vierundzwanzig nicht). Scheitert das Laden, steht der Grund da, mit einem zweiten Versuch. **Wenn ein anderer schneller war:** Streicht der Träger ein Feld, während die Akte offen ist, sagt die Akte beim Speichern, was geschehen ist, das Feld ist verschwunden, das Getippte der anderen Felder steht noch da, und der zweite Versuch gelingt; ist ein Feld schon gestrichen, das jemand in der Liste ändern oder streichen will, schließt sich das Formular, die Liste lädt neu und eine Meldung sagt warum. Und die letzte Anfrage zählt auch in der Liste der Felder: angelegt und gleich darauf gestrichen, die Antwort auf die erste Abfrage kommt zuletzt — es steht da, was gilt. **Am Telefon:** nichts ragt hinaus, die Knöpfe stehen UNTER dem Feld, der Tag der Einwilligung UNTER dem Eintrag. Mit `KITA_BILDER=<Ordner>` Bildschirmfotos |
+| `browser/zuschlagsuebersicht.mjs` | **Nicht im Gesamtlauf** — §329 die Zuschlagsübersicht im Browser, mit einem EIGENEN Betrieb (die Seite zeigt der Geschäftsführung alle Häuser; im Beispielbetrieb hinge die Fußzeile an den Daten des Tages). **Was dasteht:** der halbe Cent aus drei Tagen (8,48 €), einer, den die alte Rundung abrundete (1,28 €), zwei Zuschlagsarten (2,58 + 5,33 = 7,91 €, nicht 7,92) und zwei Regeln EINER Art (Zellen 2,83 € und 2,83 €, Summe 5,65 € wie in der Abrechnung) — in der Tabelle, in der Fußzeile (jede Spaltensumme ist die Summe der Zellen darüber, die Gesamtsumme die Summe der Summen rechts) und in der Datei „Übersicht". **Die letzte Anfrage gewinnt:** zweimal schnell den Monat gewechselt, die Antwort auf den ersten Wechsel kommt zuletzt — es steht da, was zur Überschrift gehört; solange eine Antwort aussteht, steht vom alten Monat nichts da, auch kein Knopf für eine Datei. **Ein Fehler sieht aus wie ein Fehler:** ohne Netz, bei einem Fehler des Servers, beim Kennwort `offline` und bei einer Wartungsseite steht der Grund da und ein zweiter Versuch — nicht die Zeilen des Monats davor und nicht „keine Zeiterfassungsdaten". Kommt die Prüfung der Übergabe nicht zustande, sagt die Seite das. Am Ende steht in KEINER Tabelle mehr etwas von dem Betrieb (gefragt wird jede Tabelle mit einer Spalte `customerId`). Mit `KITA_BILDER=<Ordner>` Bildschirmfotos |
 | `g1-dsgvo.mjs` | Auskunft, Löschkonzept, Sperre statt Löschung |
 | `g2-dsgvo-dokumente.mjs` | Anmeldeschutz, Verarbeitungsverzeichnis, Maßnahmen |
 | `h-funde.mjs` | Funde melden, bewerten, freigeben, nachfragen |
@@ -455,6 +456,49 @@ gezahlten Betrag" ging mit der alten Rundung nur deshalb auf, weil sie die
 eine Hälfte zufällig auf- und die andere abrundete. Ein Test, der an EINEM
 Beispiel hängt, prüft das Beispiel. Dort steht jetzt jeder Grundlohn mal jede
 Viertelstunde — elftausend Fälle, gegen die Rechnung in ganzen Zahlen.
+
+**Am Quelltext geprüft ist nicht am Bildschirm geprüft (§329, Nachzug).** §329
+hatte „der Bildschirm nennt denselben Cent" an drei Stellen belegt: an der
+Antwort der Schnittstelle, an der Funktion, die den Betrag schreibt, und am
+Quelltext der Seite (sie benutzt genau diese beiden). Im Browser geöffnet hatte
+die Seite niemand. Beim Schreiben der Prüfung dafür standen drei Fehler da, die
+keiner dieser Belege sehen konnte, alle älter als der Schritt: Wer zweimal
+schnell den Monat wechselte, konnte die Zeilen des einen Monats unter der
+Überschrift des anderen sehen und so in die Datei schreiben; ohne Netz blieben
+die Zeilen von vorher stehen; und die Summen unter den Spalten waren nicht die
+Summen der Zellen darüber. Ein Wächter am Quelltext sagt, dass eine Zeile
+dasteht — nicht, was die Seite daraus macht, wenn zwei Antworten in der
+falschen Reihenfolge kommen. Seither: Was „auf dem Bildschirm" behauptet,
+wird im Browser gelesen.
+
+**„Ohne Netz" sind im Browser zwei Fälle, und `route.abort()` stellt nur einen
+her.** Bricht eine Prüfung eine Anfrage ab, erlebt das nicht die Seite, sondern
+der Dienst im Browser (`public/sw.js`): Er fängt die gescheiterte Anfrage ab
+und antwortet der Seite mit 503 und dem Kennwort `offline`. Der Zweig der
+Seite für „die Anfrage selbst scheitert" läuft dabei nie. Zwei Gegenproben,
+die genau diesen Zweig ausbauten, blieben deshalb unentdeckt — die Prüfung
+war grün, weil sie den Fall nicht herstellte. Wo es ihn gibt (erster Besuch,
+privates Fenster, Browser ohne den Dienst), prüft ihn ein zweites Fenster mit
+`serviceWorkers: 'block'`; und die Prüfung sieht nach, dass im einen Fenster
+ein Dienst läuft und im anderen keiner (`browser/zuschlagsuebersicht.mjs`,
+Abschnitt 8). Die sechs Browser-Prüfungen der Kita-Edition, die „ohne Netz"
+prüfen, antworten dafür selbst mit 503 und `offline` — das ist der erste Fall.
+Den zweiten stellt keine von ihnen her. Nicht nachgezogen; es steht in
+`STAND.md` als offen.
+
+**Ein abgeschossener Gegenproben-Lauf lässt seinen Fehler im Quelltext stehen.**
+Der Läufer stellt eine veränderte Datei im `finally` zurück — ein Prozess, der
+abgeschossen wird, erreicht kein `finally`. Am 09.12.2026 startete der
+Container mitten in einer Runde neu; in `src/lib/runden.ts` stand danach der
+eingebaute Fehler (halbe Cents werden abgerundet), im Arbeitsstand, ohne dass
+etwas darauf hinwies. Aufgefallen ist es, weil die Datei sonst unverändert war
+und deshalb im Status auftauchte; in einer Datei mit eigenen offenen
+Änderungen wäre es eine Zeile unter vielen gewesen. Seither schreibt der
+Läufer VOR jeder Veränderung auf, was er tut, und stellt beim nächsten Start
+als Erstes zurück, was ein abgebrochener Lauf stehen ließ (mit einer Probe
+belegt). Und die Regel dazu: Nach jedem Neustart zuerst `git status` und der
+Aufruf `muster` — jedes Muster muss genau einmal vorkommen; fehlt eines, steht
+noch eine Gegenprobe im Quelltext.
 
 **Läufe um Mitternacht werden wiederholt.** Eine Gegenproben-Runde, die über
 den Tageswechsel läuft, trifft mit einzelnen Läufen den Augenblick, in dem

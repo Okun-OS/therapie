@@ -472,6 +472,35 @@ entscheiden sollte** (§329, 09.12.2026):
       steuerfrei wäre. Soll minutengenau gerechnet werden? Dann baue ich das
       um — es ändert die Aufteilung frei/pflichtig um Cents, nicht die Summe.
 
+### 🟡 Entscheiden: Darf die Standortleitung Löhne sehen? — gefunden am 09.12.
+
+Das Programm beantwortet die Frage heute an zwei Stellen verschieden.
+
+- **Ja**, sagen die Lohn-Stammdaten und die Abrechnung: Die Standortleitung
+  liest und ändert Stundenlohn, Monatsgehalt und Bankverbindung der Menschen
+  ihres Hauses und sieht deren Abrechnungen (nie die eines anderen Hauses).
+- **Nein**, sagt die Zuschlagsübersicht: Dort steht für sie statt der
+  Euro-Spalte „Nur Unternehmensebene".
+
+Die Spalte ist aber nur ausgeblendet. Die Antwort des Servers enthält die
+Beträge auch für die Standortleitung, und aus Betrag, Minuten und Prozentsatz
+lässt sich der Stundenlohn jedes Menschen auf den Cent zurückrechnen — gemessen
+am 09.12. im Beispielbetrieb: acht von acht, auch bei Monatsgehalt. Solange
+„Ja" gilt, ist das kein Leck: Sie darf die Zahl ohnehin sehen. Gilt „Nein",
+ist es eines, und nicht das einzige.
+
+- [ ] **Entscheide, welche Regel gilt:**
+  - *Sie darf* (so ist das Programm überwiegend gebaut): Dann zeige ich ihr
+    die Beträge auch in der Zuschlagsübersicht. Eine ausgeblendete Spalte, die
+    nichts schützt, täuscht Schutz nur vor.
+  - *Sie darf nicht:* Dann schließe ich die Adressen, nicht die Spalten —
+    Lohn-Stammdaten, Abrechnungen und die Beträge der Zuschlagsübersicht nur
+    noch für die Unternehmensebene. Das ändert, wer bei einem Kunden die
+    Abrechnung vorbereiten kann, und gehört vorher mit dem ersten Kunden
+    besprochen.
+
+Ich habe nichts davon geändert. Bis du entscheidest, bleibt es, wie es ist.
+
 ### 🟡 Eine echte ELStAM-Änderungsliste besorgen — mitgefragt am 21.10.
 Der Import ist gebaut, aber nur an nachgebauten Dateien geprüft. Eine echte
 Liste zeigt, ob das Format stimmt.

@@ -8,6 +8,9 @@ import {
   Plus, Trash2, Edit2, Check, X, Send, Loader2, Info, Clock, Download,
 } from 'lucide-react'
 import { minutesToHours, formatEuros, euroZahl } from '@/lib/surcharge-engine'
+import { kaufmaennisch } from '@/lib/runden'
+import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
+import { Gescheitert } from '@/components/kita/Gescheitert'
 import { useAuth } from '@/lib/auth-context'
 import type { EmployeeSurchargeRow, RuleResult, ConfiguredSurchargeRule } from '@/lib/surcharge-engine'
 import type { Anthropic } from '@anthropic-ai/sdk'
@@ -105,27 +108,74 @@ function BerechnungTab() {
     { art: string; text: string; betroffen: string[] }[]
   >([])
 
-  useEffect(() => {
-    setLoading(true)
-    fetch(`/api/surcharges?year=${year}&month=${month}`)
-      .then(r => r.json())
-      .then(d => {
-        setRows(d.rows ?? [])
-        if (d.bundesland) setBundesland(d.bundesland)
-        setUsingDefaults(d.usingDefaults ?? false)
-      })
-      .finally(() => setLoading(false))
-  }, [year, month])
+  /*
+   * §329 (Nachzug) Die Zeilen eines Monats laden — nach drei Regeln, die hier alle drei fehlten.
+   *
+   * WAS HIER STAND
+   *   fetch(…).then(r => r.json()).then(d => setRows(d.rows ?? [])).finally(() => setLoading(false))
+   *
+   * 1. DIE LETZTE ANFRAGE GEWINNT. Wer zweimal schnell den Monat wechselte, bekam zwei Antworten — und die
+   *    Tabelle zeigte die, die ZULETZT ankam, nicht die des Monats, der oben stand. Die Zeilen des Oktobers
+   *    unter der Überschrift „November", und der Knopf „Übersicht" schrieb sie in eine Datei namens November.
+   * 2. ZUM NEUEN MONAT GEHÖRT NICHTS VOM ALTEN. Die Zeilen blieben stehen, bis die Antwort kam; die Knöpfe für
+   *    die Dateien hingen an ihnen und blieben damit bedienbar — mit den Zeilen von vorher.
+   * 3. EIN FEHLER SIEHT AUS WIE EIN FEHLER. Ohne Netz blieben die alten Zeilen einfach stehen. Antwortete der
+   *    Server mit einem Fehler, stand da „Für diesen Monat gibt es keine Zeiterfassungsdaten" — eine Auskunft,
+   *    die niemand gegeben hatte.
+   *
+   * Dieselben Grundsätze wie in der Kita-Edition seit §318; deshalb auch dieselben Bausteine (`Gescheitert`,
+   * `fehlertext`) — sie liegen dort, weil sie dort entstanden sind, nicht weil sie nur dort gälten.
+   */
+  const laufend = useRef(0)
+  const [fehler, setFehler] = useState<string | null>(null)
+  const [versuch, setVersuch] = useState(0)
 
   useEffect(() => {
-    if (!canSeeAmounts) { setUebergabeMaengel([]); return }
+    const nummer = ++laufend.current
+    setLoading(true)
+    setFehler(null)
+    setRows([])
+    ;(async () => {
+      try {
+        const antwort = await fetch(`/api/surcharges?year=${year}&month=${month}`)
+        const d = await antwort.json().catch(() => null)
+        if (nummer !== laufend.current) return
+        if (!antwort.ok || !d) {
+          setFehler(fehlertext(d, 'Die Zuschläge dieses Monats ließen sich nicht laden.'))
+          return
+        }
+        setRows(d.rows ?? [])
+        setBundesland(d.bundesland ?? undefined)
+        setUsingDefaults(d.usingDefaults ?? false)
+      } catch {
+        if (nummer === laufend.current) setFehler(KEINE_VERBINDUNG)
+      } finally {
+        if (nummer === laufend.current) setLoading(false)
+      }
+    })()
+  }, [year, month, versuch])
+
+  /*
+   * §329 (Nachzug) Auch hier: Die Hinweise des vorigen Monats gehen mit dem Monat, und eine gescheiterte
+   * Prüfung ist keine bestandene. Vorher hieß „nicht erreichbar" dasselbe wie „nichts zu bemängeln" — genau
+   * das Stillschweigen, das §275 der Übergabe austreiben wollte.
+   */
+  const [maengelUngeprueft, setMaengelUngeprueft] = useState(false)
+  useEffect(() => {
+    setUebergabeMaengel([])
+    setMaengelUngeprueft(false)
+    if (!canSeeAmounts) return
     let abgebrochen = false
     fetch(`/api/lohnuebergabe?jahr=${year}&monat=${month}`)
-      .then(r => (r.ok ? r.json() : { maengel: [] }))
-      .then(d => { if (!abgebrochen) setUebergabeMaengel(d.maengel ?? []) })
-      .catch(() => { if (!abgebrochen) setUebergabeMaengel([]) })
+      .then(async r => {
+        const d = r.ok ? await r.json().catch(() => null) : null
+        if (abgebrochen) return
+        if (!d) { setMaengelUngeprueft(true); return }
+        setUebergabeMaengel(d.maengel ?? [])
+      })
+      .catch(() => { if (!abgebrochen) setMaengelUngeprueft(true) })
     return () => { abgebrochen = true }
-  }, [year, month, canSeeAmounts])
+  }, [year, month, canSeeAmounts, versuch])
 
   function navigate(dir: -1 | 1) {
     let m = month + dir, y = year
@@ -174,11 +224,23 @@ function BerechnungTab() {
 
   const hasAny = rows.some(r => r.byRule.length > 0)
   const totalWorked = rows.reduce((s, r) => s + r.totalWorkedMinutes, 0)
+  /*
+   * §329 (Nachzug) Die Summe einer Spalte ist die Summe der Zellen, die darüber stehen.
+   *
+   * Hier wurden die UNGERUNDETEN Beträge aller Menschen zusammengezählt und einmal gerundet; die Zellen darüber
+   * sind je Mensch gerundet. Vier Menschen mit 8,48 · 1,28 · 1,28 · 2,58 € standen über einer Summe von 13,61 €
+   * (ungerundet 13,608), nachgerechnet sind es 13,62 €. Mit jedem Menschen mehr wuchs der mögliche Abstand um
+   * einen halben Cent — und die Spaltensummen ergaben nicht die Gesamtsumme rechts daneben.
+   *
+   * Was bleibt: Hat EIN Mensch zwei Regeln derselben Art (zwei Nachtregeln zu je 2,825 €), stehen in seinen
+   * Zellen 2,83 + 2,83 €, und seine Summe rechts ist 5,65 € — die rundet je Zuschlagsart, wie die Abrechnung.
+   * Die Zellen sind je Regel, die Abrechnung kennt nur die Art; beides zugleich geht in einer Zeile nicht auf.
+   */
   const ruleColTotals = new Map<string, { minutes: number; euros: number }>()
   for (const row of rows) {
     for (const r of row.byRule) {
       const cur = ruleColTotals.get(r.ruleId) ?? { minutes: 0, euros: 0 }
-      ruleColTotals.set(r.ruleId, { minutes: cur.minutes + r.minutes, euros: cur.euros + r.euros })
+      ruleColTotals.set(r.ruleId, { minutes: cur.minutes + r.minutes, euros: kaufmaennisch(cur.euros + kaufmaennisch(r.euros)) })
     }
   }
 
@@ -186,13 +248,13 @@ function BerechnungTab() {
     <div className="space-y-5">
       <div className="flex items-center gap-3 flex-wrap">
         <div className="flex items-center gap-3 bg-white rounded-2xl border border-gray-100 px-4 py-3">
-          <button onClick={() => navigate(-1)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
+          <button onClick={() => navigate(-1)} aria-label="Vorheriger Monat" className="p-1 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="font-semibold text-navy min-w-[140px] text-center">
+          <span className="font-semibold text-navy min-w-[140px] text-center" data-zuschlag="monat">
             {MONTH_NAMES[month - 1]} {year}
           </span>
-          <button onClick={() => navigate(1)} className="p-1 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
+          <button onClick={() => navigate(1)} aria-label="Nächster Monat" className="p-1 rounded-lg hover:bg-gray-100 text-gray-500 transition-colors">
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -248,6 +310,13 @@ function BerechnungTab() {
         </div>
       )}
 
+      {canSeeAmounts && maengelUngeprueft && (
+        <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800" data-zuschlag="uebergabe-ungeprueft" role="status">
+          <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
+          <span>Ob der Übergabe ans Lohnbüro etwas fehlt, ließ sich gerade nicht prüfen. Das heißt nicht, dass nichts fehlt — bitte die Seite noch einmal laden, bevor die Datei weitergegeben wird.</span>
+        </div>
+      )}
+
       {usingDefaults && (
         <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-800">
           <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -258,12 +327,16 @@ function BerechnungTab() {
       <Card className="p-0 overflow-hidden">
         <div className="px-5 py-3 border-b border-gray-100 bg-gray-50 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-navy">Mitarbeiter-Übersicht · {MONTH_NAMES[month - 1]} {year}</h3>
-          <span className="text-xs text-gray-400">{rows.length} Mitarbeiter</span>
+          {!loading && !fehler && <span className="text-xs text-gray-400">{rows.length} Mitarbeiter</span>}
         </div>
 
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="w-8 h-8 border-4 border-navy border-t-brand rounded-full animate-spin" />
+          </div>
+        ) : fehler ? (
+          <div className="p-4">
+            <Gescheitert text={fehler} nochmal={() => setVersuch(v => v + 1)} name="zuschlaege" />
           </div>
         ) : rows.length === 0 ? (
           <EmptyState icon={Euro} title="Keine Einträge" description="Für diesen Monat gibt es keine Zeiterfassungsdaten." className="py-12" />
@@ -294,7 +367,7 @@ function BerechnungTab() {
                   const ruleMap = new Map(row.byRule.map(r => [r.ruleId, r]))
                   const totalEuros = summeVon(row)
                   return (
-                    <tr key={row.employeeId} className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
+                    <tr key={row.employeeId} data-zuschlag="zeile" className={i % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
                       <td className="px-5 py-3 font-medium text-navy sticky left-0 bg-inherit">{row.employeeName}</td>
                       <td className="px-4 py-3 text-right text-gray-400 text-xs">{minutesToHours(row.totalWorkedMinutes)}</td>
                       {ruleColumns.map(col => {
@@ -312,7 +385,7 @@ function BerechnungTab() {
                           </td>
                         )
                       })}
-                      <td className="px-4 py-3 text-right font-semibold text-emerald-700">
+                      <td className="px-4 py-3 text-right font-semibold text-emerald-700" data-zuschlag="summe">
                         {canSeeAmounts && (totalEuros > 0 ? formatEuros(totalEuros) : <span className="text-gray-300">–</span>)}
                       </td>
                     </tr>
@@ -321,7 +394,7 @@ function BerechnungTab() {
               </tbody>
               {hasAny && (
                 <tfoot>
-                  <tr className="border-t border-gray-200 bg-gray-50">
+                  <tr className="border-t border-gray-200 bg-gray-50" data-zuschlag="fuss">
                     <td className="px-5 py-3 text-xs font-bold text-gray-600 uppercase">Gesamt</td>
                     <td className="px-4 py-3 text-right text-xs font-bold text-gray-500">{minutesToHours(totalWorked)}</td>
                     {ruleColumns.map(col => {
@@ -333,7 +406,7 @@ function BerechnungTab() {
                         </td>
                       )
                     })}
-                    <td className="px-4 py-3 text-right text-xs font-bold text-emerald-700">
+                    <td className="px-4 py-3 text-right text-xs font-bold text-emerald-700" data-zuschlag="gesamtsumme">
                       {/* §329 Die Summe der Summen — nicht noch einmal aus den Spalten gerechnet (siehe `summeVon`). */}
                       {canSeeAmounts && formatEuros(rows.reduce((s, row) => s + summeVon(row), 0))}
                     </td>

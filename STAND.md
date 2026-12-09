@@ -16,10 +16,10 @@ Zuletzt aktualisiert: **09.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Vor Stufe 7 (Termine und Abstimmungen) stehen drei eigene Funde, die zuerst behoben werden — einer in der Kita, zwei im Lohn (siehe „Als Nächstes") |
-| **Zuletzt fertig** | §329 **Lohn — eine Rundung für jeden Zuschlagsbetrag**: Ein Zuschlag auf einem halben Cent stand je nach Ort mit zwei Beträgen da — in der Abrechnung und der Datei für das Lohnbüro nach der Binärzahl gerundet (1,275 € wurden 1,27 €), auf dem Bildschirm kaufmännisch (1,28 €), und welcher herauskam, hing an der Reihenfolge, in der die Datenbank die Tage lieferte. Jetzt rundet EINE Funktion kaufmännisch: in den Monatsgrundlagen, der Übergabedatei, der Aufteilung steuerfrei/steuerpflichtig und der Zuschlagsübersicht samt ihrer Datei; die Tage werden in fester Reihenfolge gelesen. Dabei gefunden und behoben: Die Übersicht zählte erst zusammen und rundete dann (Nacht 2,58 € + Zulage 5,33 € standen dort als 7,92 €, in der Datei als 7,91 €) — sie nennt jetzt die Summe der Abrechnung; und steuerfrei + steuerpflichtig konnten zusammen einen Cent mehr ergeben als der gezahlte Zuschlag. **Beim Abschluss gemessen und NICHT behoben:** Die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die ausgewiesene Summe (§332, unten beim Lohn). Davor §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **3391/3391 in 76 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2509 Modultests (102 Dateien) · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Aktenfelder 77/77, Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe zu §329: 38 eingebaute Fehler (27 in den Modultests, 10 am laufenden Programm, einer aus §328 wiederholt), alle gefunden — nach der letzten Runde sind nur noch die Kommentarköpfe zweier Dateien umformuliert worden, und die 27 der Modultests sind danach wiederholt; die 303 Gegenproben zu §328 stehen in dessen Eintrag · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub für `b6bb109`: **3391/3391 in 76 Prüfungen, beide Läufe** (102 Dateien Modultests, 2509 Tests bestanden) · live ausgerollt und nachgesehen: Stand `b6bb109`; die Übersicht und die Übergabe (`/api/surcharges`, `/api/lohnuebergabe`) antworten ohne Anmeldung mit 401 — mehr ist von außen nicht zu sehen: Ob live ein Betrag anders dasteht als vorher, zeigt sich erst an einem Betrieb mit einem Zuschlag auf einem halben Cent · **nicht geprüft (§329):** die Zahl im Browser selbst — geprüft sind die Antwort der Schnittstelle, die schreibenden Funktionen und am Quelltext, dass die Seite genau diese benutzt (der Nachzug holt das nach); ein Mensch, der an zwei Standorten arbeitet (§331); eine Aufrollung über den Wechsel der Rundung hinweg; zwei Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und gemessen, aber nicht behoben:** die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe (§332) — und weiter aus Stufe 6, dritter Teil: ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
-| **Als Nächstes** | Zuerst der **Nachzug zu §329**: Die Seite der Zuschlagsübersicht hält „die letzte Anfrage gewinnt" nicht ein und zeigt nach einer gescheiterten Anfrage die Zeilen des vorigen Monats — mit einer Prüfung im Browser, die auch die Zahl auf dem Bildschirm selbst liest. Dann drei eigene Funde, jeder als eigener Schritt, vor jeder neuen Stufe: **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert (aus §328); **§331 Lohn — Bildschirm und Abrechnung wählen das Regelwerk verschieden** (wer in zwei Häusern oder zwei Bundesländern arbeitet, bekommt zwei verschiedene Zuschläge genannt); **§332 Lohn — die Abrechnung geht nicht auf** (Beitragszeilen ergeben nicht die Summe; am halben Cent falsch gerundet — beide gemessen am 09.12.2026). Danach Stufe 7: Termine und Abstimmungen |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Vor Stufe 7 (Termine und Abstimmungen) stehen vier eigene Funde, die zuerst behoben werden — einer in der Kita, zwei im Lohn, einer quer durch die älteren Seiten (siehe „Als Nächstes") |
+| **Zuletzt fertig** | §329 (Nachzug) **Die Zuschlagsübersicht im Browser**: Was §329 an der Schnittstelle und am Quelltext belegt hatte, liest jetzt eine Prüfung im Browser — und beim ersten Öffnen standen drei ältere Fehler der Seite da, die behoben sind: Nach einem schnellen Monatswechsel konnten die Zeilen des einen Monats unter der Überschrift des anderen stehen (und so in die Datei gehen); ohne Netz blieben die alten Zeilen stehen, bei einem Fehler des Servers hieß es „keine Zeiterfassungsdaten"; und unter den Spalten standen nicht die Summen der Zellen darüber. Davor §329 **Lohn — eine Rundung für jeden Zuschlagsbetrag**: Ein Zuschlag auf einem halben Cent stand je nach Ort mit zwei Beträgen da — in der Abrechnung und der Datei für das Lohnbüro nach der Binärzahl gerundet (1,275 € wurden 1,27 €), auf dem Bildschirm kaufmännisch (1,28 €), und welcher herauskam, hing an der Reihenfolge, in der die Datenbank die Tage lieferte. Jetzt rundet EINE Funktion kaufmännisch: in den Monatsgrundlagen, der Übergabedatei, der Aufteilung steuerfrei/steuerpflichtig und der Zuschlagsübersicht samt ihrer Datei; die Tage werden in fester Reihenfolge gelesen. Dabei gefunden und behoben: Die Übersicht zählte erst zusammen und rundete dann (Nacht 2,58 € + Zulage 5,33 € standen dort als 7,92 €, in der Datei als 7,91 €) — sie nennt jetzt die Summe der Abrechnung; und steuerfrei + steuerpflichtig konnten zusammen einen Cent mehr ergeben als der gezahlte Zuschlag. **Beim Abschluss gemessen und NICHT behoben:** Die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die ausgewiesene Summe (§332, unten beim Lohn). Davor §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **3391/3391 in 76 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2510 Modultests (102 Dateien) · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Zuschlagsübersicht 34/34 (neu), Kita-Aktenfelder 77/77, Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe zum Nachzug: 23 eingebaute Fehler (22 am Browser, einer am Modultest), auf dem endgültigen Stand alle gefunden — in der ersten Runde blieben zwei unentdeckt (der Zweig für „die Anfrage selbst scheitert": ohne Netz antwortet im Browser sonst der eingebaute Dienst); die Prüfung stellt den Fall jetzt in einem zweiten Fenster her. Ein Neustart des Containers hat die zweite Runde bei der letzten Gegenprobe abgeschossen und deren Fehler im Quelltext stehen lassen — bemerkt, zurückgestellt, die Gegenprobe wiederholt; der Läufer stellt seither selbst zurück · die 38 Gegenproben zu §329 und die 303 zu §328 stehen in deren Einträgen · der Rechendienst ist unverändert (237 Tests bestanden, zuletzt gelaufen zu §329) · der automatische Lauf auf GitHub und der Stand live: stehen im Nachtrag zu diesem Schritt (ein eigener Commit, sobald beides nachgesehen ist) · **nicht geprüft (Nachzug):** ein echtes Telefon oder Tablet (gemessen in 1280 Punkten Breite); eine wirklich langsame Leitung (hergestellt ist die Reihenfolge der Antworten, nicht ihre Dauer); ein Betrieb mit vielen Häusern; ob andere ältere Seiten dieselben Fehler haben (§333, grob gezählt, nicht gelesen); der zweite Fall von „ohne Netz" auf den Seiten der Kita-Edition — **und eine Frage an dich:** ob die Standortleitung Löhne sehen darf (`DEINE-LISTE.md`) · **nicht geprüft (§329):** die Zahl im Browser selbst — geprüft sind die Antwort der Schnittstelle, die schreibenden Funktionen und am Quelltext, dass die Seite genau diese benutzt (der Nachzug holt das nach); ein Mensch, der an zwei Standorten arbeitet (§331); eine Aufrollung über den Wechsel der Rundung hinweg; zwei Fragen an den Steuerberater (`DEINE-LISTE.md`) — **und gemessen, aber nicht behoben:** die Abrechnung selbst rundet weiter mit der alten Zeile, und ihre Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe (§332) — und weiter aus Stufe 6, dritter Teil: ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
+| **Als Nächstes** | Vier eigene Funde, jeder als eigener Schritt, vor jeder neuen Stufe — in der Reihenfolge des möglichen Schadens, nicht der Nummern: **§332 Lohn — die Abrechnung geht nicht auf** (die Beitragszeilen ergeben bei rund jedem dritten krummen Brutto nicht die Summe; am halben Cent wird falsch gerundet — beide gemessen am 09.12.2026); **§331 Lohn — Bildschirm und Abrechnung wählen das Regelwerk verschieden** (wer in zwei Häusern oder zwei Bundesländern arbeitet, bekommt zwei verschiedene Zuschläge genannt); **§333 ältere Seiten nach den Grundsätzen aus §318 durchsehen** (zuerst die Abrechnungen eines Monats, wo die Zeilen des falschen Monats am teuersten wären); **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert (selten: zwei Menschen im selben Augenblick). Danach Stufe 7: Termine und Abstimmungen |
 | **Danach** | Stufe 8–11 (Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
@@ -197,19 +197,12 @@ Nach Dringlichkeit, nicht nach Bereich.
        Geschrieben, bevor ich nachgesehen hatte, wie die Abrechnung selbst
        rundet. Nachgemessen: mit der alten Zeile (§332). Der Satz nennt jetzt,
        wer die Funktion benutzt und wer noch nicht
-  - **Beim Nachsehen gefunden und NOCH OFFEN — der Nachzug ist der nächste
-    Schritt:** Die Seite der Zuschlagsübersicht hält „die letzte Anfrage
-    gewinnt" nicht ein: Wer zweimal schnell den Monat wechselt, kann die
-    Zeilen des einen Monats unter der Überschrift des anderen sehen — und sie
-    so in die Datei „Übersicht" schreiben. Und scheitert die Anfrage, bleiben
-    die Zeilen des vorigen Monats stehen (ohne Netz) oder es heißt „für
-    diesen Monat gibt es keine Zeiterfassungsdaten" (bei einem Fehler des
-    Servers) — beides stimmt dann nicht. Gelesen am Code, nicht nachgestellt;
-    es ist älter als dieser Schritt. Mit dem Nachzug kommt eine Prüfung im
-    Browser, die auch die Zahl auf dem Bildschirm selbst liest
-  - **Nicht geprüft:** die Zahl im Browser selbst — geprüft sind die Antwort
-    der Schnittstelle, die Funktionen, die den Betrag schreiben, und am
-    Quelltext, dass die Seite genau diese benutzt; ein Mensch, der an zwei
+  - **Beim Nachsehen gefunden — behoben im Nachzug (der nächste Eintrag):**
+    Die Seite der Zuschlagsübersicht hielt „die letzte Anfrage gewinnt" nicht
+    ein und ließ nach einer gescheiterten Anfrage die Zeilen des vorigen
+    Monats stehen
+  - **Nicht geprüft:** ~~die Zahl im Browser selbst~~ (nachgeholt im
+    Nachzug); ein Mensch, der an zwei
     Standorten arbeitet (das Haus der Prüfung hat eigene Beschäftigte an
     EINEM Standort — siehe §331); eine Aufrollung über den Wechsel der
     Rundung hinweg (oben beschrieben, nicht nachgestellt); die beiden Fragen
@@ -217,6 +210,80 @@ Nach Dringlichkeit, nicht nach Bereich.
     gerundet (kann einen halben Cent über der rechnerischen Grenze liegen),
     und er wird aus Stunden gebildet, die auf zwei Stellen gerundet sind
     (von 1,28 € Nachtzuschlag zu genau 25 % werden 0,02 € versteuert)
+- [x] ~~**Die Zuschlagsübersicht im Browser**~~ ✅ §329 (Nachzug) — §329
+      hatte „der Bildschirm nennt denselben Cent" an der Schnittstelle und am
+      Quelltext belegt. Jetzt liest eine Prüfung die Zahl im Browser. Beim
+      ersten Öffnen standen drei Fehler der Seite da, alle älter als §329 —
+      behoben:
+  - **Die letzte Anfrage gewinnt.** Wer zweimal schnell den Monat wechselte,
+    bekam zwei Antworten, und die Tabelle zeigte die, die zuletzt ankam: die
+    Zeilen des einen Monats unter der Überschrift des anderen. Der Knopf
+    „Übersicht" schrieb sie so in eine Datei, die den Namen des anderen
+    Monats trug
+  - **Zum neuen Monat gehört nichts vom alten.** Die Zeilen — und mit ihnen
+    die Knöpfe für beide Dateien — und die Hinweise zur Übergabe blieben
+    stehen, bis die Antwort kam. Jetzt steht bis dahin nichts da
+  - **Ein Fehler sieht aus wie ein Fehler.** Ohne Netz blieben die Zeilen des
+    vorigen Monats stehen; bei einem Fehler des Servers hieß es „für diesen
+    Monat gibt es keine Zeiterfassungsdaten". Jetzt stehen der Grund da und
+    ein zweiter Versuch. Und kommt die Prüfung, ob der Übergabe ans Lohnbüro
+    etwas fehlt, nicht zustande, sagt die Seite das — vorher hieß „nicht
+    erreichbar" dasselbe wie „nichts zu bemängeln"
+  - **Die Fußzeile.** Unter einer Spalte stand die gerundete Summe der
+    UNGERUNDETEN Beträge, darüber stehen gerundete Zellen: 8,48 + 1,28 + 1,28
+    + 2,58 + 2,83 € standen über 16,43 €. Jetzt 16,45 € — die Summe dessen,
+    was darüber steht
+  - **Dieselbe feste Reihenfolge wie in der Abrechnung** beim Lesen der
+    Zeiten; die Übersicht sortierte nur nach dem Datum
+  - **Was bleibt, wie es ist — und warum:** Hat EIN Mensch zwei Regeln
+    derselben Art (zweimal 2,825 €), stehen in seinen Zellen 2,83 € und
+    2,83 €, und seine Summe ist 5,65 € — je Zuschlagsart gerundet, wie in der
+    Abrechnung und in der Datei für das Lohnbüro. Die Spaltensummen ergeben
+    dann einen Cent mehr als die Gesamtsumme rechts. Die Zellen sind je
+    Regel, die Abrechnung kennt nur die Art; die Prüfung hält den Fall mit
+    Zahlen fest, damit ihn niemand „repariert", indem er die Summe aus den
+    Zellen bildet
+  - **Gesehen und NICHT geändert — eine Frage an dich** (`DEINE-LISTE.md`,
+    „Darf die Standortleitung Löhne sehen?"): Die Seite blendet die Beträge
+    für die Standortleitung aus („Nur Unternehmensebene"); die Antwort des
+    Servers enthält sie trotzdem, und aus Betrag, Minuten und Prozentsatz
+    lässt sich der Stundenlohn jedes Menschen zurückrechnen (gemessen im
+    Beispielbetrieb: acht von acht). Ich hielt das zuerst für ein Leck und
+    wollte es schließen — und habe dann nachgesehen, was diese Rolle sonst
+    darf: Sie liest und ändert die Lohn-Stammdaten ihres Hauses und sieht
+    dessen Abrechnungen. Das Programm gibt also zwei Antworten auf dieselbe
+    Frage. Welche gilt, entscheide nicht ich; geschlossen ist nichts
+  - **Nachweis:** 2510 Modultests (einer neu: die Übersicht liest in derselben festen Reihenfolge wie die Abrechnung) · die neue Browser-Prüfung `browser/zuschlagsuebersicht.mjs` 34/34 gegen den fertigen Bau, mit eigenem Betrieb: Tabelle, Fußzeile und die Datei „Übersicht" nennen 8,48 · 1,28 · 1,28 · 7,91 · 5,65 €, unter den Spalten 16,45 · 5,33 · 2,83 €, gesamt 24,60 € — und die alte Rechnung der Seite ergäbe an denselben Daten 7,92, 16,43 und 24,59 € (als Gegenprobe im Lauf); die zurückgehaltene ANTWORT; ohne Netz in beiden Fällen; die Bildschirmfotos angesehen · Gesamtlauf 3391/3391 in 76 Prüfungen, frische Datenbank, Produktionsmodus; dreizehn Browser-Prüfungen gegen denselben Bau grün · 23 Gegenproben, auf dem endgültigen Stand alle gefunden (22 am Browser, eine am Modultest) · GitHub und live: Zeile „Nachweisstand" oben
+  - **Vier eigene Fehler:**
+    1. **„Auf dem Bildschirm" behauptet, ohne die Seite zu öffnen.** §329
+       stützte sich auf die Schnittstelle und einen Wächter am Quelltext. Der
+       sagt, dass eine Zeile dasteht — nicht, was die Seite daraus macht,
+       wenn zwei Antworten in der falschen Reihenfolge kommen. Die drei
+       Fehler oben konnte keiner dieser Belege sehen
+    2. **Ein Fall, der eine Gegenprobe nichts gefragt hätte.** In meinem
+       ersten Aufbau war die Summe der Spalten gleich der Summe der Summen
+       (beide 18,95 €) — ob die Gesamtsumme aus den einen oder den anderen
+       gebildet wird, hätte niemand gemerkt. Aufgefallen beim Aufschreiben
+       der Gegenproben, vor dem Lauf; seither gibt es den Menschen mit zwei
+       Regeln einer Art
+    3. **Zwei Gegenproben blieben in der ersten Runde unentdeckt.** Der Zweig
+       für „die Anfrage selbst scheitert" war ausgebaut, einmal für die
+       Zeilen, einmal für die Prüfung der Übergabe — und die Prüfung blieb
+       grün. Sie hatte den Fall nie hergestellt: Ohne Netz antwortet im
+       Browser der eingebaute Dienst an Stelle des Servers (503 mit dem
+       Kennwort `offline`), die Anfrage der Seite scheitert gar nicht. Jetzt
+       gibt es ein zweites Fenster, in dem dieser Dienst nicht anläuft
+    4. **Seit dem 01.11.2026 stand in der Prüfung `v` der Satz „ausgerechnet
+       dieser Rolle sind die Beträge vorbehalten" — und daneben ein Check,
+       der nur fragt, OB die Standortleitung eine Antwort bekommt, nicht, was
+       darin steht.** Ich hatte die Absicht aufgeschrieben und die Adresse
+       nie daraufhin angesehen. Daraus ist die Frage oben geworden
+  - **Nicht geprüft:** ein echtes Telefon oder Tablet (gemessen ist die
+    Seite in 1280 Punkten Breite; die Tabelle ist breit); eine wirklich
+    langsame Leitung — hergestellt ist die REIHENFOLGE der Antworten, nicht
+    ihre Dauer; ein Betrieb mit vielen Häusern und Hunderten von Zeilen; ob
+    andere Seiten des Lohns dieselben drei Fehler haben (nicht durchgesehen —
+    diese Seite ist älter als die Grundsätze aus §318, andere auch)
 - [ ] **Die Abrechnung geht nicht auf — die Beitragszeilen ergeben nicht
       die Summe, und am halben Cent wird falsch gerundet** (§332). Gefunden
       am 09.12.2026 beim Abschluss von §329, gemessen an der echten
@@ -1110,7 +1177,7 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       Beim Abschluss sind zwei weitere Funde in der Lohnrechnung dazugekommen
       (§331, §332) — sie stehen dort als offen
 - [ ] **Eine Zeile ohne Kind — wenn ein Kind restlos entfernt wird, während
-      jemand etwas dazu speichert** (§330, als Nächstes). `kindRestlosEntfernen` löscht, was zu dem
+      jemand etwas dazu speichert** (§330). `kindRestlosEntfernen` löscht, was zu dem
       Kind gehört, und dann das Kind. Speichert im selben Augenblick jemand
       einen Kontakt, eine Abmeldung oder eine Gruppenzuordnung dazu, kann die
       Zeile NACH dem Löschen entstehen und bleibt dann ohne Kind liegen — in
@@ -1211,6 +1278,34 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
       Abnahme, als eine Paketzuordnung mitten in einem laufenden Plan scheiterte
 
 ### Sonst offen
+- [ ] **Ältere Seiten halten die Grundsätze aus §318 nicht ein — nicht
+      durchgesehen** (§333). Die Zuschlagsübersicht zeigte nach einem
+      schnellen Monatswechsel die Zeilen des falschen Monats und nach einem
+      Fehler „keine Daten" (behoben im Nachzug zu §329). Sie ist älter als die
+      Grundsätze — andere Seiten auch. Grob gezählt am 09.12.2026, mit einem
+      Suchmuster und NICHT gelesen: 120 Seiten und Bausteine laden in einem
+      Effekt, 17 davon haben irgendeine Marke gegen verspätete Antworten.
+      Ohne Marke und mit Monats- oder Zeitraumwahl sind es rund zwei Dutzend
+      Seiten, darunter die Abrechnungen eines Monats (`/admin/payroll`, mit
+      Freigabe), die Zeiterfassung und die Auswertungen. Ob ein schneller
+      Wechsel dort wirklich zwei Antworten erzeugt, weiß ich je Seite erst
+      nach dem Lesen. Zuerst die Abrechnung: Dort wären die Zeilen des
+      falschen Monats am teuersten
+- [ ] **„Ohne Netz" ist in den Browser-Prüfungen der Kita-Edition nur zur
+      Hälfte geprüft.** Im Browser gibt es zwei Fälle: Der eingebaute Dienst
+      fängt die gescheiterte Anfrage ab und antwortet mit 503 und dem Kennwort
+      `offline` — oder es gibt ihn nicht (erster Besuch, privates Fenster),
+      und die Anfrage der Seite scheitert selbst. Sechs Browser-Prüfungen
+      (Aktenfelder, Bedarf, Gruppenbuch, Kinderakte, Nachweise, Rückblick)
+      stellen den ersten Fall her, keine den zweiten. Ob jede dieser Seiten
+      den zweiten richtig beantwortet, ist damit ungeprüft. Gezählt, nicht
+      gelesen: Zehn Bausteine der Kita setzen für diesen Fall den Satz „Keine
+      Verbindung"; sechs weitere, die ebenfalls laden, benutzen ihn nicht
+      (Gruppenliste, Kinderverwaltung, Einstellungen, Fristen, Leitung,
+      Türschilder) — ob sie den Fall anders beantworten oder gar nicht, weiß
+      ich erst nach dem Lesen. Aufgefallen am 09.12.2026 an zwei unentdeckten
+      Gegenproben (Nachzug zu §329); die Vorlage für den zweiten Fall steht
+      in `browser/zuschlagsuebersicht.mjs`, Abschnitt 8
 - [x] ~~**Der echte Schriftzug im Logo**~~ ✅ §186 — in `public/brand/` lag ein
       ANDERER Schriftzug als der, den das Haus benutzt: dünnere, schmalere
       Buchstaben, rundes O, kein Punkt. Der echte ist deutlich schwerer und

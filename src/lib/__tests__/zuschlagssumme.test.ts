@@ -129,4 +129,11 @@ describe('§329 Kein Betrag der Zuschlagskette wird mehr von Hand gerundet', () 
     const monat = readFileSync(join(process.cwd(), 'src/lib/payroll-monat.ts'), 'utf8')
     expect(monat).toMatch(/clockOut: \{ not: null \} \},[\s\S]{0,400}orderBy: \[\{ date: 'asc' \}, \{ clockIn: 'asc' \}, \{ id: 'asc' \}\]/)
   })
+
+  it('… und in der Übersicht in DERSELBEN — nicht nur nach dem Datum', () => {
+    const uebersicht = readFileSync(join(process.cwd(), 'src/app/api/surcharges/route.ts'), 'utf8')
+    const abfrage = uebersicht.slice(uebersicht.indexOf('prisma.timeLog.findMany('), uebersicht.indexOf('const employeeIds'))
+    expect(abfrage).toContain("orderBy: [{ date: 'asc' }, { clockIn: 'asc' }, { id: 'asc' }],")
+    expect(abfrage).not.toContain("orderBy: { date: 'asc' }")
+  })
 })
