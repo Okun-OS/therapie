@@ -1529,6 +1529,45 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: die Abstimmungen — sechs Dinge, die ich gesetzt habe
+
+Der zweite Teil von Stufe 7 ist zur Hälfte gebaut: Die Regeln und der Server
+stehen und sind geprüft. **Zu sehen ist davon noch nichts** — die Maske der
+Leitung und die Seite der Eltern sind der nächste Schritt.
+
+Gemeint ist: Die Leitung fragt die Eltern eines Hauses oder einzelner Gruppen
+etwas zum Ankreuzen — „Wer kommt zum Sommerfest?", „Wer backt einen Kuchen?"
+— mit einem letzten Tag zum Antworten. Sechs Dinge habe ich dabei festgelegt,
+ohne dass du sie entschieden hättest:
+
+- [ ] **Nur Ankreuzen, kein Freitext.** In einem Textfeld unter „Kommt Ihr
+      Kind mit?" stünden nach einer Woche Allergien und Familienverhältnisse.
+      Wer etwas dazusagen will, schreibt der Einrichtung eine Nachricht.
+- [ ] **Eine Antwort je Kind, nicht je Elternteil.** Zwei Sorgeberechtigte
+      teilen sich die Antwort; es gilt, was zuletzt gespeichert wurde.
+- [ ] **Nur die Leitung sieht die Antworten — die Fachkraft nicht.** Anders
+      als bei den Terminen, weil in einer Antwort etwas über ein Kind steht.
+      Wenn die Gruppenleitung die Liste „wer kommt mit" selbst sehen soll, ist
+      das eine kleine Änderung — sag es mir.
+- [ ] **Eltern sehen keine Ergebnisse** — nur die eigene Antwort. Also auch
+      nicht „12 von 20 kommen".
+- [ ] **90 Tage nach dem letzten Tag wird gelöscht**, die Abstimmung mit
+      ihren Antworten. Die Zahl steht in keinem Gesetz — ich habe sie gesetzt.
+- [ ] **Es geht keine Nachricht hinaus**, wenn eine Abstimmung neu ist, und
+      keine Erinnerung vor dem letzten Tag. Eltern erfahren davon, wenn sie
+      nachsehen. Eine E-Mail „Neue Abstimmung" wäre das Erste, was ich
+      nachbauen würde.
+
+Zum Wissen:
+
+- **Die Leitung kann für ein Kind eintragen**, was ihr an der Tür gesagt
+  wurde — auch nach dem letzten Tag. Bei den Eltern steht dann, dass die
+  Einrichtung es eingetragen hat.
+- **Ab der ersten Antwort stehen die Fragen fest.** Titel, Beschreibung und
+  der letzte Tag lassen sich weiter ändern.
+- **Eine Frage kann an einer früheren hängen** („Was soll es essen?" nur bei
+  „Ja") — eine Stufe tief, nicht tiefer.
+
 ### 🟢 Kita-Edition: die Termine — fünf Dinge, die ich gesetzt habe
 
 Stufe 7 hat begonnen: Die Termine der Einrichtung sind gebaut.

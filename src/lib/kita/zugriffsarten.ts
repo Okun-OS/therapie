@@ -54,6 +54,11 @@ export const ZUGRIFFSARTEN = {
     leitung: 'Abgleich mit den Betreuungszeiten geöffnet',
     eltern: 'Der Abgleich der Anwesenheit mit den Betreuungszeiten wurde geöffnet',
   },
+  // §348 Die Antworten einer Abstimmung — eine Liste mit Kindern wie die anderen.
+  abstimmung: {
+    leitung: 'Antworten einer Abstimmung geöffnet',
+    eltern: 'Die Antworten einer Abstimmung wurden geöffnet',
+  },
 } as const satisfies Record<string, { leitung: string; eltern: string }>
 
 export type Zugriffsart = keyof typeof ZUGRIFFSARTEN

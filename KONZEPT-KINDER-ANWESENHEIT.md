@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7); die Abstimmungen folgen.* |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7). Von den Abstimmungen stehen Regeln, Schnittstellen und Löschkonzept (§348, §12.1.8); die Oberfläche folgt.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -2030,6 +2030,65 @@ den alle Eltern der Gruppe lesen.
 Dabei ist aufgefallen, dass sie sich derzeit in keiner Maske eintragen
 lassen (§347 in `STAND.md`) — und dass an der Antwort eine Entscheidung
 hängt: Ist eine Schließzeit immer Urlaub für das Team?
+
+### 12.1.8 Die Abstimmungen — was sie sind, wem die Antwort gehört, wer sie sieht
+
+Gebaut in §348: die Regeln, die Schnittstellen und das Löschkonzept. Die
+Oberfläche — die Maske der Leitung und die Seite der Eltern — folgt als
+eigener Schritt.
+
+**Was eine Abstimmung ist.** Eine Frage der Einrichtung an die Eltern eines
+Hauses oder einzelner Gruppen — „Wer kommt zum Sommerfest?", „Wer backt einen
+Kuchen?" — mit einem letzten Tag zum Antworten. Bis zu zehn Fragen, jede zum
+Ankreuzen (eine Möglichkeit oder mehrere), auf Wunsch als Pflicht. Eine Frage
+kann an einer früheren hängen („Was soll es essen?" nur bei „Ja") — eine
+Stufe tief. **Es gibt keinen Freitext.** Was Eltern frei schreiben wollen,
+gehört in die Nachricht an die Einrichtung; in einem Textfeld unter „Kommt
+Ihr Kind mit?" stünden nach einer Woche Allergien und Familienverhältnisse —
+an einer Stelle, an der sie niemand erwartet und die eine eigene Frist hat.
+
+**Wem die Antwort gehört.** Dem Kind, nicht dem Elternteil: je Kind und
+Abstimmung EINE Antwort. Zwei Sorgeberechtigte teilen sie sich; es gilt, was
+zuletzt gespeichert wurde, und die andere Person sieht, dass schon
+geantwortet ist. Die Leitung kann für ein Kind eintragen, was ihr an der Tür
+gesagt wurde — auch nach dem letzten Tag; bei den Eltern steht dann, dass die
+Einrichtung es eingetragen hat. Anonyme Abstimmungen gibt es damit nicht.
+
+**Wen sie betrifft — der Stichtag.** Solange die Abstimmung läuft, zählt
+heute: das Haus des Kindes, seine Gruppe heute, und dass es betreut wird.
+Ist sie beendet, zählt ihr letzter Tag. Wechselt ein Kind während der
+Abstimmung die Gruppe, betrifft sie es nicht mehr; eine schon gegebene
+Antwort bleibt bei der Leitung stehen (als „betrifft das Kind nicht mehr"),
+zählt nicht mit und lässt sich von ihr zurücknehmen.
+
+**Wer was sieht.**
+
+| | sieht | schreibt |
+|---|---|---|
+| Leitung, Träger | die Abstimmungen ihrer Häuser, je Kind die Antwort, die Auszählung — das Öffnen der Antworten steht im Zugriffsprotokoll | anlegen, ändern, löschen; für ein Kind eintragen oder zurücknehmen |
+| Fachkraft | nichts | nichts |
+| Eltern | die Abstimmungen, die ein eigenes Kind betreffen, und die eigene Antwort — keine Zahlen, keine Antworten anderer | antworten und zurücknehmen, solange die Abstimmung läuft |
+
+Anders als bei den Terminen sieht die Fachkraft hier nichts: In einer Antwort
+steht etwas über ein Kind („kommt nicht mit"). Das ist gesetzt, nicht
+entschieden — es steht in `DEINE-LISTE.md`.
+
+**Ab der ersten Antwort stehen Fragen und Gruppen fest.** Sonst stünde eine
+Antwort unter einer Frage, die so nie gestellt wurde. Titel, Beschreibung und
+der letzte Tag bleiben änderbar — auch, um eine beendete Abstimmung noch
+einmal zu öffnen.
+
+**Die Frist.** 90 Tage nach dem letzten Tag gehen die Abstimmung und ihre
+Antworten. Kürzer als bei den Terminen (365 Tage), weil hier Angaben über
+Kinder stehen und die Antwort auf „Wer kommt zum Sommerfest?" im Herbst
+niemand mehr braucht. Vorher gehen die Antworten eines Kindes mit dem Kind
+(Ende seiner Aufbewahrung, restloses Entfernen) und alle mit dem Träger. In
+der Auskunft über ein Kind stehen sie in Worten: wonach gefragt war, was
+angekreuzt ist, wer es eingetragen hat (Eltern oder Einrichtung) und wann.
+
+**Was nicht dazugehört.** Eine Nachricht an die Eltern, wenn eine Abstimmung
+neu ist; eine Erinnerung vor dem letzten Tag; Ergebnisse für Eltern;
+Freitext.
 
 ### 12.2 Offen geblieben
 

@@ -714,6 +714,33 @@ const KINDER_ZWECKE: Record<string, {
         + 'nur Termine, die die Leitung für Eltern freigegeben hat',
     ],
   },
+  /*
+   * §348 Die Abstimmungen. Die Fragen sind eine Mitteilung der Einrichtung wie
+   * ein Termin; die Antworten sind Angaben je Kind — betroffen sind das Kind
+   * und die Sorgeberechtigten, die für es antworten.
+   */
+  abstimmungen: {
+    zweck:
+      'Organisation des Betriebs der Einrichtung: Die Leitung fragt die '
+      + 'Sorgeberechtigten eines Hauses oder einzelner Gruppen etwas zum '
+      + 'Ankreuzen — wer zu einem Fest kommt, welcher Tag für den Elternabend '
+      + 'passt — und sieht je Kind, was geantwortet wurde.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag — Abstimmung des '
+      + 'Betriebs mit den Sorgeberechtigten) und Art. 6 Abs. 1 lit. f DSGVO '
+      + '(berechtigtes Interesse an der Planung). Die Teilnahme ist freiwillig; '
+      + 'gefragt wird zum Ankreuzen, nicht in freiem Text, und nicht nach '
+      + 'besonderen Kategorien (Art. 9 DSGVO).',
+    betroffene:
+      'Kinder der Einrichtung und ihre Sorgeberechtigten (die Antwort je Kind); '
+      + 'Beschäftigte (wer die Abstimmung angelegt und zuletzt geändert hat, '
+      + 'und wer eine Antwort für Eltern eingetragen hat).',
+    empfaenger: [
+      'Die Leitung der Einrichtung — Fragen und Antworten',
+      'Die Sorgeberechtigten des Kindes — die Fragen und die Antwort für das eigene Kind, '
+        + 'nichts über andere Kinder',
+    ],
+  },
   elternzugang: {
     zweck:
       'Sorgeberechtigte melden die Anwesenheit ihres Kindes selbst, tragen '

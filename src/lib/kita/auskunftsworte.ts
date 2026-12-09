@@ -50,6 +50,9 @@ const FELDNAMEN: Record<string, string> = {
   // §328 Die weiteren Angaben in der Akte.
   angabe: 'Angabe', eintrag: 'Eintrag', besondersGeschuetzt: 'Besonders geschützt (Art. 9 DSGVO)',
   grundlage: 'Beruht auf', einwilligungAm: 'Einwilligung erteilt am',
+  // §348 Die Antworten auf Abstimmungen.
+  abstimmung: 'Abstimmung', antworten: 'Antwort',
+  beantwortetDurch: 'Eingetragen durch', beantwortetAm: 'Zuletzt geändert am',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */
@@ -81,6 +84,7 @@ const WERTE: Record<string, Record<string, string>> = {
     eingeladen: 'eingeladen, noch nicht angenommen',
     keiner: 'keiner',
   },
+  beantwortetDurch: { eltern: 'Eltern', einrichtung: 'die Einrichtung' },
   'meldungen.art': { nicht_erschienen: 'Das Kind war zur erwarteten Zeit nicht da' },
   'meldungen.antwort': { spaeter: 'Das Kind kommt später', abgemeldet: 'Für den Tag abgemeldet' },
 }

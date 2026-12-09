@@ -3567,6 +3567,68 @@ model KitaTermin {
   @@index([locationId, datum])
 }
 
+/// §348 Eine Abstimmung der Einrichtung: „Wer kommt zum Sommerfest?", „Welcher
+/// Tag passt fuer den Elternabend?".
+///
+/// Die FRAGE gilt einem Haus oder einzelnen Gruppen — wie ein Termin (§346),
+/// und mit derselben Regel: nichts ueber ein einzelnes Kind im Text. Die
+/// ANTWORTEN sind dagegen Angaben je Kind; sie stehen in einer eigenen
+/// Tabelle (`KindAbstimmungsantwort`) und in der Auskunft ueber das Kind.
+///
+/// Die Fragen liegen als EIN Feld an der Abstimmung, nicht als Zeilen: Sie
+/// werden nur zusammen gelesen und geschrieben, und sobald eine Antwort da
+/// ist, aendern sie sich nicht mehr (`abstimmungsdaten.ts`). Ihre Form prueft
+/// `kita/abstimmung.ts` bei jedem Speichern.
+model KitaAbstimmung {
+  id           String   @id @default(cuid())
+  customerId   String
+  locationId   String
+  /// Die Gruppen, deren Eltern gefragt sind. Leer heisst: das ganze Haus.
+  unitIds      String[] @default([])
+  titel        String
+  beschreibung String?
+  /// [{ id, text, art: eine|mehrere, pflicht, optionen: [{ id, text }], wenn: { frage, option } | null }]
+  fragen       Json
+  /// Der letzte Tag, an dem Eltern antworten koennen. Daran haengt auch, wann
+  /// die Abstimmung mit ihren Antworten geloescht wird.
+  bisTag       String
+  angelegtVon  String
+  geaendertVon String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([customerId, bisTag])
+  @@index([locationId, bisTag])
+}
+
+/// §348 Was fuer EIN Kind auf eine Abstimmung geantwortet wurde.
+///
+/// Je Kind und Abstimmung hoechstens eine Zeile: Sorgeberechtigte teilen sich
+/// die Antwort, die juengere Eingabe ersetzt die aeltere. `quelle` sagt, WIE
+/// sie entstand (eltern | einrichtung) — die Leitung kann fuer Eltern ohne
+/// Zugang eintragen, was sie an der Tuer gesagt haben.
+///
+/// Ein Datum des Kindes: steht im Katalog (`kita/loeschkonzept.ts`), in der
+/// Auskunft, und geht mit der Abstimmung, mit dem Kind und mit dem Traeger.
+model KindAbstimmungsantwort {
+  id             String   @id @default(cuid())
+  customerId     String
+  abstimmungId   String
+  kindId         String
+  /// { <Kennung der Frage>: [<Kennung der Moeglichkeit>, …] } — nur Fragen, die gestellt waren.
+  antworten      Json
+  /// eltern | einrichtung
+  quelle         String
+  /// Das Konto, das zuletzt geantwortet oder eingetragen hat.
+  beantwortetVon String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([abstimmungId, kindId])
+  @@index([kindId])
+  @@index([customerId])
+}
+
 /// §307 Dass ein Kind an einem Tag nicht erschienen ist — und was die Eltern
 /// darauf geantwortet haben.
 ///

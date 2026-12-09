@@ -153,7 +153,9 @@ describe('Vollständigkeit des Katalogs', () => {
     expect(fehlend).toEqual([
       // §327 `KindBetreuungsstand`: frühere Fassungen der Betreuungszeiten.
       // §328 `KindAktenwert`: die Einträge in den freien Feldern des Trägers.
-      'Kind', 'KindAbwesenheit', 'KindAktenwert', 'KindAufenthalt', 'KindBetreuungsstand', 'KindBetreuungszeit',
+      // §348 `KindAbstimmungsantwort`: was für ein Kind auf eine Abstimmung geantwortet wurde.
+      'Kind', 'KindAbstimmungsantwort', 'KindAbwesenheit', 'KindAktenwert', 'KindAufenthalt', 'KindBetreuungsstand',
+      'KindBetreuungszeit',
       // §307 `KindMeldung` kam mit Stufe 2 dazu — und genau diese Prüfung
       // wurde rot, bevor es im Katalog stand.
       'KindGruppe', 'KindKontakt', 'KindMeldung',

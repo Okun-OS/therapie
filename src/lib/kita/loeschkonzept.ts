@@ -49,6 +49,8 @@ import { zeitenAus } from './betreuungszeit'
 import { wertText, type Feldart } from './aktenfelder'
 import { aktenfelderSperren } from './aktenfelderdaten'
 import { TERMIN } from './termine'
+import { ABSTIMMUNG, antwortAus, antwortInWorten } from './abstimmung'
+import { abstimmungenSperren, fragenAus } from './abstimmungsdaten'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -225,6 +227,27 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'die Frist ist gesetzt, nicht aus einem Gesetz hergeleitet.',
   },
   {
+    id: 'abstimmungen',
+    bezeichnung: 'Antworten auf Abstimmungen',
+    beschreibung: 'Was für Ihr Kind auf eine Abstimmung der Einrichtung geantwortet wurde — zum Beispiel, ob es '
+      + 'zum Sommerfest kommt —, wann, und ob Sie es waren oder die Einrichtung es für Sie eingetragen hat.',
+    /*
+     * §348 Die ABSTIMMUNG selbst (`KitaAbstimmung`) hängt an Haus und Gruppen
+     * wie ein Termin und steht in keiner Auskunft; die ANTWORT ist ein Datum
+     * des Kindes und steht hier. Sie geht auf vier Wegen: mit der Abstimmung
+     * (von der Leitung gelöscht oder nach der Frist vom täglichen Lauf), mit
+     * dem Kind, und mit dem Träger.
+     */
+    modelle: ['KindAbstimmungsantwort'],
+    behandlung: 'loeschen',
+    wann: `${ABSTIMMUNG.aufbewahrungTage} Tage nach dem letzten Tag, an dem geantwortet werden konnte — zusammen mit `
+      + 'der Abstimmung. Löscht die Einrichtung die Abstimmung vorher, sind die Antworten sofort weg.',
+    begruendung:
+      'Eine Antwort hat ihren Zweck erfüllt, wenn der Anlass vorbei ist, nach dem gefragt wurde. Drei Monate '
+      + 'bleibt sie stehen, damit die Einrichtung noch nachsehen kann, wer zugesagt hatte; eine Pflicht, sie '
+      + 'aufzubewahren, gibt es nicht — die Frist ist gesetzt, nicht aus einem Gesetz hergeleitet.',
+  },
+  {
     id: 'elternzugang',
     bezeichnung: 'Eltern-Zugänge',
     beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
@@ -316,6 +339,9 @@ export interface Aufraeumbericht {
   meldungenGeloescht: number
   /** §346 Termine, deren letzter Tag länger als die Frist zurückliegt. */
   termineGeloescht: number
+  /** §348 Abstimmungen, deren letzter Tag länger als die Frist zurückliegt — und die Antworten, die mit ihnen gingen. */
+  abstimmungenGeloescht: number
+  abstimmungsantwortenGeloescht: number
   /** §309 Eltern-Zugänge, an denen kein Kind mehr hing. */
   elternkontenEntfernt: number
 }
@@ -344,6 +370,8 @@ export async function kitaAufraeumen(
   const protokollTag = tagVor(heute, protokollTage)
   // §346 Termine bleiben bis zu diesem Tag (einschließlich) stehen.
   const terminGrenze = tagVor(heute, TERMIN.aufbewahrungTage)
+  // §348 Abstimmungen ebenso — mit ihrer eigenen, kürzeren Frist.
+  const abstimmungGrenze = tagVor(heute, ABSTIMMUNG.aufbewahrungTage)
 
   /*
    * §325 ZUERST festschreiben, dann ausdünnen.
@@ -369,13 +397,23 @@ export async function kitaAufraeumen(
      * Lauf wartet, findet danach nichts Altes mehr vor und schreibt nichts.
      */
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'kita-aufraeumen:' + customerId}))`
+    /*
+     * §348 Dazu die Sperre der Abstimmungen: Dieser Lauf löscht Abstimmungen
+     * und Kinder. Eine Antwort, die in diesem Augenblick gespeichert wird,
+     * wartet — und findet danach die Abstimmung oder das Kind nicht mehr vor,
+     * statt ohne eines von beiden liegen zu bleiben. Immer in DIESER
+     * Reihenfolge genommen (erst Aufräumen, dann Abstimmungen), auch in
+     * `kitaDatenEntfernen` — sonst könnten zwei Läufe aufeinander warten.
+     */
+    await abstimmungenSperren(db, customerId)
 
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
       aktenwerteGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
-      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, elternkontenEntfernt: 0,
+      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0,
+      abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
     }
 
     /*
@@ -533,6 +571,8 @@ export async function kitaAufraeumen(
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
+        // §348 Was für das Kind auf Abstimmungen geantwortet wurde, geht spätestens mit ihm.
+        await db.kindAbstimmungsantwort.deleteMany({ where: { kindId: kind.id } })
         await db.kind.delete({ where: { id: kind.id } })
         bericht.kinderGeloescht++
       }
@@ -559,6 +599,27 @@ export async function kitaAufraeumen(
     bericht.termineGeloescht = (await db.kitaTermin.deleteMany({
       where: { customerId, letzterTag: { lt: terminGrenze } },
     })).count
+
+    /*
+     * 7c ── §348 Die Abstimmungen, deren letzter Tag länger als die Frist her
+     * ist — mit ihren Antworten.
+     *
+     * Erst die Antworten, dann die Abstimmung: An der Antwort hängt das Kind.
+     * Gefragt wird nach den Abstimmungen DIESES Trägers; gelöscht wird nach
+     * ihren Kennungen. Dieselbe Grenze gilt beim Anlegen nicht — eine
+     * Abstimmung entsteht nie mit einem letzten Tag in der Vergangenheit.
+     */
+    const alteAbstimmungen = (await db.kitaAbstimmung.findMany({
+      where: { customerId, bisTag: { lt: abstimmungGrenze } }, select: { id: true },
+    })).map(a => a.id)
+    if (alteAbstimmungen.length > 0) {
+      bericht.abstimmungsantwortenGeloescht = (await db.kindAbstimmungsantwort.deleteMany({
+        where: { customerId, abstimmungId: { in: alteAbstimmungen } },
+      })).count
+      bericht.abstimmungenGeloescht = (await db.kitaAbstimmung.deleteMany({
+        where: { customerId, id: { in: alteAbstimmungen } },
+      })).count
+    }
 
     return bericht
   }, { timeout: 60_000 })
@@ -647,6 +708,8 @@ export async function kindRestlosEntfernen(
      * kommt als Erster — dann sieht das Eintragen unter der Sperre nach und findet kein Kind mehr.
      */
     await aktenfelderSperren(db, customerId)
+    // §348 Und die der Abstimmungen — aus demselben Grund: Eine Antwort für dieses Kind darf nicht NACH ihm entstehen.
+    await abstimmungenSperren(db, customerId)
     const kind = await db.kind.findFirst({
       where: { id: kindId, customerId }, select: { id: true },
     })
@@ -664,6 +727,7 @@ export async function kindRestlosEntfernen(
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kindAktenwert.deleteMany({ where: { kindId } })
+    await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
     return { ok: true }
@@ -853,6 +917,30 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
     },
     orderBy: { datum: 'asc' },
   }),
+  /*
+   * §348 Die Antworten auf Abstimmungen — in Worten: wonach gefragt war und was
+   * angekreuzt ist. Wer geantwortet hat, steht nicht da (wie bei der Meldung
+   * „nicht erschienen", §307) — nur, ob es Eltern waren oder die Einrichtung.
+   */
+  KindAbstimmungsantwort: async id => {
+    const zeilen = await prisma.kindAbstimmungsantwort.findMany({
+      where: { kindId: id }, orderBy: { createdAt: 'asc' },
+    })
+    if (zeilen.length === 0) return []
+    const abstimmungen = await prisma.kitaAbstimmung.findMany({
+      where: { id: { in: zeilen.map(z => z.abstimmungId) } }, select: { id: true, titel: true, fragen: true },
+    })
+    return zeilen.map(z => {
+      const a = abstimmungen.find(x => x.id === z.abstimmungId)
+      const worte = a ? antwortInWorten(fragenAus(a.fragen), antwortAus(z.antworten)) : []
+      return {
+        abstimmung: a?.titel ?? 'Abstimmung entfernt',
+        antworten: worte.map(w => `${w.frage} — ${w.antworten.join(', ')}`).join(' · ') || '—',
+        beantwortetDurch: z.quelle,
+        beantwortetAm: z.updatedAt,
+      }
+    })
+  },
 }
 
 export async function kinderAuskunft(kindId: string): Promise<Record<string, unknown[]>> {
@@ -995,6 +1083,8 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // Dieselbe Sperre wie das Aufräumen: Ein Lauf, der gerade Zahlen
     // schreibt, darf nicht in eine Tabelle schreiben, die daneben geleert wird.
     await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'kita-aufraeumen:' + customerId}))`
+    // §348 Dazu die der Abstimmungen, in derselben Reihenfolge wie im täglichen Lauf.
+    await abstimmungenSperren(db, customerId)
     const ids = (await db.kind.findMany({
       where: { customerId }, select: { id: true },
     })).map(k => k.id)
@@ -1028,6 +1118,9 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     })).count
     // §346 Die Termine der Häuser — Mitteilungen des Trägers, mit den Konten, die sie angelegt haben.
     entfernt.KitaTermin = (await db.kitaTermin.deleteMany({ where: { customerId } })).count
+    // §348 Die Abstimmungen — erst die Antworten (an ihnen hängen die Kinder), dann die Fragen.
+    entfernt.KindAbstimmungsantwort = (await db.kindAbstimmungsantwort.deleteMany({ where: { customerId } })).count
+    entfernt.KitaAbstimmung = (await db.kitaAbstimmung.deleteMany({ where: { customerId } })).count
     // §325 Die festgeschriebenen Zahlen des Rückblicks. Keine Personen — aber
     // Aufzeichnungen des Trägers, wie die Belegung darüber.
     entfernt.KitaBesetzungstag = (await db.kitaBesetzungstag.deleteMany({
@@ -1077,5 +1170,5 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  */
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindKontakt',
-  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung',
+  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort',
 ] as const

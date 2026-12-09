@@ -54,6 +54,8 @@ const BERICHT_TEXT: Record<string, string> = {
   belegungstage: 'Tage, für die eine Belegungszahl geschrieben wurde',
   notizenGeloescht: 'Notizen im Gruppenbuch gelöscht',
   termineGeloescht: 'Termine gelöscht',
+  abstimmungenGeloescht: 'Abstimmungen gelöscht',
+  abstimmungsantwortenGeloescht: 'Antworten auf Abstimmungen gelöscht',
   betreuungsstaendeGeloescht: 'Frühere Betreuungszeiten gelöscht',
   aktenwerteGeloescht: 'Weitere Angaben in der Akte gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',

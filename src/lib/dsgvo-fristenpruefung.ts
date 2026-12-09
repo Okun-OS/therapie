@@ -528,6 +528,22 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'ist er sofort weg.',
   },
   {
+    /*
+     * §348 Die Antworten auf Abstimmungen. Die Frist ist GESETZT, wie bei den
+     * Terminen — aber kürzer, weil hier Angaben je Kind hängen.
+     */
+    id: 'kind_abstimmungen',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Eine Antwort auf eine Abstimmung der '
+      + 'Einrichtung hat ihren Zweck erfüllt, wenn der Anlass vorbei ist, nach '
+      + 'dem gefragt wurde. Sie bleibt 90 Tage nach dem letzten Tag der '
+      + 'Abstimmung stehen — damit die Einrichtung nachsehen kann, wer zugesagt '
+      + 'hatte — und wird dann mit ihr gelöscht (Art. 5 Abs. 1 lit. e DSGVO). '
+      + 'Die Frist ist gesetzt, nicht hergeleitet; löscht die Einrichtung die '
+      + 'Abstimmung, ist die Antwort sofort weg, ebenso mit dem Kind.',
+  },
+  {
     id: 'kind_elternzugang',
     sicherheit: 'auslegung',
     herleitung:
