@@ -69,8 +69,10 @@ export const DATENARTEN: Datenart[] = [
   {
     id: 'lohnkonto',
     bezeichnung: 'Lohnabrechnungen',
-    beschreibung: 'Ihre monatlichen Abrechnungen, Einmalzahlungen und Korrekturen.',
-    modelle: ['PayrollEntry', 'PayrollBonus', 'PayrollCorrection'],
+    // §338 … und was das Programm zu einer Abrechnung angemerkt hat: Die Hinweise erklären die Rechnung und
+    // teilen deshalb ihre Frist.
+    beschreibung: 'Ihre monatlichen Abrechnungen, Einmalzahlungen und Korrekturen — und die Hinweise des Programms dazu.',
+    modelle: ['PayrollEntry', 'PayrollBonus', 'PayrollCorrection', 'PayrollHinweis'],
     behandlung: 'sperren',
     fristJahre: 6,
     grundlage: '§41 Abs.1 EStG (Lohnkonto), §28f SGB IV (Beitragsunterlagen)',

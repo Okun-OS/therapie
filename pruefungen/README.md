@@ -52,7 +52,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3449 Checks in 78 Prüfungen — gegen eine frische Datenbank, so wie auf
+3479 Checks in 79 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -135,6 +135,8 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `../solver-service/test_kita_zwei_etagen.py` | **Im Rechendienst** — Abnahme des Kita-Regelpakets am wirklich gelösten Plan: leerer Lauf, schwerer Lauf, Notlauf (`python3 -m pytest test_kita_zwei_etagen.py -q`) |
 | `d25-abrechnung-geht-auf.mjs` | §332 Die Abrechnung geht auf — am laufenden Programm und AUF DEN CENT (die Lohn-Prüfungen davor vergleichen mit zwei Cent Toleranz). Eine eigene Person, deren Stammdaten jeder Fall selbst setzt: die vier Beitragszeilen ergeben die Summe, das Netto ist Brutto minus dem, was dasteht (2.000,15 € → 423,02 €, nicht 423,03 €); das Beispiel der Barmer (2.500 €, Zusatzbeitrag für sich: 182,50 + 41,13 €); der Zuschlag für Kinderlose gesondert (56,29 €, nicht 56,30 €); der halbe Cent (256,215 → 256,22 €); Übergangsbereich nach den Beispielen von Haufe (1.400 €: 99,26 / 129,10 €; 604 € kinderlos: 2,70 €) und nach den Hinweisen des GKV-Spitzenverbands (der Abschlag für Kinder kürzt nur den Arbeitnehmer: 950 € mit einem und mit drei Kindern, der Arbeitgeber beide Male 19,74 €); die Kirchenlohnsteuer abgeschnitten; eine Prämie in EINER Rechnung mit dem Gehalt (372,03 €, nicht 372,02 €). Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 — die Prüfung sagt es als Erstes, wenn das Jahr ein anderes ist |
 | `d26-einmalzahlung-jahresgrenze.mjs` | §334 Die anteilige Jahresgrenze einer Einmalzahlung — am laufenden Programm, auf den Cent, fest für Dezember 2026 (33 Checks). Eine eigene Person; ihre früheren Monate legt die Prüfung selbst in die Datenbank — mit und ohne die gespeicherte Angabe, mit Teilmonat, mit privat versicherten Monaten, mit Lücken. **A** Ein Monat über der Grenze zählt nur bis zur Grenze (1.252,34 € statt 1.186,72 €). **B** Eine frühere Einmalzahlung zählt mit ihrem beitragspflichtigen Teil (Haufe, Praxis-Beispiel 9: 4.425 € statt 2.875 €). **C** Ältere Abrechnungen ohne die Angabe: der Ersatz, mit Hinweis und Monat; eine beitragsfreie Abfindung zählt nicht mit. **D** Die Grenze aus SV-Tagen (Eintritt am 16. März: 285 Tage, kein Krankenbeitrag auf das Weihnachtsgeld — 508,59 € statt 762,89 €). **E** Je Zweig getrennt (bis Juni privat versichert: von 15.000 € Prämie sind 10.875 € beitragspflichtig). **F** Monate ohne Abrechnung: Der Hinweis steht, wo es etwas ausmachen kann, und nicht, wo nicht — und die Gegenprobe zeigt, was er wert ist (mit den fehlenden Monaten 508,59 € statt 1.033,59 €). **G** Der zweite Weg, eine Abrechnung zu speichern, schreibt die Angaben mit. **H** Die Aufrollung rechnet dieselbe Grenze wie die Abrechnung. Jede alte Rechnung steht als Zahl daneben. Die Zahlen gelten für das Lohnjahr 2026 |
+| `d27-lohn-hinweise.mjs` | §338 Die Hinweise der Abrechnung werden gespeichert — an der Schnittstelle, fest für Dezember 2026 (30 Checks). Eigene Personen an einem EIGENEN Standort (damit es eine Leitung gibt, die sie nicht sehen darf). **A** Was der Lauf meldet, steht danach bei den Abrechnungen: zur Person (die Jahresgrenze einer Einmalzahlung, mit ihren Zahlen), zu einer Person ohne Abrechnung („es fehlt …"), zum Betrieb (der fehlende Umlagesatz) — und nur in ihrem Monat. **B** Ein zweiter Lauf ersetzt, er häuft nicht an (dieselben Texte, neue Zeilen). **C** Die Leitung eines anderen Standorts sieht die Hinweise zur Person nicht, die zum Betrieb schon; Beschäftigte sehen keine. **D** Ein Hinweis, dessen Grund behoben ist, verschwindet mit dem nächsten Lauf — nicht vorher. **E** Die Hinweise einer freigegebenen Abrechnung bleiben DIESELBEN Zeilen. **F** Der Einzelweg ersetzt die Hinweise der Person und lässt die zum Betrieb stehen. **G** Eine Korrektur steht auch nach dem zweiten Lauf noch da, mit ihrem Betrag (die Antwort nennt sie nur beim ersten). **H** Die Texte der Pfändung kommen an — sie gingen vorher nirgends hin |
+| `browser/lohn-hinweise.mjs` | **Nicht im Gesamtlauf** — §338 die Abrechnungsseite im Browser, mit einem EIGENEN Betrieb (46 Checks). Der Lauf wird aus dem LEEREN Monat gestartet, mit dem Knopf, der dort steht (den gab es vorher nicht — das fand der erste Lauf dieser Prüfung). Danach: der Kasten über der Liste (wer keine Abrechnung hat, nach dem Grund; was den Betrieb betrifft), die Marke an der Abrechnung, die aufgeklappten Hinweise; nach dem Neuladen steht alles noch da; ein zweiter Lauf häuft nicht an, ein behobener Hinweis verschwindet. Die letzte Anfrage gewinnt (die Antwort für den November wird aufgehalten, bis der Dezember dasteht); während des Ladens steht nichts vom alten Monat da; ein Fehler sieht aus wie ein Fehler — auch das Kennwort `offline` und, in einem Fenster ohne den Dienst, die gescheiterte Anfrage selbst. Die vier Knöpfe, die mit den geladenen Abrechnungen etwas tun („CSV Export", „Belege zustellen", „SEPA-Datei", „DATEV-Export"), stehen nur da, wenn Abrechnungen DIESES Monats geladen sind — nicht im leeren Monat, nicht beim Laden, nicht nach einem Fehler. Und die Antwort auf den LAUF wird aufgehalten, während jemand weiterblättert: Danach lädt die Seite den Monat, der dasteht, nicht den des Klicks (Abschnitt 5b — er war rot, bevor das Programm geändert wurde), klappt dessen Hinweise nicht auf, und die Meldung sagt, für welchen Monat gerechnet wurde. Die Maske der Einmalzahlungen gehört zu ihrem Monat (Abschnitt 8b, ebenfalls erst rot): Auskunft und Bestätigung bleiben beim Blättern nicht stehen, und eine Eingabe, deren Antwort erst nach dem Blättern kommt, stellt nicht die Liste des alten Monats in die Maske des neuen. Dieselbe Seite für die Standortleitung (`/admin/payroll`), mit dem Verweis zum Monatsabschluss, den die Geschäftsführung nicht bekommt. Die Auskunft beim Erfassen einer Abfindung. Gemessen wird die Lesbarkeit JEDES Elements mit eigenem Text. `node --env-file=.env pruefungen/browser/lohn-hinweise.mjs`, Bilder mit `KITA_BILDER=<Ordner>` |
 | `browser/lohnverwaltung.mjs` | **Nicht im Gesamtlauf** — die Masken im echten Browser. Braucht Playwright: `node pruefungen/browser/lohnverwaltung.mjs` |
 | `browser/massnahmen.mjs` | **Nicht im Gesamtlauf** — Maßnahmen im echten Dienstplan entscheiden. Braucht Playwright, den Rechendienst und `npm run seed:kita` |
 | `desktop/huelle.mjs` | **Nicht im Gesamtlauf** — das Programm für den Rechner: welche Anlage, welche Adressen draußen bleiben, was die Seite darf. Braucht Electron und einen Bildschirm: `npm run desktop:pruefen` |
@@ -551,3 +553,100 @@ was das Programm ZUSICHERT — hier sichert es jetzt zu (zwei der vier Zeichen
 zählen hoch), und der Test prüft einen ganzen Umlauf. Und ein roter Test, der
 „nichts mit meiner Änderung zu tun hat", wird gelesen, nicht wiederholt, bis
 er grün ist.
+
+**Eine Prüfung, die die Antwort der Schnittstelle liest, prüft nicht, ob sie
+jemand lesen kann (§334, §338).** `d26` prüfte, dass die Abrechnung einen
+Hinweis ausgibt — „das Programm SAGT es" —, las ihn in der Antwort der
+Schnittstelle und war grün. Auf der Seite stand er nicht: Sie zeigte keinen
+der Hinweise je Person, seit es sie gibt. Wo eine Prüfung „sagt", „zeigt"
+oder „meldet" schreibt, steht dabei, WEM — der Schnittstelle oder einem
+Menschen —, und für den Menschen gibt es eine Prüfung im Browser.
+
+**Wer den Knopf nicht drückt, weiß nicht, ob es ihn gibt (§338).** Neunzehn
+Lohn-Prüfungen starten den Lauf eines Monats — alle mit einem Aufruf der
+Schnittstelle. Auf der Seite gab es den Knopf dafür in einem Monat ohne
+Abrechnung nicht: Er stand in einer Gruppe, die erst erscheint, wenn es
+schon eine gibt. Gefunden hat es der erste Lauf von
+`browser/lohn-hinweise.mjs`, und zwar daran, dass er SCHEITERTE: Die Prüfung
+fand den Knopf nicht, den sie drücken sollte, und das Bildschirmfoto zeigte,
+warum. Eine Fähigkeit ist erst geprüft, wenn sie einmal auf dem Weg
+ausgelöst wurde, den ein Mensch nimmt — und zwar aus dem Zustand, in dem er
+anfängt (ein leerer Monat), nicht aus einem, den die Prüfung sich vorher
+über die Schnittstelle hergerichtet hat.
+
+**„Die ganze Seite" heißt: jedes Element (§338).** Die Messung der
+Lesbarkeit ging über Knöpfe, Verweise und Absätze und hieß im Check „auf der
+ganzen Seite". Die Zahlen der Tabelle stehen in Zellen. Als jedes Element mit
+eigenem Text gemessen wurde, fiel die Spalte der Abzüge durch (3,8 : 1) —
+die Zahl, um die es auf dieser Seite geht. Regel 2, noch einmal: Ein Check
+behauptet, was er misst, nicht mehr.
+
+**`unroute` braucht dieselbe Funktion (§338).** Eine abgefangene Adresse wird
+im Browser nur wieder frei, wenn `unroute` genau die Funktion bekommt, mit
+der sie abgefangen wurde. Eine neue, die dasselbe tut
+(`url => monat(url) === 10`), lässt die alte stehen — ohne Fehler. In
+`browser/lohn-hinweise.mjs` blieb so der Oktober gesperrt, und ein Check war
+rot, an dem das Programm nichts falsch gemacht hatte. Die Funktionen haben
+dort jetzt Namen.
+
+**Warten, bis geladen ist — nicht eine feste Zeit (§338).** `waitForLoadState`
+kehrt sofort zurück, sobald eine Seite EINMAL geladen war; wer danach „400
+Millisekunden Ruhe" wartet, wartet 400 Millisekunden. Auf einem warmen Server
+reicht das. In einer Runde Gegenproben übersetzt der Server nach jeder
+Veränderung neu — der unveränderte Lauf von `browser/lohn-hinweise.mjs` las
+die Seite, bevor der Monat da war, und die Runde brach ab, bevor sie begann.
+Eine Seite, die lädt, sagt es (`data-lohn="laedt"`), und die Prüfung wartet,
+bis sie es nicht mehr sagt. Das ist dieselbe Lehre wie bei den Antworten, die
+man aufhält: Geprüft wird ein Zustand, nicht eine Dauer.
+
+**Was am Modultest gefunden wird, ist am laufenden Programm noch nicht
+gefunden (§338).** Dieselbe Veränderung — „ein Lauf entfernt die Hinweise
+aller Monate" — fiel im Modultest auf (er vergleicht die Bedingung des
+Löschens) und in `d27` nicht: Dort gab es in keinem anderen Monat einen
+Hinweis, der hätte verschwinden können. Eine Gegenprobe gehört in jede
+Prüfung, die die Fähigkeit behauptet, und jede braucht dafür ihren eigenen
+Fall.
+
+**Ein Einbauskript, das abbricht, hat NICHTS geändert — und die Prüfung danach
+prüft den alten Stand (§338).** Ein Skript ersetzte in drei Dateien Text und
+brach an der ersten ab (eine Stelle kam zweimal vor). Die Befehle dahinter
+liefen weiter: Typprüfung grün, Browser-Prüfung „34/34" — vom Stand DAVOR.
+Aufgefallen ist es an der einen Zeile, die das Skript selbst ausgab. Seither:
+Bricht ein Einbau ab, läuft dahinter nichts (`&&`, nicht `;`), und die Zahl
+der Checks nach einem Einbau, der Checks hinzufügt, muss größer sein als
+vorher.
+
+**Eine Gegenprobe, die nicht gefunden wird, zeigt eine Lücke — in der Prüfung
+ODER im Programm (§338).** Zwei Veränderungen an der Abrechnungsseite blieben
+unentdeckt: „beim Laden bleiben die Abrechnungen des alten Monats im Zustand
+stehen" und „… bleibt der Kasten stehen". Bei der ersten lag es an der
+Prüfung: Sie sah nach Tabelle, Kasten und Summen — nicht nach den Knöpfen,
+die aus den geladenen Abrechnungen eine Datei schreiben, und die hängen NUR
+am Zustand. Bei der zweiten lag es am Programm: Der Kasten war doppelt
+gesichert (der geleerte Zustand UND „lädt nicht"), und von zwei Sicherungen
+für dasselbe lässt sich keine einzeln prüfen — fehlt die eine, fängt die
+andere es auf, bis jemand auch sie ändert. Die Antwort war in keinem der
+beiden Fälle, die Gegenprobe als „gleichwertig" zu streichen: Die Prüfung
+liest jetzt die Knöpfe, und die zweite Sicherung ist entfernt, damit die
+erste prüfbar ist.
+
+**Alle Checks grün, alle Gegenproben gefunden — und der Fehler war noch da
+(§338).** Die Abrechnungsseite lud nach einem Lohnlauf den Monat, in dem der
+Knopf gedrückt worden war, nicht den, der inzwischen dastand: Wer während
+des Laufs weiterblätterte, sah die Abrechnungen des alten Monats unter der
+Überschrift des neuen, mit „Genehmigen" daneben. Die Prüfung im Browser
+prüfte „die letzte Anfrage gewinnt" und war grün — zu Recht: Es WAR die
+letzte Anfrage, nur für den falschen Monat. Sie hielt die Antwort auf das
+Laden auf, nie die auf den Lauf. 83 Gegenproben waren gefunden, und keine
+konnte zeigen, was fehlte: Eine Gegenprobe prüft, ob ein Check hält, was ER
+behauptet — nicht, ob die Checks zusammen alles behaupten. Gefunden hat es
+das Durchlesen der eigenen Änderung vor dem Einchecken, mit einer Frage an
+jede Funktion, die den Zustand der Seite setzt: Wer ruft sie auf, und WANN —
+sofort, oder nach einem Warten? Was nach einem `await` weiterläuft, arbeitet
+mit dem Stand des Klicks. Für jede solche Stelle gehört die Antwort einmal
+aufgehalten und in der Zwischenzeit getan, was ein Mensch tun kann:
+weiterblättern. Dieselbe Frage, an die Maske daneben gestellt, fand dort
+sofort dasselbe noch einmal — die Einmalzahlungen des alten Monats in der
+Liste des neuen, mit dem Löschknopf daneben. Ein Fund dieser Art ist selten
+allein: Wer ihn hat, sucht mit derselben Frage weiter, bevor er die Prüfung
+dafür schreibt.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { Card, CardHeader, CardTitle } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
@@ -11,6 +11,10 @@ import {
 import { ElstamImport } from '@/components/payroll/ElstamImport'
 import { Aufrollung } from '@/components/payroll/Aufrollung'
 import { Einmalzahlungen } from '@/components/payroll/Einmalzahlungen'
+import { Laufhinweise } from '@/components/payroll/Laufhinweise'
+import { Gescheitert } from '@/components/kita/Gescheitert'
+import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
+import { gruppieren, HINWEISARTEN, type GespeicherterHinweis } from '@/lib/lohnhinweise'
 import { useToast } from '@/lib/toast-context'
 import { calculatePayroll } from '@/lib/payroll-engine'
 import type { PayrollInput, PayrollResult } from '@/lib/payroll-engine'
@@ -53,6 +57,8 @@ interface PayrollEntryData {
   avAN: number
   totalDeductions: number
   totalAgCost: number
+  /** Die Rechengrößen, mit denen diese Abrechnung gerechnet wurde — Quelle und Prüfdatum */
+  grundlage?: string | null
 }
 
 function fmt(n: number): string {
@@ -370,28 +376,110 @@ export default function PayrollPage() {
   const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(false)
   const [aktion, setAktion] = useState<string | null>(null)
-  // §136 Wer diesen Monat kein Geld bekommt, weil der Monatsabschluss fehlt.
-  const [ohneFreigabe, setOhneFreigabe] = useState<{ name: string; text: string }[]>([])
+  /*
+   * §338 Was die letzte Vorbereitung dieses Monats zu sagen hatte — gelesen mit den Abrechnungen, nicht aus der
+   * Antwort auf den Knopf.
+   *
+   * Hier stand `ohneFreigabe`: die Liste derer, die mangels Monatsabschluss nicht abgerechnet wurden (§136),
+   * gefüllt aus der Antwort der Vorbereitung und weg, sobald die Seite neu geladen wurde. Alles andere, was der
+   * Lauf meldete, zeigte die Seite gar nicht. Die Hinweise sind jetzt gespeichert und kommen mit jedem Laden.
+   */
+  const [hinweise, setHinweise] = useState<GespeicherterHinweis[]>([])
+  /** Die Abrechnungen, deren Hinweise aufgeklappt sind — nach der Person */
+  const [offen, setOffen] = useState<Set<string>>(new Set())
+  const [fehler, setFehler] = useState<string | null>(null)
+  const laufend = useRef(0)
+  /*
+   * §338 Der Monat, der GERADE auf der Seite steht — für alles, was nach einem Warten weiterläuft.
+   *
+   * `load` las Jahr und Monat aus seiner eigenen Umgebung (`useCallback(…, [year, month])`). Wer es NACH einem
+   * Warten aufrief, rief das `load` des Augenblicks auf, in dem geklickt worden war: „Abrechnung vorbereiten" im
+   * November gedrückt, während des Laufs auf den Dezember geblättert — und nach dem Lauf lud die Seite den
+   * NOVEMBER und stellte seine Abrechnungen unter „Dezember 2026", mit „Genehmigen" daneben und den Hinweisen des
+   * Novembers im Kasten. „Die letzte Anfrage gewinnt" half dagegen nicht: Es WAR die letzte Anfrage, nur für den
+   * falschen Monat. Derselbe Weg nach „Genehmigen", nach einer Abrechnung von Hand und nach jeder der drei Masken.
+   *
+   * Gefunden am 09.12.2026 beim Durchlesen der Seite vor dem Einchecken — von keiner Prüfung: Die im Browser hielt
+   * die Antwort auf das Laden auf, nie die auf den Lauf. Nachgestellt (`browser/lohn-hinweise.mjs`, Abschnitt 5b),
+   * und dort war es rot, bevor hier etwas geändert wurde.
+   *
+   * Jetzt gibt es EIN `load`, und es lädt, was dasteht.
+   */
+  const gezeigt = useRef({ year, month })
   const [zeigeElstam, setZeigeElstam] = useState(false)
   const [zeigeAufrollung, setZeigeAufrollung] = useState(false)
   const [zeigeEinmal, setZeigeEinmal] = useState(false)
   const { showToast } = useToast()
   const [showModal, setShowModal] = useState(false)
 
-  const load = useCallback(async () => {
+  /*
+   * §338 Laden nach den Grundsätzen aus §318 — auf der Seite, auf der es am teuersten wäre, sie zu verletzen.
+   *
+   * WAS HIER STAND
+   *   setLoading(true)
+   *   const [eRes, empRes] = await Promise.all([fetch(…), fetch(…)])
+   *   setEntries((await eRes.json()).entries ?? [])
+   *   setLoading(false)
+   *
+   * Drei Fehler in fünf Zeilen. (1) Wer schnell von November auf Dezember und zurück blätterte, konnte die
+   * Abrechnungen des einen Monats unter der Überschrift des anderen sehen — die Antwort, die zuletzt ankam,
+   * gewann, nicht die, die zuletzt gefragt wurde; und der Knopf „Genehmigen" stand daneben. (2) Antwortete der
+   * Server mit einem Fehler, stand da „Noch keine Abrechnungen für diesen Monat" — ein Fehler sah aus wie ein
+   * leerer Monat, mit dem Knopf „Erste Abrechnung erstellen" darunter. (3) Ohne Netz drehte sich das Rad, bis
+   * jemand die Seite neu lud.
+   *
+   * WIE JETZT
+   * Die letzte Anfrage gewinnt (`laufend`); während des Ladens steht nichts vom alten Monat da; ein Fehler sagt,
+   * dass er einer ist, und bietet einen zweiten Versuch. Zurückgegeben wird, was geladen wurde — die Vorbereitung
+   * klappt danach die Hinweise ihres Laufs auf.
+   */
+  const load = useCallback(async (): Promise<{ year: number; month: number; entries: PayrollEntryData[]; hinweise: GespeicherterHinweis[] } | null> => {
+    const nummer = ++laufend.current
+    const zeitraum = gezeigt.current
     setLoading(true)
-    const [eRes, empRes] = await Promise.all([
-      fetch(`/api/payroll?year=${year}&month=${month}`),
-      fetch('/api/employees'),
-    ])
-    const eData = await eRes.json()
-    const empData = await empRes.json()
-    setEntries(eData.entries ?? [])
-    setEmployees(empData.employees ?? [])
-    setLoading(false)
-  }, [year, month])
+    setFehler(null)
+    setEntries([])
+    setHinweise([])
+    setOffen(new Set())
+    try {
+      const [eRes, empRes] = await Promise.all([
+        fetch(`/api/payroll?year=${zeitraum.year}&month=${zeitraum.month}`),
+        fetch('/api/employees'),
+      ])
+      const eData = await eRes.json().catch(() => ({}))
+      const empData = await empRes.json().catch(() => ({}))
+      if (nummer !== laufend.current) return null
+      if (!eRes.ok) {
+        setFehler(fehlertext(eData, 'Die Abrechnungen dieses Monats ließen sich nicht laden.'))
+        return null
+      }
+      const geladen = { ...zeitraum, entries: (eData.entries ?? []) as PayrollEntryData[], hinweise: (eData.hinweise ?? []) as GespeicherterHinweis[] }
+      setEntries(geladen.entries)
+      setHinweise(geladen.hinweise)
+      setEmployees(empData.employees ?? [])
+      return geladen
+    } catch {
+      if (nummer === laufend.current) setFehler(KEINE_VERBINDUNG)
+      return null
+    } finally {
+      if (nummer === laufend.current) setLoading(false)
+    }
+  }, [])
 
-  useEffect(() => { load() }, [load])
+  const gruppen = useMemo(() => gruppieren(hinweise, entries.map(e => e.employeeId)), [hinweise, entries])
+  const mitHinweis = Object.keys(gruppen.jeAbrechnung)
+  const alleOffen = mitHinweis.length > 0 && mitHinweis.every(id => offen.has(id))
+  const umschalten = (employeeId: string) => setOffen(vorher => {
+    const neu = new Set(vorher)
+    if (neu.has(employeeId)) neu.delete(employeeId); else neu.add(employeeId)
+    return neu
+  })
+
+  // Erst festhalten, welcher Monat dasteht — dann laden. In dieser Reihenfolge, in EINER Wirkung.
+  useEffect(() => {
+    gezeigt.current = { year, month }
+    void load()
+  }, [year, month, load])
 
   async function handleSave(entry: PayrollEntryData) {
     await fetch('/api/payroll', {
@@ -466,6 +554,15 @@ export default function PayrollPage() {
     } finally { setAktion(null) }
   }
 
+  /*
+   * §338 Eine Meldung, die NACH einem Warten erscheint, sagt, für welchen Monat sie gilt.
+   *
+   * Der Lauf und die Zustellung der Belege dauern; wer inzwischen weiterblättert, liest ihre Meldung unter einem
+   * anderen Monat. „2 Abrechnungen berechnet" unter „Dezember 2026" liest sich, als sei der Dezember gerechnet —
+   * auch wenn es der November war. Der Monat steht deshalb immer davor: der des Klicks, nicht der, der dasteht.
+   */
+  const fuerDiesenMonat = (text: string) => `${MONTH_NAMES[month - 1]} ${year}: ${text}`
+
   // §113 Abrechnungen aus den Lohn-Stammdaten vorbereiten
   async function vorbereiten() {
     setAktion('vorbereiten')
@@ -475,15 +572,22 @@ export default function PayrollPage() {
         body: JSON.stringify({ year, month }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) { showToast(d.error ?? 'Vorbereiten fehlgeschlagen', 'error'); return }
-      setOhneFreigabe(d.ohneFreigabe ?? [])
+      if (!res.ok) { showToast(fuerDiesenMonat(d.error ?? 'Vorbereiten fehlgeschlagen'), 'error'); return }
       showToast(
-        d.hinweis ?? 'vorbereitet',
+        fuerDiesenMonat(d.hinweis ?? 'vorbereitet'),
         (d.unvollstaendig?.length ?? 0) > 0 || (d.ohneFreigabe?.length ?? 0) > 0
           ? 'error' : 'success',
       )
-      load()
-    } catch { showToast('Vorbereiten fehlgeschlagen', 'error') }
+      // §338 Was dieser Lauf zu den Abrechnungen zu sagen hatte, steht danach aufgeklappt da — wer gerade
+      // gerechnet hat, soll es lesen, ohne danach suchen zu müssen. (Beim bloßen Öffnen der Seite bleibt es
+      // zugeklappt: Da stehen auch die Hinweise, die jeden Monat dastehen.) Und nur, wenn noch der Monat dasteht,
+      // für den gerechnet wurde: Wer inzwischen weitergeblättert hat, sieht einen anderen Monat neu geladen — dessen
+      // Hinweise hat dieser Lauf nicht erzeugt.
+      const geladen = await load()
+      if (geladen && geladen.year === year && geladen.month === month) {
+        setOffen(new Set(Object.keys(gruppieren(geladen.hinweise, geladen.entries.map(e => e.employeeId)).jeAbrechnung)))
+      }
+    } catch { showToast(fuerDiesenMonat('Vorbereiten fehlgeschlagen'), 'error') }
     finally { setAktion(null) }
   }
 
@@ -535,9 +639,9 @@ export default function PayrollPage() {
         body: JSON.stringify({ year, month }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok) { showToast(d.error ?? 'Erzeugen fehlgeschlagen', 'error'); return }
-      showToast(d.hinweis ?? 'zugestellt', (d.uebersprungen?.length ?? 0) > 0 ? 'error' : 'success')
-    } catch { showToast('Erzeugen fehlgeschlagen', 'error') }
+      if (!res.ok) { showToast(fuerDiesenMonat(d.error ?? 'Erzeugen fehlgeschlagen'), 'error'); return }
+      showToast(fuerDiesenMonat(d.hinweis ?? 'zugestellt'), (d.uebersprungen?.length ?? 0) > 0 ? 'error' : 'success')
+    } catch { showToast(fuerDiesenMonat('Erzeugen fehlgeschlagen'), 'error') }
     finally { setAktion(null) }
   }
 
@@ -548,68 +652,53 @@ export default function PayrollPage() {
   return (
     <>
       
-      <div className="p-4 sm:p-6 space-y-5">
+      <div className="p-4 sm:p-6 space-y-5" data-lohn="seite">
 
         {/* Month navigator */}
         <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-100 p-3">
           <button
             onClick={() => { if (month === 1) { setMonth(12); setYear(y => y - 1) } else setMonth(m => m - 1) }}
             className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+            aria-label="Vorheriger Monat"
           >
             <ChevronLeft size={18} className="text-gray-500" />
           </button>
-          <span className="text-sm font-semibold text-navy">{MONTH_NAMES[month - 1]} {year}</span>
+          <span className="text-sm font-semibold text-navy" data-lohn="monat">{MONTH_NAMES[month - 1]} {year}</span>
           <button
             onClick={() => { if (month === 12) { setMonth(1); setYear(y => y + 1) } else setMonth(m => m + 1) }}
             className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+            aria-label="Nächster Monat"
           >
             <ChevronRight size={18} className="text-gray-500" />
           </button>
         </div>
 
         {/*
-          §136 Ein Hinweis, der nur kurz als Meldung aufblitzt, reicht hier
-          nicht: Es geht darum, dass jemand diesen Monat kein Geld bekommt.
-          Das bleibt stehen, bis der Monat freigegeben und neu gerechnet ist.
+          §136 Ein Hinweis, der nur kurz als Meldung aufblitzt, reicht nicht: Es geht darum, dass jemand diesen
+          Monat kein Geld bekommt. §338 Und es reicht auch nicht, wenn er nur dasteht, solange die Seite offen
+          bleibt — der Kasten liest jetzt, was gespeichert ist, und zeigt ALLES, was der letzte Lauf zu sagen
+          hatte: wer keine Abrechnung hat, was den Betrieb betrifft, wie viele Hinweise an den Abrechnungen stehen.
+
+          Dass er beim Laden und nach einem Fehler NICHT dasteht, hängt an einer Stelle: `load` leert die Hinweise,
+          bevor es fragt. (Hier stand zusätzlich `!loading && !fehler &&` — zwei Sicherungen für dasselbe. Die
+          Gegenprobe, die das Leeren ausbaute, blieb deshalb unentdeckt: Die zweite fing es auf, und niemand hätte
+          gemerkt, wenn die erste gefehlt hätte. Dieselbe Leerung hält die Datei-Knöpfe darunter aus dem Bild, und
+          DORT gibt es keine zweite.)
         */}
-        {ohneFreigabe.length > 0 && (
-          <Card>
-            <div className="p-4 space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-navy">
-                    {ohneFreigabe.length} {ohneFreigabe.length === 1
-                      ? 'Person wurde nicht abgerechnet' : 'Personen wurden nicht abgerechnet'}
-                    {' '}— der Monat ist noch nicht freigegeben
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Aus den erfassten Zeiten entstehen Zuschläge, und die sind Geld. Solange
-                    der Monatsabschluss offen ist, können sich die Zeiten noch ändern — dann
-                    stünde auf dem Beleg eine Zahl, die morgen nicht mehr stimmt.
-                  </p>
-                </div>
-              </div>
-              <div className="divide-y divide-gray-100">
-                {ohneFreigabe.map(p => (
-                  <div key={p.name} className="py-2">
-                    <p className="text-sm font-semibold text-navy">{p.name}</p>
-                    <p className="text-xs text-gray-500">{p.text}</p>
-                  </div>
-                ))}
-              </div>
-              <Link
-                href="/admin/time-tracking"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy hover:text-brand-dark"
-              >
-                Zum Monatsabschluss in der Zeiterfassung →
-              </Link>
-            </div>
-          </Card>
-        )}
+        <Laufhinweise
+          gruppen={gruppen}
+          alleOffen={alleOffen}
+          alleUmschalten={() => setOffen(alleOffen ? new Set() : new Set(mitHinweis))}
+        />
 
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-3">
+          {/*
+            §338 Solange geladen wird oder das Laden gescheitert ist, steht hier ein Strich — nicht „0,00 €". Eine
+            Null ist eine Auskunft („in diesem Monat wurde nichts abgerechnet"), und die hat die Seite dann nicht.
+            Gesehen am Bildschirmfoto des Fehlerzustands: darüber die Meldung, die Datenbank antworte nicht, und
+            daneben drei Summen von null Euro.
+          */}
           {[
             { label: 'Gesamt Brutto', value: fmt(totalBrutto), icon: Euro, color: 'text-navy' },
             { label: 'Gesamt Netto', value: fmt(totalNetto), icon: Euro, color: 'text-teal-600' },
@@ -618,8 +707,8 @@ export default function PayrollPage() {
             <Card key={label}>
               <div className="p-4">
                 <Icon size={16} className={`${color} mb-2`} />
-                <p className="text-lg font-bold text-navy">{value}</p>
-                <p className="text-xs text-gray-400">{label}</p>
+                <p className="text-lg font-bold text-navy" data-lohn="summe">{loading || fehler ? '—' : value}</p>
+                <p className="text-xs text-gray-500">{label}</p>
               </div>
             </Card>
           ))}
@@ -627,19 +716,34 @@ export default function PayrollPage() {
 
         {/* Actions */}
         <div className="flex gap-2 flex-wrap">
+          {/*
+            §338 Der Lohnlauf des Monats steht IMMER da — und vorn.
+
+            Hier stand „Abrechnung vorbereiten" in der Gruppe, die erst erscheint, wenn es schon eine Abrechnung
+            gibt (`entries.length > 0`), zwischen „CSV Export" und „Belege zustellen". In einem neuen Monat — dem
+            Augenblick, in dem man ihn braucht — gab es den Knopf nicht: Wer anfing, sah „Noch keine Abrechnungen"
+            und „Erste Abrechnung erstellen", und das legt EINE Abrechnung von Hand an. Erst danach erschien der
+            Lauf für alle. Aufgefallen am 09.12.2026 an einem Bildschirmfoto der Browser-Prüfung; jede Prüfung
+            davor hatte den Lauf an der Schnittstelle gestartet, und dort gibt es ihn immer.
+          */}
+          <button
+            onClick={vorbereiten}
+            disabled={!!aktion}
+            data-lohn="vorbereiten"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 transition-colors disabled:opacity-50"
+          >
+            <Calculator size={16} /> {aktion === 'vorbereiten' ? 'Wird vorbereitet…' : 'Abrechnung vorbereiten'}
+          </button>
           <button
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
-            <Plus size={16} /> Abrechnung erstellen
+            <Plus size={16} /> Einzelne Abrechnung von Hand
           </button>
           {entries.length > 0 && (
             <>
               <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
                 <Download size={16} /> CSV Export
-              </button>
-              <button onClick={vorbereiten} disabled={!!aktion} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50">
-                <Calculator size={16} /> {aktion === 'vorbereiten' ? 'Wird vorbereitet…' : 'Abrechnung vorbereiten'}
               </button>
               <button onClick={belegeZustellen} disabled={!!aktion} className="flex items-center gap-2 px-4 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:opacity-50">
                 <Users size={16} /> {aktion === 'belege' ? 'Wird zugestellt…' : 'Belege zustellen'}
@@ -680,24 +784,46 @@ export default function PayrollPage() {
 
         {/* §120 Weihnachtsgeld gehoert nicht ins Monatsgehalt — es wird anders
             besteuert und an der anteiligen Jahresgrenze verbeitragt. */}
+        {/*
+          §338 Die Maske gehört zu IHREM Monat (`key`): Wechselt er, fängt sie neu an.
+
+          Ohne das blieb stehen, was zum Monat davor gehörte. Die Auskunft und die Bestätigung der letzten Eingabe
+          standen nach dem Blättern unter dem anderen Monat. Und wer „Erfassen" drückte und blätterte, bevor die
+          Antwort da war, bekam danach die LISTE des alten Monats in die Maske des neuen gestellt — mit dem
+          Löschknopf daneben (dieselbe Ursache wie bei `load`: Was nach einem Warten weiterläuft, arbeitet mit dem
+          Stand des Klicks). Eine Maske je Monat kann nur ihren eigenen Monat laden; was von der alten noch
+          eintrifft, trifft niemanden mehr an. Nachgestellt in `browser/lohn-hinweise.mjs`, Abschnitt 8b — rot,
+          bevor hier etwas geändert wurde.
+        */}
         {zeigeEinmal && (
-          <Einmalzahlungen jahr={year} monat={month}
+          <Einmalzahlungen key={`${year}-${month}`} jahr={year} monat={month}
             mitarbeiter={employees.map(e => ({ id: e.id, name: e.name }))}
             onFertig={load} />
         )}
 
         {/* Table */}
         {loading ? (
-          <div className="flex justify-center py-12">
+          <div className="flex justify-center py-12" data-lohn="laedt">
             <div className="w-8 h-8 border-4 border-gray-200 border-t-teal-500 rounded-full animate-spin" />
           </div>
+        ) : fehler ? (
+          <Gescheitert text={fehler} nochmal={() => { void load() }} name="abrechnungen" />
         ) : entries.length === 0 ? (
           <Card>
             <div className="p-12 text-center">
               <Euro size={32} className="text-gray-300 mx-auto mb-2" />
-              <p className="text-sm text-gray-400">Noch keine Abrechnungen für diesen Monat</p>
-              <button onClick={() => setShowModal(true)} className="mt-4 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700">
-                Erste Abrechnung erstellen
+              <p className="text-sm text-gray-600" data-lohn="keine-abrechnungen">Noch keine Abrechnungen für diesen Monat</p>
+              {/* §338 Der erste Schritt in einem neuen Monat ist der Lauf für alle — nicht eine einzelne Abrechnung von Hand. */}
+              <p className="text-xs text-gray-500 mt-1 max-w-md mx-auto">
+                „Abrechnung vorbereiten“ rechnet alle Beschäftigten aus ihren Lohn-Stammdaten und den freigegebenen Zeiten.
+              </p>
+              <button
+                onClick={vorbereiten}
+                disabled={!!aktion}
+                data-lohn="vorbereiten-leer"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 disabled:opacity-50"
+              >
+                <Calculator size={16} /> {aktion === 'vorbereiten' ? 'Wird vorbereitet…' : 'Abrechnung vorbereiten'}
               </button>
             </div>
           </Card>
@@ -717,11 +843,30 @@ export default function PayrollPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map(e => (
-                    <tr key={e.id ?? e.employeeId} className="border-b border-gray-50 hover:bg-gray-50 transition-colors">
-                      <td className="px-4 py-3 font-medium text-navy">{e.employeeName}</td>
+                  {entries.map(e => {
+                    // §338 Die Hinweise zu dieser Abrechnung: eine Marke am Namen, und aufgeklappt eine Zeile darunter.
+                    const eigene = gruppen.jeAbrechnung[e.employeeId] ?? []
+                    const auf = eigene.length > 0 && offen.has(e.employeeId)
+                    return (
+                    <Fragment key={e.id ?? e.employeeId}>
+                    <tr className="border-b border-gray-50 hover:bg-gray-50 transition-colors" data-lohn="abrechnung">
+                      <td className="px-4 py-3 font-medium text-navy">
+                        <span data-lohn="name">{e.employeeName}</span>
+                        {eigene.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => umschalten(e.employeeId)}
+                            aria-expanded={auf}
+                            data-lohn="hinweise-marke"
+                            className="ml-2 inline-flex items-center gap-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 text-xs font-medium hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                          >
+                            <AlertTriangle size={11} /> {eigene.length} {eigene.length === 1 ? 'Hinweis' : 'Hinweise'}
+                          </button>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-right text-gray-700">{fmt(e.brutto)}</td>
-                      <td className="px-4 py-3 text-right text-red-500">− {fmt(e.totalDeductions)}</td>
+                      {/* §338 Gemessen: Das hellere Rot (red-500) hatte auf Weiß 3,8 : 1 — für eine Zahl, die jemand prüfen soll, zu wenig. */}
+                      <td className="px-4 py-3 text-right text-red-600">− {fmt(e.totalDeductions)}</td>
                       <td className="px-4 py-3 text-right font-bold text-teal-700">{fmt(e.netto)}</td>
                       <td className="px-4 py-3 text-right text-gray-500">{fmt(e.totalAgCost)}</td>
                       <td className="px-4 py-3 text-center">
@@ -740,16 +885,41 @@ export default function PayrollPage() {
                         )}
                       </td>
                     </tr>
-                  ))}
+                    {auf && (
+                      <tr className="border-b border-gray-50 bg-amber-50/50" data-lohn="hinweise-zeile">
+                        <td colSpan={7} className="px-4 py-3">
+                          <ul className="space-y-1.5">
+                            {eigene.map(h => (
+                              <li key={h.id} className="text-xs text-gray-800 leading-relaxed">
+                                {h.art !== 'hinweis' && (
+                                  <span className="font-semibold">{(HINWEISARTEN as Record<string, string>)[h.art] ?? h.art}. </span>
+                                )}
+                                {h.text}
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
           </Card>
         )}
 
-        <p className="text-xs text-gray-400 text-center">
-          Berechnungsgrundlage: §32a EStG, SGB IV (Stand 2025). Bitte Angaben jährlich aktualisieren.
-          Für Sonderfälle (Minijob, Kurzarbeit, PKV-Sonderfälle) empfehlen wir steuerliche Beratung.
+        {/*
+          §338 Hier stand fest verdrahtet „Berechnungsgrundlage: §32a EStG, SGB IV (Stand 2025). Bitte Angaben
+          jährlich aktualisieren." — im Dezember 2026, unter Abrechnungen, die mit den Größen von 2026 gerechnet
+          sind. Womit gerechnet wurde, steht an jeder Abrechnung (Quelle und Prüfdatum); das wird jetzt gezeigt.
+        */}
+        <p className="text-xs text-gray-500 text-center" data-lohn="grundlage">
+          {entries.find(e => e.grundlage)?.grundlage
+            ? <>Berechnungsgrundlage dieser Abrechnungen: {entries.find(e => e.grundlage)?.grundlage?.replace(/[.\s]+$/, '')}.</>
+            : <>Gerechnet wird mit den Rechengrößen, die für das Abrechnungsjahr hinterlegt und geprüft sind.</>}
+          {' '}Für Sonderfälle (Minijob, Kurzarbeit, private Krankenversicherung) empfehlen wir steuerliche Beratung.
         </p>
       </div>
 

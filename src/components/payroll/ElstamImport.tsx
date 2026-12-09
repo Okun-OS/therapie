@@ -224,7 +224,7 @@ export function ElstamImport({ onFertig }: { onFertig?: () => void }) {
               <X size={13} /> Abbrechen
             </button>
             <button onClick={uebernehmen} disabled={laeuft || gewaehlt.size === 0}
-              className="flex items-center gap-1.5 text-xs font-semibold text-white bg-brand px-4 py-2 rounded-xl disabled:opacity-40">
+              className="flex items-center gap-1.5 text-xs font-semibold text-white bg-brand-dark px-4 py-2 rounded-xl disabled:opacity-40">
               <Check size={13} /> {gewaehlt.size} übernehmen
             </button>
           </div>

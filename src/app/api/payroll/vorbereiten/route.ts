@@ -15,6 +15,7 @@ import { elstamStandBewerten } from '@/lib/elstam'
 import { korrekturText } from '@/lib/aufrollung'
 import { freigabelagen } from '@/lib/monatsfreigabe'
 import { lohnjahrOderFehler } from '@/lib/lohnjahre'
+import { hinweiseErsetzen, zurPerson, zumBetrieb, istBetriebssache, mitBetrag, type Hinweiszeile } from '@/lib/lohnhinweise'
 
 /** Erster Beschaeftigungsmonat im Abrechnungsjahr — 1, wenn schon vorher dabei. */
 function eintrittsMonatImJahr(eintritt: string | null | undefined, jahr: number): number {
@@ -159,6 +160,24 @@ export async function POST(req: NextRequest) {
   const ohneFreigabe: { name: string; text: string; grund: string }[] = []
 
   /*
+   * §338 Was dieser Lauf zu sagen hat, als Zeilen zum SPEICHERN — neben den Listen der Antwort, nicht statt ihrer.
+   *
+   * Die Listen oben gehen in die Antwort. Die Seite zeigte davon eine kurze Meldung; die Hinweise je Person zeigte
+   * sie nie, und nach dem Neuladen war alles weg. Jetzt wird jeder Hinweis auch als Zeile festgehalten
+   * (`lohnhinweise.ts`), und die Seite liest die Zeilen mit den Abrechnungen des Monats.
+   *
+   * `sage` ist der EINE Weg, zu einer Person etwas auszusprechen: in die Antwort und in die Zeilen. Ein Wächter
+   * in den Modultests hält fest, dass in dieser Datei kein `hinweise.push(` daneben steht — sonst gäbe es wieder
+   * einen Hinweis, den die Schnittstelle kennt und der Bildschirm nicht.
+   */
+  const zeilen: Hinweiszeile[] = []
+  const gesperrtIds = new Set<string>()
+  const sage = (m: { id: string; name: string; locationId: string | null }, text: string) => {
+    hinweise.push({ name: m.name, text })
+    zeilen.push(zurPerson(m, 'hinweis', text))
+  }
+
+  /*
    * §136 Das Abrechnungsjahr wird VOR der Schleife geprueft.
    *
    * Bis hierher fiel der Fehler erst auf, wenn die erste Person gerechnet
@@ -199,8 +218,7 @@ export async function POST(req: NextRequest) {
   )
 
   // §158 Die Abfindungen dieses Monats — einmal geladen für alle.
-  // §159 Hinweise, die den Betrieb betreffen und nicht die einzelne Person.
-  const UNTERNEHMENSSACHE = /U1-Satz|U2-Satz|Insolvenzgeldumlage f\u00fcr/
+  // §159 Hinweise, die den Betrieb betreffen und nicht die einzelne Person (`istBetriebssache`).
   const betriebshinweise = new Set<string>()
 
   const abfindungen = await prisma.payrollBonus.findMany({
@@ -228,6 +246,7 @@ export async function POST(req: NextRequest) {
     }
     if (fehlt.length > 0) {
       unvollstaendig.push({ name: m.name, fehlt })
+      zeilen.push(zurPerson(m, 'unvollstaendig', `Es fehlt: ${fehlt.join(', ')}.`))
       continue
     }
 
@@ -239,6 +258,8 @@ export async function POST(req: NextRequest) {
     })
     if (vorhanden && vorhanden.status !== 'draft') {
       gesperrt.push(m.name)
+      // §338 Die Hinweise einer freigegebenen Abrechnung bleiben stehen, wie die Abrechnung selbst.
+      gesperrtIds.add(m.id)
       // §119 Eine offene Korrektur darf hier nicht liegenbleiben. Der Monat ist
       // schon freigegeben, also kann das Geld hier nicht mehr fliessen — sie
       // wandert in den naechsten Monat, statt still zu verschwinden.
@@ -252,12 +273,11 @@ export async function POST(req: NextRequest) {
           where: { id: k.id },
           data: { ausgleichJahr: naechster.jahr, ausgleichMonat: naechster.monat },
         })
-        verschoben.push({
-          name: m.name,
-          text: `${korrekturText(k.jahr, k.monat, k.differenzNetto)} — `
-            + `${MONATE[month - 1]} ist bereits freigegeben, Ausgleich jetzt in `
-            + `${MONATE[naechster.monat - 1]} ${naechster.jahr}`,
-        })
+        const text = `${korrekturText(k.jahr, k.monat, k.differenzNetto)} — `
+          + `${MONATE[month - 1]} ist bereits freigegeben, Ausgleich jetzt in `
+          + `${MONATE[naechster.monat - 1]} ${naechster.jahr}`
+        verschoben.push({ name: m.name, text })
+        zeilen.push(zurPerson(m, 'verschoben', text))
       }
       continue
     }
@@ -265,6 +285,7 @@ export async function POST(req: NextRequest) {
     const stand = elstamStandBewerten(p!.elstamStand, year, month)
     if (!stand.aktuell && stand.hinweis) {
       veralteteMerkmale.push({ name: m.name, text: stand.hinweis })
+      zeilen.push(zurPerson(m, 'veraltet', stand.hinweis))
     }
 
     const grundlage = grundlagen.get(m.id)!
@@ -273,6 +294,7 @@ export async function POST(req: NextRequest) {
     // Abrechnung — weder vor dem Eintritt noch nach dem Austritt.
     if (!grundlage.beschaeftigt) {
       nichtBeschaeftigt.push(m.name)
+      zeilen.push(zurPerson(m, 'nichtBeschaeftigt', 'Vor dem Eintritt oder nach dem Austritt — für diesen Monat gibt es keine Abrechnung.'))
       continue
     }
 
@@ -280,6 +302,7 @@ export async function POST(req: NextRequest) {
     const freigabe = freigaben.get(m.id)
     if (freigabe && !freigabe.frei) {
       ohneFreigabe.push({ name: m.name, text: freigabe.text, grund: freigabe.grund })
+      zeilen.push(zurPerson(m, 'ohneFreigabe', freigabe.text))
       continue
     }
     // Fuer die Pflegeversicherung zaehlt, ob jemand Kinder hat — die Angabe am
@@ -291,7 +314,7 @@ export async function POST(req: NextRequest) {
       m.id, customerId, year, month, lohnjahrOderFehler(year),
     ).catch(() => null)
     if (bav) {
-      for (const h of bav.hinweise) hinweise.push({ name: m.name, text: h })
+      for (const h of bav.hinweise) sage(m, h)
     }
 
     // §157 Kurzarbeitergeld. Es geht weder ins Steuer- noch ins Beitragsbrutto,
@@ -302,15 +325,12 @@ export async function POST(req: NextRequest) {
       { ...p!, hatKinder: p!.hatKinder ?? m.hasChildren },
     ).catch(fehler => {
       // Eine fehlerhafte Kurzarbeit-Zeile darf den Lohnlauf nicht kippen.
-      hinweise.push({
-        name: m.name,
-        text: 'Das Kurzarbeitergeld konnte nicht gerechnet werden: '
-          + (fehler instanceof Error ? fehler.message : String(fehler)),
-      })
+      sage(m, 'Das Kurzarbeitergeld konnte nicht gerechnet werden: '
+        + (fehler instanceof Error ? fehler.message : String(fehler)))
       return null
     })
     if (kurzarbeit) {
-      for (const h of kurzarbeit.hinweise) hinweise.push({ name: m.name, text: h })
+      for (const h of kurzarbeit.hinweise) sage(m, h)
     }
 
     let ergebnis
@@ -339,8 +359,8 @@ export async function POST(req: NextRequest) {
       // §159 Fehlende Umlagesätze sind eine Sache des Unternehmens, nicht
       // einer Person. Einmal gesagt reicht — sonst steht derselbe Satz
       // hundertmal in der Liste und niemand liest sie mehr.
-      if (UNTERNEHMENSSACHE.test(w)) betriebshinweise.add(w)
-      else hinweise.push({ name: m.name, text: w })
+      if (istBetriebssache(w)) betriebshinweise.add(w)
+      else sage(m, w)
     }
 
     // §158 Abfindungen dieses Monats. Der Hinweis auf die entfallene
@@ -348,7 +368,7 @@ export async function POST(req: NextRequest) {
     // Abrechnung sieht oft jemand anders als die Vereinbarung.
     for (const ab of abfindungen.filter(x => x.employeeId === m.id)) {
       for (const t of abfindungHinweise(year, ab.betrag, ab.beitragsfrei)) {
-        hinweise.push({ name: m.name, text: t })
+        sage(m, t)
       }
     }
     if (ergebnis.svTage < 30) teilmonate.push({ name: m.name, svTage: ergebnis.svTage })
@@ -375,6 +395,14 @@ export async function POST(req: NextRequest) {
         text: korrekturText(k.jahr, k.monat, k.differenzNetto),
         betrag: k.differenzNetto,
       })
+    }
+    // §338 An der Abrechnung steht JEDE Korrektur, die in ihr steckt — auch die, die ein früherer Lauf dieses
+    // Monats schon ausgeglichen hat. Die Antwort nennt nur die neu ausgeglichenen; gespeichert würde beim zweiten
+    // Lauf sonst nichts mehr, und der Hinweis verschwände, während das Geld in der Abrechnung bleibt.
+    // Mit dem Betrag: Die Antwort trägt ihn in einem eigenen Feld, der Text allein („Nachzahlung aus Oktober")
+    // sagte nicht, um wie viel es geht.
+    for (const k of korrekturen) {
+      zeilen.push(zurPerson(m, 'ausgeglichen', mitBetrag(korrekturText(k.jahr, k.monat, k.differenzNetto), k.differenzNetto)))
     }
 
     // §155 Lohnpfändung. Sie mindert den AUSZAHLUNGSBETRAG, nicht das Netto:
@@ -412,8 +440,17 @@ export async function POST(req: NextRequest) {
     }))
 
     if (pfaendung.fehler) {
-      hinweise.push({ name: m.name, text: pfaendung.fehler })
+      sage(m, `Pfändung: ${pfaendung.fehler}`)
     }
+    /*
+     * §338 Was die Pfändung zu sagen hat — wie gerechnet wurde, wer wie viel bekommt, wer NICHT bedient werden
+     * konnte und warum.
+     *
+     * `pfaendungFuerMonat` liefert das als „Klartext für den Beleg und die Oberfläche". Hier wurde nur ihr Betrag
+     * genommen; die Texte gingen nirgends hin, nicht einmal in die Antwort. Ein Gläubiger, der leer ausging,
+     * stand damit an keiner Stelle.
+     */
+    for (const h of pfaendung.hinweise) sage(m, `Pfändung: ${h}`)
 
     // §157 Das Kurzarbeitergeld kommt zur Auszahlung hinzu: Der Betrieb zahlt
     // es aus und holt es sich von der Agentur zurück.
@@ -490,7 +527,34 @@ export async function POST(req: NextRequest) {
       + `(${summe >= 0 ? '+' : ''}${summe.toFixed(2)} EUR)`)
   }
 
-  for (const t of Array.from(betriebshinweise)) hinweise.push({ name: "Unternehmen", text: t })
+  for (const t of Array.from(betriebshinweise)) {
+    hinweise.push({ name: "Unternehmen", text: t })
+    zeilen.push(zumBetrieb(t))
+  }
+  // §338 Die Zusammenfassung zählte die Hinweise nicht — wer sie las, erfuhr nicht einmal, DASS es welche gibt.
+  if (hinweise.length > 0) {
+    teile.push(`${hinweise.length} ${hinweise.length === 1 ? 'Hinweis' : 'Hinweise'} — sie stehen bei den Abrechnungen`)
+  }
+
+  /*
+   * §338 Speichern, was der Lauf zu sagen hatte.
+   *
+   * Ersetzt werden die Zeilen aller, die der Lauf angefasst hat — auch derer, zu denen er nichts mehr zu sagen
+   * hat: Ein Hinweis, dessen Grund behoben ist, muss verschwinden. Wer eine freigegebene Abrechnung hat, behält
+   * seine Zeilen (dazu kommt höchstens eine verschobene Korrektur); wer zu einem anderen Standort gehört, wurde
+   * gar nicht geladen.
+   *
+   * Die Hinweise zum BETRIEB ersetzt nur ein Lauf über den ganzen Betrieb. Rechnet eine Standortleitung — oder die
+   * Unternehmensebene für EINEN Standort —, kommen ihre dazu, und die aus den anderen Häusern bleiben stehen.
+   */
+  const ganzerBetrieb = !locationId && (scope.kind === 'all' || session.role === 'company')
+  const hinweiseGespeichert = await hinweiseErsetzen(prisma, {
+    customerId, year, month,
+    erstelltVon: session.name ?? session.userId,
+    personen: mitarbeiter.filter(m => !gesperrtIds.has(m.id)).map(m => m.id),
+    betrieb: ganzerBetrieb ? 'ersetzen' : 'ergaenzen',
+    zeilen,
+  })
 
   return NextResponse.json({
     angelegt: angelegt.length,
@@ -503,6 +567,8 @@ export async function POST(req: NextRequest) {
     ausgeglichen,
     verschoben,
     hinweise,
+    // §338 Wie viele Hinweise zu diesem Lauf jetzt bei den Abrechnungen des Monats stehen.
+    hinweiseGespeichert,
     hinweis: teile.length > 0 ? teile.join(' · ') + '.' : 'Keine Mitarbeiter zum Abrechnen gefunden.',
   })
 }

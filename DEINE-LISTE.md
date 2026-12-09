@@ -578,6 +578,47 @@ falsch. Gemessen, nicht geschätzt; die Quellen stehen in `STAND.md`.
       Einmalzahlungen — noch etwas)? Ich möchte die Eingabe so bauen, wie die
       Zahlen geliefert werden.
 
+**Die Abrechnungsseite — was du dort jetzt anders siehst, und zwei Fragen**
+(§338, 09.12.2026).
+
+- **Geändert, zur Kenntnis:**
+  - **„Abrechnung vorbereiten" steht immer da, vorn.** Vorher gab es den
+    Knopf in einem Monat ohne Abrechnung nicht — er erschien erst, wenn schon
+    eine da war. Wer einen neuen Monat begann, musste zuerst eine einzelne
+    Abrechnung von Hand anlegen, um den Lauf für alle überhaupt starten zu
+    können. (Der Weg von Hand heißt jetzt „Einzelne Abrechnung von Hand".)
+  - **Über der Liste steht, was der letzte Lauf zu sagen hatte** — wer keine
+    Abrechnung hat und warum, was den Betrieb betrifft —, und an jeder
+    Abrechnung mit Hinweisen steht eine Marke, die aufklappt. Vorher zeigte
+    die Seite keinen dieser Hinweise: nicht die Märzklausel, nicht die
+    Jahresgrenze einer Einmalzahlung, nicht, welcher Gläubiger bei einer
+    Pfändung leer ausging.
+  - Wer schnell zwischen zwei Monaten blättert — oder weiterblättert,
+    während ein Lohnlauf rechnet —, sieht nicht mehr die Abrechnungen des
+    einen Monats unter der Überschrift des anderen; ein Fehler beim Laden
+    heißt nicht mehr „Noch keine Abrechnungen".
+  - Die Meldung nach „Abrechnung vorbereiten" und nach „Belege zustellen"
+    beginnt jetzt mit dem Monat, für den sie gilt („Dezember 2026: …").
+  - Die Maske „Einmalzahlungen" fängt neu an, wenn der Monat gewechselt
+    wird: Eine halb ausgefüllte Eingabe ist dann weg. Vorher blieb sie
+    stehen — und mit ihr die Auskunft zur letzten Eingabe, unter dem
+    falschen Monat.
+  - Für Monate, die vor diesem Tag vorbereitet wurden, gibt es noch keine
+    gespeicherten Hinweise. Sie entstehen beim nächsten „Abrechnung
+    vorbereiten"; eine freigegebene Abrechnung wird dabei nicht angefasst.
+- [ ] **Frage — sollen Hinweise Stufen bekommen?** Heute sieht „Steuerklasse
+      6: volle Besteuerung" (steht jeden Monat da) genauso aus wie „Die
+      Märzklausel kann diese Einmalzahlung dem Vorjahr zuordnen — bitte mit
+      dem Steuerberater klären" (steht einmal da und kostet Geld, wenn es
+      niemand liest). Mein Vorschlag: zwei Stufen, „zur Kenntnis" und „bitte
+      prüfen", und nur die zweite klappt nach dem Lauf von selbst auf. Das
+      heißt, jeden Hinweis des Rechenkerns einmal einzuordnen — das mache
+      ich, wenn du es so willst.
+- [ ] **Frage — „Dieses Feature befindet sich im Aufbau":** Über der
+      Lohnabrechnung der Standortleitung steht ein Streifen mit diesem Satz.
+      Soll er bleiben, bis der Steuerberater die Rechnung gegengezeichnet
+      hat — oder weg?
+
 **Für das Lohnjahr 2027 vormerken** (gelesen bei TK und Haufe, Stand November
 2026, NICHT am Gesetz geprüft): Der Zuschlag für Kinderlose soll von 0,6 auf
 0,9 % steigen; für den Übergangsbereich gelten neue Formeln (im Faktor F steht

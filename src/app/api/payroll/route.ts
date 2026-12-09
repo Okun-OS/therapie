@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireRole, resolveCustomerId } from '@/lib/session'
 import { allowedLocationScope, assertEmployeeAccess } from '@/lib/scope'
 import { calculatePayroll, type PayrollInput } from '@/lib/payroll-engine'
+import { hinweiseErsetzen, hinweiseLesen, zurPerson, istBetriebssache } from '@/lib/lohnhinweise'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +59,17 @@ export async function GET(req: NextRequest) {
     orderBy: { employeeName: 'asc' },
   })
 
-  return NextResponse.json({ entries, year, month })
+  /*
+   * §338 Mit den Abrechnungen kommen die Hinweise des Monats — was der letzte Lauf zu jeder Person und zum
+   * Betrieb zu sagen hatte, und wer nicht abgerechnet wurde. Dieselbe Grenze wie bei den Abrechnungen: Eine
+   * Standortleitung sieht die Hinweise zu den Menschen ihrer Standorte.
+   */
+  const hinweise = await hinweiseLesen(prisma, {
+    customerId, year, month,
+    standorte: scope.kind === 'all' ? null : scope.ids,
+  })
+
+  return NextResponse.json({ entries, hinweise, year, month })
 }
 
 export async function POST(req: NextRequest) {
@@ -207,6 +218,19 @@ export async function POST(req: NextRequest) {
     where: { employeeId_year_month: { employeeId, year, month } },
     create: { employeeId, year, month, ...daten },
     update: daten,
+  })
+
+  /*
+   * §338 Was der Rechenkern zu dieser Abrechnung meldet, steht danach an ihr — und ersetzt, was ein früherer
+   * Lauf zu derselben Person gesagt hat: Die Hinweise gehören zu der Rechnung, die jetzt dasteht. Die Hinweise
+   * zum Betrieb bleiben, wie sie sind; über sie entscheidet die Vorbereitung des ganzen Monats.
+   */
+  await hinweiseErsetzen(prisma, {
+    customerId, year, month,
+    erstelltVon: session.name ?? session.userId,
+    personen: [employeeId],
+    betrieb: 'lassen',
+    zeilen: r.warnings.filter(w => !istBetriebssache(w)).map(w => zurPerson(mitarbeiter, 'hinweis', w)),
   })
 
   return NextResponse.json({ entry, warnings: r.warnings })

@@ -83,6 +83,11 @@ const ZUGRIFF: Record<string, Zugriff> = {
     zaehlen: (db, k) => db.payrollCorrection.count({ where: { employeeId: k.employeeId } }),
     loeschen: (db, k) => db.payrollCorrection.deleteMany({ where: { employeeId: k.employeeId } }).then(zahl),
   },
+  // §338 Die Hinweise zu den Abrechnungen einer Person. Hinweise zum Betrieb hängen an keiner Person.
+  PayrollHinweis: {
+    zaehlen: (db, k) => db.payrollHinweis.count({ where: { employeeId: k.employeeId } }),
+    loeschen: (db, k) => db.payrollHinweis.deleteMany({ where: { employeeId: k.employeeId } }).then(zahl),
+  },
   EmployeePayrollProfile: {
     zaehlen: (db, k) => db.employeePayrollProfile.count({ where: { employeeId: k.employeeId } }),
     loeschen: (db, k) => db.employeePayrollProfile.deleteMany({ where: { employeeId: k.employeeId } }).then(zahl),

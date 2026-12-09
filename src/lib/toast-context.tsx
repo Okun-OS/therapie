@@ -59,6 +59,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           return (
             <div
               key={toast.id}
+              // §338 Ein Name, an dem eine Prüfung im Browser die Meldung findet — sie steht nur vier Sekunden da.
+              data-meldung={toast.type}
               className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 shadow-lg animate-slide-up ${STYLES[toast.type]}`}
             >
               <Icon size={18} className={`flex-shrink-0 mt-0.5 ${ICON_COLOR[toast.type]}`} />

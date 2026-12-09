@@ -1618,6 +1618,42 @@ model PayrollCorrection {
   @@index([employeeId, jahr, monat])
 }
 
+/// §338 Was die Vorbereitung eines Monats zu sagen hatte — damit es jemand
+/// lesen kann.
+///
+/// Die Vorbereitung gibt Hinweise zurueck: je Person, was der Rechenkern
+/// meldet (Maerzklausel, Mehrfachbeschaeftigung, Teilmonat, eine
+/// Einmalzahlung ueber der Jahresgrenze, eine gescheiterte Pfaendung ...),
+/// wer NICHT abgerechnet wurde und warum, und was den Betrieb betrifft. Bis
+/// §338 standen sie nur in der Antwort der Schnittstelle; die Seite zeigte
+/// eine kurze Meldung mit der Zusammenfassung, und nach dem Neuladen war auch
+/// die weg.
+///
+/// Eine Zeile je Hinweis. Jeder Lauf ersetzt die Zeilen der Personen, die er
+/// gerechnet hat; die einer freigegebenen Abrechnung bleiben stehen, wie die
+/// Abrechnung selbst. Sie gehoeren zum Lohnkonto und teilen dessen Frist
+/// (`dsgvo-katalog.ts`).
+model PayrollHinweis {
+  id           String   @id @default(cuid())
+  customerId   String
+  /// Der Standort der Person, als der Hinweis entstand — danach richtet sich,
+  /// wer ihn sehen darf. Leer bei einem Hinweis zum Betrieb.
+  locationId   String?
+  /// Leer: Der Hinweis betrifft den Betrieb, nicht eine Person.
+  employeeId   String?
+  employeeName String?
+  year         Int
+  month        Int
+  /// Siehe `HINWEISARTEN` in `src/lib/lohnhinweise.ts`.
+  art          String
+  text         String
+  erstelltVon  String?
+  erstelltAm   DateTime @default(now())
+
+  @@index([customerId, year, month])
+  @@index([employeeId, year])
+}
+
 model PayrollEntry {
   id                    String   @id @default(cuid())
   employeeId            String

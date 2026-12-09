@@ -44,6 +44,13 @@ export function Einmalzahlungen({
   const [zahlungen, setZahlungen] = useState<Zahlung[]>([])
   const [fehler, setFehler] = useState('')
   const [hinweis, setHinweis] = useState('')
+  /*
+   * §338 Was die Schnittstelle beim Erfassen zu sagen hat — bei einer Abfindung „die wichtigste Auskunft VOR der
+   * Abrechnung" (so steht es dort): dass der Arbeitgeber die Fünftelregelung seit 2025 nicht mehr anwendet, ob die
+   * Zahlung beitragsfrei ist, ob die Zusammenballung gegeben sein dürfte. Die Antwort trug es in `hinweise`; hier
+   * wurde nur `hinweis` gelesen, die Bestätigung in einem Satz. Die Auskunft stand nirgends.
+   */
+  const [hinweise, setHinweise] = useState<string[]>([])
   const [laeuft, setLaeuft] = useState(false)
   const [neu, setNeu] = useState({ employeeId: '', art: 'weihnachtsgeld', bezeichnung: '', betrag: '' })
 
@@ -56,7 +63,7 @@ export function Einmalzahlungen({
   useEffect(() => { laden() }, [laden])
 
   async function anlegen() {
-    setFehler(''); setHinweis('')
+    setFehler(''); setHinweis(''); setHinweise([])
     if (!neu.employeeId || !neu.betrag) {
       setFehler('Bitte Mitarbeiter und Betrag angeben.')
       return
@@ -74,6 +81,7 @@ export function Einmalzahlungen({
       const d = await res.json().catch(() => ({}))
       if (!res.ok) { setFehler(d.error ?? 'Konnte nicht gespeichert werden.'); return }
       setHinweis(d.hinweis ?? 'erfasst')
+      setHinweise(Array.isArray(d.hinweise) ? d.hinweise.filter((h: unknown): h is string => typeof h === 'string' && h.trim() !== '') : [])
       setNeu({ employeeId: '', art: 'weihnachtsgeld', bezeichnung: '', betrag: '' })
       await laden()
       onFertig?.()
@@ -82,7 +90,7 @@ export function Einmalzahlungen({
   }
 
   async function loeschen(id: string) {
-    setFehler(''); setHinweis('')
+    setFehler(''); setHinweis(''); setHinweise([])
     const res = await fetch(`/api/payroll/einmalzahlung?id=${id}`, { method: 'DELETE' })
     const d = await res.json().catch(() => ({}))
     if (!res.ok) { setFehler(d.error ?? 'Konnte nicht gelöscht werden.'); return }
@@ -93,7 +101,7 @@ export function Einmalzahlungen({
   const summe = zahlungen.reduce((s, z) => s + z.betrag, 0)
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">
+    <div className="bg-white rounded-2xl border border-gray-100 p-4 space-y-3" data-lohn="einmalzahlungen">
       <div>
         <p className="text-sm font-semibold text-navy">Einmalzahlungen</p>
         <p className="text-xs text-gray-500 mt-0.5">
@@ -121,7 +129,7 @@ export function Einmalzahlungen({
           placeholder="Betrag" inputMode="decimal"
           className="text-sm border border-gray-200 rounded-lg px-2.5 py-1.5" />
         <button onClick={anlegen} disabled={laeuft}
-          className="flex items-center gap-1.5 text-xs font-semibold text-white bg-brand px-3 py-2 rounded-lg disabled:opacity-40">
+          className="flex items-center gap-1.5 text-xs font-semibold text-white bg-brand-dark px-3 py-2 rounded-lg disabled:opacity-40">
           <Plus size={14} /> Erfassen
         </button>
       </div>
@@ -139,17 +147,25 @@ export function Einmalzahlungen({
           <p className="text-xs text-amber-900">{fehler}</p>
         </div>
       )}
-      {hinweis && <p className="text-xs text-teal-700">{hinweis}</p>}
+      {hinweis && <p className="text-xs text-teal-700" data-lohn="einmalzahlung-bestaetigung">{hinweis}</p>}
+      {hinweise.length > 0 && (
+        <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 p-3" data-lohn="einmalzahlung-hinweise">
+          <AlertTriangle size={14} className="text-amber-600 shrink-0 mt-0.5" />
+          <ul className="space-y-1.5">
+            {hinweise.map((h, i) => <li key={i} className="text-xs text-amber-900 leading-relaxed">{h}</li>)}
+          </ul>
+        </div>
+      )}
 
       {zahlungen.length > 0 ? (
         <div className="space-y-1">
           {zahlungen.map(z => (
-            <div key={z.id} className="flex items-center gap-2 rounded-xl border border-gray-200 p-2.5">
+            <div key={z.id} className="flex items-center gap-2 rounded-xl border border-gray-200 p-2.5" data-lohn="einmalzahlung">
               <Gift size={14} className="text-gray-400 shrink-0" />
               <span className="text-sm text-navy font-medium">{z.employeeName}</span>
               <span className="text-xs text-gray-500">{z.bezeichnung}</span>
               {z.beitragsfrei && (
-                <span className="text-[10px] text-gray-400">beitragsfrei</span>
+                <span className="text-[10px] font-medium text-gray-600">beitragsfrei</span>
               )}
               <div className="flex-1" />
               <span className="text-sm font-semibold text-navy tabular-nums">{eur(z.betrag)}</span>
@@ -164,7 +180,7 @@ export function Einmalzahlungen({
           </p>
         </div>
       ) : (
-        <p className="text-xs text-gray-400">In diesem Monat sind keine Einmalzahlungen erfasst.</p>
+        <p className="text-xs text-gray-500" data-lohn="einmalzahlung-keine">In diesem Monat sind keine Einmalzahlungen erfasst.</p>
       )}
     </div>
   )

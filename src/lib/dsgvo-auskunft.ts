@@ -82,6 +82,7 @@ const ABFRAGEN: Record<string, (employeeId: string) => Promise<unknown[]>> = {
   PayrollEntry: id => prisma.payrollEntry.findMany({ where: { employeeId: id }, orderBy: [{ year: 'asc' }, { month: 'asc' }] }),
   PayrollBonus: id => prisma.payrollBonus.findMany({ where: { employeeId: id } }),
   PayrollCorrection: id => prisma.payrollCorrection.findMany({ where: { employeeId: id } }),
+  PayrollHinweis: id => prisma.payrollHinweis.findMany({ where: { employeeId: id }, orderBy: [{ year: 'asc' }, { month: 'asc' }] }),
   EmployeePayrollProfile: id => prisma.employeePayrollProfile.findMany({ where: { employeeId: id } }),
   SurchargeWageConfig: id => prisma.surchargeWageConfig.findMany({ where: { employeeId: id } }),
   TimeLog: id => prisma.timeLog.findMany({ where: { employeeId: id }, orderBy: { date: 'asc' } }),
