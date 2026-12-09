@@ -328,13 +328,29 @@ const uebersichtBetrag = (name) => {
   const r = (uebersichtGf.body?.rows ?? []).find(x => x.employeeName === name)
   return (r?.byRule ?? []).reduce((s, b) => s + b.euros, 0)
 }
+/*
+ * §328 Verglichen wird, was DASTEHT — nicht die ungerundete Zahl dahinter.
+ *
+ * Hier stand: Abweichung, sobald |Datei − Summe der Schnittstelle| ≥ 0,005. Die Datei ist auf den Cent
+ * gerundet, die Schnittstelle liefert ungerundet — an einem halben Cent liegen die beiden also GENAU 0,005
+ * auseinander, auch wenn Bildschirm und Datei dieselbe Zahl nennen. Am 09.12.2026 ergaben die Testdaten zum
+ * ersten Mal so einen Betrag (ein Nachtzuschlag von 8,475 €): Bildschirm 8,48 €, Datei 8,48 — und die Prüfung
+ * rot. In der anderen Richtung hätte sie geschwiegen: Datei 8,47, Bildschirm 8,48 € sind ungerundet 0,00499…
+ * Abstand, also „gleich". Die Schwelle prüfte an genau der Stelle das Falsche, um die es geht.
+ *
+ * Der Bildschirm zeigt die Summe mit `formatEuros` (`src/lib/surcharge-engine.ts`); dieselbe Formel steht hier.
+ */
+const wieAufDemBildschirm = betrag => new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(betrag)
 const abweichungen = zeilen
-  .map(z => ({ name: z.name, diff: z.zuschlaegeGesamt - uebersichtBetrag(z.name) }))
-  .filter(x => Math.abs(x.diff) >= 0.005)
+  .map(z => ({ name: z.name, datei: wieAufDemBildschirm(z.zuschlaegeGesamt), bildschirm: wieAufDemBildschirm(uebersichtBetrag(z.name)) }))
+  .filter(x => x.datei !== x.bildschirm)
 
-check('Bildschirm und Übergabedatei nennen denselben Betrag',
-  abweichungen.length === 0,
-  abweichungen.map(a => `${a.name}: ${a.diff.toFixed(2)} €`).join(' · ') || 'alle gleich')
+check('Bildschirm und Übergabedatei nennen denselben Betrag — auf den Cent',
+  zeilen.length > 0 && abweichungen.length === 0,
+  abweichungen.map(a => `${a.name}: Datei ${a.datei}, Bildschirm ${a.bildschirm}`).join(' · ') || 'alle gleich')
+check('GEGENPROBE: Der Vergleich schlägt an, wenn ein Cent fehlt — und bleibt still an einem halben Cent, den beide gleich runden',
+  wieAufDemBildschirm(8.47) !== wieAufDemBildschirm(8.475) && wieAufDemBildschirm(8.48) === wieAufDemBildschirm(8.475)
+    && wieAufDemBildschirm(237.11) !== wieAufDemBildschirm(237.12))
 
 check('Über mehrere Standorte wird kein einzelnes Bundesland behauptet',
   (mehrfach.body?.standorte ?? 0) <= 1 || mehrfach.body?.bundesland === undefined,

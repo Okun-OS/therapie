@@ -2994,6 +2994,60 @@ model KindBetreuungsstand {
   @@index([customerId])
 }
 
+/// §328 Ein freies Feld der Kinderakte — vom Traeger angelegt, fuer alle
+/// seine Haeuser.
+///
+/// Jeder Traeger fuehrt Angaben, die kein Programm vorhersieht: ob das Kind
+/// schwimmen darf, bei welcher Kasse es versichert ist, ob die Eltern Fotos
+/// erlauben. Zu jedem Feld sagt der Traeger zweierlei: WER es sieht (nur die
+/// Leitung oder auch die Gruppe im Dienst) und ob es eine BESONDERE Angabe
+/// ist (Art. 9 DSGVO: Gesundheit, Religion, Herkunft) — dann steht die
+/// Grundlage am Feld.
+model KitaAktenfeld {
+  id           String   @id @default(cuid())
+  customerId   String
+  name         String
+  /// text | ja_nein | datum | auswahl
+  art          String
+  /// Die Moeglichkeiten eines Auswahlfelds — sonst leer.
+  auswahl      Json     @default("[]")
+  /// leitung | gruppe
+  sichtbarFuer String
+  /// Eine besondere Angabe nach Art. 9 DSGVO.
+  besonders    Boolean  @default(false)
+  /// einwilligung | gesetz — nur bei einer besonderen Angabe.
+  grundlage    String?
+  /// Bei `gesetz`: die Vorschrift, in Worten.
+  vorschrift   String?
+  sortOrder    Int      @default(0)
+  angelegtVon  String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([customerId, name])
+  @@index([customerId])
+}
+
+/// §328 Der Eintrag eines Kindes zu einem freien Feld — verschluesselt wie der
+/// Hinweis. Geht mit dem Ende der Betreuung.
+model KindAktenwert {
+  id                 String   @id @default(cuid())
+  kindId             String
+  customerId         String
+  feldId             String
+  wertVerschluesselt String
+  /// Der Tag, an dem die Sorgeberechtigten eingewilligt haben — bei besonderen
+  /// Angaben, die auf der Einwilligung beruhen. Ohne ihn wird nichts gespeichert.
+  einwilligungAm     String?
+  eingetragenVon     String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([kindId, feldId])
+  @@index([customerId])
+  @@index([feldId])
+}
+
 model KindGruppe {
   id        String   @id @default(cuid())
   kindId    String

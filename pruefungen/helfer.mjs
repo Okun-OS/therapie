@@ -7,11 +7,23 @@
  */
 export const BASIS = process.env.PRUEF_BASIS ?? 'http://localhost:3000'
 
+/**
+ * §328 Für Gegenproben: Mit `PRUEF_SOFORT_ENDEN=1` endet eine Prüfung beim ERSTEN roten Check — wie die
+ * Browser-Prüfungen es seit der Tür tun (`browser/kita-tuer.mjs`).
+ *
+ * Eine Gegenprobe fragt nur, OB die Prüfung den eingebauten Fehler bemerkt. Den Rest des Laufs abzuwarten,
+ * kostet bei hundert Gegenproben über eine Stunde — und in der Stunde läuft die Uhr über Mitternacht, oder der
+ * Server an seine Grenze. Der Abbruch WIRFT: Eine Prüfung, die bei einem Abbruch aufräumt (ihr eigener Weg für
+ * `uncaughtException`), räumt auch hier auf. Ohne den Schalter ändert sich nichts.
+ */
+const SOFORT_ENDEN = process.env.PRUEF_SOFORT_ENDEN === '1'
+
 export function pruefer() {
   const checks = []
   const check = (label, ok, extra = '') => {
     checks.push([label, ok])
     console.log(`  ${ok ? '✓ PASS' : '✗ FAIL'}  ${label}${extra ? `\n           ${extra}` : ''}`)
+    if (!ok && SOFORT_ENDEN) throw new Error(`Beim ersten roten Check beendet: ${label}`)
   }
   const bilanz = () => {
     const fails = checks.filter(([, ok]) => !ok).length

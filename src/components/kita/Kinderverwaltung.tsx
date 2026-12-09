@@ -13,6 +13,7 @@ import { useToast } from '@/lib/toast-context'
 import { fehlertext } from '@/lib/kita/fehlertext'
 import { wocheKurz } from '@/lib/kita/betreuungszeit'
 import { Kinderverlauf } from './Kinderverlauf'
+import { Kinderangaben, type Angabe } from './Kinderangaben'
 import { KitaAbgleich } from './KitaAbgleich'
 
 /**
@@ -47,6 +48,8 @@ interface Akte {
   zeitenSeit: string | null
   /** §327 Was davor vereinbart war, die jüngste Fassung zuerst. */
   zeitenFrueher: { id: string; gueltigBis: string; zeiten: { wochentag: number; von: string; bis: string }[] }[]
+  /** §328 Die freien Felder des Trägers, mit dem, was für dieses Kind eingetragen ist. */
+  angaben: Angabe[]
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -103,9 +106,20 @@ export function Kinderverwaltung({ oeffneKind, onGeoeffnet }: {
   /** §327 Aus dem Abgleich geöffnet: Die Akte schlägt die Anwesenheit in diesem Monat gleich auf. */
   const [akteMonat, setAkteMonat] = useState<string | null>(null)
 
+  /*
+   * §328 Die jeweils LETZTE Anfrage zählt (§318).
+   *
+   * Vorher setzte jede Antwort die Liste, wann immer sie eintraf. Wer den Filter auf „Betreuung beendet"
+   * stellte, während die erste Liste noch lud, schickte eine zweite Anfrage hinterher — und kam die Antwort der
+   * ERSTEN zuletzt, standen unter „Betreuung beendet" die betreuten Kinder. Aufgefallen in der Browser-Prüfung
+   * zu den Aktenfeldern, die an dieser Stelle nicht wartet; den Fehler gibt es seit Stufe 1.
+   */
+  const laufend = useRef(0)
   const laden = useCallback(async () => {
+    const nummer = ++laufend.current
     setLaedt(true)
     const r = await anfrage(`/api/kita/kinder?status=${status}`, 'GET').catch(() => null)
+    if (nummer !== laufend.current) return   // eine neuere Auswahl ist schon unterwegs
     if (r?.ok) {
       setKinder(r.body.kinder ?? []); setGruppen(r.body.gruppen ?? [])
       setStandorte(r.body.standorte ?? []); setHeute(r.body.heute ?? ''); setFehler('')
@@ -565,6 +579,10 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
 
           {/* ── §327 Anwesenheit ── */}
           <Kinderverlauf kindId={a.kind.id} startMonat={verlaufMonat} />
+
+          {/* ── §328 Weitere Angaben: die freien Felder des Trägers ── */}
+          <Kinderangaben kindId={a.kind.id} angaben={a.angaben ?? []} heute={a.heute}
+            beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
 
           {/* ── Kontakte ── */}
           <Kontakte akte={a} onGeaendert={() => laden()} />

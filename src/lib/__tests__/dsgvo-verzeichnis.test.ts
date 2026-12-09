@@ -316,6 +316,28 @@ describe('§300 Das Verzeichnis eines Trägers mit Kita-Edition', () => {
     expect(ohne.taetigkeiten.find(t => t.id === 'kind_gruppenbuch')).toBeUndefined()
   })
 
+  /*
+   * §328 Die freien Felder. Bis zur Gegenprobe stand hier nur, DASS es die Zeile gibt (jede Datenart hat eine) —
+   * nicht, was in ihr steht. Gerade bei dieser Zeile kommt es darauf an: Sie darf keine Rechtsgrundlage
+   * behaupten, die das Programm nicht kennt.
+   */
+  it('§328 führt die freien Felder — und behauptet keine Rechtsgrundlage, die erst der Träger festlegt', () => {
+    const f = kinder.find(t => t.id === 'kind_aktenfelder')!
+    expect(f).toBeDefined()
+    expect(f.bezeichnung).toBe('Kinder — Weitere Angaben in der Akte')
+    expect(f.rechtsgrundlage).toMatch(/^Je Feld vom Träger festzulegen\./)
+    expect(f.rechtsgrundlage).toMatch(/Art\. 9 Abs\. 2 lit\. a DSGVO/)
+    expect(f.rechtsgrundlage).toMatch(/das Programm verlangt zu jedem Eintrag deren Tag/)
+    expect(f.rechtsgrundlage).toMatch(/§ 20 Abs\. 9 IfSG/)
+    expect(f.betroffene).toMatch(/^Betreute Kinder/)
+    expect(f.empfaenger.join(' | ')).toMatch(/Fachkräfte der Gruppe während ihres Dienstes — nur Felder, die der Träger für die Gruppe freigegeben hat/)
+    expect(f.loeschung).toMatch(/Mit dem Ende der Betreuung/)
+  })
+
+  it('GEGENPROBE: ohne Edition gibt es keine Zeile zu den freien Feldern', () => {
+    expect(ohne.taetigkeiten.find(t => t.id === 'kind_aktenfelder')).toBeUndefined()
+  })
+
   it('stützt die Anwesenheit auf den Vertrag UND auf §47 SGB VIII', () => {
     const a = kinder.find(t => t.id === 'kind_anwesenheit')!
     expect(a.rechtsgrundlage).toMatch(/lit\. b/)

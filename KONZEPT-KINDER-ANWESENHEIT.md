@@ -1018,7 +1018,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 
 | | | Warum hier |
 |---|---|---|
-| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5); die freien Felder des Trägers folgen.* |
+| **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
@@ -1888,6 +1888,101 @@ Texte übersetzt nicht.
    Zeitfenster" und „keine Änderung für später" (`DEINE-LISTE.md`).
 4. **Keine Datei, kein Blatt.** Die Liste des Hauses steht auf dem Bildschirm;
    ob ein Träger sie als Datei braucht, ist eine Frage an den ersten.
+
+### 12.1.6 Die freien Felder des Trägers — wer sie anlegt, wer sie sieht, worauf sie beruhen
+
+*Gebaut in Stufe 6, dritter Teil (§328).*
+
+**Die Frage.** Jeder Träger führt zu einem Kind Angaben, die kein Programm
+vorhersieht: ob es schwimmen darf, bei welcher Kasse es versichert ist, ob
+Fotos erlaubt sind. Ein freies Feld ist schnell gebaut — und genau deshalb die
+Stelle, an der eine Kita-Software zum Sammelbecken für Gesundheitsdaten wird,
+ohne dass es je jemand entschieden hat. Deshalb gehört zu jedem Feld, WER es
+sieht und WORAUF es beruht; und deshalb legt nicht jeder eines an.
+
+**Wer anlegt.** Die uneingeschränkte Träger-Ebene — nicht die Leitung eines
+Hauses, nicht eine Bereichsleitung. Ein Feld gilt für alle Häuser, und mit
+jedem Feld entscheidet jemand, welche Angaben über Kinder die Einrichtung
+führt. Die Leitung sieht die Liste (unter *Einstellungen*) und füllt die Felder
+in der Akte des Kindes. Höchstens fünfundzwanzig: Eine Akte mit hundert freien
+Feldern füllt niemand mehr aus.
+
+**Zwei Fragen zu jedem Feld.**
+
+| Frage | Antworten | Was daraus folgt |
+|---|---|---|
+| Wer sieht es? | nur die Leitung (vorbelegt) · auch die Gruppe im Dienst | Die Fachkraft sieht es beim Kind, hinter demselben Knopf wie die Telefonnummern — der Abruf wird mit dem Kind festgehalten (§5.1.2). In der Gruppenliste steht kein Eintrag; auf dem Knopf steht nur, DASS dahinter mehr liegt als Nummern. Die Gruppe bekommt Name und Eintrag — nicht die Grundlage, nicht den Tag der Einwilligung |
+| Ist es eine besonders geschützte Angabe (Art. 9 DSGVO)? | nein (vorbelegt) · ja, sie beruht auf der Einwilligung der Sorgeberechtigten · ja, sie beruht auf einem Gesetz | **Einwilligung:** Zu jedem Eintrag gehört der Tag, an dem sie erteilt wurde. Ohne ihn wird nichts gespeichert — auch nichts anderes aus derselben Eingabe. **Gesetz:** Die Vorschrift steht am Feld (zum Beispiel § 20 Abs. 9 IfSG für den Masernschutz). Ein „berechtigtes Interesse" gibt es hier nicht — Art. 9 kennt es nicht |
+
+**Die Rückfrage.** Klingt der Name eines Feldes nach Gesundheit, Religion oder
+Herkunft — dreiundzwanzig Wortstämme, irgendwo im Wort gesucht, weil im
+Deutschen das Wort, um das es geht, hinten steht („Lebensmittelallergien",
+„Schutzimpfung") — und ist es nicht als besondere Angabe angelegt, fragt das
+Programm nach. Beide Antworten stehen da: „Es ist eine" (dann wird nach der
+Grundlage gefragt) und „Es ist keine" (dann wird es so angelegt, und im
+Protokoll steht, dass die Frage gestellt war). „Krankenkasse" löst nichts
+aus: Wer bei jedem zweiten Feld gefragt wird, liest die Frage nicht mehr.
+Gestellt wird sie einmal — beim Ändern nur, wenn sich der Name ändert oder
+jemand „besonders" abwählt.
+
+**Was feststeht, sobald bei einem Kind etwas eingetragen ist:** die Art; ob es
+eine besondere Angabe ist und worauf sie beruht (sonst stünden Einträge ohne
+Tag der Einwilligung unter einem Feld, das ihn verlangt); eine Möglichkeit
+eines Auswahlfelds, die bei einem Kind eingetragen ist. Name, Sichtbarkeit und
+weitere Möglichkeiten lassen sich ändern — die Sichtbarkeit gilt sofort auch
+für die vorhandenen Einträge, und das steht im Formular und im Protokoll.
+Streichen löscht die Einträge mit, nach einer Frage, die sagt, bei wie vielen
+Kindern.
+
+**Zwei im selben Augenblick.** Der Träger richtet die Felder ein, während die
+Leitung schon Akten füllt — das ist der Normalfall der ersten Woche, kein
+Sonderfall. Anlegen, Ändern, Streichen und das Schreiben der Einträge laufen
+deshalb unter EINER Sperre je Träger, und jede Anfrage liest unter ihr noch
+einmal, was sie zum Prüfen braucht. Wird ein Feld gestrichen, während ein
+Eintrag dazu wartet, wird der Eintrag abgewiesen; entsteht der erste Eintrag,
+während die Änderung der Art wartet, bleibt die Art; wird ein Kind restlos
+entfernt, während ein Eintrag in seine Akte wartet, entsteht keiner. Ohne die
+Sperre bliebe im ersten Fall ein Eintrag ohne Feld liegen — verschlüsselt, in
+keiner Akte zu sehen und in keiner Auskunft genannt. (Die erste Fassung hatte
+sie nicht.) Die Oberfläche erholt sich davon: Die Akte sagt, dass der Träger
+ein Feld gestrichen hat, lädt ihre Felder neu und behält, was in den anderen
+getippt war; die Liste des Trägers lädt neu, wenn das Feld, das jemand ändern
+oder streichen wollte, schon gestrichen ist.
+
+**Speichern, Löschen, Auskunft.** Die Einträge sind verschlüsselt gespeichert
+wie Hinweise und Kontakte (§6.6). Im Protokoll steht, WELCHE Felder geändert
+wurden — kein Wert. Sie gehen mit dem ENDE DER BETREUUNG, im selben Schritt
+des täglichen Laufs wie der Hinweis für die Gruppe und aus demselben Grund: In
+ihnen kann Gesundheitliches stehen. Danach werden keine mehr geführt. In der
+Auskunft stehen sie unter dem Namen des Feldes, mit der Grundlage und dem Tag
+der Einwilligung. Im Verzeichnis der Verarbeitungstätigkeiten steht die
+Rechtsgrundlage als Rahmen — „je Feld vom Träger festzulegen" —, und die
+Löschfrist ist als FRAGE an den Träger geführt: Was in den Feldern steht, weiß
+nur er.
+
+**Was das NICHT ist und nicht weiß:**
+
+1. **Keine Rechtsprüfung.** Das Programm stellt die Frage. Ob eine
+   Einwilligung wirksam ist (freiwillig, informiert, von beiden
+   Sorgeberechtigten?) und ob eine Vorschrift trägt, entscheidet der Träger
+   mit seinem Datenschutzbeauftragten. Die Wortliste ist eine Erinnerung,
+   keine Auskunft: Sie findet „Allergien", nicht „Besonderheiten beim Essen".
+2. **Der Tag der Einwilligung ist ein Datum, kein Nachweis.** Das Papier
+   liegt beim Träger (die Unterschrift im Elternportal ist Stufe 8).
+   Widerrufen die Eltern, leert die Leitung den Eintrag — einen eigenen Weg
+   „Widerruf" gibt es nicht.
+3. **Nichts für Eltern.** Sie lesen die Angaben in der Auskunft, nicht in
+   ihrem Bereich, und füllen nichts selbst aus.
+4. **Vier Arten, keine Pflichtfelder, keine Reihenfolge zum Verschieben:**
+   Text, Ja/Nein, Datum, Auswahl; die Felder stehen, wie sie angelegt wurden.
+5. **Freitext bleibt Freitext.** In ein Textfeld „Besonderheiten" kann jemand
+   eine Diagnose schreiben. Dagegen hilft keine Software — nur, dass neben dem
+   Feld steht, wer es sieht, und dass der Eintrag mit dem Ende der Betreuung
+   geht.
+
+Gesetzt, nicht hergeleitet (`DEINE-LISTE.md`): fünfundzwanzig Felder; nur die
+Träger-Ebene; Löschung mit dem Ende der Betreuung; die Gruppe sieht die
+Angaben hinter dem Knopf der Kontakte.
 
 ### 12.2 Offen geblieben
 

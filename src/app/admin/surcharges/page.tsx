@@ -7,7 +7,7 @@ import {
   Euro, Moon, Sun, Star, Calendar, Settings, Bot, ChevronLeft, ChevronRight,
   Plus, Trash2, Edit2, Check, X, Send, Loader2, Info, Clock, Download,
 } from 'lucide-react'
-import { minutesToHours, formatEuros } from '@/lib/surcharge-engine'
+import { minutesToHours, formatEuros, euroZahl } from '@/lib/surcharge-engine'
 import { useAuth } from '@/lib/auth-context'
 import type { EmployeeSurchargeRow, RuleResult, ConfiguredSurchargeRule } from '@/lib/surcharge-engine'
 import type { Anthropic } from '@anthropic-ai/sdk'
@@ -137,9 +137,10 @@ function BerechnungTab() {
       const totalEuros = row.byRule.reduce((s, r) => s + r.euros, 0)
       const ruleCols = ruleIds.map(id => {
         const r = row.byRule.find(b => b.ruleId === id)
-        return r ? `${r.minutes}min / ${r.euros.toFixed(2)}€` : ''
+        return r ? `${r.minutes}min / ${euroZahl(r.euros)}€` : ''
       })
-      return [row.employeeName, String(row.totalWorkedMinutes), ...ruleCols, totalEuros.toFixed(2)]
+      // §328 Derselbe Betrag wie auf dem Bildschirm — `toFixed` rundete an halben Cents anders (siehe `euroZahl`).
+      return [row.employeeName, String(row.totalWorkedMinutes), ...ruleCols, euroZahl(totalEuros)]
     })
 
     const csv = [headers, ...csvRows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n')

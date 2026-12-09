@@ -299,3 +299,21 @@ export function minutesToHours(minutes: number): string {
 export function formatEuros(amount: number): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(amount)
 }
+
+/**
+ * §328 Ein Betrag als Zahl mit zwei Stellen und Punkt — für Dateien. GENAU so
+ * gerundet wie `formatEuros` auf dem Bildschirm.
+ *
+ * WAS HIER VORHER WAR
+ * Die CSV-Datei der Zuschlagsübersicht schrieb `betrag.toFixed(2)`. Das rundet
+ * die Binärzahl, nicht den Betrag: 8,475 € sind im Rechner 8,47499999…, und
+ * `toFixed` macht daraus 8,47 — während `formatEuros` auf derselben Seite
+ * 8,48 € zeigt (und die Übergabe an das Lohnbüro 8,48 nennt). Dieselbe Seite,
+ * derselbe Betrag, zwei Zahlen.
+ *
+ * Aufgefallen am 09.12.2026: Die Testdaten ergaben zum ersten Mal einen
+ * Zuschlag von genau einem halben Cent.
+ */
+export function euroZahl(amount: number): string {
+  return new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }).format(amount)
+}

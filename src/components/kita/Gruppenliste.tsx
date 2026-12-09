@@ -71,6 +71,8 @@ interface Liste {
     abholungGemeldet: number
   }
   bestaetigt: { uhrzeit: string; anwesend: number } | null
+  /** §328 Führt der Träger Felder, die auch die Gruppe sieht? */
+  mitAngaben?: boolean
 }
 
 interface Zu {
@@ -389,7 +391,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
 
       <Kindblatt
         kind={kind} tag={liste.tag} leitung={liste.weg === 'leitung'}
-        notausgang={notausgang} arbeitet={arbeitet} meldung={meldung}
+        notausgang={notausgang} arbeitet={arbeitet} meldung={meldung} mitAngaben={!!liste?.mitAngaben}
         onSchliessen={() => { setGewaehlt(null); setMeldung('') }}
         senden={senden}
         neuLaden={async () => { await laden(); onAenderung?.() }}
@@ -599,11 +601,13 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, on
  * Die Telefonnummern stehen nicht in der Liste und werden erst hier geholt,
  * auf ausdrücklichen Knopfdruck — der Abruf wird mit dem Kind festgehalten.
  */
-function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchliessen, senden, neuLaden }: {
+function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngaben, onSchliessen, senden, neuLaden }: {
   kind: Listenkind | null
   tag: string
   leitung: boolean
   notausgang: boolean
+  /** §328 Der Träger führt Felder, die auch die Gruppe sieht — dann steht es auf dem Knopf. */
+  mitAngaben: boolean
   arbeitet: boolean
   meldung: string
   onSchliessen: () => void
@@ -613,6 +617,8 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
   neuLaden: () => Promise<void>
 }) {
   const [kontakte, setKontakte] = useState<Kontakt[] | null>(null)
+  /** §328 Was der Träger für die Gruppe freigegeben hat — kommt mit den Kontakten. */
+  const [angaben, setAngaben] = useState<{ name: string; wert: string }[]>([])
   const [kontaktFehler, setKontaktFehler] = useState('')
   const [abmelden, setAbmelden] = useState(false)
   const [von, setVon] = useState(tag)
@@ -626,7 +632,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
   const kindId = kind?.id
 
   useEffect(() => {
-    setKontakte(null); setKontaktFehler(''); setAbmelden(false)
+    setKontakte(null); setAngaben([]); setKontaktFehler(''); setAbmelden(false)
     setVon(tag); setBis(tag); setGrund(''); setBerichtigen(null); setBerichtigungFehler('')
   }, [kindId, tag])
 
@@ -642,7 +648,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
     setKontaktFehler('')
     const r = await fetch(`/api/kita/kinder/${kind.id}/kontakte${notausgang ? '?notausgang=1' : ''}`)
     const d = await r.json().catch(() => ({}))
-    if (r.ok) setKontakte(d.kontakte ?? [])
+    if (r.ok) { setKontakte(d.kontakte ?? []); setAngaben(d.angaben ?? []) }
     else setKontaktFehler(fehlertext(d, 'Die Kontakte konnten nicht geladen werden.'))
   }
 
@@ -936,7 +942,8 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
               onClick={kontakteHolen}
               className="w-full rounded-xl border border-gray-200 px-3.5 py-3 text-sm text-navy font-semibold flex items-center gap-2"
             >
-              <Phone size={16} className="text-gray-400" /> Kontakte und Telefonnummern zeigen
+              <Phone size={16} className="text-gray-400" />{' '}
+              {mitAngaben ? 'Kontakte und weitere Angaben zeigen' : 'Kontakte und Telefonnummern zeigen'}
             </button>
             <p className="text-[11px] text-gray-400 mt-1.5">
               Der Abruf wird mit diesem Kind im Zugriffsprotokoll festgehalten.
@@ -945,6 +952,20 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, onSchlie
           </div>
         ) : (
           <div className="space-y-1.5" data-kita="kontaktliste">
+            {/* §328 Was der Träger für die Gruppe freigegeben hat — Name und Eintrag, mehr nicht. */}
+            {angaben.length > 0 && (
+              <div className="rounded-xl bg-gray-50 px-3.5 py-2.5 mb-2.5" data-kita="angaben-gruppe">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Weitere Angaben</p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+                  {angaben.map(a => (
+                    <div key={a.name} className="contents">
+                      <dt className="text-gray-500">{a.name}</dt>
+                      <dd className="text-navy font-semibold min-w-0 break-words">{a.wert}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Kontakte</p>
             {kontakte.length === 0 && <p className="text-sm text-gray-500">Keine bestätigten Kontakte.</p>}
             {kontakte.map(c => (

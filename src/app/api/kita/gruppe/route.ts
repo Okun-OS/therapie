@@ -1,3 +1,4 @@
+import { prisma } from '@/lib/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   requireKita, gruppenzugang, zugriffFesthalten, KITA_TEAM,
@@ -59,6 +60,11 @@ export async function GET(req: NextRequest) {
     gruppe: { id: z.unit.id, name: z.unit.name },
     weg: z.weg,
     jetzt: uhrzeit,
+    /*
+     * §328 Führt der Träger Felder, die auch die Gruppe sieht? Nur OB — kein Feld, kein Eintrag. Damit auf dem
+     * Knopf am Kind steht, was dahinter liegt („Kontakte und weitere Angaben"), bevor jemand ihn drückt.
+     */
+    mitAngaben: await prisma.kitaAktenfeld.count({ where: { customerId: k.customerId, sichtbarFuer: 'gruppe' } }) > 0,
     ...liste,
   })
 }

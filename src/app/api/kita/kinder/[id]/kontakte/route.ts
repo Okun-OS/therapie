@@ -11,6 +11,7 @@ import {
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { darfAbholen } from '@/lib/kita/tagesliste'
 import { kontaktPruefen } from '@/lib/kita/kontakt'
+import { angabenFuerDieGruppe } from '@/lib/kita/aktenfelderdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,10 +40,18 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   const z = await kindImZugriff(k, params.id, tag, { notausgang })
   if (!z.ok) return z.antwort
 
-  const kontakte = await prisma.kindKontakt.findMany({
-    where: { kindId: z.kind.id, status: 'bestaetigt' },
-    orderBy: { createdAt: 'asc' },
-  })
+  const [kontakte, angaben] = await Promise.all([
+    prisma.kindKontakt.findMany({
+      where: { kindId: z.kind.id, status: 'bestaetigt' },
+      orderBy: { createdAt: 'asc' },
+    }),
+    /*
+     * §328 Was der Träger für die GRUPPE freigegeben hat (eine Schwimmerlaubnis, eine Allergie) — Name und
+     * Eintrag, nicht mehr. Es steht hier und nicht in der Gruppenliste, aus demselben Grund wie die Nummern:
+     * Man braucht es für EIN Kind, und der Abruf wird mit dem Kind festgehalten.
+     */
+    angabenFuerDieGruppe(k.customerId, z.kind.id),
+  ])
 
   await zugriffFesthalten(k, z.weg === 'notausgang' ? 'notausgang' : 'kontakte', {
     kindId: z.kind.id, unitId: z.unitId,
@@ -50,6 +59,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   return NextResponse.json({
     kind: { id: z.kind.id, vorname: z.kind.vorname, nachname: z.kind.nachname },
+    angaben,
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),

@@ -54,6 +54,7 @@ const BERICHT_TEXT: Record<string, string> = {
   belegungstage: 'Tage, für die eine Belegungszahl geschrieben wurde',
   notizenGeloescht: 'Notizen im Gruppenbuch gelöscht',
   betreuungsstaendeGeloescht: 'Frühere Betreuungszeiten gelöscht',
+  aktenwerteGeloescht: 'Weitere Angaben in der Akte gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',
   gruendeGeloescht: 'Abwesenheitsgründe gelöscht',
   kontakteGeloescht: 'Kontakte gelöscht',
@@ -289,7 +290,7 @@ function Protokolleinsicht() {
         <div>
           <h2 className="font-bold text-navy">Zugriffsprotokoll</h2>
           <p className="text-sm text-gray-600 mt-1">
-            Wer wann die Liste einer Gruppe oder die Kontakte eines Kindes geöffnet hat. Es
+            Wer wann die Liste einer Gruppe, die Akte oder die Kontakte eines Kindes geöffnet hat. Es
             wird nur aus gegebenem Anlass geöffnet, und jede Einsicht wird selbst
             festgehalten — mit Ihrem Namen und dem Anlass.
           </p>

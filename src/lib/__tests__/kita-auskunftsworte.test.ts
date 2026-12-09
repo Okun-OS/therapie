@@ -27,6 +27,8 @@ const FELDER: Record<string, string[]> = {
   abmeldungen: ['von', 'bis', 'grund', 'gemeldetAm'],
   zugriffe: ['art', 'am'],
   meldungen: ['datum', 'art', 'createdAt', 'elternBenachrichtigtAm', 'antwort', 'antwortAm'],
+  // §328 — die Systemprüfung dazu ist `aj-kita-aktenfelder.mjs`.
+  aktenfelder: ['angabe', 'eintrag', 'besondersGeschuetzt', 'grundlage', 'einwilligungAm', 'eingetragenAm'],
 }
 
 /** Sieht ein Text aus wie ein Feldname aus der Datenbank? Kleinbuchstabe am Anfang, ein Höcker oder ein Unterstrich. */
@@ -119,6 +121,31 @@ describe('§327 Die Auskunft schreibt Werte in Worten', () => {
   })
 })
 
+describe('§328 Die weiteren Angaben in der Auskunft', () => {
+  it('eine besondere Angabe: der Name des Feldes, der Eintrag, worauf sie beruht und wann eingewilligt wurde', () => {
+    expect(inWorten('aktenfelder', {
+      angabe: 'Allergien', eintrag: 'Nüsse', besondersGeschuetzt: true, grundlage: 'Einwilligung der Sorgeberechtigten',
+      einwilligungAm: '2026-09-01', eingetragenAm: new Date('2026-12-08T13:05:00Z'),
+    })).toEqual([
+      { name: 'Angabe', wert: 'Allergien' }, { name: 'Eintrag', wert: 'Nüsse' },
+      { name: 'Besonders geschützt (Art. 9 DSGVO)', wert: 'ja' }, { name: 'Beruht auf', wert: 'Einwilligung der Sorgeberechtigten' },
+      { name: 'Einwilligung erteilt am', wert: '01.09.2026' }, { name: 'Eingetragen am', wert: '08.12.2026, 14:05 Uhr' },
+    ])
+  })
+
+  it('eine gewöhnliche Angabe: Wo es keine Grundlage und keine Einwilligung gibt, steht ein Strich', () => {
+    const zeile = inWorten('aktenfelder', { angabe: 'Krankenkasse', eintrag: 'AOK', besondersGeschuetzt: false, grundlage: null, einwilligungAm: null })
+    expect(zeile.map(f => f.wert)).toEqual(['Krankenkasse', 'AOK', 'nein', '—', '—'])
+  })
+
+  it('GEGENPROBE: Ein Eintrag, der wie ein Kennwort aussieht, bleibt, was die Leitung geschrieben hat', () => {
+    // „eltern" und „gemeldet" sind anderswo Kennwörter — hier sind es Worte der Einrichtung.
+    expect(auskunftswert('aktenfelder', 'eintrag', 'eltern')).toBe('eltern')
+    expect(auskunftswert('aktenfelder', 'eintrag', 'gemeldet')).toBe('gemeldet')
+    expect(auskunftswert('aktenfelder', 'angabe', 'kontakte')).toBe('kontakte')
+  })
+})
+
 describe('§327 Jede Art von Zugriff hat Worte — für die Leitung und für die Eltern', () => {
   const arten = Object.keys(ZUGRIFFSARTEN) as Zugriffsart[]
 
@@ -130,6 +157,16 @@ describe('§327 Jede Art von Zugriff hat Worte — für die Leitung und für die
       // In der Auskunft steht sie als Wert bei „Was geschah".
       expect(auskunftswert('zugriffe', 'art', art), art).toBe(zugriffFuerEltern(art))
     }
+  })
+
+  /*
+   * §328 Unter „kontakte" wird festgehalten, wenn die Leitung die AKTE öffnet — und seit §328 kommen mit den
+   * Kontakten die Angaben mit, die der Träger für die Gruppe freigegeben hat. Für die Leitung stand
+   * „Kontakte eines Kindes geöffnet": zu wenig. Beide Texte nennen jetzt die Akte.
+   */
+  it('§328 wer die Akte oder die Kontakte öffnet, steht mit BEIDEM im Protokoll — für die Leitung wie für die Eltern', () => {
+    expect(zugriffFuerLeitung('kontakte')).toBe('Akte oder Kontakte eines Kindes geöffnet')
+    expect(zugriffFuerEltern('kontakte')).toBe('Die Akte oder die Kontakte Ihres Kindes wurden geöffnet')
   })
 
   it('eine unbekannte Art bleibt stehen, wie sie ist — lieber ein Kennwort als nichts', () => {

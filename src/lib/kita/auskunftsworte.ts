@@ -47,6 +47,9 @@ const FELDNAMEN: Record<string, string> = {
   art: 'Art', am: 'Zeitpunkt',
   createdAt: 'Festgehalten am', elternBenachrichtigtAm: 'Eltern benachrichtigt am',
   antwort: 'Antwort der Eltern', antwortAm: 'Geantwortet am',
+  // §328 Die weiteren Angaben in der Akte.
+  angabe: 'Angabe', eintrag: 'Eintrag', besondersGeschuetzt: 'Besonders geschützt (Art. 9 DSGVO)',
+  grundlage: 'Beruht auf', einwilligungAm: 'Einwilligung erteilt am',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */

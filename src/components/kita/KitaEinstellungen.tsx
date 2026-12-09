@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { KitaTuerschilder } from './KitaTuerschilder'
 import { KitaBesetzung } from './KitaBesetzung'
+import { KitaAktenfelder } from './KitaAktenfelder'
 import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
@@ -240,6 +241,9 @@ export function KitaEinstellungen() {
 
       {/* §311 Die Türschilder — für alle Häuser, die diese Sitzung sieht. */}
       <KitaTuerschilder />
+
+      {/* §328 Die eigenen Felder der Kinderakte — für alle Häuser des Trägers. */}
+      <KitaAktenfelder />
     </div>
   )
 }

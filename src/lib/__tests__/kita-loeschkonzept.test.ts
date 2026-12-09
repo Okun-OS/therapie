@@ -392,6 +392,120 @@ describe('§327 Frühere Betreuungszeiten gehen mit dem, wofür sie da sind', ()
   })
 })
 
+describe('§328 Die weiteren Angaben der Akte gehen mit dem Ende der Betreuung', () => {
+  const quelle = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const stueck = (anfang: string, ende: string) => {
+    const a = quelle.indexOf(anfang)
+    const e = quelle.indexOf(ende, a + anfang.length)
+    expect(a, `„${anfang}" nicht gefunden`).toBeGreaterThan(0)
+    expect(e, `„${ende}" nicht gefunden`).toBeGreaterThan(a)
+    return quelle.slice(a, e)
+  }
+  const aufraeumen = stueck('export async function kitaAufraeumen', 'const unterwegs = new Set')
+  const einKind = stueck('export async function kindRestlosEntfernen', '/**\n * Was über ein Kind')
+  const bestand = stueck('export async function kitaDatenEntfernen', 'export const AUFGERAEUMTE_MODELLE')
+
+  it('stehen als eigene Datenart im Katalog — gelöscht, nicht anonymisiert, und in der Sprache der Eltern', () => {
+    const d = KINDER_DATENARTEN.find(x => x.id === 'aktenfelder')!
+    expect(d.modelle).toEqual(['KindAktenwert'])
+    expect(d.behandlung).toBe('loeschen')
+    expect(d.wann).toMatch(/Mit dem Ende der Betreuung/)
+    expect(d.beschreibung).toMatch(/legt der Träger fest/)
+    expect(d.beschreibung).toMatch(/Einwilligung/)
+  })
+
+  it('das Feld selbst ist KEIN Datum eines Kindes: Es steht in keiner Datenart — aber im Bestand des Trägers', () => {
+    expect(KINDER_DATENARTEN.flatMap(d => d.modelle)).not.toContain('KitaAktenfeld')
+    expect(bestand).toMatch(/entfernt\.KitaAktenfeld = \(await db\.kitaAktenfeld\.deleteMany\(\{ where: \{ customerId \} \}\)\)\.count/)
+    expect(bestand).toMatch(/entfernt\.KindAktenwert = \(await db\.kindAktenwert\.deleteMany\(\{ where: \{ customerId \} \}\)\)\.count/)
+  })
+
+  it('GEGENPROBE: Im Bestand gehen die Einträge VOR den Feldern — sonst hingen sie einen Augenblick an nichts', () => {
+    expect(bestand.indexOf('db.kindAktenwert.deleteMany')).toBeGreaterThan(0)
+    expect(bestand.indexOf('db.kindAktenwert.deleteMany')).toBeLessThan(bestand.indexOf('db.kitaAktenfeld.deleteMany'))
+  })
+
+  it('der tägliche Lauf löscht sie für die Kinder, deren Betreuung geendet hat — nicht erst mit dem Kind', () => {
+    const muster = /bericht\.aktenwerteGeloescht = \(await db\.kindAktenwert\.deleteMany\(\{\s*where: \{ kindId: \{ in: beendetIds \} \},?\s*\}\)\)\.count/
+    expect(aufraeumen).toMatch(muster)
+    // Im selben Schritt wie die Hinweise — vor der Frage, ob das Kind selbst schon gehen kann.
+    expect(aufraeumen.search(muster)).toBeGreaterThan(aufraeumen.indexOf('bericht.hinweiseGeloescht'))
+    expect(aufraeumen.search(muster)).toBeLessThan(aufraeumen.indexOf('// 5 ── Stammdaten'))
+  })
+
+  it('GEGENPROBE: Ohne die Einschränkung auf die beendeten Kinder träfe das Muster nicht', () => {
+    const muster = /db\.kindAktenwert\.deleteMany\(\{\s*where: \{ kindId: \{ in: beendetIds \} \},?\s*\}\)/
+    const zeile = 'where: { kindId: { in: beendetIds } },\n      })).count\n'
+    expect(aufraeumen.split('bericht.aktenwerteGeloescht').length).toBe(2)
+    const stelle = aufraeumen.slice(aufraeumen.indexOf('bericht.aktenwerteGeloescht'))
+    expect(stelle.startsWith('bericht.aktenwerteGeloescht = (await db.kindAktenwert.deleteMany({\n        ' + zeile)).toBe(true)
+    expect(muster.test(stelle.replace('{ kindId: { in: beendetIds } }', '{ customerId }'))).toBe(false)
+  })
+
+  it('geht ein Kind, gehen sie mit — beim täglichen Aufräumen und beim restlosen Entfernen', () => {
+    expect(aufraeumen).toMatch(/db\.kindAktenwert\.deleteMany\(\{ where: \{ kindId: kind\.id \} \}\)/)
+    expect(einKind).toMatch(/db\.kindAktenwert\.deleteMany\(\{ where: \{ kindId \} \}\)/)
+  })
+
+  it('die Auskunft nennt sie — unter dem Namen des Feldes, mit dem, worauf eine besondere Angabe beruht', () => {
+    expect(typeof AUSKUNFT_LESER.KindAktenwert).toBe('function')
+    const leser = stueck('  KindAktenwert: async id => {', '  KindKontakt: async id => {')
+    for (const feld of ['angabe:', 'eintrag:', 'besondersGeschuetzt:', 'grundlage:', 'einwilligungAm:', 'eingetragenAm:']) expect(leser, feld).toContain(feld)
+    expect(leser).toMatch(/'Einwilligung der Sorgeberechtigten'/)
+  })
+})
+
+/*
+ * §328 Der Bericht des täglichen Laufs auf dem Bildschirm.
+ *
+ * Die Seite „Fristen" zeigt nach „Jetzt aufräumen" je Zahl eine Zeile — aber nur für die Zahlen, die in ihrer
+ * Liste der Beschriftungen stehen. Fehlt dort eine, löscht der Lauf, und niemand liest es. Die Gegenprobe (die
+ * Beschriftung für die weiteren Angaben entfernt) fiel nicht auf: Nichts verband die Liste der Seite mit den
+ * Zahlen des Laufs. Seit Stufe 2 ist jede neue Zahl von Hand in beide Listen eingetragen worden.
+ */
+describe('§328 Jede Zahl des täglichen Laufs steht mit Namen auf der Seite „Fristen"', () => {
+  const lauf = readFileSync(join(process.cwd(), 'src/lib/kita/loeschkonzept.ts'), 'utf8')
+  const seite = readFileSync(join(process.cwd(), 'src/components/kita/KitaFristen.tsx'), 'utf8')
+  const zwischen = (quelle: string, anfang: string, ende: string) => {
+    const a = quelle.indexOf(anfang)
+    const e = quelle.indexOf(ende, a + anfang.length)
+    expect(a, `„${anfang}" nicht gefunden`).toBeGreaterThan(-1)
+    expect(e, `„${ende}" nicht gefunden`).toBeGreaterThan(a)
+    return quelle.slice(a + anfang.length, e)
+  }
+  const zahlen = (stueck: string) => Array.from(stueck.matchAll(/^\s*(\w+): number$/gm), m => m[1])
+  const namen = (stueck: string) => Array.from(stueck.matchAll(/^\s*(\w+): '/gm), m => m[1])
+  const imBericht = zahlen(zwischen(lauf, 'export interface Aufraeumbericht {', '\n}'))
+  const aufDerSeite = namen(zwischen(seite, 'const BERICHT_TEXT: Record<string, string> = {', '\n}'))
+
+  it('der Lauf meldet Zahlen — und die Suche im Quelltext findet sie', () => {
+    expect(imBericht.length).toBeGreaterThanOrEqual(15)
+    expect(imBericht).toContain('aktenwerteGeloescht')
+    expect(imBericht).toContain('aufenthalteAnonymisiert')
+    expect(imBericht).not.toContain('customerId')
+  })
+
+  it('jede davon hat auf der Seite eine Beschriftung', () => {
+    expect(imBericht.filter(z => !aufDerSeite.includes(z)), 'Diese Zahlen des Laufs zeigt die Seite nicht').toEqual([])
+  })
+
+  it('und die Seite beschriftet nichts, was der Lauf nicht meldet', () => {
+    expect(aufDerSeite.filter(z => !imBericht.includes(z))).toEqual([])
+    expect(new Set(aufDerSeite).size).toBe(aufDerSeite.length)
+  })
+
+  it('GEGENPROBE: Eine Zahl ohne Beschriftung fiele auf', () => {
+    const ohne = namen(zwischen(seite, 'const BERICHT_TEXT: Record<string, string> = {', '\n}')
+      .replace(/^\s*aktenwerteGeloescht: '.*\n/m, ''))
+    expect(ohne.length).toBe(aufDerSeite.length - 1)
+    expect(imBericht.filter(z => !ohne.includes(z))).toEqual(['aktenwerteGeloescht'])
+  })
+
+  it('die Seite zeigt GENAU die beschrifteten Zahlen — keine eigene, zweite Auswahl', () => {
+    expect(seite).toContain('{Object.entries(BERICHT_TEXT).map(([feld, text]) => (')
+  })
+})
+
 describe('§313 Was auf dem Telefon der Eltern liegt, steht im Verzeichnis', () => {
   const zugang = KINDER_DATENARTEN.find(d => d.id === 'elternzugang')!
   const anwesenheit = KINDER_DATENARTEN.find(d => d.id === 'anwesenheit')!

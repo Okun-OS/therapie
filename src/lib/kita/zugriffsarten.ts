@@ -23,8 +23,15 @@ export const ZUGRIFFSARTEN = {
     leitung: 'über den Notausgang geöffnet',
     eltern: 'Die Daten Ihres Kindes wurden außerhalb eines Dienstes geöffnet (Zugang für den Notfall)',
   },
+  /*
+   * §328 „Akte oder Kontakte" — auch für die Leitung. Hier stand „Kontakte eines Kindes geöffnet", und das
+   * sagte zu wenig: Unter dieser Art wird auch festgehalten, wenn die Leitung die ganze AKTE öffnet, und seit
+   * §328 kommen mit den Kontakten die Angaben mit, die der Träger für die Gruppe freigegeben hat (eine
+   * Allergie zum Beispiel). Ein Protokoll, das „Kontakte" sagt, wo mehr geöffnet wurde, beruhigt an der
+   * falschen Stelle. Den Eltern stand es schon richtig da.
+   */
   kontakte: {
-    leitung: 'Kontakte eines Kindes geöffnet',
+    leitung: 'Akte oder Kontakte eines Kindes geöffnet',
     eltern: 'Die Akte oder die Kontakte Ihres Kindes wurden geöffnet',
   },
   uebersicht: {

@@ -647,6 +647,31 @@ const KINDER_ZWECKE: Record<string, {
    * (dann lit. c) oder der Übergabe im Haus dient (dann lit. f), entscheidet
    * der Träger mit seinem Datenschutzbeauftragten.
    */
+  /*
+   * §328 Die freien Felder des Trägers. Die Rechtsgrundlage steht hier als
+   * Rahmen — festgelegt wird sie JE FELD vom Träger, und für besondere
+   * Kategorien verlangt das Programm sie (Einwilligung mit Tag oder die
+   * Vorschrift). Was es nicht kann: beurteilen, ob sie trägt.
+   */
+  aktenfelder: {
+    zweck:
+      'Angaben, die der Träger für die Betreuung zusätzlich braucht und selbst '
+      + 'festlegt (zum Beispiel Schwimmerlaubnis, Krankenkasse, Fotoerlaubnis).',
+    rechtsgrundlage:
+      'Je Feld vom Träger festzulegen. Für gewöhnliche Angaben Art. 6 Abs. 1 '
+      + 'lit. b DSGVO (Betreuungsvertrag) oder lit. a (Einwilligung). Für '
+      + 'besondere Kategorien — Gesundheit, Religion, Herkunft — Art. 9 Abs. 2 '
+      + 'lit. a DSGVO (ausdrückliche Einwilligung der Sorgeberechtigten; das '
+      + 'Programm verlangt zu jedem Eintrag deren Tag) oder eine gesetzliche '
+      + 'Pflicht, die der Träger am Feld benennt (zum Beispiel § 20 Abs. 9 IfSG '
+      + 'für den Nachweis des Masernschutzes)',
+    betroffene: 'Betreute Kinder; mittelbar ihre Sorgeberechtigten',
+    empfaenger: [
+      'Die Leitung der Einrichtung',
+      'Die Fachkräfte der Gruppe während ihres Dienstes — nur Felder, die der '
+        + 'Träger für die Gruppe freigegeben hat',
+    ],
+  },
   gruppenbuch: {
     zweck:
       'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '

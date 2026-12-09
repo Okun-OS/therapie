@@ -152,7 +152,8 @@ describe('Vollständigkeit des Katalogs', () => {
     const fehlend = modelleMitPersonenbezug().filter(m => !nurBeschaeftigte.has(m))
     expect(fehlend).toEqual([
       // §327 `KindBetreuungsstand`: frühere Fassungen der Betreuungszeiten.
-      'Kind', 'KindAbwesenheit', 'KindAufenthalt', 'KindBetreuungsstand', 'KindBetreuungszeit',
+      // §328 `KindAktenwert`: die Einträge in den freien Feldern des Trägers.
+      'Kind', 'KindAbwesenheit', 'KindAktenwert', 'KindAufenthalt', 'KindBetreuungsstand', 'KindBetreuungszeit',
       // §307 `KindMeldung` kam mit Stufe 2 dazu — und genau diese Prüfung
       // wurde rot, bevor es im Katalog stand.
       'KindGruppe', 'KindKontakt', 'KindMeldung',

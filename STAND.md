@@ -3,7 +3,7 @@
 **Diese Seite ist die Wahrheit.** Nicht das Gespräch, nicht die Erinnerung.
 Wer wissen will, wo etwas steht, liest hier — und nur hier.
 
-Zuletzt aktualisiert: **08.12.2026**
+Zuletzt aktualisiert: **09.12.2026**
 
 > **Regel für Claude:** Diese Datei wird bei **jedem** abgeschlossenen Punkt
 > aktualisiert, im selben Commit wie die Arbeit. Nie später, nie gesammelt.
@@ -16,11 +16,11 @@ Zuletzt aktualisiert: **08.12.2026**
 
 | | |
 |---|---|
-| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 5 sind fertig (§297–§325), von Stufe 6 das Gruppenbuch (§326) und die Kinderakte mit Zeiten, Verlauf und Abgleich (§327); aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes der dritte Teil von Stufe 6: die freien Felder des Trägers in der Kinderakte |
-| **Zuletzt fertig** | §327 **Kita-Edition, Stufe 6, zweiter Teil — die Kinderakte: Betreuungszeiten mit Geschichte, der Verlauf, der Abgleich**: Wer die Betreuungszeiten eines Kindes ändert, sagt, ab wann — die alte Fassung bleibt in der Akte, und das Gruppenbuch rechnet vergangene Tage mit den Zeiten, die damals galten. In der Akte lässt sich die Anwesenheit eines Kindes Monat für Monat aufschlagen: je Tag, was war, in welcher Gruppe, was vereinbart war und ob das Kind länger da war. Über der Kinderliste steht je Haus und Monat, welche Kinder länger da waren als vereinbart; ein Tipp öffnet die Akte in dem Monat. Nebenbei: Die Auskunft für Eltern steht jetzt in Worten da statt in Feldnamen der Datenbank, und zwei Wochen abgemeldet zählen im Monatsblatt als zehn Tage, nicht als vierzehn. Davor §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
-| **Nachweisstand** | **3265/3265 in 75 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2416 Modultests · Bauen sauber, alle 109 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Kinderakte 82/82 (neu), Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten ohne Fehler 60/60 · Gegenprobe: 201 eingebaute Fehler (57 in der Systemprüfung, 88 in den Modultests, 56 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben zwei unentdeckt (ein Abruf, der festgehalten wird, BEVOR er geprüft ist; ein Feld der Auskunft ohne Namen, weil das Kind der Browser-Prüfung keinen Kontakt hatte), beide Lücken in den Prüfungen sind geschlossen und die Fälle wiederholt; eine dritte Gegenprobe war zweimal falsch gebaut (sie stellte den alten Fehler nicht wieder her) · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub für `30689b2`: **3265/3265 in 75 Prüfungen, beide Läufe** (98 Dateien Modultests bestanden) · live ausgerollt und nachgesehen: Stand `30689b2`; die neuen Adressen (`/api/kita/abgleich`, `/api/kita/kinder/…/verlauf`) antworten ohne Anmeldung mit 401; die Migration ist durch (auf Railway startet der Server nur nach gelungenem `prisma migrate deploy`) · **nicht geprüft:** ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
-| **Als Nächstes** | Kita-Edition Stufe 6, dritter Teil: die freien Felder des Trägers in der Kinderakte — je Feld, wer es sieht, und für besondere Angaben (Gesundheit, Religion, Herkunft) die Grundlage |
-| **Danach** | Stufe 7–11 (Termine und Abstimmungen, Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
+| **Baustelle** | **Kita-Edition** — die Stufen 1 bis 6 sind fertig (§297–§328): Tagesliste, Eltern-Zugang, Tür, Nachweise, Personalbedarf und Rückblick, Gruppenbuch und Kinderakte mit Verlauf, Abgleich und eigenen Feldern des Trägers. Aus Stufe 5 offen ist allein die Stellenbemessung nach dem Landesschlüssel (sie wartet auf den heutigen Wortlaut). Als Nächstes Stufe 7: Termine und Abstimmungen |
+| **Zuletzt fertig** | §328 **Kita-Edition, Stufe 6, dritter Teil — eigene Felder des Trägers in der Kinderakte**: Der Träger legt Felder an, die das Programm nicht vorsieht (Schwimmerlaubnis, Krankenkasse, Fotos erlaubt) — und sagt zu jedem, wer es sieht (nur die Leitung oder auch die Gruppe im Dienst) und, wenn es um Gesundheit, Religion oder Herkunft geht, worauf es beruht: auf der Einwilligung der Eltern (dann gehört zu jedem Eintrag deren Tag, ohne ihn wird nichts gespeichert) oder auf einem Gesetz (dann steht die Vorschrift am Feld). Klingt ein Feld nach Gesundheit und ist nicht so angelegt, fragt das Programm nach. Die Leitung füllt die Felder in der Akte; die Gruppe sieht ihre beim Kind, hinter dem Knopf der Kontakte. Die Einträge gehen mit dem Ende der Betreuung. Nebenbei: Die Kinderliste zeigte unter „Betreuung beendet" die betreuten Kinder, wenn der Filter während des Ladens umgestellt wurde (seit Stufe 1) — behoben. Davor §327 Stufe 6, zweiter Teil (Betreuungszeiten mit Geschichte, Verlauf, Abgleich), §326 Stufe 6, erster Teil (das Gruppenbuch), §324–§325 Stufe 5, zweiter Teil (die Besetzung im Rückblick), §320–§323 Stufe 5, erster Teil (Personalbedarf und Dienstplan), §315–§319 Stufe 4 (die Nachweise), §310–§314 Stufe 3, §305–§309 Stufe 2, §297–§302 Stufe 1 |
+| **Nachweisstand** | **3380/3380 in 76 Prüfungen** — hier, frische Datenbank, Produktionsmodus · 2477 Modultests · Bauen sauber, alle 110 Migrationen auf leerer Datenbank · Browser gegen den fertigen Bau: Kita-Aktenfelder 77/77 (neu), Kita-Kinderakte 82/82, Kita-Gruppenbuch 125/125, Kita-Rückblick 55/55, Kita-Nachweise 61/61, Kita-Bedarf 41/41, Kita-Edition 47/47, Kita-Eltern 88/88, Kita-Tür 144/144, Anmelden 13/13, Dock 8/8, alle Seiten 60/60 · Gegenprobe: 303 eingebaute Fehler (118 in der Systemprüfung der Felder, 10 in der Editions-Prüfung, 3 in der Lohnübergabe, 79 in den Modultests, 93 im Browser), auf dem endgültigen Stand alle gefunden — in den Runden davor blieben neun unentdeckt oder fielen nur durch einen Absturz der Prüfung auf (vier in den Modultests, drei in der Systemprüfung, zwei im Browser); alle Lücken sind geschlossen und die Fälle wiederholt. Zwei Gegenproben fragten nichts (zwei Schlösser an einer Tür), drei waren rot aus dem falschen Grund und sind neu gebaut; neun liefen gegen eine Wegwerf-Datenbank — sechs davon, weil sie mehr löschen als das Programm · der Rechendienst ist unverändert (237 Tests bestanden) · der automatische Lauf auf GitHub und der Stand im Netz stehen für diesen Commit noch aus und werden nachgetragen · **nicht geprüft:** ein echter Träger, der echte Felder anlegt (ob vier Arten und fünfundzwanzig Felder reichen); ob eine Grundlage TRÄGT — das Programm fragt danach und hält die Antwort fest, es beurteilt sie nicht, und kein Jurist oder Datenschutzbeauftragter hat die Texte der Rückfrage, des Formulars und des Verzeichnisses gelesen; die Wortliste hinter der Rückfrage (dreiundzwanzig Stämme) ist eine Erinnerung, keine Rechtsauskunft — „Besonderheiten beim Essen" erkennt sie nicht; die Karte der Felder und die Akte auf einem echten Telefon (gemessen in Telefonbreite); die Sperre unter Last — geprüft ist, DASS gewartet und danach neu gelesen wird, nicht, wie lange fünfzig Leitungen gleichzeitig warten; sechs Dinge, die ich gesetzt habe (`DEINE-LISTE.md`) — und weiter aus Stufe 6, zweiter Teil: ein echter Träger mit echten Betreuungszeiten und einer echten Änderung mitten im Jahr; die Akte auf einem echten Telefon (gemessen in Telefonbreite); ob fünfzehn Minuten, „Dauer vor Zeitfenster" und „keine Änderung für später" passen (gesetzt, nicht hergeleitet — `DEINE-LISTE.md`); die Worte der Auskunft hat kein Elternteil gelesen; was vor diesem Schritt an Betreuungszeiten überschrieben wurde, ist nicht wiederherzustellen — für jene Monate rechnen Buch und Abgleich mit dem, was seither in der Akte steht; ein Monat mit Zeitumstellung am Tag der Auskunft (die Uhr des Betriebs ist an vier Zeitpunkten nachgerechnet, nicht an jedem) — und weiter aus Stufe 6, erster Teil: ein echter Träger mit echten Gruppen; das Gruppenbuch auf einem echten Telefon; das Monatsblatt auf einem echten Drucker; ob vierzehn Tage, zehn Minuten und die Frist der Notizen passen; die Rechtsgrundlagen im Verzeichnis (Vorschläge); dass Berichtigen keine Frist haben darf, ist MEINE Lesart von Art. 16 DSGVO, kein Rechtsrat — und aus den Stufen davor: ein echter Träger mit echten Stempelzeiten; ein erster Festschreiblauf über Jahre an Bestand; der Erste eines Monats am Ersten selbst; der HEUTIGE Wortlaut von § 11 KitaFöG; ein echtes Telefon an einem echten Aufkleber; die Jahresmeldung auf einem echten Drucker; die Datei in einem echten Excel |
+| **Als Nächstes** | Zuerst zwei eigene Funde aus §328, jeder als eigener Schritt: **§329 Lohn — EINE kaufmännische Rundung** für Abrechnung, Übergabedatei und Anzeige (an einem exakten halben Cent kann heute ein Cent zwischen Bildschirm und Datei liegen) und **§330 Kita — keine Zeile ohne Kind**, wenn ein Kind restlos entfernt wird, während jemand etwas dazu speichert. Danach Stufe 7: Termine und Abstimmungen |
+| **Danach** | Stufe 8–11 (Elternportal mit Unterschrift, Chips und Lesegeräte, Essen-Planer, Vorfälle) — die ganze Folge steht in `KONZEPT-KINDER-ANWESENHEIT.md` §10 |
 
 > **Der Lohn-Block ist vollständig** (§155–§162). Pfändung, betriebliche
 > Altersvorsorge, Kurzarbeitergeld, Mehrfachbeschäftigung, Abfindung, die
@@ -50,7 +50,7 @@ Der ausführliche Plan: `FAHRPLAN-KOMPLETTLOESUNG.md`
 | **Dienstplanung** (F) | ✅ fertig, nachgewiesen | — |
 | **Grundlagen & Betrieb** (G) | ✅ fertig, nachgewiesen | Vier Fristen gegenzeichnen lassen (§154) |
 | **Personal & Recruiting** (I/J) | ✅ fertig, nachgewiesen | — |
-| **Kita-Edition** (K) | 🔨 Stufe 1 bis 5 fertig, von Stufe 6 das Gruppenbuch und die Kinderakte mit Verlauf und Abgleich — nachgewiesen | Stufe 6, dritter Teil: die freien Felder des Trägers. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung, vier Entscheidungen zur Besetzungsregel, fünf Dinge zum Rückblick auf die Besetzung, vier zum Gruppenbuch und vier zur Kinderakte — alles in `DEINE-LISTE.md` |
+| **Kita-Edition** (K) | 🔨 Stufe 1 bis 6 fertig — nachgewiesen | Stufe 7: Termine und Abstimmungen. Vorher: `KITA_SCHLUESSEL` in Railway setzen; das Türschild an einem Telefon ausprobieren; vier Fragen zur Jahresmeldung, vier Entscheidungen zur Besetzungsregel, fünf Dinge zum Rückblick auf die Besetzung, vier zum Gruppenbuch, vier zur Kinderakte und sechs zu den eigenen Feldern — alles in `DEINE-LISTE.md` |
 
 ✅ fertig · 🔨 in Arbeit · ⚠️ offen
 
@@ -123,7 +123,7 @@ Nach Dringlichkeit, nicht nach Bereich.
 - [ ] Beitragsnachweis und DEÜV-Daten — Teil 3 (Meilenstein 2)
 - [ ] Alles Weitere: siehe `FAHRPLAN-KOMPLETTLOESUNG.md`
 
-### Kita-Edition — Stufe 1 bis 5 fertig, Stufe 6 bis auf die freien Felder
+### Kita-Edition — Stufe 1 bis 6 fertig
 
 Die Anwesenheit der Kinder als eigene Edition, je Kunde auf Knopfdruck
 freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT.md`.
@@ -744,12 +744,237 @@ freischaltbar. Das Konzept mit allen Entscheidungen: `KONZEPT-KINDER-ANWESENHEIT
     8. **Ein eigener Test hing an der Stelle im Quelltext** (die Gegenprobe
        zum Löschschritt der Notizen) und schlug an, als ein neuer Löschschritt
        davor dazukam — zu Recht. Er sucht jetzt die Zeile, nicht die Stelle
-- [ ] **Stufe 6, dritter Teil — die freien Felder des Trägers** in der
-      Kinderakte: je Feld, wer es sieht (nur die Leitung oder auch die Gruppe
-      im Dienst), und für besondere Angaben nach Art. 9 DSGVO die Grundlage
+- [x] ~~**Stufe 6, dritter Teil — die freien Felder des Trägers in der Kinderakte**~~ ✅ §328
+  - **Die Frage:** Jeder Träger führt zu einem Kind Angaben, die kein
+    Programm vorhersieht — ob es schwimmen darf, bei welcher Kasse es
+    versichert ist, ob Fotos erlaubt sind. Ein freies Feld ist schnell gebaut,
+    und genau deshalb die Stelle, an der eine Kita-Software Gesundheitsdaten
+    sammelt, ohne dass es je jemand entschieden hat. Deshalb gehört zu jedem
+    Feld, WER es sieht und WORAUF es beruht
+  - **Der Träger legt die Felder an** (*Kita → Einstellungen → Eigene Felder
+    in der Kinderakte*) — nur die uneingeschränkte Träger-Ebene, nicht die
+    Leitung eines Hauses, keine Bereichsleitung: Ein Feld gilt für alle
+    Häuser. Vier Arten (Text, Ja/Nein, Datum, Auswahl), höchstens
+    fünfundzwanzig. Die Leitung sieht die Liste und liest dort, wer Felder
+    anlegt
+  - **Zwei Fragen zu jedem Feld, ausgeschrieben:** *Wer sieht es?* — nur die
+    Leitung (vorbelegt) oder auch die Gruppe im Dienst. *Ist es eine besonders
+    geschützte Angabe?* (Gesundheit, Religion, Herkunft — Art. 9 DSGVO) —
+    dann: Worauf beruht sie? Auf der Einwilligung der Sorgeberechtigten (dann
+    gehört zu jedem Eintrag der Tag, an dem sie erteilt wurde) oder auf einem
+    Gesetz (dann steht die Vorschrift am Feld). Ein „berechtigtes Interesse"
+    gibt es hier nicht
+  - **Die Rückfrage:** Klingt ein Feld nach Gesundheit, Religion oder
+    Herkunft — dreiundzwanzig Wortstämme, auch hinten im Wort
+    („Lebensmittelallergien") — und ist es nicht als besondere Angabe
+    angelegt, fragt das Programm nach und bietet BEIDE Antworten an. „Es ist
+    keine" legt es so an; im Protokoll steht, dass die Frage gestellt war.
+    „Krankenkasse" fragt nicht. Gestellt wird sie einmal — wieder nur, wenn
+    sich der Name ändert oder jemand „besonders" abwählt
+  - **Die Leitung füllt die Akte** (*Kinder → ein Kind → Weitere Angaben*):
+    Neben jedem Feld steht, wer es außer ihr sieht und worauf es beruht.
+    Beruht eine Angabe auf der Einwilligung, steht daneben das Feld für deren
+    Tag — ohne ihn wird NICHTS gespeichert, auch nichts anderes aus derselben
+    Eingabe; das Feld, an dem es liegt, ist hervorgehoben. Verschlüsselt
+    gespeichert; im Protokoll steht, WELCHE Felder geändert wurden, kein Wert
+  - **Die Gruppe im Dienst** sieht ihre Felder beim Kind, hinter demselben
+    Knopf wie die Telefonnummern — er heißt dann „Kontakte und weitere
+    Angaben zeigen", und der Abruf wird mit dem Kind festgehalten. Sie
+    bekommt Name und Eintrag; nicht die Grundlage, nicht den Tag der
+    Einwilligung. In der Gruppenliste steht kein Eintrag
+  - **Was feststeht, sobald bei einem Kind etwas eingetragen ist:** die Art,
+    ob es eine besondere Angabe ist und worauf sie beruht, und eine
+    eingetragene Möglichkeit eines Auswahlfelds. Wird ein Feld für die Gruppe
+    geöffnet, gilt das sofort auch für die vorhandenen Einträge — das steht
+    im Formular und, mit der Zahl, im Protokoll. Streichen löscht die
+    Einträge mit, nach einer Frage mit der Zahl der Kinder
+  - **Löschen, Auskunft, Verzeichnis:** Die Einträge gehen mit dem ENDE DER
+    BETREUUNG (der tägliche Lauf, im selben Schritt wie der Hinweis für die
+    Gruppe) — danach werden keine mehr geführt. In der Auskunft stehen sie
+    unter dem Namen des Feldes, mit Grundlage und Tag der Einwilligung. Im
+    Verzeichnis steht die Rechtsgrundlage als Rahmen („je Feld vom Träger
+    festzulegen"), und die Frist ist als offene FRAGE an den Träger geführt:
+    Was in den Feldern steht, weiß nur er
+  - **Eine Sperre je Träger** für alles, was Felder anlegt, ändert, streicht
+    — und für das Schreiben der Einträge. Unter ihr liest jede Anfrage noch
+    einmal, was sie prüft: Wird ein Feld gestrichen, während ein Eintrag dazu
+    wartet, wird der Eintrag abgewiesen; entsteht der erste Eintrag, während
+    die Änderung der Art wartet, bleibt die Art; wird ein Kind restlos
+    entfernt, während ein Eintrag in seine Akte wartet, entsteht keiner. Die
+    Oberfläche erholt sich davon — die Akte sagt, dass der Träger ein Feld
+    gestrichen hat, lädt neu und behält das Getippte (siehe „Meine eigenen
+    Fehler", Nr. 1 und 10)
+  - **Nebenbei gefunden und behoben:**
+    - **Die Kinderliste zeigte unter „Betreuung beendet" die betreuten
+      Kinder**, wenn der Filter umgestellt wurde, während die erste Liste noch
+      lud und deren Antwort zuletzt kam. Den Fehler gab es seit Stufe 1;
+      aufgefallen ist er, weil die Browser-Prüfung an der Stelle nicht
+      wartete. Jetzt zählt die Antwort auf die letzte Auswahl
+    - **Das Zugriffsprotokoll untertrieb:** Für die Leitung stand „Kontakte
+      eines Kindes geöffnet", auch wenn die ganze Akte geöffnet wurde. Jetzt
+      „Akte oder Kontakte eines Kindes geöffnet" — den Eltern stand es in
+      der Auskunft schon so
+    - **Ein Cent zwischen Bildschirm und Datei — in der Zuschlagsübersicht
+      des Lohns, nicht in der Kita.** Der Gesamtlauf war an einer fremden
+      Stelle rot: Die Testdaten ergaben am 09.12.2026 zum ersten Mal einen
+      Nachtzuschlag von genau einem halben Cent (8,475 €). Bildschirm und
+      Übergabedatei nannten beide 8,48 € — die Prüfung verglich aber
+      ungerundet mit einer Schwelle von genau 0,005 und schlug an (in der
+      anderen Richtung hätte sie geschwiegen). Sie vergleicht jetzt, was
+      dasteht. Daneben ein echter Fehler: Die CSV-Datei derselben Seite
+      rundete mit `toFixed` die Binärzahl und hätte 8,47 geschrieben — jetzt
+      rundet sie wie der Bildschirm
+    - **Der Bericht des täglichen Laufs** zeigt je Zahl eine Zeile — aber nur
+      für Zahlen, die in einer zweiten Liste von Hand beschriftet sind. Fehlt
+      dort eine, löscht der Lauf, und niemand liest es. Seit Stufe 2 wurde
+      jede neue Zahl in beide Listen getragen, ohne dass etwas die beiden
+      verband; jetzt tut das ein Test
+    - **Dass beim Entfernen der Kinderdaten eines Trägers auch die Tabellen
+      der Stufen 5 und 6 gehen** — und NUR seine —, prüfte seit §325 nichts
+      mehr am laufenden Programm (nur ein Wächter über dem Quelltext). Die
+      Prüfung `aa` hinterlegt jetzt je eine Zeile bei zwei Trägern
+  - **Meine eigenen Fehler dabei:**
+    1. **Die erste Fassung hatte keine Sperre.** Jede Schnittstelle las,
+       prüfte und schrieb für sich. Strich der Träger ein Feld im selben
+       Augenblick, in dem die Leitung einen Eintrag dazu speicherte, blieb der
+       Eintrag ohne Feld liegen — verschlüsselt, in keiner Akte zu sehen und in
+       keiner Auskunft genannt; änderte er die Art („noch nichts
+       eingetragen"), während der erste Eintrag entstand, stand danach „ja"
+       unter einem Datum. Aufgefallen ist es mir nicht in einer Prüfung,
+       sondern beim Aufschreiben dessen, was NICHT geprüft ist — als alle
+       Gegenproben schon grün waren. Jetzt: eine Sperre je Träger, unter der
+       jede Anfrage noch einmal liest, was sie zum Prüfen braucht; siebzehn
+       Checks, die die Sperre selbst halten, und fünfzehn Gegenproben dazu
+    2. **Gegenproben, die MEHR löschen als das Programm, gegen die
+       Entwicklungsdatenbank gefahren — zum zweiten Mal, einen Tag nach der
+       eigenen Warnung.** Fünf der Art „wird ein Träger entfernt, gehen die
+       Einträge ALLER Träger" haben dort drei Tabellen geleert (frühere
+       Betreuungszeiten, Notizen im Gruppenbuch, festgeschriebene Tage).
+       Verloren ging nur, was Prüfungen und der tägliche Lauf in der lokalen
+       Datenbank hinterlassen hatten — keine gemeinsamen, keine echten Daten.
+       Aber eine Warnung im Handbuch schützt nicht, wenn man sie beim Schreiben
+       der Liste nicht vor Augen hat: Der Läufer weigert sich jetzt, solche
+       Gegenproben gegen eine Datenbank zu fahren, die nicht `therapie_ci_…`
+       heißt (`pruefungen/README.md`)
+    3. **Dass beim Entfernen eines Trägers die Tabellen der Stufen 5 und 6
+       mitgehen, prüfte seit §325 nichts am laufenden Programm** — für fünf
+       Tabellen aus drei Schritten hatte ich Abschnitt 14 der Prüfung `aa`
+       nicht mehr ergänzt und mich auf den Wächter über dem Quelltext
+       verlassen. Der sagt, DASS eine Zeile dasteht, nicht, bei wem sie löscht
+    4. **Die Wortliste suchte zuerst nur am Wortanfang** und fand weder
+       „Lebensmittelallergien" noch „Vorerkrankungen"; die zweite Fassung
+       fragte dann bei „Krankenkasse" nach (der Stamm „krank"), dem häufigsten
+       freien Feld überhaupt. Und geprüft waren zuerst sieben der
+       dreiundzwanzig Stämme — „Herkunft" hätte jemand streichen können
+    5. **Die Rückfrage kam beim Ändern bei jedem Speichern wieder**, auch wenn
+       nur die Sichtbarkeit geändert wurde. Eine Frage, die immer kommt, liest
+       niemand mehr — sie wird jetzt einmal gestellt
+    6. **Zwei Dinge erst auf den Bildschirmfotos gesehen:** Neben der
+       Rückfrage standen drei Knöpfe, von denen einer dieselbe Frage noch
+       einmal stellte; und in der Akte stand an Feldern ohne Zusatz nicht, wer
+       sie sieht
+    7. **Lücken in den Prüfungen, die erst die Gegenproben zeigten:** In den
+       Modultests vier (siehe 4; dazu: „leer heißt, der Eintrag geht" nur für
+       Text geprüft; die Frist nicht als offene Frage festgehalten; die
+       Beschriftungen im Bericht des täglichen Laufs an nichts gebunden). In
+       der Systemprüfung elf, die ich beim Gegenlesen fand, bevor die Runde
+       lief (was beim Ändern nicht mitkommt; „besonders" abwählen; der letzte
+       Tag der Betreuung; nur der Tag der Einwilligung berichtigt; eine
+       Möglichkeit, die in einem ANDEREN Feld eingetragen ist …), und drei
+       danach: Es gab kein Feld der Art „Datum" mit einem Eintrag — bei der
+       Gruppe, in der Auskunft und auf dem Blatt eines Kindes mit beendeter
+       Betreuung hätte „2027-01-18" stehen können; und fehlten die Angaben in
+       der Antwort ganz, STÜRZTE die Prüfung ab, statt rot zu werden. Im
+       Browser dasselbe an zwei Stellen (fehlte im Formular die Frage nach der
+       Grundlage, wartete die Prüfung auf den Knopf und warf) — und achtzehn
+       Dinge, die die erste Browser-Prüfung gar nicht fragte: die ANDERE
+       Antwort auf die Rückfrage, das Ändern eines Auswahlfelds, die Grenze
+       von fünfundzwanzig, was das Formular nach dem Speichern zeigt, der
+       letzte Tag der Betreuung, ohne Netz gespeichert …
+    8. **Zwei Gegenproben, die nichts fragten, und drei, die aus dem falschen
+       Grund rot wurden.** „Die Leitung eines Hauses legt ein Feld an" öffnete
+       eines von zwei Schlössern (Rolle und `nurTraeger`) und blieb zu Recht
+       grün — gefragt wird jetzt mit beiden offen. Und „das neue Feld steht
+       vor den alten" setzte eine Zahl, die nicht in die Spalte passt: Das
+       Anlegen scheiterte, sechzehn Checks wurden rot, die Runde zählte
+       „gefunden" — ohne dass die Prüfung je gezeigt hätte, dass sie die
+       Reihenfolge bemerkt. Nach dem Umbau auf die Sperre traf es zwei
+       weitere. Seither lese ich bei jedem Fund den ersten roten Check
+    9. **Die Liste der Felder hielt sich nicht an „die letzte Anfrage
+       zählt"** — dieselbe Sorte Fehler, die ich in DIESEM Schritt in der
+       Kinderliste gefunden und behoben hatte; in der neuen Karte hatte ich
+       sie wieder gebaut. Wer ein Feld anlegte und gleich darauf ein anderes
+       strich, konnte das gestrichene wieder in der Liste sehen, wenn die
+       erste Antwort zuletzt kam. Aufgefallen, weil eine verspätete Antwort
+       eine Prüfung überholte
+   10. **Die Oberfläche blieb stehen, wenn ein anderer schneller war.** War
+       ein Feld gestrichen, während die Akte offen stand, sagte das Speichern
+       nur „Dieses Feld gibt es nicht" — und das Feld stand weiter im
+       Formular, jeder Versuch scheiterte gleich. Jetzt lädt die Akte ihre
+       Felder neu und sagt, was geschehen ist; die Liste des Trägers ebenso
+   11. **Das Zugriffsprotokoll untertrieb** — für die Leitung stand „Kontakte
+       eines Kindes geöffnet", auch wenn die ganze Akte geöffnet wurde (das
+       war schon vor diesem Schritt so) und, neu, wenn die Fachkraft mit den
+       Kontakten die freigegebenen Angaben sah. Jetzt: „Akte oder Kontakte"
+   12. **Die erste Fassung der Browser-Prüfung prüfte in das Laden hinein**
+       (sie wartete auf die Karte, nicht auf die geladene Liste) und fand vier
+       Mal „keine Felder". Dabei fiel der Fehler der Kinderliste auf — durch
+       ein Versehen der Prüfung, nicht durch Absicht; jetzt ist es Absicht
+   13. **Eine Prüfung mit einer Schwelle am Rundungsrand** — die zur
+       Lohnübergabe, von mir in §276 geschrieben: „gleich, wenn der Abstand
+       unter einem halben Cent liegt", zwischen einer gerundeten und einer
+       ungerundeten Zahl. An genau der Stelle, um die es geht (ein halber
+       Cent), prüfte sie das Falsche, in beide Richtungen. Fünf Wochen
+       fiel es nicht auf, weil die Testdaten keinen solchen Betrag ergaben
+  - **Bekannt und NICHT behoben — als Nächstes, vor Stufe 7:** In der
+    Lohnrechnung runden zwei Stellen verschieden. Die Monatsgrundlagen und
+    die Übergabedatei runden mit `Math.round(n × 100) / 100`, der Bildschirm
+    kaufmännisch. An einem exakten halben Cent können beide um einen Cent
+    auseinanderliegen (1,005 € wird 1,00 in der Datei und 1,01 € auf dem
+    Bildschirm), und das Ergebnis hängt an der Reihenfolge, in der die Tage
+    summiert werden. Heute nannten beide denselben Betrag; die Prüfung meldet
+    den anderen Fall jetzt als das, was er ist. Zu tun ist EINE Rundung für
+    Abrechnung, Datei und Anzeige — das ändert Beträge um höchstens einen
+    Cent und gehört nicht in einen Kita-Commit
+  - **Bekannt und NICHT behoben** — es betrifft jede Tabelle seit Stufe 1,
+    nicht nur diese: Wird ein irrtümlich angelegtes Kind restlos entfernt,
+    während im selben Augenblick jemand einen Kontakt, eine Abmeldung oder
+    eine Gruppe dazu speichert, kann eine Zeile ohne Kind liegen bleiben. Für
+    die Einträge der freien Felder ist das mit der Sperre ausgeschlossen (und
+    geprüft); für die anderen Tabellen steht es als eigener Punkt unten
+- [ ] **Lohn: zwei Rundungen für denselben Betrag** (§329, als Nächstes).
+      Die Monatsgrundlagen (`payroll-monat.ts`) und die Übergabedatei
+      (`lohnuebergabe.ts`) runden Zuschläge mit `Math.round(n × 100) / 100`;
+      der Bildschirm rundet kaufmännisch auf der Dezimalzahl. An einem
+      exakten halben Cent können beide um einen Cent auseinanderliegen —
+      1,005 € werden 1,00 in der Datei und 1,01 € auf dem Bildschirm —, und
+      welches Ergebnis herauskommt, hängt an der Reihenfolge, in der die Tage
+      summiert werden. Am 09.12.2026 nannten beide denselben Betrag (8,48 €
+      für einen Nachtzuschlag von 8,475 €); die Prüfung `v-lohnuebergabe`
+      vergleicht seit §328, was dasteht, und meldet den anderen Fall, sobald
+      die Testdaten ihn ergeben. Zu tun: EINE Rundung für Abrechnung, Datei
+      und Anzeige, unempfindlich gegen das Rauschen der Summe — das ändert
+      Beträge um höchstens einen Cent, und der Steuerberater sollte es wissen
+- [ ] **Eine Zeile ohne Kind — wenn ein Kind restlos entfernt wird, während
+      jemand etwas dazu speichert.** `kindRestlosEntfernen` löscht, was zu dem
+      Kind gehört, und dann das Kind. Speichert im selben Augenblick jemand
+      einen Kontakt, eine Abmeldung oder eine Gruppenzuordnung dazu, kann die
+      Zeile NACH dem Löschen entstehen und bleibt dann ohne Kind liegen — in
+      keiner Akte, in keiner Auskunft, vom täglichen Lauf nicht erfasst (sie
+      ginge erst, wenn der Träger geht). Selten (zwei Menschen, derselbe
+      Augenblick, ein irrtümlich angelegtes Kind), aber es wären Namen und
+      Nummern Dritter. Für die Einträge der eigenen Felder ist es seit §328
+      ausgeschlossen. Für die übrigen Tabellen fehlt es seit Stufe 1; zwei
+      Wege: dieselbe Sperre je Kind in jedem Schreibweg — oder der tägliche
+      Lauf räumt Zeilen ohne Kind ab. Aufgefallen beim Bau der Sperre in §328
 - [ ] **Stufe 7–11** — Termine und Abstimmungen, Elternportal mit
       Unterschrift, Chips und Lesegeräte samt Miet-Hardware, Essen-Planer,
       Vorfälle. Reihenfolge und Begründung: Konzept §10.4
+- [ ] **Sechs Dinge zu den eigenen Feldern, die ich gesetzt habe**
+      (`DEINE-LISTE.md`): höchstens fünfundzwanzig; nur die Träger-Ebene legt
+      sie an; die Einträge gehen mit dem Ende der Betreuung; die Rückfrage
+      hängt an einer Wortliste; als Grundlage gibt es nur „Einwilligung" und
+      „Gesetz"; der Tag der Einwilligung ist ein Datum, kein Nachweis
 - [ ] **Vier Dinge zur Kinderakte, die ich gesetzt habe** (`DEINE-LISTE.md`):
       fünfzehn Minuten Toleranz; „länger da" heißt länger als die vereinbarte
       DAUER (außerhalb der Uhrzeiten wird eigens ausgewiesen); neue

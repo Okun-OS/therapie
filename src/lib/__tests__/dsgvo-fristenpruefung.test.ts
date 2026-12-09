@@ -174,6 +174,21 @@ describe('§300 Die Fristen der Kinderdaten sind geprüft', () => {
     expect(a.frage).toMatch(/Finanzierungsvereinbarung|Zuwendungsbescheid/)
   })
 
+  /*
+   * §328 Die freien Felder. Die Gegenprobe („gilt als gesichert") fiel nicht auf — nichts hielt fest, dass diese
+   * Frist eine FRAGE an den Träger ist. Sie ist es aus einem Grund, den es bei keiner anderen Datenart gibt: Was
+   * in den Feldern steht, bestimmt der Träger, und das Programm kennt es nicht.
+   */
+  it('§328 gibt die Löschung der freien Felder nicht als geklärt aus — was darin steht, weiß nur der Träger', () => {
+    const a = KINDER_PRUEFUNGEN.find(p => p.id === 'kind_aktenfelder')!
+    expect(a.sicherheit).toBe('klaeren')
+    expect(a.herleitung).toMatch(/Art\. 5 Abs\. 1 lit\. e DSGVO/)
+    expect(a.herleitung).toMatch(/Art\. 7 Abs\. 3 DSGVO/)
+    expect(a.frage).toMatch(/bestimmt der Träger/)
+    expect(a.frage).toMatch(/nach dem\s+Ende der Betreuung noch gebraucht/)
+    expect(a.frage).toMatch(/gehört sie nicht in ein\s+freies Feld/)
+  })
+
   it('zeigt einem Kunden ohne Kita-Edition keine Kinder-Fristen', () => {
     const ohne = pruefungenFuer({ kita: false })
     expect(ohne.filter(p => p.id.startsWith('kind_'))).toEqual([])

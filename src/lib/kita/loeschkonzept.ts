@@ -46,6 +46,8 @@ import { getOrgSettings } from '../okun-platform-entities'
 import { kitaEntschluesseln } from './kinderschluessel'
 import { besetzungAllerHaeuserFestschreiben } from './personalbedarf'
 import { zeitenAus } from './betreuungszeit'
+import { wertText, type Feldart } from './aktenfelder'
+import { aktenfelderSperren } from './aktenfelderdaten'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -127,6 +129,23 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       'Solange Anwesenheiten mit Namen aufbewahrt werden müssen, muss es den '
       + 'Namen dazu geben. Mit der letzten namentlichen Anwesenheit entfällt '
       + 'auch der Zweck der Stammdaten.',
+  },
+  {
+    id: 'aktenfelder',
+    bezeichnung: 'Weitere Angaben in der Akte',
+    beschreibung: 'Angaben, die Ihre Einrichtung zusätzlich führt — etwa eine Schwimmerlaubnis oder die '
+      + 'Krankenkasse. Welche das sind, legt der Träger fest. Bei besonders geschützten Angaben '
+      + '(Gesundheit, Religion, Herkunft) steht dabei, worauf sie beruhen: auf Ihrer Einwilligung, mit dem '
+      + 'Tag, an dem Sie sie erteilt haben, oder auf einem Gesetz.',
+    // §328 Die Felder selbst (`KitaAktenfeld`) sind keine Daten eines Kindes — nur die Einträge.
+    modelle: ['KindAktenwert'],
+    behandlung: 'loeschen',
+    wann: 'Mit dem Ende der Betreuung. Streicht der Träger ein Feld, gehen alle Einträge dazu sofort.',
+    begruendung:
+      'Die weiteren Angaben dienen der Betreuung des Kindes. Mit deren Ende entfällt ihr Zweck — wie bei '
+      + 'den Hinweisen für die Gruppe, und aus demselben Grund: In ihnen kann Gesundheitliches stehen. '
+      + 'Aufzubewahren ist davon nichts; die Unterlagen über die Belegung (§47 Abs. 2 SGB VIII) kommen '
+      + 'ohne sie aus.',
   },
   {
     id: 'zugriffe',
@@ -259,6 +278,8 @@ export interface Aufraeumbericht {
   /** §327 Frühere Fassungen von Betreuungszeiten, die nur für Tage vor dem Stichtag galten. */
   betreuungsstaendeGeloescht: number
   abmeldungenGeloescht: number
+  /** §328 Weitere Angaben in der Akte von Kindern, deren Betreuung geendet hat. */
+  aktenwerteGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
   hinweiseGeloescht: number
@@ -324,7 +345,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, elternkontenEntfernt: 0,
     }
@@ -449,6 +470,10 @@ export async function kitaAufraeumen(
         where: { id: { in: beendetIds }, hinweisVerschluesselt: { not: null } },
         data: { hinweisVerschluesselt: null },
       })).count
+      // §328 Die weiteren Angaben gehen wie der Hinweis — mit dem Ende der Betreuung, nicht erst mit dem Kind.
+      bericht.aktenwerteGeloescht = (await db.kindAktenwert.deleteMany({
+        where: { kindId: { in: beendetIds } },
+      })).count
 
       const mitNachlauf = beendet
         .filter(k => (k.betreuungBis ?? '') < nachlaufGrenze).map(k => k.id)
@@ -476,6 +501,7 @@ export async function kitaAufraeumen(
         await db.kindGruppe.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
+        await db.kindAktenwert.deleteMany({ where: { kindId: kind.id } })
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
@@ -573,6 +599,14 @@ export async function kindRestlosEntfernen(
   kindId: string, customerId: string,
 ): Promise<Entfernergebnis> {
   const ergebnis = await prisma.$transaction(async (db: DB): Promise<Entfernergebnis> => {
+    /*
+     * §328 Dieselbe Sperre wie das Schreiben der weiteren Angaben (`aktenfelderSperren`). Ohne sie gäbe es den
+     * Augenblick, in dem die Leitung einen Eintrag in die Akte dieses Kindes speichert, während es entfernt
+     * wird: Der Eintrag entstünde NACH dem Löschen — und läge dann ohne Kind da, in keiner Akte und in keiner
+     * Auskunft. Wer hier wartet, findet das Kind danach entweder noch vor (und löscht seinen Eintrag mit) oder
+     * kommt als Erster — dann sieht das Eintragen unter der Sperre nach und findet kein Kind mehr.
+     */
+    await aktenfelderSperren(db, customerId)
     const kind = await db.kind.findFirst({
       where: { id: kindId, customerId }, select: { id: true },
     })
@@ -589,6 +623,7 @@ export async function kindRestlosEntfernen(
     await db.kindGruppe.deleteMany({ where: { kindId } })
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
+    await db.kindAktenwert.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
     return { ok: true }
@@ -668,6 +703,31 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
           ? zeiten.map(x => `${TAGE[x.wochentag - 1]} ${x.von}–${x.bis}`).join(', ')
           : 'keine eingetragen',
       }
+    })
+  },
+  /*
+   * §328 Die weiteren Angaben — unter dem Namen, den der Träger dem Feld gegeben hat, und bei einer besonders
+   * geschützten Angabe mit dem, worauf sie beruht.
+   */
+  KindAktenwert: async id => {
+    const werte = await prisma.kindAktenwert.findMany({ where: { kindId: id } })
+    if (werte.length === 0) return []
+    const felder = await prisma.kitaAktenfeld.findMany({
+      where: { id: { in: werte.map(w => w.feldId) } }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+    })
+    return felder.flatMap(feld => {
+      const w = werte.find(x => x.feldId === feld.id)
+      if (!w) return []
+      const wert = kitaEntschluesseln(w.wertVerschluesselt)
+      return [{
+        angabe: feld.name,
+        eintrag: wert === null ? null : wertText(feld.art as Feldart, wert),
+        besondersGeschuetzt: feld.besonders,
+        grundlage: !feld.besonders ? null
+          : feld.grundlage === 'gesetz' ? feld.vorschrift : 'Einwilligung der Sorgeberechtigten',
+        einwilligungAm: w.einwilligungAm,
+        eingetragenAm: w.updatedAt,
+      }]
     })
   },
   KindKontakt: async id => {
@@ -912,6 +972,9 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KindBetreuungsstand = (await db.kindBetreuungsstand.deleteMany({
       where: { customerId },
     })).count
+    // §328 Die weiteren Angaben der Akte — die Einträge und die Felder selbst.
+    entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
+    entfernt.KitaAktenfeld = (await db.kitaAktenfeld.deleteMany({ where: { customerId } })).count
     entfernt.KitaZugriff = (await db.kitaZugriff.deleteMany({ where: { customerId } })).count
     entfernt.KitaGruppenbestaetigung = (await db.kitaGruppenbestaetigung.deleteMany({
       where: { customerId },
@@ -971,6 +1034,6 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  * fehlt, würde nie gelöscht, und die Prüfung macht genau das sichtbar.
  */
 export const AUFGERAEUMTE_MODELLE = [
-  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindKontakt',
+  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung',
 ] as const

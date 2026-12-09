@@ -1173,6 +1173,107 @@ Zum Wissen — so rechnet es, und so steht es auch auf dem Bildschirm:
   war dort so schmal, dass der Name der Gruppe nicht zu lesen war, und die
   Zeilen der Wochentage standen nicht in einer Flucht.
 
+### 🟢 Kita-Edition: eigene Felder in der Kinderakte — sechs Dinge, die ich gesetzt habe
+
+Stufe 6 (dritter Teil) ist gebaut, und damit die ganze Stufe 6. Der Träger
+legt eigene Felder für die Kinderakte an — eine Schwimmerlaubnis, die
+Krankenkasse, ob Fotos erlaubt sind:
+
+- **Anlegen** (*Kita → Einstellungen → Eigene Felder in der Kinderakte*, nur
+  mit dem Zugang der Träger-Ebene): Name, Art (Text, Ja/Nein, Datum, Auswahl)
+  — und zwei Fragen, die das Formular ausschreibt: **Wer sieht das Feld?**
+  (nur die Leitung, oder auch die Gruppe im Dienst) und **Ist es eine
+  besonders geschützte Angabe?** (Gesundheit, Religion, Herkunft — dann:
+  worauf beruht sie, auf der Einwilligung der Eltern oder auf einem Gesetz?)
+- **Ausfüllen** (*Kinder → ein Kind → Weitere Angaben*): die Leitung, je Kind.
+  Neben jedem Feld steht, wer es außer ihr sieht. Beruht eine Angabe auf der
+  Einwilligung, steht daneben das Feld für den Tag, an dem sie erteilt wurde
+  — ohne ihn wird nichts gespeichert.
+- **Die Gruppe** sieht ihre Felder beim Kind, hinter demselben Knopf wie die
+  Telefonnummern („Kontakte und weitere Angaben zeigen"). In der Gruppenliste
+  selbst steht davon nichts.
+
+Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- [ ] **Fünfundzwanzig Felder, mehr nicht.** Eine Akte mit hundert freien
+      Feldern füllt niemand mehr aus. Reicht das — oder führt ein Träger
+      heute auf Papier mehr?
+- [ ] **Nur die Träger-Ebene legt Felder an** — nicht die Leitung eines
+      Hauses, nicht eine Bereichsleitung. Ein Feld gilt für alle Häuser, und
+      mit jedem Feld wird entschieden, welche Angaben über Kinder die
+      Einrichtung führt. Bei einem Träger mit EINEM Haus ist das dieselbe
+      Person; bei einem großen kann es heißen, dass die Leitung um ein Feld
+      bitten muss. Wenn Häuser eigene Felder brauchen, ist das ein Umbau —
+      sag es mir früh.
+- [ ] **Die Einträge werden mit dem Ende der Betreuung gelöscht** — am Tag
+      danach, vom täglichen Lauf, zusammen mit dem Hinweis für die Gruppe.
+      Nicht erst nach fünf Jahren mit den Anwesenheiten. Gibt es eine Angabe,
+      die ein Träger länger braucht (einen Nachweis, den eine Behörde später
+      verlangen kann)? Dann gehört sie nicht in ein freies Feld. Die Frage
+      steht auch im Verzeichnis der Verarbeitungstätigkeiten — als offene
+      Frage an den Träger und seinen Datenschutzbeauftragten.
+- [ ] **Die Rückfrage hängt an einer Wortliste.** Legt jemand ein Feld
+      „Allergien" an, ohne es als besonders geschützte Angabe zu kennzeichnen,
+      fragt das Programm nach („klingt nach einer Angabe zur Gesundheit …") —
+      und bietet beide Antworten an. Es erkennt dreiundzwanzig Wortstämme
+      (Allergie, Impfung, Diagnose, Medikament, Religion, Herkunft …), auch
+      hinten im Wort. „Krankenkasse" löst nichts aus. **Das ist eine
+      Erinnerung, keine Rechtsauskunft:** „Besonderheiten beim Essen" erkennt
+      es nicht. Fehlt ein Wort, das bei euch üblich ist, trage ich es nach.
+- [ ] **Als Grundlage gibt es nur „Einwilligung" und „Gesetz".** Kein
+      „berechtigtes Interesse", kein „Vertrag": Für Gesundheit, Religion und
+      Herkunft kennt die DSGVO das nicht (Art. 9). Bei „Gesetz" steht die
+      Vorschrift am Feld (zum Beispiel § 20 Abs. 9 IfSG für den Masernschutz).
+- [ ] **Der Tag der Einwilligung ist ein Datum — kein Nachweis.** Das Blatt
+      mit der Unterschrift liegt bei euch im Ordner. Widerrufen die Eltern,
+      leert die Leitung den Eintrag; einen eigenen Knopf „Widerruf" gibt es
+      nicht. (Die Unterschrift im Elternportal ist Stufe 8.)
+
+Zum Wissen:
+
+- **Was das Programm NICHT kann:** beurteilen, ob eine Angabe zulässig ist.
+  Es stellt die Frage und hält die Antwort fest. Ob eine Einwilligung wirksam
+  ist (freiwillig? von beiden Sorgeberechtigten?) und ob eine Vorschrift
+  trägt, entscheidet der Träger — am besten mit seinem
+  Datenschutzbeauftragten. So steht es auch im Formular.
+- **Freitext bleibt Freitext.** In ein Textfeld kann jemand eine Diagnose
+  schreiben. Deshalb steht neben jedem Feld, wer es sieht — und deshalb gehen
+  die Einträge mit dem Ende der Betreuung.
+- **Was feststeht, sobald bei einem Kind etwas eingetragen ist:** die Art des
+  Feldes, ob es besonders geschützt ist und worauf es beruht. Wer das anders
+  braucht, legt ein neues Feld an und streicht das alte. Streichen löscht die
+  Einträge mit — das Programm fragt vorher und nennt die Zahl der Kinder.
+- **Wird ein Feld für die Gruppe geöffnet,** sieht sie sofort auch die
+  Einträge, die es schon gibt. Das steht im Formular, und im Protokoll steht,
+  für wie viele Kinder das galt.
+- **Gespeichert** sind die Einträge verschlüsselt, wie Hinweise und Kontakte.
+  Im Protokoll steht, WELCHE Felder bei einem Kind geändert wurden — nie, was
+  darin steht. In der Auskunft für die Eltern stehen sie unter dem Namen des
+  Feldes, mit der Grundlage und dem Tag der Einwilligung.
+- **Eine Frage an den ersten Träger:** Welche Felder führt ihr heute auf dem
+  Anmeldebogen? Aus der Liste lässt sich ablesen, ob vier Arten reichen (eine
+  Zahl, eine Mehrfachauswahl und ein Pflichtfeld gibt es nicht).
+- **Nebenbei gefunden und behoben — die Kinderliste.** Wer unter *Kinder* den
+  Filter auf „Betreuung beendet" stellte, während die Liste noch lud, konnte
+  unter „Betreuung beendet" die betreuten Kinder sehen: Die Antwort auf die
+  erste Anfrage kam nach der auf die zweite und überschrieb sie. Den Fehler
+  gab es seit Stufe 1; aufgefallen ist er in der Browser-Prüfung zu diesen
+  Feldern. Jetzt zählt die Antwort auf die LETZTE Auswahl.
+- **Nebenbei gefunden und behoben — das Zugriffsprotokoll.** Öffnete die
+  Leitung die Akte eines Kindes, stand im Protokoll „Kontakte eines Kindes
+  geöffnet". Das sagte zu wenig — und seit diesen Feldern erst recht, denn mit
+  den Kontakten sieht die Fachkraft jetzt auch, was für die Gruppe freigegeben
+  ist. Dort steht nun „Akte oder Kontakte eines Kindes geöffnet"; in der
+  Auskunft für die Eltern stand es schon so.
+- **Wenn zwei gleichzeitig arbeiten** — der Träger richtet Felder ein, die
+  Leitung füllt schon Akten —, wartet der eine einen Augenblick auf den
+  anderen. Streicht der Träger ein Feld, während die Leitung einen Eintrag
+  dazu speichert, liest sie: „Eines der Felder gibt es nicht mehr — der
+  Träger hat es inzwischen gestrichen. Die Felder sind neu geladen; bitte
+  noch einmal speichern." Das Feld ist dann aus ihrer Akte verschwunden, was
+  sie in den anderen Feldern getippt hat, steht noch da — und nichts wird
+  still irgendwohin gespeichert.
+
 ### 🟢 Kita-Edition: die Jahresmeldung — an wen, zu welchem Tag, in welcher Form?
 
 Stufe 4 ist gebaut: Die Leitung sieht die Belegung eines Jahres (je Monat,

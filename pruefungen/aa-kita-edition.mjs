@@ -73,6 +73,15 @@ const HINWEIS = 'Nussallergie — Notfallset im Gruppenraum'
  * irgendwo eine Nummer stünde.
  */
 const NUMMERN = ['5550142', '5550101', '5550199']
+/*
+ * §328 Was Abschnitt 14 für die Stufen 5 und 6 hinterlegt — an diesen Marken räumt die Prüfung es wieder weg:
+ * ein festgeschriebener Tag (§325), eine Notiz im Gruppenbuch (§326), eine frühere Betreuungszeit (§327), ein
+ * eigenes Feld des Trägers und ein Eintrag darin (§328).
+ */
+const ALT_TAG = '2019-01-07'
+const NOTIZ_GRUPPE = 'kita-pruef-gruppe-entfernen'
+const FELD_NAME = 'Prüffeld Entfernen (aa)'
+const VON_PRUEFUNG = 'aa-pruefung'
 const nummerIn = text => NUMMERN.some(n => text.includes(n))
 
 // ── Kleine Helfer ──────────────────────────────────────────────────────────
@@ -223,9 +232,14 @@ async function wegraeumen() {
     where: { nachname: { startsWith: NAME } }, select: { id: true },
   })).map(k => k.id)
   for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe',
-    'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
+    'kindBetreuungszeit', 'kindBetreuungsstand', 'kindAktenwert', 'kitaZugriff', 'kindMeldung']) {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
+  // §328 Was Abschnitt 14 für die Stufen 5 und 6 hinterlegt hat (siehe oben bei den Marken).
+  await prisma.kindAktenwert.deleteMany({ where: { eingetragenVon: VON_PRUEFUNG } })
+  await prisma.kitaAktenfeld.deleteMany({ where: { name: FELD_NAME } })
+  await prisma.kitaGruppenbuchnotiz.deleteMany({ where: { unitId: NOTIZ_GRUPPE } })
+  await prisma.kitaBesetzungstag.deleteMany({ where: { datum: ALT_TAG, locationId: { in: [A_ORT, C_ORT, 'kein-standort'] } } })
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
   /*
    * Auch beim Kunden OHNE Edition. Im richtigen Programm entsteht dort nie
@@ -1157,6 +1171,12 @@ const zaehle = async customerId => ({
   schilder: await prisma.kitaTuerschild.count({ where: { customerId } }),
   // §316 Was mit Stufe 4 dazukam.
   jahresmeldungen: await prisma.kitaJahresmeldung.count({ where: { customerId } }),
+  // §325–§328 Was mit den Stufen 5 und 6 dazukam.
+  besetzungstage: await prisma.kitaBesetzungstag.count({ where: { customerId } }),
+  notizen: await prisma.kitaGruppenbuchnotiz.count({ where: { customerId } }),
+  staende: await prisma.kindBetreuungsstand.count({ where: { customerId } }),
+  aktenfelder: await prisma.kitaAktenfeld.count({ where: { customerId } }),
+  aktenwerte: await prisma.kindAktenwert.count({ where: { customerId } }),
 })
 
 const fremdKontakt = (await sende(fremd, `/api/kita/kinder/${kFremd}/kontakte`, 'POST', {
@@ -1217,6 +1237,24 @@ const stichtagMeldung = `${Number(tag.slice(0, 4)) - 1}-03-01`
 const meldungC = (await sende(fremd, '/api/kita/jahresmeldung', 'POST', { locationId: C_ORT, stichtag: stichtagMeldung })).body.meldung?.id
 const meldungA = (await sende(leitung, '/api/kita/jahresmeldung', 'POST', { locationId: A_ORT, stichtag: stichtagMeldung })).body.meldung?.id
 
+/*
+ * §328 Und was die Stufen 5 und 6 hinterlassen. Bis hierher hatte Abschnitt 14 dafür nichts hinterlegt: Dass
+ * das Entfernen diese fünf Tabellen nennt, hielt nur ein Wächter über dem Quelltext fest — nicht, dass es beim
+ * RICHTIGEN Träger löscht und beim anderen nichts. Aufgefallen bei den Gegenproben zu §328; es fehlte seit §325.
+ * Je eine Zeile bei beiden Trägern: Die von C geht mit, die von A ist die Gegenprobe.
+ */
+const kindA = (await prisma.kind.findFirst({ where: { customerId: A, nachname: { startsWith: NAME } }, select: { id: true } }))?.id
+const hinterlege = async (customerId, locationId, kindId) => {
+  await prisma.kitaBesetzungstag.create({ data: { customerId, locationId, datum: ALT_TAG, gruppen: [], gestempelt: false, regel: {} } })
+  await prisma.kitaGruppenbuchnotiz.create({ data: { customerId, locationId, unitId: NOTIZ_GRUPPE, datum: ALT_TAG, textVerschluesselt: 'k1.x.x.x', verfasstVon: VON_PRUEFUNG } })
+  await prisma.kindBetreuungsstand.create({ data: { kindId, customerId, gueltigBis: ALT_TAG, zeiten: [], abgelegtVon: VON_PRUEFUNG } })
+  const feld = await prisma.kitaAktenfeld.create({ data: { customerId, name: FELD_NAME, art: 'text', sichtbarFuer: 'leitung', angelegtVon: VON_PRUEFUNG } })
+  await prisma.kindAktenwert.create({ data: { kindId, customerId, feldId: feld.id, wertVerschluesselt: 'k1.x.x.x', eingetragenVon: VON_PRUEFUNG } })
+  return feld.id
+}
+const feldC = await hinterlege(C, C_ORT, kFremd)
+const feldA = await hinterlege(A, A_ORT, kindA)
+
 const vorC = await zaehle(C)
 const vorA = await zaehle(A)
 check('Ausgangslage: Beide Träger haben Kinderdaten',
@@ -1228,6 +1266,9 @@ check('§309 Ausgangslage: C hat eine Meldung, eine Hausregel und einen Eltern-Z
 check('§316 Ausgangslage: Beide Träger haben je eine festgehaltene Jahresmeldung',
   !!meldungC && !!meldungA && vorC.jahresmeldungen === 1 && vorA.jahresmeldungen === 1,
   `C: ${vorC.jahresmeldungen} · A: ${vorA.jahresmeldungen}`)
+check('§325–§328 Ausgangslage: Beide Träger haben einen festgeschriebenen Tag, eine Notiz im Gruppenbuch, eine frühere Betreuungszeit, ein eigenes Feld und einen Eintrag darin',
+  [vorC, vorA].every(v => v.besetzungstage >= 1 && v.notizen >= 1 && v.staende >= 1 && v.aktenfelder >= 1 && v.aktenwerte >= 1),
+  `C: ${JSON.stringify(vorC)} · A: ${JSON.stringify(vorA)}`)
 check('§311 Ausgangslage: Beide Träger haben je ein Türschild',
   !!schildC && !!schildA && vorC.schilder === 1 && vorA.schilder === 1,
   `C: ${vorC.schilder} · A: ${vorA.schilder}`)
@@ -1276,6 +1317,18 @@ check('§316 Mitgegangen ist auch die Jahresmeldung von C — die von A steht un
     && !(await prisma.kitaJahresmeldung.findUnique({ where: { id: meldungC } }))
     && !!(await prisma.kitaJahresmeldung.findUnique({ where: { id: meldungA } })),
   JSON.stringify(r.body.entfernt?.KitaJahresmeldung))
+check('§325–§328 Mitgegangen sind auch der festgeschriebene Tag, die Notiz, die frühere Betreuungszeit, das Feld und sein Eintrag — genau die von C',
+  r.body.entfernt?.KitaBesetzungstag === vorC.besetzungstage && r.body.entfernt?.KitaGruppenbuchnotiz === vorC.notizen
+    && r.body.entfernt?.KindBetreuungsstand === vorC.staende && r.body.entfernt?.KitaAktenfeld === vorC.aktenfelder
+    && r.body.entfernt?.KindAktenwert === vorC.aktenwerte
+    && !(await prisma.kitaAktenfeld.findUnique({ where: { id: feldC } })) && await prisma.kindAktenwert.count({ where: { feldId: feldC } }) === 0
+    && nachC.besetzungstage === 0 && nachC.notizen === 0 && nachC.staende === 0 && nachC.aktenfelder === 0 && nachC.aktenwerte === 0,
+  JSON.stringify(r.body.entfernt))
+check('GEGENPROBE: Das Feld von A und sein Eintrag stehen weiter — ebenso sein festgeschriebener Tag, seine Notiz und seine frühere Betreuungszeit',
+  !!(await prisma.kitaAktenfeld.findUnique({ where: { id: feldA } })) && await prisma.kindAktenwert.count({ where: { feldId: feldA } }) === 1
+    && await prisma.kitaBesetzungstag.count({ where: { locationId: A_ORT, datum: ALT_TAG } }) === 1
+    && await prisma.kitaGruppenbuchnotiz.count({ where: { customerId: A, unitId: NOTIZ_GRUPPE } }) === 1
+    && await prisma.kindBetreuungsstand.count({ where: { kindId: kindA, gueltigBis: ALT_TAG } }) === 1)
 const spurDanach = await prisma.auditLog.findUnique({ where: { id: spurC.id } })
 check('… sein Eintrag im Protokoll BLEIBT — aber ohne seine Adresse',
   !!spurDanach && spurDanach.userEmail === '(Eltern-Zugang entfernt)'
@@ -1313,9 +1366,13 @@ await prisma.kindGruppe.create({ data: { kindId: wegKind.id, unitId: 'keine-grup
 await prisma.kitaTagesbelegung.create({
   data: { customerId: WEG, locationId: 'kein-standort', unitId: 'keine-gruppe-weg', datum: '2019-01-01', kinder: 1, minuten: 60 },
 })
+// §328 … und was die Stufen 5 und 6 dazugebracht haben.
+await hinterlege(WEG, 'kein-standort', wegKind.id)
+const wegVorher = await zaehle(WEG)
 r = await sende(okun, `/api/customers/${WEG}`, 'DELETE', { mode: 'hard', confirmName: 'Prüfträger wird gelöscht' })
 check('Wird ein Kunde endgültig gelöscht, bleibt von seinen Kindern nichts liegen',
   r.status === 200 && !(await prisma.customer.findUnique({ where: { id: WEG } }))
+    && wegVorher.kinder === 1 && wegVorher.aktenfelder === 1 && wegVorher.aktenwerte === 1 && wegVorher.staende === 1 && wegVorher.notizen === 1 && wegVorher.besetzungstage === 1
     && Object.values(await zaehle(WEG)).every(n => n === 0)
     && await prisma.kindGruppe.count({ where: { kindId: wegKind.id } }) === 0,
   `HTTP ${r.status}, danach ${JSON.stringify(await zaehle(WEG))}`)

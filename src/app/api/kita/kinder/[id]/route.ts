@@ -11,6 +11,7 @@ import { istDatum, freitext, jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { istUhrzeit, gruppeAm, darfAbholen } from '@/lib/kita/tagesliste'
 import { kindRestlosEntfernen, tagVor } from '@/lib/kita/loeschkonzept'
 import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/kita/betreuungszeit'
+import { angabenVon } from '@/lib/kita/aktenfelderdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +32,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (kind instanceof NextResponse) return kind
 
   const { tag } = jetztImBetrieb()
-  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte] = await Promise.all([
+  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben] = await Promise.all([
     prisma.kindGruppe.findMany({ where: { kindId: kind.id }, orderBy: { von: 'asc' } }),
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: kind.id }, orderBy: { wochentag: 'asc' },
@@ -49,6 +50,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // §309 Nur BESTÄTIGTE zählen: Eine Meldung der Eltern, die nie jemand
     // bestätigt hat, ist keine Unterlage über die Belegung.
     prisma.kindAufenthalt.count({ where: { kindId: kind.id, bestaetigtAm: { not: null } } }),
+    // §328 Die freien Felder des Trägers — alle, mit dem, was für dieses Kind eingetragen ist.
+    angabenVon(k.customerId, kind.id),
   ])
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
@@ -77,6 +80,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // §327 Seit wann die Zeiten oben gelten (`null`: seit Beginn der Betreuung) — und was davor galt.
     zeitenSeit: staende[0] ? tagNach(staende[0].gueltigBis) : null,
     zeitenFrueher: staende.map(st => ({ id: st.id, gueltigBis: st.gueltigBis, zeiten: zeitenAus(st.zeiten) })),
+    angaben,
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),

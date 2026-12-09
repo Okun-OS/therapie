@@ -377,8 +377,8 @@ export const DATENARTEN: Datenart[] = [
     id: 'kita_zugriffe',
     bezeichnung: 'Zugriffe auf Kinderdaten',
     beschreibung:
-      'Wann Sie in der Kita-Edition die Liste einer Gruppe, die Übersicht oder die '
-      + 'Kontakte eines Kindes geöffnet haben — und ob über den Notausgang.',
+      'Wann Sie in der Kita-Edition die Liste einer Gruppe, die Übersicht, die Akte '
+      + 'oder die Kontakte eines Kindes geöffnet haben — und ob über den Notausgang.',
     modelle: ['KitaZugriff'],
     behandlung: 'anonymisieren',
     fristJahre: 0,

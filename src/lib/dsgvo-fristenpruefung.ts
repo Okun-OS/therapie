@@ -436,6 +436,32 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'ihnen steht erfahrungsgemäß Gesundheitliches.',
   },
   {
+    /*
+     * §328 Die freien Felder. Keine Vorschrift sagt, wie lange eine
+     * Schwimmerlaubnis bleibt; die Frist folgt dem Zweck. „Klären", weil der
+     * Träger selbst festlegt, was er in diesen Feldern führt — und damit
+     * auch, ob es etwas gibt, das er länger braucht.
+     */
+    id: 'kind_aktenfelder',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine eigene Vorschrift. Die weiteren Angaben dienen der Betreuung des '
+      + 'Kindes; mit deren Ende entfällt der Zweck (Art. 5 Abs. 1 lit. e DSGVO). '
+      + 'Sie gehen deshalb mit dem Ende der Betreuung — wie die Hinweise für die '
+      + 'Gruppe, und aus demselben Grund: In ihnen kann Gesundheitliches '
+      + 'stehen. Beruht eine Angabe auf der Einwilligung, endet ihre Grundlage '
+      + 'ohnehin mit dem Widerruf (Art. 7 Abs. 3 DSGVO); dann leert die Leitung '
+      + 'den Eintrag in der Akte.',
+    frage:
+      'Welche Angaben in den freien Feldern stehen, bestimmt der Träger — das '
+      + 'Programm kennt sie nicht. Frage an den Träger und dessen '
+      + 'Datenschutzbeauftragten: Gibt es darunter eine Angabe, die nach dem '
+      + 'Ende der Betreuung noch gebraucht wird (zum Beispiel ein Nachweis, den '
+      + 'eine Behörde später verlangen kann)? Dann gehört sie nicht in ein '
+      + 'freies Feld, sondern in die Unterlagen des Trägers — hier wird sie mit '
+      + 'dem Ende der Betreuung gelöscht.',
+  },
+  {
     id: 'kind_zugriffe',
     sicherheit: 'auslegung',
     herleitung:
