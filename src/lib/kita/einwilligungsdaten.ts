@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { kinderDerGruppe } from './kinderdaten'
 import { aktenfelderSperren } from './aktenfelderdaten'
 import { kitaEntschluesseln, kitaVerschluesseln } from './kinderschluessel'
 import { gruppeAm } from './tagesliste'
@@ -432,6 +433,8 @@ export interface EinwilligungFuerEltern {
   text: string
   /** Der Fingerabdruck von Titel und Text — wer einwilligt, schickt ihn zurück (`einwilligungsfassung.ts`). */
   fassung: string
+  /** §369 Sehen die Fachkräfte der Gruppe, ob für das Kind eingewilligt ist? Die Eltern sollen es wissen. */
+  fuerGruppe: boolean
   /** Was gilt — aus den Antworten ALLER Sorgeberechtigten (`einwilligung.ts`, §2). */
   stand: Stand
   /** Die eigene neueste Antwort. */
@@ -488,7 +491,7 @@ export async function einwilligungenFuerEltern(e: {
         const neueste = neuesteJeKonto(zeilen).filter(z => konten.includes(z.userId))
         const meine = neueste.find(z => z.userId === e.userId) ?? null
         return {
-          themaId: t.id, titel: t.titel, text: t.text, fassung: themaFassung(t),
+          themaId: t.id, titel: t.titel, text: t.text, fassung: themaFassung(t), fuerGruppe: t.fuerGruppe,
           stand: einwilligungsstand(zeilen, konten),
           meine: meine ? { antwort: meine.antwort, am: meine.am } : null,
           // Das Konto der anderen geht die Seite nichts an — nur der Name, unter dem die Einrichtung sie führt.
@@ -500,6 +503,73 @@ export async function einwilligungenFuerEltern(e: {
       }),
     }
   })
+}
+
+// ── Lesen: für die Gruppe ───────────────────────────────────────────────────
+
+export interface EinwilligungFuerGruppe {
+  themaId: string
+  titel: string
+  /** Der Text, wie ihn die Eltern gelesen haben — damit die Gruppe weiß, WOZU eingewilligt ist („nur im Gruppenraum"). */
+  text: string
+  /** Die Kinder, die heute in dieser Gruppe sind — je Kind nur, OB eingewilligt ist. */
+  kinder: { kindId: string; vorname: string; nachname: string; eingewilligt: boolean }[]
+}
+
+/**
+ * §369 Was die Gruppe sieht: je Thema, das die Leitung dafür freigegeben hat
+ * („die Gruppe sieht den Stand"), ob für ein Kind eingewilligt ist.
+ *
+ * NUR JA ODER NEIN
+ * Die Fachkraft muss wissen, ob sie Mia fotografieren darf. Wer geantwortet
+ * hat, wann, und ob jemand ausdrücklich Nein gesagt oder bloß noch nicht
+ * geantwortet hat, braucht sie dafür nicht — in beiden Fällen darf sie
+ * nicht. Das alles steht bei der Leitung (`kinderZumThema`); hierher kommt
+ * davon ein einziges Bit je Kind und Thema. Kein Name von Eltern, kein
+ * Datum, kein „widerrufen".
+ *
+ * Nur OFFENE Themen des Hauses dieser Gruppe (ein beendetes gilt für kein
+ * Kind mehr als eingewilligt), und nur die Kinder, die HEUTE in dieser Gruppe
+ * sind — `kinderDerGruppe`, dieselbe Regel wie die Tagesliste.
+ */
+export async function einwilligungenFuerGruppe(e: {
+  customerId: string; locationId: string; unitId: string; heute: string
+}): Promise<EinwilligungFuerGruppe[]> {
+  const themen = await prisma.kitaEinwilligungsthema.findMany({
+    where: { customerId: e.customerId, locationId: e.locationId, beendetAm: null, fuerGruppe: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, titel: true, text: true },
+  })
+  if (themen.length === 0) return []
+  // Die Gruppe hat der Aufrufer geprüft; der Träger wird hier trotzdem noch einmal verlangt.
+  const kinder = (await kinderDerGruppe(e.unitId, e.heute)).filter(k => k.customerId === e.customerId)
+  const ids = kinder.map(k => k.id)
+  const [antworten, sorge] = await Promise.all([
+    ids.length
+      ? prisma.kindEinwilligung.findMany({
+        where: { customerId: e.customerId, themaId: { in: themen.map(t => t.id) }, kindId: { in: ids } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: { kindId: true, themaId: true, userId: true, antwort: true, createdAt: true },
+      })
+      : [],
+    sorgeberechtigte(prisma, e.customerId, ids),
+  ])
+  return themen.map(t => ({
+    themaId: t.id, titel: t.titel, text: t.text,
+    kinder: kinder.map(k => ({
+      kindId: k.id, vorname: k.vorname, nachname: k.nachname,
+      eingewilligt: einwilligungsstand(
+        antworten.filter(a => a.kindId === k.id && a.themaId === t.id)
+          .map(a => ({ userId: a.userId, antwort: a.antwort as Antwort, am: a.createdAt })),
+        kontenVon(sorge, k.id),
+      ) === 'ja',
+    })),
+  }))
+}
+
+/** §369 Gibt es in diesem Haus ein offenes Thema, dessen Stand die Gruppe sieht? Nur OB — für den Knopf in der Liste. */
+export async function gruppeSiehtEinwilligungen(customerId: string, locationId: string): Promise<boolean> {
+  return await prisma.kitaEinwilligungsthema.count({ where: { customerId, locationId, beendetAm: null, fuerGruppe: true } }) > 0
 }
 
 // ── Lesen: für die Leitung ──────────────────────────────────────────────────

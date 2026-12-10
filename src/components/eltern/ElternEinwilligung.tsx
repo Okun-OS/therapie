@@ -72,6 +72,8 @@ export interface ThemaFuerEltern {
   text: string
   /** Die Fassung von Titel und Text — sie geht mit dem Ja zurück (§2). */
   fassung: string
+  /** §369 Sehen die Fachkräfte der Gruppe, ob für das Kind eingewilligt ist? */
+  fuerGruppe?: boolean
   /** Was für das Kind gilt, aus den Antworten ALLER Sorgeberechtigten. */
   stand: Stand
   meine: { antwort: Antwort; am: string } | null
@@ -383,6 +385,16 @@ export function Einwilligungsformular({ kind, themaId, onSchliessen, onFertig, o
             &bdquo;nicht eingewilligt&ldquo; — auch wenn eine andere eingewilligt hat. Die Einwilligung ist freiwillig; Sie
             können sie jederzeit widerrufen.
           </p>
+          {/*
+            §369 Wer es sieht. Aus dem Stand von JETZT, nicht aus dem beim Öffnen Festgehaltenen: Die Freigabe gehört
+            nicht zu dem Text, unter den der Name kommt, und die Einrichtung kann sie jederzeit ändern — deshalb
+            steht hier auch nur, was gerade gilt, und kein Versprechen für später.
+          */}
+          {frisch.fuerGruppe && (
+            <p className="text-xs text-gray-600" data-eltern="einwilligung-gruppe">
+              Die Fachkräfte der Gruppe sehen, ob für {vorname} eingewilligt ist — nicht, wer geantwortet hat.
+            </p>
+          )}
 
           {davorJa
             ? (

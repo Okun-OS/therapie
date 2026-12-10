@@ -6,6 +6,7 @@ import {
 import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
 import { getAppOrigin } from '@/lib/app-url'
+import { gruppeSiehtEinwilligungen } from '@/lib/kita/einwilligungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -71,6 +72,12 @@ export async function GET(req: NextRequest) {
      * der nie ein Kind allein geht, wäre es ein Satz, den nach drei Tagen niemand mehr liest.
      */
     mitHeimweg: await prisma.kindHeimweg.count({ where: { customerId: k.customerId } }) > 0,
+    /*
+     * §369 Hat die Leitung für dieses Haus ein Thema freigegeben, dessen Stand die Gruppe sieht? Nur OB — davon
+     * hängt ab, ob die Liste den Knopf „Einwilligungen" zeigt. Der Stand selbst kommt erst mit dem Öffnen, über
+     * eine eigene Anfrage, die für sich im Zugriffsprotokoll steht.
+     */
+    mitEinwilligungen: await gruppeSiehtEinwilligungen(k.customerId, z.unit.locationId),
     ...liste,
   })
 }

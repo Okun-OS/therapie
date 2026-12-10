@@ -1529,7 +1529,7 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Einwilligungen — neun Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: Einwilligungen — zehn Dinge, die ich gesetzt habe, und vier Fragen
 
 Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt
 Themen an („Fotos im Gruppenraum", mit dem Text, worin eingewilligt wird),
@@ -1539,15 +1539,23 @@ beenden, löschen; je Kind sehen, was gilt und wer was geantwortet hat). **Und
 jetzt haben auch die Eltern ihre** (§368: in „Meine Kinder" steht in der Karte
 jedes Kindes, wonach die Einrichtung fragt — lesen, einwilligen, nicht
 einwilligen, widerrufen). **Damit kann zum ersten Mal wirklich geantwortet
-werden.** Konzept: §12.1.13.
+werden. Und die Gruppe sieht jetzt, wozu eingewilligt ist** (§369: Gibt die
+Leitung ein Thema dafür frei, steht in der Tagesliste der Fachkraft der Knopf
+„Einwilligungen" — je Kind Ja oder Nein). Konzept: §12.1.13.
 
 - [ ] **Bevor eine Kita es nutzt: einmal selbst antworten.** Lege als Leitung
       ein Thema an, melde dich mit einem Zugang für Eltern an, willige ein
       und widerrufe wieder. Ich habe auf der echten Anlage keinen solchen
       Zugang und habe die Seite dort nicht gesehen — nur hier, im Browser der
       Prüfung.
+- [ ] **Bevor eine Kita die Freigabe für die Gruppe nutzt: einmal als
+      Fachkraft nachsehen** (§369). Gib als Leitung ein Thema frei („Für die
+      Gruppe freigeben" in der Zeile), stempele als Fachkraft mit Dienst in
+      dieser Gruppe ein und tippe in der Tagesliste auf „Einwilligungen". Auch
+      das habe ich auf der echten Anlage nicht gesehen — dort gibt es keine
+      Kita mit Kindern und Eltern.
 
-**Neun Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+**Zehn Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
 
 1. **Das Ja ist eine Unterschrift, das Nein nicht.** Eingewilligt wird mit
    getipptem Namen und Kennwort, wie beim Heimweg; den Satz darüber schreibt
@@ -1580,6 +1588,15 @@ werden.** Konzept: §12.1.13.
    Antwort und „Sie haben noch nicht geantwortet." Antworten kann er
    trotzdem. Soll jede:r so lange gefragt werden, bis er oder sie selbst
    geantwortet hat, sag es.
+10. **Die Gruppe sieht nur Ja oder Nein — und nur, was die Leitung freigibt**
+    (§369). Nicht, wer geantwortet hat, nicht wann, nicht, ob widerrufen
+    wurde; „nicht eingewilligt" heißt auch „noch keine Antwort". Gesehen wird
+    es nur im Dienst und eingestempelt — NICHT über den Notausgang. Jedes
+    Öffnen steht im Zugriffsprotokoll. Die Freigabe lässt sich auch ändern,
+    nachdem Eltern geantwortet haben; die Eltern lesen im Fenster des Themas,
+    dass die Gruppe es sieht — wer schon geantwortet hat, aber erst, wenn er
+    es wieder öffnet. Soll eine nachträgliche Freigabe den Eltern eigens
+    mitgeteilt werden, sag es.
 
 **Vier Fragen:**
 
@@ -1610,7 +1627,9 @@ festgehalten — dass zwei Antworten in der Reihenfolge gelten, in der der
 Server sie verarbeitet; dass Sorgerecht und Text unmittelbar vor dem Schreiben
 noch einmal gelesen werden; dass zwei Leitungen einander beim Ändern nichts
 zurückdrehen. Beide Seiten gibt es jetzt (§367, §368) — benutzt hat sie auf
-der echten Anlage noch niemand.
+der echten Anlage noch niemand. Zur Ansicht der Gruppe (§369) ist nur am
+Quelltext festgehalten, dass eine Antwort des Servers, die nach dem Schließen
+des Fensters ankommt, nichts mehr hineinschreibt.
 
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 

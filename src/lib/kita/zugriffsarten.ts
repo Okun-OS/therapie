@@ -69,6 +69,11 @@ export const ZUGRIFFSARTEN = {
     leitung: 'Antworten zu einer Einwilligung geöffnet',
     eltern: 'Die Antworten zu einer Einwilligung wurden geöffnet',
   },
+  // §369 Ob für die Kinder einer Gruppe eingewilligt ist — Ja oder Nein je Kind, ohne die Namen der Eltern.
+  einwilligungsstand: {
+    leitung: 'Stand der Einwilligungen einer Gruppe geöffnet',
+    eltern: 'In der Gruppe wurde nachgesehen, wozu für die Kinder eingewilligt ist',
+  },
 } as const satisfies Record<string, { leitung: string; eltern: string }>
 
 export type Zugriffsart = keyof typeof ZUGRIFFSARTEN

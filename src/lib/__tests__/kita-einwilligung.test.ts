@@ -585,7 +585,8 @@ describe('§367 Die Seite der Leitung (Quelltext)', () => {
 
   it('die Seite spricht nur mit der Schnittstelle der Themen — eine Antwort kann sie nicht eintragen', () => {
     const pfade = Array.from(programm.matchAll(/anfrage\((`[^`]*`|'[^']*')/g)).map(m => m[1].slice(1, -1))
-    expect(pfade).toHaveLength(6)
+    // Sieben seit §369 (davor sechs): Dazugekommen ist das Umschalten der Freigabe für die Gruppe.
+    expect(pfade).toHaveLength(7)
     for (const p of pfade) expect(p).toMatch(/^\/api\/kita\/einwilligungen(\/\$\{[a-z.]+\})?$/)
     expect(programm).not.toContain('/api/eltern/')
     expect(programm).not.toMatch(/antwort: '(ja|nein)'/)
@@ -593,17 +594,52 @@ describe('§367 Die Seite der Leitung (Quelltext)', () => {
     expect(programm.match(/\bfetch\(/g)).toHaveLength(1)
   })
 
-  it('„Die Gruppe sieht den Stand" bietet die Seite nicht an, solange es die Ansicht dazu nicht gibt', () => {
-    expect(programm).not.toContain('fuerGruppe')
-    expect(programm).not.toContain('type="checkbox"')
+  /*
+   * §369 — UMGEDREHT. Bis dahin stand hier: „Die Gruppe sieht den Stand" bietet die Seite nicht an, solange es
+   * die Ansicht dazu nicht gibt (`not.toContain('fuerGruppe')`, kein Haken). Das war richtig, solange der Haken
+   * nichts bewirkt hätte: Eine Leitung, die ihn setzt und glaubt, die Gruppe wisse nun Bescheid, wäre getäuscht
+   * gewesen. Seit §369 gibt es die Ansicht (`Gruppeneinwilligungen`) — nun wäre es falsch, ihn NICHT anzubieten.
+   */
+  it('§369 „Die Gruppe sieht, ob eingewilligt ist": ein Haken in der Maske — beim Anlegen geht er immer mit, beim Ändern nur, wenn er sich geändert hat', () => {
+    const s = zwischen(seite, 'const speichern = async (trotzdem: boolean) => {', '\n  }\n')
+    expect(s).toContain('...(maske.fuerGruppe !== maske.vorher.fuerGruppe ? { fuerGruppe: maske.fuerGruppe } : {}),')
+    expect(s).toContain('locationId: maske.locationId, titel: maske.titel, text: maske.text, fuerGruppe: maske.fuerGruppe, ...dennoch,')
+    // Ein neues Thema beginnt OHNE den Haken: Freigeben ist eine Entscheidung, kein Vorschlag.
+    expect(programm).toContain("titel: '', text: '', fuerGruppe: false, vorher: null })")
+    // Beim Bearbeiten steht da, was gilt — und dasselbe als Vergleichswert.
+    expect(programm).toContain('fuerGruppe: t.fuerGruppe,\n      vorher: { titel: t.titel, text: t.text, fuerGruppe: t.fuerGruppe },')
+    expect(programm.match(/type="checkbox"/g)).toHaveLength(1)
+    expect(programm).toContain('<input type="checkbox" id="thema-gruppe"')
+    expect(programm).toContain('checked={maske.fuerGruppe}')
+  })
+
+  it('§369 das Umschalten in der Zeile schickt NUR dieses Feld, mit dem Zielwert — und freigegeben wird nur aus der Rückfrage', () => {
+    const s = zwischen(seite, 'const gruppeSchalten = async (t: Zeile, an: boolean) => {', '\n  }\n')
+    expect(s).toContain("await anfrage(`/api/kita/einwilligungen/${t.id}`, 'PATCH', { fuerGruppe: an })")
+    expect(s.match(/anfrage\(/g)).toHaveLength(1)
+    // Nach einem Nein des Servers wie nach einem Ja: neu laden — die Zeile zeigt dann, was gilt.
+    expect(s).toContain('await laden()')
+    // Genau zwei Aufrufe: „nicht mehr zeigen" sofort (false), „freigeben" aus der Rückfrage (true). Nirgends
+    // ein `!t.fuerGruppe`: Wer auf eine veraltete Zeile tippt, schaltete sonst das Gegenteil dessen, was dasteht.
+    const aufrufe = programm.match(/gruppeSchalten\([^)]*\)/g) ?? []
+    expect([...aufrufe].sort()).toEqual(['gruppeSchalten(freigeben, true)', 'gruppeSchalten(t, false)'])
+    expect(programm).toContain('onClick={() => (t.fuerGruppe ? void gruppeSchalten(t, false) : setFreigeben(t))}')
+    expect(programm).toContain('open={!!freigeben} onClose={() => setFreigeben(null)} onConfirm={() => { if (freigeben) void gruppeSchalten(freigeben, true) }}')
+  })
+
+  /** Die 160 Zeichen vor einer Marke — dort steht die Bedingung, unter der etwas erscheint. */
+  const davor = (marke: string) => {
+    const i = programm.indexOf(marke)
+    expect(i, `Marke fehlt: ${marke}`).toBeGreaterThan(0)
+    return programm.slice(i - 160, i)
+  }
+
+  it('§369 freigeben und zurücknehmen gibt es nur bei einem offenen Thema — und nur dort steht, dass die Gruppe es sieht', () => {
+    expect(davor('data-kita="thema-gruppe-schalten"')).toContain('{!t.beendetAm && (')
+    expect(davor('data-kita="thema-gruppe"')).toContain('{!t.beendetAm && t.fuerGruppe && (')
   })
 
   it('„Bearbeiten" gibt es nur ohne Antworten bei einem offenen Thema, „Beenden" nur bei einem offenen, „Löschen" nur ohne Antworten', () => {
-    const davor = (marke: string) => {
-      const i = programm.indexOf(marke)
-      expect(i, `Marke fehlt: ${marke}`).toBeGreaterThan(0)
-      return programm.slice(i - 160, i)
-    }
     expect(davor('data-kita="thema-bearbeiten"')).toContain('{!t.beendetAm && t.antworten === 0 && (')
     expect(davor('data-kita="thema-beenden"')).toContain('{!t.beendetAm && (')
     expect(davor('data-kita="thema-loeschen"')).toContain('{t.antworten === 0 && (')
@@ -717,5 +753,109 @@ describe('§368 Die Seite der Eltern (Quelltext)', () => {
   it('das Fenster wird je Kind und Thema neu eingehängt — sonst hielte es fest, was beim VORIGEN Öffnen dastand', () => {
     expect(kinder).toContain('key={`${einwilligenFuer.kindId}:${einwilligenFuer.themaId}`}')
     expect(kinder).toContain('{einwilligenFuer && einwilligenStand && (')
+  })
+})
+
+describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
+  /** Ohne Kommentare — damit ein Wort in einer Erklärung nicht als Programm zählt. */
+  const ohneKommentare = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  const weg = ohneKommentare(lies('src/app/api/kita/gruppe/einwilligungen/route.ts'))
+  const liste = ohneKommentare(lies('src/app/api/kita/gruppe/route.ts'))
+  const daten = lies('src/lib/kita/einwilligungsdaten.ts')
+  const fenster = lies('src/components/kita/Gruppeneinwilligungen.tsx')
+  const fensterProgramm = ohneKommentare(fenster)
+
+  it('die Schnittstelle: erst das Team, dann der Zugang zur Gruppe, dann erst gelesen — und ohne Notausgang', () => {
+    const team = weg.indexOf('const k = await requireKita(req, KITA_TEAM)')
+    const zugang = weg.indexOf('const z = await gruppenzugang(k, {')
+    const zu = weg.indexOf('if (!z.offen) return z.antwort')
+    const lesen = weg.indexOf('await einwilligungenFuerGruppe({')
+    expect(team).toBeGreaterThan(0)
+    expect(zugang).toBeGreaterThan(team)
+    expect(zu).toBeGreaterThan(zugang)
+    expect(lesen).toBeGreaterThan(zu)
+    // Der Notausgang ist für die Tür da — nicht für die Frage, ob fotografiert werden darf.
+    expect(weg).not.toContain('notausgang')
+    // Haus und Gruppe kommen aus dem geprüften Zugang, nicht aus der Anfrage.
+    expect(weg).toContain('customerId: k.customerId, locationId: z.unit.locationId, unitId: z.unit.id, heute: jetztImBetrieb().tag,')
+  })
+
+  it('jedes Öffnen steht im Zugriffsprotokoll, mit der Gruppe — aber nur, wenn es etwas zu sehen gab', () => {
+    expect(weg).toContain("if (themen.length > 0) await zugriffFesthalten(k, 'einwilligungsstand', { unitId: z.unit.id })")
+    expect(weg.match(/zugriffFesthalten\(/g)).toHaveLength(1)
+    expect(ZUGRIFFSARTEN.einwilligungsstand.leitung).toBe('Stand der Einwilligungen einer Gruppe geöffnet')
+    expect(ZUGRIFFSARTEN.einwilligungsstand.eltern).toBe('In der Gruppe wurde nachgesehen, wozu für die Kinder eingewilligt ist')
+  })
+
+  it('die Tagesliste sagt nur, OB es etwas zu sehen gibt — den Stand lädt sie nicht, und dafür hält sie nichts fest', () => {
+    expect(liste).toContain('mitEinwilligungen: await gruppeSiehtEinwilligungen(k.customerId, z.unit.locationId),')
+    expect(liste).not.toContain('einwilligungenFuerGruppe')
+    expect(liste).not.toContain("'einwilligungsstand'")
+    const ob = zwischen(daten, 'export async function gruppeSiehtEinwilligungen(', '\n}\n')
+    expect(ob).toContain('prisma.kitaEinwilligungsthema.count({ where: { customerId, locationId, beendetAm: null, fuerGruppe: true } }) > 0')
+  })
+
+  it('gelesen werden nur OFFENE, FREIGEGEBENE Themen des Hauses, nur die Kinder der Gruppe von heute — und der Stand kommt aus der einen Regel', () => {
+    const f = zwischen(daten, 'export async function einwilligungenFuerGruppe(e: {', '\n}\n')
+    expect(f).toContain('where: { customerId: e.customerId, locationId: e.locationId, beendetAm: null, fuerGruppe: true },')
+    expect(f).toContain('await kinderDerGruppe(e.unitId, e.heute)')
+    expect(f).toContain('eingewilligt: einwilligungsstand(')
+    expect(f).toContain(") === 'ja',")
+  })
+
+  /*
+   * Die Gruppe hat der Aufrufer geprüft (`gruppenzugang`) — sie gehört dem Träger. Diese drei Stellen sind die
+   * ZWEITE Sicherung. An der Schnittstelle lässt sich ihr Fehlen nicht zeigen (dort greift die erste); deshalb
+   * hält sie nur dieser Wächter fest.
+   */
+  it('der Träger wird beim Lesen noch einmal verlangt — bei den Kindern, den Antworten und den Sorgeberechtigten', () => {
+    const f = zwischen(daten, 'export async function einwilligungenFuerGruppe(e: {', '\n}\n')
+    expect(f).toContain('(await kinderDerGruppe(e.unitId, e.heute)).filter(k => k.customerId === e.customerId)')
+    expect(f).toContain('where: { customerId: e.customerId, themaId: { in: themen.map(t => t.id) }, kindId: { in: ids } },')
+    expect(f).toContain('sorgeberechtigte(prisma, e.customerId, ids),')
+  })
+
+  it('das Fenster: Was dasteht, verschwindet, BEVOR neu geladen wird — und nur die Antwort auf die letzte Anfrage zählt', () => {
+    const l = zwischen(fenster, 'const laden = useCallback(async () => {', '\n  }, [unitId])')
+    const leeren = l.indexOf('setStand(null)'), holen = l.indexOf('await fetch(')
+    expect(leeren).toBeGreaterThan(0)
+    expect(leeren).toBeLessThan(holen)
+    expect(l).toContain('const meiner = ++lauf.current')
+    // MIT dem Zeilenanfang: Vor `setStand(neu)` steht keine Bedingung — nach einem Fehler ist `neu` leer, und
+    // genau das wird gesetzt. Bis zur Gegenprobe G16 stand hier nur der Befehl selbst; ein davorgesetztes
+    // `if (neu)` (der alte Stand bliebe nach einem Fehler stehen) enthielt ihn weiter und fiel nicht auf.
+    const letzter = l.indexOf('if (meiner !== lauf.current) return'), setzen = l.indexOf('\n    setStand(neu); setFehler(grund); setLaedt(false)')
+    expect(letzter).toBeGreaterThan(holen)
+    expect(setzen).toBeGreaterThan(letzter)
+    // Ein Stand kommt nur aus einer Antwort, die in Ordnung war — nach einem Fehler bleibt `neu` leer.
+    expect(l).toContain('if (r.ok && Array.isArray(d.themen)) neu = { themen: d.themen as Thema[], um: uhrzeit(new Date()) }')
+    expect(fensterProgramm.match(/\bfetch\(/g)).toHaveLength(1)
+  })
+
+  it('jedes Öffnen lädt neu, das Schließen hebt nichts auf — und zurück in der App wird neu geladen', () => {
+    expect(fensterProgramm).toContain('const oeffnen = () => { setOffen(true); void laden() }')
+    expect(fensterProgramm).toContain("const schliessen = () => { lauf.current++; setOffen(false); setStand(null); setFehler(''); setLaedt(false) }")
+    expect(fensterProgramm).toContain("const sichtbar = () => { if (document.visibilityState === 'visible') void laden() }")
+    expect(fensterProgramm).toContain('<Modal open={offen} onClose={schliessen} title="Einwilligungen" size="lg">')
+  })
+
+  it('über den Notausgang gibt es keinen Knopf — und der äußere Baustein hält keinen Zustand, der einen Wechsel überlebte', () => {
+    const aussen = zwischen(fenster, 'export function Gruppeneinwilligungen({ unitId, weg }: {', '\nfunction Einwilligungsstand(')
+    const zu = aussen.indexOf("if (weg === 'notausgang') {"), innen = aussen.indexOf("return <Einwilligungsstand key={unitId ?? ''} unitId={unitId} />")
+    expect(zu).toBeGreaterThan(0)
+    expect(innen).toBeGreaterThan(zu)
+    expect(aussen).not.toMatch(/use(State|Ref|Effect|Callback)\(/)
+    expect(aussen).not.toContain('einwilligungsstand-oeffnen')
+    // In die Liste kommt es nur, wenn der Server sagt, dass es etwas zu sehen gibt.
+    expect(lies('src/components/kita/Gruppenliste.tsx')).toContain('{liste.mitEinwilligungen && <Gruppeneinwilligungen unitId={unitId} weg={liste.weg} />}')
+  })
+
+  it('Eltern erfahren es: Ihre Schnittstelle sagt, ob die Gruppe es sieht — und der Satz im Fenster kommt aus dem FRISCHEN Stand', () => {
+    const f = zwischen(daten, 'export async function einwilligungenFuerEltern(e: {', '\n}\n')
+    expect(f).toContain('fassung: themaFassung(t), fuerGruppe: t.fuerGruppe,')
+    const seite = ohneKommentare(lies('src/components/eltern/ElternEinwilligung.tsx'))
+    expect(seite).toContain('{frisch.fuerGruppe && (')
+    // Einmal im Typ, einmal an dieser Stelle — nicht aus `gelesen`: Das hält fest, was beim Öffnen dastand.
+    expect(seite.match(/fuerGruppe/g)).toHaveLength(2)
   })
 })

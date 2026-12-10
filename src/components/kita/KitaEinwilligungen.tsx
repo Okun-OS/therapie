@@ -44,11 +44,15 @@ import {
  * der Titel angefasst wurde. Genau dafür ist der Server feldweise gebaut;
  * eine Maske, die alles schickt, machte das zunichte.
  *
- * WAS DIESE SEITE NOCH NICHT ANBIETET
- * „Die Gruppe sieht den Stand" (`fuerGruppe`). Der Server kann es speichern,
- * aber die Ansicht für die Fachkräfte gibt es noch nicht — und ein Haken,
- * der nichts bewirkt, verspräche der Leitung etwas Falsches. Er kommt mit
- * der Ansicht.
+ * §369 „DIE GRUPPE SIEHT, OB EINGEWILLIGT IST"
+ * Bis §369 bot diese Seite den Haken nicht an: Der Server konnte ihn
+ * speichern, aber die Ansicht für die Fachkräfte gab es nicht — er hätte
+ * etwas versprochen, das nichts bewirkt. Jetzt gibt es sie
+ * (`Gruppeneinwilligungen.tsx`), und mit ihr den Haken: in der Maske, und
+ * als eigenen Knopf an jedem offenen Thema. Den Knopf braucht es, weil
+ * „Bearbeiten" mit der ersten Antwort verschwindet — die Freigabe für die
+ * Gruppe aber lässt sich immer ändern; an ihr hängt kein Ja. Freigeben
+ * fragt vorher (danach sehen es mehr Menschen), zurücknehmen nicht.
  */
 
 interface Zahlen { ja: number; nein: number; offen: number }
@@ -59,6 +63,8 @@ interface Zeile {
   text: string
   beendetAm: string | null
   createdAt: string
+  /** §369 Sehen die Fachkräfte in ihrer Tagesliste, ob für ein Kind eingewilligt ist? */
+  fuerGruppe: boolean
   /** Wie viele Antworten es gibt — ab der ersten stehen Titel und Text fest. */
   antworten: number
   /** `null` bei einem beendeten Thema: Darauf stützt sich niemand mehr. */
@@ -89,8 +95,9 @@ interface Maske {
   locationId: string
   titel: string
   text: string
+  fuerGruppe: boolean
   /** Was beim Öffnen dastand — geschickt wird nur, was sich davon unterscheidet. */
-  vorher: { titel: string; text: string } | null
+  vorher: { titel: string; text: string; fuerGruppe: boolean } | null
 }
 type Filter = 'alle' | Stand
 
@@ -135,6 +142,8 @@ export function KitaEinwilligungen() {
   const [sendet, setSendet] = useState(false)
   const [beenden, setBeenden] = useState<Zeile | null>(null)
   const [loeschen, setLoeschen] = useState<Zeile | null>(null)
+  /** §369 Das Thema, das für die Gruppe freigegeben werden soll — die Rückfrage dazu ist offen. */
+  const [freigeben, setFreigeben] = useState<Zeile | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [detailLaedt, setDetailLaedt] = useState(false)
   const [filter, setFilter] = useState<Filter>('alle')
@@ -161,11 +170,14 @@ export function KitaEinwilligungen() {
   // ── Die Maske ─────────────────────────────────────────────────────────────
   const neu = () => {
     setMaskenfehler(''); setRueckfrage('')
-    setMaske({ id: null, locationId: haus || d.standorte[0]?.id || '', titel: '', text: '', vorher: null })
+    setMaske({ id: null, locationId: haus || d.standorte[0]?.id || '', titel: '', text: '', fuerGruppe: false, vorher: null })
   }
   const bearbeiten = (t: Zeile) => {
     setMaskenfehler(''); setRueckfrage('')
-    setMaske({ id: t.id, locationId: t.locationId, titel: t.titel, text: t.text, vorher: { titel: t.titel, text: t.text } })
+    setMaske({
+      id: t.id, locationId: t.locationId, titel: t.titel, text: t.text, fuerGruppe: t.fuerGruppe,
+      vorher: { titel: t.titel, text: t.text, fuerGruppe: t.fuerGruppe },
+    })
   }
   const feld = (name: 'titel' | 'text' | 'locationId', wert: string) => {
     // Jede Änderung nimmt die Rückfrage und die Fehlermeldung zurück: Beide galten der Eingabe, wie sie war.
@@ -181,6 +193,7 @@ export function KitaEinwilligungen() {
       const geaendert = {
         ...(maske.titel !== maske.vorher.titel ? { titel: maske.titel } : {}),
         ...(maske.text !== maske.vorher.text ? { text: maske.text } : {}),
+        ...(maske.fuerGruppe !== maske.vorher.fuerGruppe ? { fuerGruppe: maske.fuerGruppe } : {}),
       }
       if (Object.keys(geaendert).length === 0) {
         setMaske(null); setRueckfrage('')
@@ -192,7 +205,7 @@ export function KitaEinwilligungen() {
     } else {
       setSendet(true); setMaskenfehler('')
       r = await anfrage('/api/kita/einwilligungen', 'POST', {
-        locationId: maske.locationId, titel: maske.titel, text: maske.text, ...dennoch,
+        locationId: maske.locationId, titel: maske.titel, text: maske.text, fuerGruppe: maske.fuerGruppe, ...dennoch,
       })
     }
     setSendet(false)
@@ -222,6 +235,17 @@ export function KitaEinwilligungen() {
     if (r.ok) showToast('Thema beendet', 'success')
     else showToast(fehlertext(r.body, 'Das Thema konnte nicht beendet werden.'), 'error')
     // Auch nach einem Nein des Servers: Dann stimmte die Liste nicht mehr (schon beendet, schon gelöscht).
+    await laden()
+  }
+  /**
+   * §369 Die Freigabe für die Gruppe umschalten — geschickt wird NUR dieses eine Feld (wie in der Maske: was
+   * nicht mitgeht, bleibt). Der Server lässt es auch nach der ersten Antwort zu; bei einem beendeten Thema nicht.
+   */
+  const gruppeSchalten = async (t: Zeile, an: boolean) => {
+    const r = await anfrage(`/api/kita/einwilligungen/${t.id}`, 'PATCH', { fuerGruppe: an })
+    setFreigeben(null)
+    if (r.ok) showToast(an ? 'Für die Gruppe freigegeben' : 'Die Gruppe sieht es nicht mehr', 'success')
+    else showToast(fehlertext(r.body, 'Die Freigabe konnte nicht geändert werden.'), 'error')
     await laden()
   }
   const entfernen = async () => {
@@ -305,6 +329,10 @@ export function KitaEinwilligungen() {
                   </span>
                 </div>
                 {mehrereHaeuser && !haus && <p className="text-sm text-gray-600 mt-0.5">{hausName(t.locationId)}</p>}
+                {/* §369 Nur bei einem offenen Thema: Ein beendetes zeigt der Gruppe niemand mehr. */}
+                {!t.beendetAm && t.fuerGruppe && (
+                  <p className="text-xs font-semibold text-teal-800 mt-0.5" data-kita="thema-gruppe">Die Gruppe sieht, ob eingewilligt ist.</p>
+                )}
                 <p className="text-sm text-gray-600 mt-0.5 line-clamp-2 break-words" data-kita="thema-text">{t.text}</p>
                 <p className="text-sm text-gray-800 mt-0.5" data-kita="thema-zahlen">
                   {t.zahlen
@@ -334,6 +362,13 @@ export function KitaEinwilligungen() {
                     <button type="button" className={`${knopf} text-teal-700`} data-kita="thema-bearbeiten"
                       onClick={() => bearbeiten(t)}>
                       Bearbeiten
+                    </button>
+                  )}
+                  {/* §369 Auch nach der ersten Antwort: An der Freigabe hängt kein Ja. Freigeben fragt vorher. */}
+                  {!t.beendetAm && (
+                    <button type="button" className={`${knopf} text-teal-700`} data-kita="thema-gruppe-schalten"
+                      onClick={() => (t.fuerGruppe ? void gruppeSchalten(t, false) : setFreigeben(t))}>
+                      {t.fuerGruppe ? 'Der Gruppe nicht mehr zeigen' : 'Für die Gruppe freigeben'}
                     </button>
                   )}
                   {!t.beendetAm && (
@@ -380,6 +415,22 @@ export function KitaEinwilligungen() {
               maxLength={EINWILLIGUNG_TEXT_MAX}
               hint="Der Wortlaut, unter den die Eltern ihren Namen setzen. Nichts über ein einzelnes Kind — den Text lesen alle Eltern des Hauses."
               onChange={e => feld('text', e.target.value)} />
+            {/* §369 Der Haken — seit es die Ansicht der Gruppe gibt. */}
+            <label className="flex items-start gap-2.5 text-sm text-navy" data-kita="thema-gruppe-feld">
+              <input type="checkbox" id="thema-gruppe" className="mt-0.5 h-5 w-5 shrink-0 rounded border-gray-300" checked={maske.fuerGruppe}
+                onChange={e => {
+                  const an = e.target.checked
+                  setRueckfrage(''); setMaskenfehler('')
+                  setMaske(m => (m ? { ...m, fuerGruppe: an } : m))
+                }} />
+              <span>
+                <span className="font-semibold">Die Gruppe sieht, ob eingewilligt ist</span>
+                <span className="block text-xs text-gray-600">
+                  Die Fachkräfte sehen dann in ihrer Tagesliste je Kind Ja oder Nein — nicht, wer geantwortet hat. Jedes
+                  Öffnen steht im Zugriffsprotokoll. Das lässt sich jederzeit ändern, auch nach der ersten Antwort.
+                </span>
+              </span>
+            </label>
             <p className="text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2" data-kita="thema-hinweis">
               Sobald jemand geantwortet hat, stehen Titel und Text fest. Wer dann etwas anderes fragen will,
               beendet das Thema und legt ein neues an. Für ein Kind gilt &bdquo;eingewilligt&ldquo;, wenn mindestens
@@ -497,6 +548,13 @@ export function KitaEinwilligungen() {
         title="Thema beenden?" confirmLabel="Beenden" danger
         message={beenden
           ? `Zu „${beenden.titel}“ wird dann nicht mehr gefragt, und für kein Kind gilt mehr „eingewilligt“. Die Antworten bleiben als Nachweis. Zurück geht das nicht — wer wieder fragen will, legt ein neues Thema an.`
+          : ''}
+      />
+      <ConfirmDialog
+        open={!!freigeben} onClose={() => setFreigeben(null)} onConfirm={() => { if (freigeben) void gruppeSchalten(freigeben, true) }}
+        title="Für die Gruppe freigeben?" confirmLabel="Freigeben" danger={false}
+        message={freigeben
+          ? `Die Fachkräfte sehen dann in ihrer Tagesliste, für welches Kind zu „${freigeben.titel}“ eingewilligt ist — Ja oder Nein, nicht wer geantwortet hat. Jedes Öffnen steht im Zugriffsprotokoll. Zurücknehmen können Sie das jederzeit.`
           : ''}
       />
       <ConfirmDialog

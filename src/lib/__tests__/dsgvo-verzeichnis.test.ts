@@ -334,6 +334,17 @@ describe('§300 Das Verzeichnis eines Trägers mit Kita-Edition', () => {
     expect(f.loeschung).toMatch(/Mit dem Ende der Betreuung/)
   })
 
+  it('§369 nennt bei den Einwilligungen die Fachkräfte der Gruppe — mit der Einschränkung, unter der sie etwas sehen', () => {
+    const e = kinder.find(t => t.id === 'kind_einwilligungen')!
+    expect(e).toBeDefined()
+    expect(e.empfaenger).toHaveLength(3)
+    expect(e.empfaenger[0]).toBe('Die Leitung der Einrichtung')
+    expect(e.empfaenger[2]).toBe(
+      'Die Fachkräfte der Gruppe während ihres Dienstes — nur zu Themen, die die Leitung dafür freigibt, und nur, ob für ein Kind '
+      + 'eingewilligt ist (nicht, wer geantwortet hat oder wann); jedes Öffnen steht im Zugriffsprotokoll',
+    )
+  })
+
   it('GEGENPROBE: ohne Edition gibt es keine Zeile zu den freien Feldern', () => {
     expect(ohne.taetigkeiten.find(t => t.id === 'kind_aktenfelder')).toBeUndefined()
   })

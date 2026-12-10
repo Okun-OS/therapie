@@ -2763,8 +2763,10 @@ mit Namen, wer was geantwortet hat und wer noch nicht (dieser Abruf steht im
 Zugriffsprotokoll, der mit den Zahlen nicht). Eltern: je eigenem Kind die
 offenen Themen seines Hauses, was gilt, die eigene Antwort und die der anderen
 Sorgeberechtigten — unter dem Namen, unter dem die Einrichtung sie führt,
-ohne Konto. Die Gruppe: noch nichts. „Die Gruppe sieht den Stand" lässt sich
-je Thema schon einstellen; eine Ansicht dafür gibt es noch nicht (§367).
+ohne Konto. Die Gruppe: nur zu Themen, die die Leitung dafür freigibt, und
+nur, ob für ein Kind eingewilligt ist — nicht, wer geantwortet hat oder wann
+(§369, unten). Bis dahin ließ sich „die Gruppe sieht den Stand" zwar je Thema
+speichern, aber eine Ansicht dafür gab es nicht (§367).
 
 **Was im Protokoll steht.** DASS geantwortet wurde und zu welchem Thema —
 nicht, was. Die Antwort liegt bei der Einwilligung selbst; Satz und Name
@@ -2839,12 +2841,55 @@ steht das bei jedem Kind, nicht „nichts", als fragte die Einrichtung nach
 nichts. Ist für den Zugang kein Name eingetragen, lässt sich nicht einwilligen
 (das Nein geht), und es steht da, an wen man sich wendet.
 
+**Die Gruppe sieht, ob eingewilligt ist (§369).** Die Leitung gibt ein Thema
+für die Gruppe frei — mit einem Haken in der Maske oder mit „Für die Gruppe
+freigeben" in der Zeile (das fragt vorher und sagt, was die Gruppe dann
+sieht). Zurücknehmen geht jederzeit und ohne Rückfrage. Beides geht auch,
+nachdem geantwortet wurde: An der Freigabe hängt kein Ja, sie steht nicht in
+der Fassung, und niemand muss neu unterschreiben. An einem beendeten Thema
+ändert sich nichts mehr.
+
+Die Fachkraft hat in ihrer Tagesliste dann den Knopf „Einwilligungen".
+Dahinter steht je freigegebenem Thema der Text (zugeklappt) und zwei Listen,
+„eingewilligt" und „nicht eingewilligt" — mit den Kindern, die heute in ihrer
+Gruppe sind. Mehr nicht: nicht, wer geantwortet hat, nicht wann, nicht, ob
+widerrufen wurde. „Nicht eingewilligt" heißt auch „noch keine Antwort"; für
+die Frage, ob das Kind aufs Foto darf, ist das dasselbe, und es steht so im
+Fenster. Die Leitung hat denselben Knopf unter „Heute" in der aufgeklappten
+Gruppe.
+
+*Der Zugang ist der der Tagesliste — ohne den Notausgang.* Dienst, Dienstzeit,
+eingestempelt. Der Notausgang ist für den Augenblick da, in dem ein Kind an
+der Tür steht und die Liste zu ist; ob fotografiert werden darf, ist kein
+Notfall. Über den Notausgang steht statt des Knopfes da, warum.
+
+*Der Stand ist der von jetzt.* Die Tagesliste sagt nur, OB es etwas zu sehen
+gibt. Den Stand lädt erst das Fenster: bei jedem Öffnen neu, beim Zurückkehren
+in die App von selbst, und mit „neu laden". Während geladen wird und nach
+jedem Fehler (kein Netz, inzwischen ausgestempelt) steht KEINE Liste da —
+lieber keine als eine, in der ein widerrufenes Ja noch steht. Oben steht, von
+wann der Stand ist. Der Knopf selbst kommt mit der Tagesliste: Nimmt die
+Leitung die Freigabe zurück, steht er noch da, bis die Liste das nächste Mal
+lädt — dahinter steht dann „kein Thema freigegeben".
+
+*Jedes Öffnen steht im Zugriffsprotokoll* („Stand der Einwilligungen einer
+Gruppe geöffnet"), mit der Gruppe, ohne ein einzelnes Kind. Die Tagesliste zu
+laden steht dafür nicht drin, und ein Öffnen, bei dem kein Thema freigegeben
+war, auch nicht: Dann stand kein Kind da.
+
+*Die Eltern erfahren es.* Im Fenster zu einem freigegebenen Thema steht: „Die
+Fachkräfte der Gruppe sehen, ob für Anna eingewilligt ist — nicht, wer
+geantwortet hat." Der Satz kommt aus dem frischen Stand der Seite, nicht aus
+dem, was beim Öffnen dastand — er gehört nicht zu dem, was unterschrieben
+wird. Im Verzeichnis der Verarbeitungen stehen die Fachkräfte der Gruppe
+jetzt als Empfänger, mit genau dieser Einschränkung.
+
 **Was nicht gebaut ist.**
 
-- **Die Ansicht der Gruppe** für Themen mit „die Gruppe sieht den Stand". Mit
-  ihr kommen die Fachkräfte als Empfänger ins Verzeichnis der Verarbeitungen.
-  Bis dahin bietet die Seite der Leitung den Haken dafür nicht an: Er
-  verspräche etwas, das noch nichts bewirkt.
+- **Eine Mitteilung an die Eltern, wenn ein Thema NACHTRÄGLICH für die Gruppe
+  freigegeben wird.** Wer schon geantwortet hat, liest es erst, wenn er das
+  Thema wieder öffnet. Die Freigabe ändert nicht, wozu eingewilligt wurde —
+  aber wer es sieht.
 - **Eine Nachricht an die Eltern**, wenn ein Thema neu ist, und eine
   Erinnerung an die, die nicht geantwortet haben.
 - **Der Verlauf in der Akte** des Kindes. Alle Antworten stehen in der

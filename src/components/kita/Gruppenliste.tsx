@@ -14,6 +14,7 @@ import {
 import { geburtstagWann } from '@/lib/kita/geburtstag'
 import { tagesteilnahmen, type Tagestermin } from '@/lib/kita/termine'
 import { terminzeit } from './Terminliste'
+import { Gruppeneinwilligungen } from './Gruppeneinwilligungen'
 
 /**
  * §302 Die Tagesliste einer Gruppe — für die Fachkraft am Telefon und für
@@ -94,6 +95,8 @@ interface Liste {
   mitAngaben?: boolean
   /** §351 Führt der Träger feste Heimwege? Dann sagt das Blatt auch, wenn für heute KEINER eingetragen ist. */
   mitHeimweg?: boolean
+  /** §369 Gibt es ein Thema, zu dem die Gruppe sieht, ob eingewilligt ist? Nur OB — der Stand kommt mit dem Öffnen. */
+  mitEinwilligungen?: boolean
   /** §351 Geburtstage dieser Gruppe, heute und in den nächsten Tagen. */
   geburtstage?: { kindId: string; vorname: string; nachname: string; tag: string; wird: number; inTagen: number }[]
 }
@@ -441,6 +444,9 @@ export function Gruppenliste({ unitId, onAenderung }: {
           </p>
         )}
       </div>
+
+      {/* §369 Ein Knopf, kein Abschnitt: Der Stand lädt erst beim Öffnen — und jedes Öffnen steht im Zugriffsprotokoll. */}
+      {liste.mitEinwilligungen && <Gruppeneinwilligungen unitId={unitId} weg={liste.weg} />}
 
       {liste.kinder.length === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 p-6 text-center text-sm text-gray-500">

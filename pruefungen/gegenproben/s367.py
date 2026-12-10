@@ -25,6 +25,16 @@ EINE GEGENPROBE STEHT IN `LOESCHT_MEHR`
 S55 nimmt dem Löschen die Rückfrage. Der Server lässt dabei nichts zu, was er sonst nicht zuließe, und geklickt
 wird nur auf Themen dieser Prüfung — aber es ist eine Bedingung, die einem Löschbefehl genommen wird, und die
 Regel dafür kennt keine Ausnahme: nur gegen eine Wegwerf-Datenbank.
+
+S08 UND S28 — SEIT §369 UMGEDREHT
+Bis §369 hieß der Fehler „die Maske bietet einen Haken an, der noch nichts bewirkt" (ein `<input type="checkbox">`
+vor dem Hinweis), und die Prüfungen verlangten: KEIN Haken. Mit §369 gibt es die Ansicht der Gruppe und damit den
+Haken; verlangt wird jetzt, dass ein neues Thema OHNE ihn beginnt. Der Fehler unter denselben Kennungen: Die Maske
+schlägt die Freigabe vor (`fuerGruppe: true`). Was der Haken sonst tut, prüft `s369.py`.
+
+S07 UND S27 — DAS MUSTER IST LÄNGER GEWORDEN
+Die Bedingung `{!t.beendetAm && (` steht seit §369 zweimal in der Zeile (auch vor „Für die Gruppe freigeben").
+Das Muster nimmt deshalb die Zeile mit dem Knopf „Beenden" dazu — sonst träfe es zwei Stellen.
 """
 
 KE = 'src/components/kita/KitaEinwilligungen.tsx'
@@ -38,9 +48,9 @@ _TEXT_IMMER = [("        ...(maske.text !== maske.vorher.text ? { text: maske.te
 _LEER_GEHT_RAUS = [("      if (Object.keys(geaendert).length === 0) {", "      if (Object.keys(geaendert).length > 99) {")]
 _BEARBEITEN_IMMER = [("{!t.beendetAm && t.antworten === 0 && (", "{!t.beendetAm && (")]
 _LOESCHEN_IMMER = [("{t.antworten === 0 && (", "{true && (")]
-_BEENDEN_IMMER = [("{!t.beendetAm && (", "{true && (")]
-_HINWEIS = '            <p className="text-xs text-gray-600 bg-gray-50 border border-gray-100 rounded-lg px-3 py-2" data-kita="thema-hinweis">'
-_HAKEN = [(_HINWEIS, '            <input type="checkbox" id="thema-gruppe" />\n' + _HINWEIS)]
+_BEENDEN_KNOPF = '\n                    <button type="button" className={`${knopf} text-rose-700`} data-kita="thema-beenden"'
+_BEENDEN_IMMER = [("{!t.beendetAm && (" + _BEENDEN_KNOPF, "{true && (" + _BEENDEN_KNOPF)]
+_HAKEN = [("titel: '', text: '', fuerGruppe: false, vorher: null })", "titel: '', text: '', fuerGruppe: true, vorher: null })")]
 _DU_FEST = [("'anderes fragen wollen: Beenden Sie das Thema und legen Sie ein neues an; die Eltern werden dann neu gefragt.',",
              "'anderes fragen willst: Beende das Thema und lege ein neues an; die Eltern werden dann neu gefragt.',")]
 _DU_TITEL = [("Bitte geben Sie dem Thema einen Titel — etwa", "Bitte gib dem Thema einen Titel — etwa")]
@@ -56,7 +66,7 @@ ESM = [
   ('S05 Liste: „Bearbeiten" auch mit Antworten', KE, _BEARBEITEN_IMMER),                    # soll: „Bearbeiten" gibt es nur ohne Antworten
   ('S06 Liste: „Löschen" auch mit Antworten', KE, _LOESCHEN_IMMER),                         # soll: „Bearbeiten" gibt es nur ohne Antworten
   ('S07 Liste: „Beenden" auch bei einem beendeten Thema', KE, _BEENDEN_IMMER),              # soll: „Bearbeiten" gibt es nur ohne Antworten
-  ('S08 Maske: bietet einen Haken an, der noch nichts bewirkt', KE, _HAKEN),                # soll: bietet die Seite nicht an
+  ('S08 Maske: ein neues Thema beginnt mit gesetztem Haken „für die Gruppe"', KE, _HAKEN),  # soll: ein Haken in der Maske
   ('S09 Satz: „Titel und Text stehen fest" wieder in der Du-Form', ED, _DU_FEST),           # soll: auch die Sätze zu dreißig offenen Themen
   ('S10 Satz: „Bitte gib dem Thema einen Titel"', EW, _DU_TITEL),                           # soll: die Eingabeprüfung eines Themas sagt
   ('S11 Satz: „bevor du ein neues anlegst"', ED,
@@ -80,7 +90,7 @@ ESB = [
   ('S25 Liste: „Bearbeiten" auch mit Antworten', KE, _BEARBEITEN_IMMER),                    # soll: Mit der ersten Antwort bietet die Zeile kein
   ('S26 Liste: „Löschen" auch mit Antworten', KE, _LOESCHEN_IMMER),                         # soll: Mit der ersten Antwort bietet die Zeile kein
   ('S27 Liste: „Beenden" auch bei einem beendeten Thema', KE, _BEENDEN_IMMER),              # soll: Ein beendetes Thema mit Antworten lässt sich nur noch ansehen
-  ('S28 Maske: bietet einen Haken an, der noch nichts bewirkt', KE, _HAKEN),                # soll: Die Maske hat zwei Felder
+  ('S28 Maske: ein neues Thema beginnt mit gesetztem Haken „für die Gruppe"', KE, _HAKEN),  # soll: Die Maske hat zwei Felder
   ('S29 Satz: „Titel und Text stehen fest" wieder in der Du-Form', ED, _DU_FEST),           # soll: Der Text steht jetzt fest
   ('S30 Satz: „Bitte gib dem Thema einen Titel"', EW, _DU_TITEL),                           # soll: Ein Titel nur aus Leerzeichen
   ('S31 Reiter: steht hinter den Kindern', KL, _REITER),                                    # soll: steht hinter den Abstimmungen und vor den Kindern

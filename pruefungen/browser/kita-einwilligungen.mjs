@@ -316,6 +316,8 @@ const zuDenEinwilligungen = async (seite, pfad = '/admin/kita') => {
 }
 const zeile = (seite, titel) => seite.locator('[data-kita="thema-zeile"]', { has: seite.locator('p.font-semibold', { hasText: titel }) })
 const knoepfe = (seite, titel) => texte(zeile(seite, titel).locator('button'))
+// §369 Bei jedem OFFENEN Thema steht seither auch dieser Knopf in der Zeile (was er tut: `kita-gruppe-einwilligungen`).
+const FREIGEBEN = 'Für die Gruppe freigeben'
 const maske = seite => seite.locator('[data-kita="thema-maske"]')
 const maskeAuf = async (seite, ueber = '[data-kita="thema-neu"]') => {
   await (typeof ueber === 'string' ? seite.locator(ueber) : ueber).click().catch(() => {})
@@ -378,10 +380,13 @@ check('Die Maske steht ganz im Fenster, deckend, und nichts ragt über ihren Ran
 check('Die Maske sagt, dass Titel und Text mit der ersten Antwort feststehen — und wann „eingewilligt" gilt',
   (await textVon(seite.locator('[data-kita="thema-hinweis"]'))).startsWith('Sobald jemand geantwortet hat, stehen Titel und Text fest.')
     && (await textVon(seite.locator('[data-kita="thema-hinweis"]'))).includes('wenn mindestens ein sorgeberechtigter Elternteil Ja gesagt hat und keiner Nein'))
-check('Die Maske hat zwei Felder — und keinen Haken, der noch nichts bewirkte („Die Gruppe sieht den Stand")',
-  await maske(seite).locator('input[type="checkbox"]').count() === 0
-    && await maske(seite).locator('input, textarea, select').count() === 2,
-  `${await maske(seite).locator('input, textarea, select').count()} Felder`)
+// §369 — umgedreht. Bis dahin: „zwei Felder — und keinen Haken, der noch nichts bewirkte". Seit es die Ansicht
+// der Gruppe gibt, gehört der Haken hierher; ein neues Thema beginnt OHNE ihn. Was er tut: `kita-gruppe-einwilligungen`.
+check('Die Maske hat zwei Felder und einen Haken („Die Gruppe sieht, ob eingewilligt ist") — und der ist nicht gesetzt',
+  await maske(seite).locator('input[type="checkbox"]').count() === 1
+    && await maske(seite).locator('#thema-gruppe').isChecked().catch(() => true) === false
+    && await maske(seite).locator('input:not([type="checkbox"]), textarea, select').count() === 2,
+  `${await maske(seite).locator('input:not([type="checkbox"]), textarea, select').count()} Felder, ${await maske(seite).locator('input[type="checkbox"]').count()} Haken`)
 await seite.fill('#thema-titel', T1).catch(() => {})
 await seite.fill('#thema-text', T1_TEXT).catch(() => {})
 await speichern(seite)
@@ -398,7 +403,7 @@ check('Die Zahlen: niemand hat geantwortet — drei Kinder ohne Antwort',
   await textVon(zeile(seite, T1).locator('[data-kita="thema-zahlen"]')) === '0 eingewilligt · 0 nicht eingewilligt · 3 ohne Antwort',
   await textVon(zeile(seite, T1).locator('[data-kita="thema-zahlen"]')))
 check('Ohne Antwort bietet die Zeile vier Handgriffe: ansehen, bearbeiten, beenden, löschen',
-  zeig(await knoepfe(seite, T1)) === zeig(['Kinder ansehen', 'Bearbeiten', 'Beenden', 'Löschen']), zeig(await knoepfe(seite, T1)))
+  zeig(await knoepfe(seite, T1)) === zeig(['Kinder ansehen', 'Bearbeiten', FREIGEBEN, 'Beenden', 'Löschen']), zeig(await knoepfe(seite, T1)))
 
 // Derselbe Titel noch einmal — anders geschrieben.
 await maskeAuf(seite)
@@ -480,9 +485,9 @@ check('KERN: Die Zahlen der Liste — ein Kind eingewilligt, eines nicht (ein Ne
   await textVon(zeile(seite, T1_NEU).locator('[data-kita="thema-zahlen"]')) === '1 eingewilligt · 1 nicht eingewilligt · 1 ohne Antwort',
   await textVon(zeile(seite, T1_NEU).locator('[data-kita="thema-zahlen"]')))
 check('KERN: Mit der ersten Antwort bietet die Zeile kein „Bearbeiten" und kein „Löschen" mehr',
-  zeig(await knoepfe(seite, T1_NEU)) === zeig(['Kinder ansehen', 'Beenden']), zeig(await knoepfe(seite, T1_NEU)))
+  zeig(await knoepfe(seite, T1_NEU)) === zeig(['Kinder ansehen', FREIGEBEN, 'Beenden']), zeig(await knoepfe(seite, T1_NEU)))
 check('GEGENPROBE: Das Thema ohne Antwort hat weiter alle vier Handgriffe',
-  zeig(await knoepfe(seite, T2)) === zeig(['Kinder ansehen', 'Bearbeiten', 'Beenden', 'Löschen']), zeig(await knoepfe(seite, T2)))
+  zeig(await knoepfe(seite, T2)) === zeig(['Kinder ansehen', 'Bearbeiten', FREIGEBEN, 'Beenden', 'Löschen']), zeig(await knoepfe(seite, T2)))
 check('Die Liste mit ihren Zahlen zu laden steht nicht im Zugriffsprotokoll', await zugriffe() === 0, `${await zugriffe()} Zeilen`)
 await detailAuf(seite, T1_NEU)
 check('KERN: „Kinder ansehen" steht im Zugriffsprotokoll — einmal', await zugriffe() === 1, `${await zugriffe()} Zeilen`)
@@ -581,7 +586,7 @@ await seite.locator('[data-kita="thema-maske"] button', { hasText: 'Abbrechen' }
 await maskeZu(seite)
 await seite.waitForTimeout(800)
 check('KERN: Hinter der Maske ist die Liste neu geladen — „Bearbeiten" und „Löschen" stehen bei diesem Thema nicht mehr da',
-  zeig(await knoepfe(seite, T3)) === zeig(['Kinder ansehen', 'Beenden']), zeig(await knoepfe(seite, T3)))
+  zeig(await knoepfe(seite, T3)) === zeig(['Kinder ansehen', FREIGEBEN, 'Beenden']), zeig(await knoepfe(seite, T3)))
 
 check('(Ausgangslage) Das zweite Thema zeigt noch „Löschen"', (await knoepfe(seite, T2)).includes('Löschen'), zeig(await knoepfe(seite, T2)))
 const a6 = await nein(mutter, anna, t2.id)
@@ -591,7 +596,7 @@ await frageKnopf(seite, 'Löschen')
 check('KERN: Löschen geht dann nicht mehr — die Seite zeigt den Satz des Servers',
   await meldung(seite, 'error', 'es lässt sich beenden, aber nicht löschen') && await prisma.kitaEinwilligungsthema.count({ where: { id: t2.id } }) === 1)
 await seite.waitForTimeout(800)
-check('Und die Zeile bietet es danach nicht mehr an', zeig(await knoepfe(seite, T2)) === zeig(['Kinder ansehen', 'Beenden']), zeig(await knoepfe(seite, T2)))
+check('Und die Zeile bietet es danach nicht mehr an', zeig(await knoepfe(seite, T2)) === zeig(['Kinder ansehen', FREIGEBEN, 'Beenden']), zeig(await knoepfe(seite, T2)))
 
 // ══ 6. Beenden ═════════════════════════════════════════════════════════════
 console.log('\n=== 6. Ein Thema beenden ===')
@@ -703,7 +708,7 @@ const wozuBreite = await tel.seite.locator('[data-kita="einwilligungen-wozu"]').
 check('KERN: Der Satz oben hat am Telefon seine Zeile für sich — der Knopf steht darunter, nicht daneben',
   wozuBreite >= 240, `${wozuBreite}px breit`)
 check('Die drei Themen stehen da, mit ihren Handgriffen', await tel.seite.locator('[data-kita="thema-zeile"]').count() === 3
-  && zeig(await knoepfe(tel.seite, T3)) === zeig(['Kinder ansehen', 'Beenden']))
+  && zeig(await knoepfe(tel.seite, T3)) === zeig(['Kinder ansehen', FREIGEBEN, 'Beenden']))
 await bild(tel.seite, '06-telefon-liste')
 await detailAuf(tel.seite, T2)
 const lage3 = await dialogLage(tel.seite)

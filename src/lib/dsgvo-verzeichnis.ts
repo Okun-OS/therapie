@@ -725,9 +725,9 @@ const KINDER_ZWECKE: Record<string, {
    * §366 Die Antworten auf Einwilligungen. Hier steht nur das FÜHREN der
    * Antworten — die Verarbeitung, IN die eingewilligt wird (Fotos aufhängen
    * etwa), ist eine eigene Tätigkeit des Trägers und gehört in dessen
-   * Verzeichnis, nicht in dieses. Empfänger sind Leitung und Eltern; eine
-   * Ansicht für die Gruppe gibt es noch nicht (sie kommt mit §367 und gehört
-   * dann hierher).
+   * Verzeichnis, nicht in dieses. Empfänger sind Leitung und Eltern — und
+   * seit §369 die Fachkräfte der Gruppe, aber nur für Themen, die die Leitung
+   * dafür freigibt, und nur mit einem Ja oder Nein je Kind.
    */
   einwilligungen: {
     zweck:
@@ -747,6 +747,10 @@ const KINDER_ZWECKE: Record<string, {
       'Die Leitung der Einrichtung',
       'Die Sorgeberechtigten des Kindes in ihrer App — auch die Antwort '
         + 'des jeweils anderen',
+      'Die Fachkräfte der Gruppe während ihres Dienstes — nur zu Themen, die '
+        + 'die Leitung dafür freigibt, und nur, ob für ein Kind eingewilligt ist '
+        + '(nicht, wer geantwortet hat oder wann); jedes Öffnen steht im '
+        + 'Zugriffsprotokoll',
     ],
   },
   gruppenbuch: {
