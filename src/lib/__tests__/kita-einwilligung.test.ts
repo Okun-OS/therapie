@@ -543,3 +543,75 @@ describe('§366 Unter der Sperre wird noch einmal gelesen (Quelltext)', () => {
     expect(s.slice(0, anfang)).not.toMatch(/\.update\(|\.create\(|\.delete\(/)
   })
 })
+
+/*
+ * §367 Die Seite der Leitung. Was ein Mensch auf dem Bildschirm vorfindet,
+ * zeigt `pruefungen/browser/kita-einwilligungen.mjs` — die läuft aber nur
+ * hier, nicht im automatischen Lauf. Diese Wächter halten dort fest, woran
+ * die Seite hängt.
+ */
+describe('§367 Die Sätze an die Leitung stehen in der Sie-Form', () => {
+  it('die Eingabeprüfung eines Themas sagt „Sie"', () => {
+    expect(themaPruefen({})).toEqual({ ok: false, text: 'Bitte geben Sie dem Thema einen Titel — etwa „Fotos im Gruppenraum".' })
+    expect(themaPruefen({ titel: 'Fotos' })).toEqual({
+      ok: false, text: 'Bitte schreiben Sie dazu, worin die Eltern einwilligen — das ist der Text, unter den sie ihren Namen setzen.',
+    })
+  })
+
+  it('auch die Sätze zu dreißig offenen Themen und zum feststehenden Text — und nirgends ein „du"', () => {
+    const daten = lies('src/lib/kita/einwilligungsdaten.ts'), regeln = lies('src/lib/kita/einwilligung.ts')
+    expect(daten).toContain('Bitte beenden Sie eines, bevor Sie ein neues anlegen.')
+    expect(daten).toContain("'anderes fragen wollen: Beenden Sie das Thema und legen Sie ein neues an; die Eltern werden dann neu gefragt.'")
+    for (const quelle of [daten, regeln]) expect(quelle).not.toMatch(/\b(du|dir|dich|dein|deine|deinen|willst|kannst)\b/)
+  })
+})
+
+describe('§367 Die Seite der Leitung (Quelltext)', () => {
+  const seite = lies('src/components/kita/KitaEinwilligungen.tsx')
+  /** Ohne Kommentare — damit ein Wort in einer Erklärung nicht als Programm zählt. */
+  const programm = seite.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+  it('die Maske schickt beim Ändern nur, was sich seit dem Öffnen geändert hat — und ohne Änderung nichts', () => {
+    const s = zwischen(seite, 'const speichern = async (trotzdem: boolean) => {', '\n  }\n')
+    expect(s).toContain('...(maske.titel !== maske.vorher.titel ? { titel: maske.titel } : {}),')
+    expect(s).toContain('...(maske.text !== maske.vorher.text ? { text: maske.text } : {}),')
+    expect(s).toContain("r = await anfrage(`/api/kita/einwilligungen/${maske.id}`, 'PATCH', { ...geaendert, ...dennoch })")
+    // Genau EIN PATCH in dieser Funktion — keiner daneben, der Titel und Text ungefragt mitnimmt.
+    expect(s.match(/'PATCH'/g)).toHaveLength(1)
+    const leer = s.indexOf('if (Object.keys(geaendert).length === 0) {'), patch = s.indexOf("'PATCH'")
+    expect(leer).toBeGreaterThan(0)
+    expect(leer).toBeLessThan(patch)
+  })
+
+  it('die Seite spricht nur mit der Schnittstelle der Themen — eine Antwort kann sie nicht eintragen', () => {
+    const pfade = Array.from(programm.matchAll(/anfrage\((`[^`]*`|'[^']*')/g)).map(m => m[1].slice(1, -1))
+    expect(pfade).toHaveLength(6)
+    for (const p of pfade) expect(p).toMatch(/^\/api\/kita\/einwilligungen(\/\$\{[a-z.]+\})?$/)
+    expect(programm).not.toContain('/api/eltern/')
+    expect(programm).not.toMatch(/antwort: '(ja|nein)'/)
+    // Und kein `fetch` an `anfrage` vorbei.
+    expect(programm.match(/\bfetch\(/g)).toHaveLength(1)
+  })
+
+  it('„Die Gruppe sieht den Stand" bietet die Seite nicht an, solange es die Ansicht dazu nicht gibt', () => {
+    expect(programm).not.toContain('fuerGruppe')
+    expect(programm).not.toContain('type="checkbox"')
+  })
+
+  it('„Bearbeiten" gibt es nur ohne Antworten bei einem offenen Thema, „Beenden" nur bei einem offenen, „Löschen" nur ohne Antworten', () => {
+    const davor = (marke: string) => {
+      const i = programm.indexOf(marke)
+      expect(i, `Marke fehlt: ${marke}`).toBeGreaterThan(0)
+      return programm.slice(i - 160, i)
+    }
+    expect(davor('data-kita="thema-bearbeiten"')).toContain('{!t.beendetAm && t.antworten === 0 && (')
+    expect(davor('data-kita="thema-beenden"')).toContain('{!t.beendetAm && (')
+    expect(davor('data-kita="thema-loeschen"')).toContain('{t.antworten === 0 && (')
+  })
+
+  it('der Reiter steht bei der Leitung hinter den Abstimmungen und vor den Kindern', () => {
+    const leitung = lies('src/components/kita/KitaLeitung.tsx')
+    expect(leitung).toContain("['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'],\n          ['einwilligungen', 'Einwilligungen'], ['kinder', 'Kinder'],")
+    expect(leitung).toContain("{reiter === 'einwilligungen' && <KitaEinwilligungen />}")
+  })
+})

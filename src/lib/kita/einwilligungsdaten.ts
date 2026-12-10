@@ -140,7 +140,7 @@ export async function themaAnlegen(e: {
     if (offen.length >= EINWILLIGUNG_THEMEN_JE_HAUS) {
       return {
         ok: false as const, status: 409, grund: 'zu_viele',
-        text: `In diesem Haus sind schon ${EINWILLIGUNG_THEMEN_JE_HAUS} Themen offen. Bitte beende eines, bevor du ein neues anlegst.`,
+        text: `In diesem Haus sind schon ${EINWILLIGUNG_THEMEN_JE_HAUS} Themen offen. Bitte beenden Sie eines, bevor Sie ein neues anlegen.`,
       }
     }
     const zeile = await db.kitaEinwilligungsthema.create({
@@ -210,8 +210,8 @@ export async function themaAendern(e: {
       if (antworten > 0) {
         return {
           ok: false as const, status: 409, grund: 'hat_antworten',
-          text: 'Auf dieses Thema haben Eltern schon geantwortet — Titel und Text stehen damit fest. Wenn du etwas '
-            + 'anderes fragen willst: Beende das Thema und lege ein neues an; die Eltern werden dann neu gefragt.',
+          text: 'Auf dieses Thema haben Eltern schon geantwortet — Titel und Text stehen damit fest. Wenn Sie etwas '
+            + 'anderes fragen wollen: Beenden Sie das Thema und legen Sie ein neues an; die Eltern werden dann neu gefragt.',
         }
       }
       if (geaendert.includes('titel')) {

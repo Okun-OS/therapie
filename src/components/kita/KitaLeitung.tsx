@@ -14,6 +14,7 @@ import { KitaBedarf } from './KitaBedarf'
 import { KitaGruppenbuch } from './KitaGruppenbuch'
 import { KitaTermine } from './KitaTermine'
 import { KitaAbstimmungen } from './KitaAbstimmungen'
+import { KitaEinwilligungen } from './KitaEinwilligungen'
 import { fehlertext } from '@/lib/kita/fehlertext'
 import { geburtstagWann } from '@/lib/kita/geburtstag'
 
@@ -57,7 +58,7 @@ interface Uebersicht {
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'gruppenbuch' | 'termine' | 'abstimmungen' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
+type Reiter = 'heute' | 'gruppenbuch' | 'termine' | 'abstimmungen' | 'einwilligungen' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -81,7 +82,7 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      {/* Neun Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+      {/* Zehn Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
           lässt sich dann wischen, statt die Seite breiter zu machen. */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
         {([
@@ -89,7 +90,9 @@ export function KitaLeitung() {
           // §346 „Termine" vor den Kindern: Was ansteht, gehört zum Tag und nicht in die Akte.
           // §349 „Abstimmungen" gleich hinter den Terminen: Beides ist, was die Einrichtung den Eltern mitteilt —
           // das eine zum Lesen, das andere zum Antworten.
-          ['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'], ['kinder', 'Kinder'],
+          // §367 „Einwilligungen" dahinter: das Dritte, was an die Eltern geht — nur dass es hier um ihre Unterschrift geht.
+          ['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'],
+          ['einwilligungen', 'Einwilligungen'], ['kinder', 'Kinder'],
           ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
           ['einstellungen', 'Einstellungen'], ['fristen', 'Datenschutz & Fristen'],
         ] as const).map(([id, text]) => (
@@ -110,6 +113,7 @@ export function KitaLeitung() {
       {reiter === 'gruppenbuch' && <KitaGruppenbuch />}
       {reiter === 'termine' && <KitaTermine />}
       {reiter === 'abstimmungen' && <KitaAbstimmungen />}
+      {reiter === 'einwilligungen' && <KitaEinwilligungen />}
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}

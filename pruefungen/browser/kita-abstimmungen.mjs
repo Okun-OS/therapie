@@ -349,9 +349,11 @@ console.log('=== 1. Die Leitung baut eine Abstimmung mit einer Folgefrage ===')
 const lt = await sitzung(MAIL.leitung)
 const seite = lt.seite
 await zuDenAbstimmungen(seite)
+// §367 Nur das, was der Name sagt: Bis dahin gehörte „dann die Kinder" zum Vergleich — und er wäre rot geworden,
+// als die Einwilligungen dazwischenkamen.
 check('Der Reiter „Abstimmungen" steht gleich hinter den Terminen',
-  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(2, 5)))
-    === JSON.stringify(['termine', 'abstimmungen', 'kinder']))
+  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(2, 4)))
+    === JSON.stringify(['termine', 'abstimmungen']))
 check('Noch ist keine da — und die Seite sagt, wozu sie gut ist',
   /Noch keine Abstimmung/.test(await textVon(seite.locator('[data-kita="abstimmungen-leer"]'))) && await anzahl() === 0)
 

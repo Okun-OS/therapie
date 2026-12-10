@@ -298,9 +298,11 @@ const lt = await sitzung(MAIL.leitung)
 const seite = lt.seite
 await zuDenTerminen(seite)
 // §349 Hinter den Terminen stehen seitdem die Abstimmungen; bis dahin folgten gleich die Kinder.
-check('Der Reiter „Termine" steht hinter dem Gruppenbuch — danach die Abstimmungen, dann die Kinder',
-  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(0, 5)))
-    === JSON.stringify(['heute', 'gruppenbuch', 'termine', 'abstimmungen', 'kinder']))
+// §367 Was hinter den Abstimmungen steht, prüft dieser Check nicht mehr mit: Er wäre mit jedem neuen Reiter rot
+// geworden, ohne dass sich an den Terminen etwas geändert hätte (so geschehen, als die Einwilligungen dazukamen).
+check('Der Reiter „Termine" steht hinter dem Gruppenbuch — danach die Abstimmungen',
+  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(0, 4)))
+    === JSON.stringify(['heute', 'gruppenbuch', 'termine', 'abstimmungen']))
 const karte = seite.locator('[data-kita="termine"]')
 check('Die Liste zeigt die Schließzeit des Hauses — und sagt, dass sie hier nur zu lesen ist',
   await zeilen(seite, 'Brückentag (Browser)').count() === 1

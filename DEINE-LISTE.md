@@ -1533,10 +1533,11 @@ hängt, die deine ist:
 
 Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt
 Themen an („Fotos im Gruppenraum", mit dem Text, worin eingewilligt wird),
-Sorgeberechtigte antworten für jedes ihrer Kinder einzeln. **Zu sehen ist
-davon noch nichts** — die Seite der Leitung (§367) und die der Eltern (§368)
-kommen als Nächstes; bis dahin gibt es nur die Schnittstellen. Konzept:
-§12.1.13.
+Sorgeberechtigte antworten für jedes ihrer Kinder einzeln. **Die Leitung hat
+ihre Seite** (§367: der Reiter „Einwilligungen" — Themen anlegen, ändern,
+beenden, löschen; je Kind sehen, was gilt und wer was geantwortet hat). **Die
+Seite der Eltern fehlt noch** (§368, als Nächstes) — bis dahin kann niemand
+antworten. Konzept: §12.1.13.
 
 **Acht Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
 

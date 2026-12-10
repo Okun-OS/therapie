@@ -78,18 +78,27 @@ export type Themapruefung = { ok: true; wert: Themaeingabe } | { ok: false; text
  * Der Titel ist eine Zeile; der Text behält seine Absätze (er ist, worin
  * eingewilligt wird, und darf gegliedert sein), aber keine Leerzeilen in
  * Folge und keinen Rand.
+ *
+ * DIE ANREDE (§367)
+ * Diese Sätze liest die Leitung in ihrer Maske. Zuerst standen sie in der
+ * Du-Form („Bitte gib dem Thema einen Titel") — die Seiten der Leitung
+ * sagen aber überall „Sie", auch in den Sätzen des Servers. Aufgefallen ist
+ * es erst, als die Seite dazu entstand: Vorher hatte die Sätze kein Mensch
+ * gesehen, und keine Prüfung las sie im Wortlaut. Dasselbe galt für zwei
+ * Sätze in `einwilligungsdaten.ts` (dreißig offene Themen; Titel und Text
+ * stehen fest).
  */
 export function themaPruefen(roh: unknown): Themapruefung {
   const b = (roh && typeof roh === 'object' ? roh : {}) as Record<string, unknown>
   if (typeof b.titel !== 'string' || !b.titel.trim()) {
-    return { ok: false, text: 'Bitte gib dem Thema einen Titel — etwa „Fotos im Gruppenraum".' }
+    return { ok: false, text: 'Bitte geben Sie dem Thema einen Titel — etwa „Fotos im Gruppenraum".' }
   }
   const titel = b.titel.replace(/\s+/g, ' ').trim()
   if (titel.length > EINWILLIGUNG_TITEL_MAX) {
     return { ok: false, text: `Der Titel ist zu lang (höchstens ${EINWILLIGUNG_TITEL_MAX} Zeichen).` }
   }
   if (typeof b.text !== 'string' || !b.text.trim()) {
-    return { ok: false, text: 'Bitte schreib dazu, worin die Eltern einwilligen — das ist der Satz, unter den sie ihren Namen setzen.' }
+    return { ok: false, text: 'Bitte schreiben Sie dazu, worin die Eltern einwilligen — das ist der Text, unter den sie ihren Namen setzen.' }
   }
   const text = b.text.replace(/\r\n?/g, '\n').split('\n').map(z => z.replace(/[ \t]+/g, ' ').trim()).join('\n')
     .replace(/\n{3,}/g, '\n\n').trim()

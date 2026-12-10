@@ -2782,12 +2782,31 @@ Einstellungen der Einrichtung; sie gehen mit dem Träger. Ob die Frist so
 stimmt, steht als Frage in `DEINE-LISTE.md` und in der Fristenprüfung
 („klären").
 
+**Die Seite der Leitung (§367).** Ein eigener Reiter „Einwilligungen", hinter
+den Abstimmungen. Die Liste nennt je Thema drei Zahlen (eingewilligt, nicht
+eingewilligt, ohne Antwort) — sie zu laden steht nicht im Zugriffsprotokoll.
+„Kinder ansehen" schon: Dort steht je Kind, was gilt, wer was geantwortet hat
+(ein Nein nach einem Ja heißt „widerrufen"), wer noch nicht geantwortet hat,
+wer keinen Zugang für Eltern hat und deshalb hier nicht antworten kann — und
+wenn für ein Kind niemand als sorgeberechtigt eingetragen ist, steht genau
+das da. Ein Filter blättert in dem, was geladen ist. Eine Antwort eintragen
+kann die Leitung nicht; die Seite hat keinen Knopf dafür.
+
+Die Maske zum Ändern schickt nur, was geändert wurde: Bessert eine zweite
+Leitung inzwischen den Text, bleibt ihre Besserung, wenn hier nur der Titel
+angefasst wird. „Bearbeiten" und „Löschen" gibt es nur, solange niemand
+geantwortet hat; kommt die erste Antwort, während die Maske offen ist, hat
+der Server das letzte Wort, und sein Satz steht in der Maske. Beenden fragt
+vorher und geht nicht zurück.
+
 **Was nicht gebaut ist.**
 
-- **Die beiden Seiten** — die der Leitung (§367) und die der Eltern (§368).
-  Bis dahin ist die Funktion nur über die Schnittstellen erreichbar.
+- **Die Seite der Eltern** (§368). Bis dahin kann niemand antworten außer
+  über die Schnittstelle.
 - **Die Ansicht der Gruppe** für Themen mit „die Gruppe sieht den Stand". Mit
   ihr kommen die Fachkräfte als Empfänger ins Verzeichnis der Verarbeitungen.
+  Bis dahin bietet die Seite der Leitung den Haken dafür nicht an: Er
+  verspräche etwas, das noch nichts bewirkt.
 - **Eine Nachricht an die Eltern**, wenn ein Thema neu ist, und eine
   Erinnerung an die, die nicht geantwortet haben.
 - **Der Verlauf in der Akte** des Kindes. Alle Antworten stehen in der

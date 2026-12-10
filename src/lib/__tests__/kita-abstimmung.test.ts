@@ -582,7 +582,9 @@ describe('Wächter am Quelltext der Oberfläche (§349)', () => {
   })
 
   it('der Reiter der Leitung steht gleich hinter den Terminen', () => {
-    expect(reiter).toContain("['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'], ['kinder', 'Kinder'],")
+    // §367 Was DAHINTER steht, ist nicht Sache dieses Wächters: Bis dahin stand hier auch „dann die Kinder" — und
+    // der Wächter wurde rot, als die Einwilligungen dazwischenkamen, obwohl an den Abstimmungen nichts geändert war.
+    expect(reiter).toContain("['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'],")
     expect(reiter).toContain("{reiter === 'abstimmungen' && <KitaAbstimmungen />}")
   })
 
