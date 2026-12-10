@@ -15,6 +15,8 @@ import {
 } from '@/lib/kita/termine'
 import { Terminliste, type Terminanzeige } from './Terminliste'
 import { Teilnehmerliste } from './Teilnehmerliste'
+import { ElternpostHaken } from './ElternpostHaken'
+import { postAus, postInWorten, POST_MELDUNG_MS } from '@/lib/kita/elternnachricht'
 
 /**
  * §346 Die Termine der Einrichtung — für die Leitung zum Pflegen, für das
@@ -75,8 +77,18 @@ interface Maske {
   /** §353 Wie es war, als die Maske aufging: Führte der Termin schon eine Liste, und wie viele standen darauf? */
   warAlle: boolean
   aufListe: number
+  /** §354 Der Haken „Eltern eine E-Mail schicken" — nur bei einem NEUEN Termin, von Haus aus aus. */
+  benachrichtigen: boolean
 }
 type Zeitraum = 'voraus' | 'jahr' | 'zurueck'
+
+/**
+ * §354 Wann die Maske den Haken „Eltern eine E-Mail schicken" zeigt: bei
+ * einem NEUEN Termin, den die Eltern sehen und der alle betrifft, für die er
+ * gilt. Ein Termin mit Teilnehmerliste hat beim Anlegen noch niemanden
+ * darauf — dort steht der Haken in der Liste.
+ */
+const postMoeglich = (m: Maske) => !m.id && m.fuerEltern && m.teilnahme === 'alle'
 
 const LEER: Record<Zeitraum, string> = {
   voraus: 'In den nächsten vier Monaten steht nichts an.',
@@ -162,7 +174,7 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
     setMaske({
       id: null, locationId: haus || d.standorte[0]?.id || '', art: 'termin', titel: '', beschreibung: '', ort: '',
       datum: d.heute, bisDatum: '', von: '', bis: '', wiederholung: 'keine', serieBis: '', fuerEltern: true, unitIds: [],
-      teilnahme: 'alle', warAlle: true, aufListe: 0,
+      teilnahme: 'alle', warAlle: true, aufListe: 0, benachrichtigen: false,
     })
   }
   const bearbeiten = (t: Zeile) => {
@@ -177,6 +189,7 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
       // Nur Gruppen, die es noch gibt — eine aufgelöste lässt sich nicht wieder ankreuzen.
       unitIds: t.gruppen.map(g => g.id),
       teilnahme: t.teilnahme === 'alle' ? 'alle' : 'auswahl', warAlle: t.teilnahme === 'alle', aufListe: t.teilnehmer ?? 0,
+      benachrichtigen: false,
     })
   }
   const speichern = async (trotzdem: boolean) => {
@@ -192,7 +205,15 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
     }
     const r = maske.id
       ? await anfrage(`/api/kita/termine/${maske.id}`, 'PATCH', rumpf)
-      : await anfrage('/api/kita/termine', 'POST', { ...rumpf, locationId: maske.locationId })
+      : await anfrage('/api/kita/termine', 'POST', {
+        ...rumpf, locationId: maske.locationId,
+        /*
+         * §354 Nur, wenn der Haken zu sehen WAR: Wer ihn setzt und danach
+         * „Eltern sehen diesen Termin" herausnimmt, hat ihn nicht mehr vor
+         * Augen — und der Server lehnte den Widerspruch ab.
+         */
+        ...(postMoeglich(maske) && maske.benachrichtigen ? { benachrichtigen: true } : {}),
+      })
     setSendet(false)
     if (!r.ok) {
       if (r.body.grund === 'name_im_text') {
@@ -203,7 +224,9 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
       }
       return
     }
-    showToast(maske.id ? 'Termin geändert' : 'Termin angelegt', 'success')
+    // §354 Was aus der E-Mail geworden ist, steht im selben Satz — auch, wenn niemand eine bekam.
+    const post = postInWorten(postAus(r.body.nachricht))
+    showToast(`${maske.id ? 'Termin geändert' : 'Termin angelegt'}${post.text ? `. ${post.text}` : ''}`, post.gut ? 'success' : 'error', post.text ? POST_MELDUNG_MS : undefined)
     /*
      * §353 Ein Termin mit Liste ist erst fertig, wenn jemand daraufsteht.
      * Nach dem Anlegen — und wenn er gerade erst einer mit Liste geworden
@@ -452,6 +475,21 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
                 <span className="block text-xs text-gray-500">Ohne den Haken steht er nur im Team — für die Dienstbesprechung, den Teamtag.</span>
               </span>
             </label>
+
+            {postMoeglich(maske) && (
+              <ElternpostHaken id="termin-benachrichtigen" checked={maske.benachrichtigen}
+                // Nicht über `feld`: Der Haken ändert nichts am Text, dem eine Rückfrage gilt.
+                onChange={an => setMaske(m => (m ? { ...m, benachrichtigen: an } : m))}>
+                Jedes Eltern-Konto, das der Termin betrifft, bekommt eine Nachricht mit Titel, Tag, Uhrzeit und Ort
+                — ohne die Beschreibung.
+              </ElternpostHaken>
+            )}
+            {!maske.id && maske.fuerEltern && maske.teilnahme !== 'alle' && (
+              <p className="text-xs text-gray-500" data-kita="termin-post-hinweis">
+                Eine E-Mail an die Eltern gibt es bei diesem Termin in der Teilnehmerliste — für die Kinder, die
+                dort eingetragen werden.
+              </p>
+            )}
 
             {maskenfehler && <p className="text-sm text-red-700" role="alert" data-kita="termin-fehler">{maskenfehler}</p>}
             {rueckfrage && (

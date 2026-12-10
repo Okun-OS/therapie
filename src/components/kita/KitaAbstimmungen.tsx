@@ -16,6 +16,8 @@ import {
 } from '@/lib/kita/abstimmung'
 import { tagPlus } from '@/lib/kita/termine'
 import { Antwortfelder, AntwortInWorten, tagInWorten } from './Abstimmungsantwort'
+import { ElternpostHaken } from './ElternpostHaken'
+import { postAus, postInWorten, POST_MELDUNG_MS } from '@/lib/kita/elternnachricht'
 
 /**
  * §349 Die Abstimmungen — die Seite der Leitung.
@@ -93,6 +95,8 @@ interface Maske {
   antworten: number
   /** War sie beim Öffnen der Maske schon beendet? */
   beendet: boolean
+  /** §354 Der Haken „Eltern eine E-Mail schicken" — nur bei einer NEUEN Abstimmung, von Haus aus aus. */
+  benachrichtigen: boolean
 }
 
 async function anfrage(pfad: string, methode: string, daten?: unknown) {
@@ -165,6 +169,7 @@ export function KitaAbstimmungen() {
     setMaske({
       id: null, locationId: haus || d.standorte[0]?.id || '', titel: '', beschreibung: '',
       bisTag: tagPlus(d.heute, 14), unitIds: [], fragen: [neueFrage()], antworten: 0, beendet: false,
+      benachrichtigen: false,
     })
   }
   const bearbeiten = (a: Zeile) => {
@@ -174,6 +179,7 @@ export function KitaAbstimmungen() {
       // ALLE Gruppen, auch eine inzwischen aufgelöste: Fiele sie hier weg, machte das Speichern aus einer
       // Abstimmung für eine Gruppe stillschweigend eine für das ganze Haus.
       unitIds: a.unitIds, fragen: a.fragen, antworten: a.antworten, beendet: !a.offen,
+      benachrichtigen: false,
     })
   }
   const feld = <K extends keyof Maske>(name: K, wert: Maske[K]) => {
@@ -213,7 +219,9 @@ export function KitaAbstimmungen() {
     }
     const r = maske.id
       ? await anfrage(`/api/kita/abstimmungen/${maske.id}`, 'PATCH', rumpf)
-      : await anfrage('/api/kita/abstimmungen', 'POST', { ...rumpf, locationId: maske.locationId })
+      : await anfrage('/api/kita/abstimmungen', 'POST', {
+        ...rumpf, locationId: maske.locationId, ...(maske.benachrichtigen ? { benachrichtigen: true } : {}),
+      })
     setSendet(false)
     if (!r.ok) {
       if (r.body.grund === 'name_im_text') {
@@ -224,7 +232,9 @@ export function KitaAbstimmungen() {
       }
       return
     }
-    showToast(maske.id ? 'Abstimmung geändert' : 'Abstimmung angelegt', 'success')
+    // §354 Was aus der E-Mail geworden ist, steht im selben Satz — auch, wenn niemand eine bekam.
+    const post = postInWorten(postAus(r.body.nachricht))
+    showToast(`${maske.id ? 'Abstimmung geändert' : 'Abstimmung angelegt'}${post.text ? `. ${post.text}` : ''}`, post.gut ? 'success' : 'error', post.text ? POST_MELDUNG_MS : undefined)
     setMaske(null); setRueckfrage('')
     await laden()
   }
@@ -535,6 +545,15 @@ export function KitaAbstimmungen() {
                 </button>
               )}
             </fieldset>
+
+            {!maske.id && (
+              <ElternpostHaken id="abstimmung-benachrichtigen" checked={maske.benachrichtigen}
+                // Nicht über `feld`: Der Haken ändert nichts am Text, dem eine Rückfrage oder Fehlermeldung gilt.
+                onChange={an => setMaske(m => (m ? { ...m, benachrichtigen: an } : m))}>
+                Jedes Eltern-Konto, das die Abstimmung betrifft, bekommt eine Nachricht mit dem Titel und dem Tag,
+                bis zu dem geantwortet werden kann — ohne die Fragen.
+              </ElternpostHaken>
+            )}
 
             {maskenfehler && <p className="text-sm text-red-700" role="alert" data-kita="abstimmung-fehler">{maskenfehler}</p>}
             {rueckfrage && (

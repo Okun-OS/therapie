@@ -12,7 +12,13 @@ interface Toast {
 }
 
 interface ToastContextValue {
-  showToast: (message: string, type?: ToastType) => void
+  /**
+   * §354 `dauerMs`: wie lange die Meldung steht. Von Haus aus vier Sekunden —
+   * genug für „Gespeichert", zu kurz für einen Satz, auf den es ankommt
+   * („Die E-Mail an die Eltern ist NICHT hinausgegangen"). Wer so einen Satz
+   * zeigt, gibt die Zeit mit.
+   */
+  showToast: (message: string, type?: ToastType, dauerMs?: number) => void
 }
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined)
@@ -44,16 +50,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setToasts(prev => prev.filter(t => t.id !== id))
   }, [])
 
-  const showToast = useCallback((message: string, type: ToastType = 'success') => {
+  const showToast = useCallback((message: string, type: ToastType = 'success', dauerMs: number = 4000) => {
     const id = nextId++
     setToasts(prev => [...prev, { id, message, type }])
-    setTimeout(() => removeToast(id), 4000)
+    setTimeout(() => removeToast(id), dauerMs)
   }, [removeToast])
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      {/*
+        §354 Zwei Fehler standen hier, beide im ganzen Programm, beide gefunden von
+        `pruefungen/browser/kita-elternpost.mjs`, als der Satz zur E-Mail dazukam:
+        (1) Die Meldung stand nicht oben rechts, sondern am ENDE der Seite, und ihr Kreuz ließ sich nicht
+            anklicken. Die Klassen dafür (`top-4`, `pointer-events-auto`) standen zwar hier — aber Tailwind las
+            `src/lib` nicht, sie kamen nie im Stylesheet an. Behoben in `tailwind.config.ts`.
+        (2) Auf dem Telefon von Rand zu Rand (links 16, rechts 16), ab 640 Punkten rechts oben. Vorher stand hier
+            für jede Breite „rechts 16, volle Breite, höchstens 384": Auf einem Telefon mit 390 Punkten begann die
+            Meldung damit 10 Punkte LINKS vom Bildschirm — Rand und Rundung fehlten.
+      */}
+      <div className="fixed top-4 right-4 left-4 sm:left-auto z-[9999] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map(toast => {
           const Icon = ICONS[toast.type]
           return (

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import {
   TEILNAHMEN, terminPruefen, terminBetrifftKind, kannTeilnehmen, teilnahmeAenderung, findetStattAm,
   tagesteilnahmen, type Terminregel, type Tagestermin,
@@ -202,6 +202,12 @@ describe('„Wer geht heute wohin" — die Zeile über der Tagesliste', () => {
 
 describe('Die Teilnahme im Löschkonzept, im Protokoll und in der Auskunft', () => {
   const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), 'utf8')
+  /** Jede Quelldatei unter `src` (ohne die Tests) als [Pfad, Text]. */
+  const alleQuellen = (ordner = join(process.cwd(), 'src')): [string, string][] => readdirSync(ordner).flatMap(name => {
+    const pfad = join(ordner, name)
+    if (statSync(pfad).isDirectory()) return name === '__tests__' ? [] : alleQuellen(pfad)
+    return /\.tsx?$/.test(name) ? [[relative(process.cwd(), pfad).split(sep).join('/'), readFileSync(pfad, 'utf8')] as [string, string]] : []
+  })
   const zwischen = (text: string, von: string, bis: string) => {
     const a = text.indexOf(von)
     if (a < 0) throw new Error(`nicht gefunden: ${von}`)
@@ -309,10 +315,16 @@ describe('Die Teilnahme im Löschkonzept, im Protokoll und in der Auskunft', () 
     const lesen = zwischen(daten, 'export async function termineLesen(', 'export async function teilnehmerzahlen(')
     expect(lesen).toContain("teilnehmer: t.teilnahme === 'alle' ? null : zahlen.get(t.id) ?? 0")
     expect(lesen).not.toMatch(/vorname|nachname|prisma\.kind\./)
-    const eltern = zwischen(daten, 'export async function elterntermine(', 'export async function nachnamenImHaus(')
+    // §354 Der Abschnitt endet an der NÄCHSTEN Funktion. Vorher endete er an `nachnamenImHaus` — seit dazwischen
+    // `terminFuerEltern` steht (wen eine Nachricht der Leitung betrifft; das liest die Liste EINES Termins, und
+    // das soll es), griff dieser Wächter in eine Funktion, die den Eltern nichts ausliefert, und wurde rot.
+    const eltern = zwischen(daten, 'export async function elterntermine(', 'export async function terminFuerEltern(')
     expect(eltern).not.toContain('teilnehmer')
     // Gefragt wird nach den Zeilen der EIGENEN Kinder — nie nach der Liste eines Termins.
     expect(eltern).toContain('where: { customerId: e.customerId, kindId: { in: ids } }')
     expect(eltern).not.toMatch(/kindTerminTeilnahme\.findMany\(\{\s*where: \{[^}]*terminId/)
+    // … und die Funktion, die das darf, ruft nur der Versand auf — keine Route, keine Seite der Eltern.
+    const aufrufer = alleQuellen().filter(([pfad, text]) => pfad !== 'src/lib/kita/terminedaten.ts' && text.includes('terminFuerEltern'))
+    expect(aufrufer.map(([pfad]) => pfad)).toEqual(['src/lib/kita/elternpost.ts'])
   })
 })

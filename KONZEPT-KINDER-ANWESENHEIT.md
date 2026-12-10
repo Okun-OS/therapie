@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Offen aus dieser Stufe: eine Nachricht an die Eltern (§354).* |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -2228,9 +2228,8 @@ unterschriebene Erklärung liegt beim Träger und folgt dessen Fristen.
   gar keine Betreuung vereinbart ist.
 - **Keine Erinnerung** (Ton, Mitteilung aufs Telefon), wenn ein Heimweg fällig
   wird. Die Zeile leuchtet, wenn jemand auf die Liste sieht.
-- Eine Nachricht an die Eltern — sie steht aus Stufe 7 noch aus (§354). Wer
-  an einem Termin teilnimmt (die AG am Dienstag), ist seit §353 gebaut:
-  §12.1.10.
+- Wer an einem Termin teilnimmt (die AG am Dienstag), ist seit §353 gebaut:
+  §12.1.10. Die Nachricht an die Eltern seit §354: §12.1.11.
 
 ### 12.1.10 Wer an einem Termin teilnimmt — die AG, ihre Liste, und wer sie sieht
 
@@ -2309,8 +2308,103 @@ wann das Kind eingetragen wurde. Rechtsgrundlage ist der Betreuungsvertrag
   die AG leitet. Dafür müsste am Termin stehen, wer ihn leitet (offen,
   `DEINE-LISTE.md`).
 - **Die Akte des Kindes zeigt die Listen nicht** (die Auskunft schon).
-- **Keine Nachricht an die Eltern**, wenn ihr Kind auf eine Liste gesetzt
-  wird — das ist der Rest von Stufe 7 (§354).
+- Die Nachricht an die Eltern, wenn ihr Kind auf eine Liste gesetzt wird,
+  kam mit §354: §12.1.11.
+
+### 12.1.11 Die Nachricht an die Eltern — wann, an wen, und was darin steht
+
+*Gebaut mit §354. Der letzte Teil von Stufe 7.*
+
+**Was es ist.** Legt die Leitung einen Termin oder eine Abstimmung an oder
+setzt sie Kinder auf die Liste eines Termins, kann sie den Eltern dazu eine
+E-Mail schicken lassen. In jeder der drei Masken steht dafür ein Haken:
+„Eltern eine E-Mail schicken".
+
+**Nur auf ausdrücklichen Wunsch — der Haken ist von Haus aus AUS.** Eine
+E-Mail lässt sich nicht zurückholen. Wer im August die dreißig Termine des
+Jahres einträgt, schickte sonst jeder Familie dreißig Nachrichten, und die
+einunddreißigste — die, auf die es ankommt — läse niemand mehr. Deshalb
+entscheidet der Mensch, der gerade speichert, und zwar jedes Mal neu: Die
+nächste Maske beginnt wieder ohne Haken. Die Schnittstelle verschickt nur bei
+`benachrichtigen: true`; fehlt die Angabe, geht nichts hinaus.
+
+**Den Haken gibt es nur, wo er etwas bewirken kann.** Nicht beim Ändern (das
+ist kein neuer Termin), nicht bei einem Termin, den die Eltern nicht sehen,
+und nicht beim Anlegen eines Termins mit Teilnehmerliste: Auf der Liste steht
+dann noch niemand — dort steht stattdessen, dass es die E-Mail in der
+Teilnehmerliste gibt. Wer es an der Maske vorbei trotzdem verlangt, bekommt
+eine Ablehnung, **bevor** etwas gespeichert ist; stillschweigend niemandem zu
+schreiben hieße, dass die Leitung „angelegt" liest und glaubt, die Eltern
+wüssten es.
+
+**Wer die Nachricht bekommt.** Genau die Konten, die die Sache nach dem
+Anmelden sehen: bestätigte Sorgeberechtigte mit Zugang, deren Kind es
+betrifft. Wen ein Termin betrifft, rechnet dieselbe Regel mit denselben
+Zeilen wie die Seite der Eltern (das Fenster von 120 Tagen, die Gruppe am
+Tag des Termins, die Tage, die ausfallen, die Liste) — eine eigene Rechnung
+schriebe über kurz oder lang jemandem von einem Termin, den er dann nicht
+findet. Je Konto geht EINE Nachricht hinaus, auch wenn zwei seiner Kinder
+betroffen sind. Bei der Teilnehmerliste bekommen sie nur die Eltern der
+Kinder, die NEU daraufstehen; wer heruntergenommen wird, bekommt nichts —
+dass ein Kind nicht mehr zur AG geht, sagt die Einrichtung besser selbst.
+
+**Was darin steht — der Aushang oder das Kind, nie beides.**
+
+| Anlass | In der Nachricht | Nicht darin |
+|---|---|---|
+| Neuer Termin | Einrichtung, Titel, Tag, Uhrzeit, Ort | ein Kind, die Beschreibung |
+| Neue Abstimmung | Einrichtung, Titel, der letzte Tag zum Antworten | ein Kind, die Fragen |
+| Kind auf einer Liste | Einrichtung, Vorname des eigenen Kindes, der nächste Tag | Titel und Ort des Termins |
+
+Titel, Tag und Ort eines Termins liest jede Familie, die es betrifft — das
+ist ein Aushang, und er darf in einem Postfach stehen. Steht dagegen ein Kind
+in der Nachricht, steht der Termin nicht darin: Eine AG kann
+„Sprachförderung" heißen, und Titel und Kind zusammen sagten einem fremden
+Postfach, welches Kind gefördert wird. Die drei Funktionen, die den Text
+bauen, sind so geschnitten, dass sie das jeweils andere gar nicht
+entgegennehmen (`elterntexte.ts`, Regel 4). Die Beschreibung eines Termins
+und die Fragen einer Abstimmung stehen in keiner Nachricht; sie stehen hinter
+der Anmeldung.
+
+**Was die Leitung danach liest.** Im selben Satz wie „Termin angelegt": wie
+viele Konten eine E-Mail bekommen — oder dass niemand eine bekommt, und
+warum (unter den Eltern, die es betrifft, hat noch niemand einen Zugang; die
+Eltern sehen den Termin zurzeit nicht; es kam kein Kind neu auf die Liste).
+Ein Haken, nach dem niemand etwas bekommt, darf nicht aussehen wie einer,
+nach dem alle etwas bekommen haben. Nimmt der Versanddienst nicht alle an
+oder scheitert der Versand, steht auch das da, als Fehler — gespeichert ist
+dann trotzdem. Die Meldung steht zwölf Sekunden statt der üblichen vier.
+
+**Der Versand.** Alle Nachrichten eines Anlasses gehen in einem Aufruf an den
+Versanddienst (bis zu hundert je Aufruf), nicht einzeln: Der Dienst lässt nur
+wenige Aufrufe je Sekunde zu, und sechzig einzelne nebeneinander bekämen zum
+größten Teil „zu viele Anfragen" zur Antwort — die halbe Kita wüsste von
+nichts, und im Programm stünde „verschickt". Gezählt wird, was der Dienst
+**angenommen** hat; ob eine E-Mail ankommt, erfährt das Programm nicht.
+
+**Was gespeichert wird.** Nichts über die Empfänger. Im Änderungsprotokoll
+steht je Versand ein Eintrag (Art `notify`) am Termin, an der Abstimmung oder
+an der Liste: wer ihn ausgelöst hat und an wie viele Konten es ging — nie an
+welche. Stünden dort die Konten, überlebte im Protokoll, welches Kind auf
+einer Liste stand, nachdem die Liste längst gelöscht ist.
+
+**Bewusst NICHT gebaut**
+
+- **Keine Nachricht bei einer Änderung oder Absage.** Wird ein Termin
+  verlegt oder fällt ein Tag aus, schreibt das Programm niemandem — das ist
+  die Nachricht, die Eltern am ehesten brauchen, und sie steht als Frage in
+  `DEINE-LISTE.md`.
+- **Nichts aufs Telefon.** Mitteilungen aufs Telefon gibt es bisher nur für
+  Beschäftigte; die Anmeldung eines Geräts hängt an der Person im Dienstplan.
+  Für Eltern kommt das mit ihrem Bereich (Stufe 8).
+- **Kein Abbestellen.** Es ist die Einrichtung, die ihren Eltern schreibt,
+  und sie tut es nur auf einen Haken hin. Eine Einstellung je Konto („keine
+  E-Mails zu Terminen") gibt es nicht.
+- **Keine gesammelte Nachricht** („drei neue Termine") einmal am Tag. Sie
+  käme bis zu einen Tag zu spät und bräuchte einen Vermerk je Termin, wem
+  schon geschrieben wurde.
+- **Kein zweiter Versand.** Wer den Haken beim Anlegen nicht gesetzt hat,
+  kann die Nachricht nicht nachholen.
 
 ### 12.2 Offen geblieben
 

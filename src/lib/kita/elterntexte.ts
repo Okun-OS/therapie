@@ -23,7 +23,21 @@
  *
  * Die Einladung nennt ebenfalls kein Kind: Ihre Adresse tippt ein Mensch
  * ein, und ein Tippfehler schickt sie an einen Fremden.
+ *
+ *   4. (§354) Eine Nachricht nennt den AUSHANG oder das KIND — nie beides.
+ *      Titel, Tag und Ort eines Termins und Titel und Frist einer Abstimmung
+ *      liest jede Familie, die es betrifft; das darf in der E-Mail stehen,
+ *      und dann steht darin kein Kind. Wird ein Kind auf die Liste eines
+ *      Termins gesetzt, steht sein Vorname darin — und dann NICHT, welcher
+ *      Termin es ist: Eine AG kann „Sprachförderung" heißen, und Titel und
+ *      Kind zusammen sagten einem fremden Postfach, welches Kind gefördert
+ *      wird. Die Funktionen sind so geschnitten, dass sie das jeweils andere
+ *      gar nicht entgegennehmen. Die BESCHREIBUNG eines Termins steht in
+ *      keiner Nachricht: Sie ist lang, und was jemand hineinschreibt, hat
+ *      niemand für ein Postfach geschrieben.
  */
+
+import { WIEDERHOLUNG_TEXT, type Wiederholung } from './termine'
 
 export interface Nachricht { titel: string; text: string }
 
@@ -149,5 +163,93 @@ export function nichtErschienenAnGruppe(): Nachricht {
   return {
     titel: 'Ein Kind ist nicht erschienen',
     text: 'In deiner Gruppe ist ein Kind weder da noch abgemeldet. Ein Blick in die Liste.',
+  }
+}
+
+// ─── §354 Termine, Abstimmungen, Teilnehmerlisten ───────────────────────────
+
+const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
+
+/**
+ * „Freitag, 12.06.2026". Gerechnet wird in Weltzeit, weil der Tag als Text
+ * hereinkommt und schon der Tag im Betrieb IST: Mit der Zeitzone des Servers
+ * gerechnet, rutschte er um Mitternacht auf den Vortag.
+ */
+export function tagInWorten(tag: string): string {
+  const [j, m, t] = tag.split('-').map(Number)
+  const wochentag = WOCHENTAGE[new Date(Date.UTC(j, m - 1, t)).getUTCDay()]
+  return `${wochentag}, ${String(t).padStart(2, '0')}.${String(m).padStart(2, '0')}.${j}`
+}
+
+/** „Mia", „Mia und Ben", „Mia, Ben und Lina". */
+export function aufzaehlung(namen: string[]): string {
+  if (namen.length <= 1) return namen[0] ?? ''
+  return `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]}`
+}
+
+export interface Terminzeit {
+  tag: string
+  bisTag: string | null
+  von: string | null
+  bis: string | null
+  wiederholung: string
+}
+
+/**
+ * Wann ein Termin ist, in einer Zeile. `tag` ist das NÄCHSTE Mal, nicht der
+ * erste Tag der Serie: Eine AG, die seit Oktober läuft, begänne sonst in
+ * einer Nachricht vom Dezember „ab Oktober".
+ */
+export function wannInWorten(z: Terminzeit): string {
+  const uhr = z.von ? (z.bis ? `${z.von}–${z.bis} Uhr` : `ab ${z.von} Uhr`) : ''
+  if (z.wiederholung !== 'keine') {
+    const takt = WIEDERHOLUNG_TEXT[z.wiederholung as Wiederholung] ?? ''
+    return [`ab ${tagInWorten(z.tag)}`, takt, uhr].filter(Boolean).join(', ')
+  }
+  const tage = z.bisTag && z.bisTag !== z.tag ? `${tagInWorten(z.tag)} bis ${tagInWorten(z.bisTag)}` : tagInWorten(z.tag)
+  return [tage, uhr].filter(Boolean).join(', ')
+}
+
+/** An die Eltern: Ein Termin ist neu. Ein Aushang — die Funktion bekommt kein Kind (Regel 4). */
+export function neuerTerminAnEltern(
+  einrichtung: string, t: { titel: string; wann: string; ort: string | null },
+): Nachricht {
+  return {
+    titel: `Neuer Termin: ${t.titel}`,
+    text: `${einrichtung} hat einen Termin eingetragen.\n\n`
+      + `${t.titel}\n${t.wann}${t.ort ? `\nOrt: ${t.ort}` : ''}\n\n`
+      + 'Für welches Ihrer Kinder er gilt und was sonst dazu gesagt ist, sehen Sie '
+      + 'nach dem Anmelden unter „Termine".',
+  }
+}
+
+/** An die Eltern: Eine Abstimmung ist neu. Ebenfalls ein Aushang, ohne Kind. */
+export function neueAbstimmungAnEltern(
+  einrichtung: string, a: { titel: string; bisTag: string },
+): Nachricht {
+  return {
+    titel: `Neue Abstimmung: ${a.titel}`,
+    text: `${einrichtung} bittet um Ihre Antwort.\n\n`
+      + `${a.titel}\nAntworten können Sie bis einschließlich ${tagInWorten(a.bisTag)}.\n\n`
+      + 'Die Fragen sehen Sie nach dem Anmelden unter „Abstimmungen" — dort '
+      + 'antworten Sie auch.',
+  }
+}
+
+/**
+ * An die Eltern: Ihr Kind steht auf der Liste eines Termins. Mit dem Vornamen
+ * — und OHNE den Termin: Die Funktion bekommt weder Titel noch Ort (Regel 4).
+ */
+export function teilnahmeAnEltern(
+  einrichtung: string, vornamen: string[], naechsterTag: string, serie: boolean,
+): Nachricht {
+  const wer = aufzaehlung(vornamen)
+  return {
+    titel: `${wer} ${vornamen.length === 1 ? 'ist' : 'sind'} für einen Termin eingetragen`,
+    text: `${einrichtung} hat ${wer} für einen Termin eingetragen, an dem nur `
+      + `ausgewählte Kinder teilnehmen. Er findet ${serie ? 'das nächste Mal ' : ''}am `
+      + `${tagInWorten(naechsterTag)} statt.\n\n`
+      + 'Welcher Termin es ist, sehen Sie nach dem Anmelden unter „Termine". '
+      + 'Stimmt etwas nicht, sprechen Sie bitte die Einrichtung an.',
   }
 }

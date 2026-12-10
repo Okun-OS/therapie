@@ -8,7 +8,7 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 // erzeugten Namen. Siehe `kanonische-basis.ts`.
 const APP_ORIGIN = kanonischeBasis()
 
-interface SendEmailOptions {
+export interface SendEmailOptions {
   ctaLabel?: string
   ctaUrl?: string
   /**
@@ -123,4 +123,78 @@ export async function sendEmail(to: string, subject: string, text: string, optio
       throw new Error(`Der Versanddienst hat die E-Mail abgelehnt: ${ergebnis.error.message}`)
     }
   }
+}
+
+// ─── §354 Dieselbe Nachricht an viele ───────────────────────────────────────
+
+export interface Sammelpost {
+  to: string
+  subject: string
+  text: string
+  options?: SendEmailOptions
+}
+
+/** So viele E-Mails nimmt der Versanddienst in EINEM Aufruf an. */
+export const STAPEL_HOECHSTENS = 100
+
+/** Eine Liste in Stücke von höchstens `groesse` — das letzte ist das kürzere. */
+export function inStapeln<T>(liste: T[], groesse: number): T[][] {
+  const stapel: T[][] = []
+  for (let i = 0; i < liste.length; i += groesse) stapel.push(liste.slice(i, i + groesse))
+  return stapel
+}
+
+/**
+ * Viele E-Mails auf einmal — für die Nachricht an die Eltern eines Hauses.
+ *
+ * WARUM NICHT EINFACH `sendEmail` IN EINER SCHLEIFE: Der Versanddienst lässt
+ * nur wenige Aufrufe je Sekunde zu. Sechzig Aufrufe nebeneinander bekämen
+ * zum größten Teil die Antwort „zu viele Anfragen", und `sendEmail` schreibt
+ * das nur ins Protokoll — die Leitung läse „verschickt", und die halbe Kita
+ * wüsste von nichts. Der Dienst hat dafür einen eigenen Aufruf, der bis zu
+ * hundert E-Mails in einem Stück annimmt; ihn nimmt diese Funktion.
+ *
+ * ZURÜCK KOMMT, WIE VIELE DER DIENST ANGENOMMEN HAT — nicht, wie viele
+ * angekommen sind (das erfährt hier niemand). Eine Adresse, die der Dienst
+ * ablehnt, hält die anderen nicht auf (`permissive`); ein Stapel, der ganz
+ * scheitert, zählt mit null, und die nächsten gehen trotzdem hinaus. Die
+ * Funktion wirft nicht: Was gespeichert ist, bleibt gespeichert, und der
+ * Aufrufer sagt der Leitung, wie viele es waren.
+ *
+ * Ohne Schlüssel (Entwicklung, Prüfungen) steht jede Nachricht im Protokoll
+ * und zählt als angenommen — wie bei `sendEmail`.
+ */
+export async function sendEmails(liste: Sammelpost[]): Promise<number> {
+  const echte = liste.filter(n => !n.to.endsWith('.noch-ohne-adresse.invalid'))
+  if (echte.length === 0) return 0
+  if (!resend) {
+    for (const n of echte) {
+      console.log(`[email:dev] an ${n.to} – "${n.subject}"\n${n.text}${n.options?.ctaUrl ? `\n${n.options.ctaUrl}` : ''}`)
+    }
+    return echte.length
+  }
+  const from = process.env.EMAIL_FROM || 'OKUN Workforce <onboarding@resend.dev>'
+  let angenommen = 0
+  for (const stapel of inStapeln(echte, STAPEL_HOECHSTENS)) {
+    try {
+      const ergebnis = await resend.batch.send(
+        stapel.map(n => ({
+          from, to: n.to, subject: n.subject, text: n.text, html: renderEmailHtml(n.text, n.options ?? {}),
+        })),
+        { batchValidation: 'permissive' },
+      )
+      if (ergebnis.error) {
+        console.error(`[email] Stapel abgelehnt (${stapel.length} E-Mails): ${ergebnis.error.message}`)
+        continue
+      }
+      angenommen += ergebnis.data?.data?.length ?? 0
+      // Ohne Adresse im Protokoll: Die Zeile im Stapel genügt, um nachzusehen.
+      for (const f of ergebnis.data?.errors ?? []) {
+        console.error(`[email] abgelehnt (Stapel, Zeile ${f.index}): ${f.message}`)
+      }
+    } catch (err) {
+      console.error(`[email] Stapel gescheitert (${stapel.length} E-Mails):`, err instanceof Error ? err.message : err)
+    }
+  }
+  return angenommen
 }

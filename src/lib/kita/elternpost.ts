@@ -1,12 +1,16 @@
 import { prisma } from '../prisma'
-import { sendEmail } from '../email'
+import { sendEmail, sendEmails } from '../email'
 import { sendPushToEmployee } from '../push'
 import { gruppeAm } from './tagesliste'
 import { fachkraefteImDienst } from './zugang'
 import {
   eintragungAnEltern, eintragungAnLeitung, bestaetigungAnEltern,
   ruecknahmeAnEltern, ruecknahmeAnLeitung, ruecknahmeAnGruppe,
+  neuerTerminAnEltern, neueAbstimmungAnEltern, teilnahmeAnEltern, wannInWorten,
 } from './elterntexte'
+import { empfaengerliste, type Empfaenger, type Postergebnis } from './elternnachricht'
+import { terminFuerEltern } from './terminedaten'
+import { betrifft } from './abstimmungsdaten'
 
 /**
  * §308 Wer etwas erfährt, wenn sich an den Abholberechtigten eines Kindes
@@ -208,4 +212,136 @@ export async function ruecknahmeMelden(
     ).catch(() => undefined)),
   ])
   return { eltern: eltern.length, leitung: leitung.length, gruppe: gruppe.length }
+}
+
+// ─── §354 Termine, Abstimmungen, Teilnehmerlisten ───────────────────────────
+
+/*
+ * WANN DIESE DREI ÜBERHAUPT LAUFEN
+ *
+ * Nur, wenn die Leitung beim Speichern den Haken gesetzt hat — nie von
+ * selbst. Eine E-Mail lässt sich nicht zurückholen, und wer im August die
+ * dreißig Termine des Jahres einträgt, soll damit nicht jeder Familie dreißig
+ * Nachrichten schicken. Deshalb entscheidet der Mensch, der gerade speichert,
+ * und von Haus aus ist der Haken aus.
+ *
+ * WER SIE BEKOMMT
+ *
+ * Dieselben Konten, die die Sache nach dem Anmelden sehen: bestätigte
+ * Sorgeberechtigte mit Zugang, deren Kind es betrifft. Wen es betrifft,
+ * rechnet dieselbe Regel wie auf der Seite der Eltern — sonst schriebe das
+ * Programm jemandem von etwas, das er dann nicht findet.
+ *
+ * Aufs Telefon geht hier nichts: Mitteilungen aufs Telefon gibt es bisher nur
+ * für Beschäftigte (die Anmeldung eines Geräts hängt an der Person im
+ * Dienstplan). Für Eltern kommt das mit ihrem eigenen Bereich.
+ */
+
+const NIEMAND: Postergebnis = { konten: 0, angenommen: 0 }
+const NICHT_SICHTBAR: Postergebnis = { konten: 0, angenommen: 0, grund: 'nicht_sichtbar' }
+
+/**
+ * Wie die Einrichtung in der Nachricht heißt — derselbe Name wie in der
+ * Einladung zum Zugang (`kontakte/[id]/zugang`), damit Eltern den Absender
+ * wiedererkennen.
+ */
+async function einrichtungsname(customerId: string): Promise<string> {
+  return (await prisma.orgSettings.findUnique({
+    where: { customerId }, select: { organizationName: true },
+  }))?.organizationName
+    || (await prisma.customer.findUnique({ where: { id: customerId }, select: { name: true } }))?.name
+    || 'Ihre Einrichtung'
+}
+
+/** Die Konten zu diesen Kindern — je Konto eine Zeile (siehe `empfaengerliste`). */
+async function empfaengerFuer(
+  customerId: string, kinder: { id: string; vorname: string }[],
+): Promise<Empfaenger[]> {
+  if (kinder.length === 0) return []
+  const kontakte = await prisma.kindKontakt.findMany({
+    where: {
+      customerId, kindId: { in: kinder.map(k => k.id) },
+      sorgeberechtigt: true, status: 'bestaetigt', userId: { not: null },
+    },
+    select: { kindId: true, userId: true },
+  })
+  const ids = Array.from(new Set(kontakte.map(k => k.userId!)))
+  if (ids.length === 0) return []
+  const konten = await prisma.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true } })
+  return empfaengerliste(kinder, kontakte, konten)
+}
+
+/** Ein neuer Termin: an die Eltern der Kinder, die er betrifft. */
+export async function terminMelden(e: {
+  customerId: string; terminId: string; heute: string; basis: string
+}): Promise<Postergebnis> {
+  const sicht = await terminFuerEltern(e.customerId, e.terminId, e.heute)
+  if (!sicht) return NICHT_SICHTBAR
+  const empfaenger = await empfaengerFuer(e.customerId, sicht.kinder)
+  if (empfaenger.length === 0) return NIEMAND
+  const n = neuerTerminAnEltern(await einrichtungsname(e.customerId), {
+    titel: sicht.zeile.titel, wann: wannInWorten(sicht.zeile), ort: sicht.zeile.ort,
+  })
+  const angenommen = await sendEmails(empfaenger.map(x => ({
+    to: x.email, subject: n.titel, text: n.text,
+    options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },
+  })))
+  return { konten: empfaenger.length, angenommen }
+}
+
+/** Eine neue Abstimmung: an die Eltern der Kinder, die sie betrifft. */
+export async function abstimmungMelden(e: {
+  customerId: string; abstimmungId: string; heute: string; basis: string
+}): Promise<Postergebnis> {
+  const a = await prisma.kitaAbstimmung.findFirst({
+    where: { id: e.abstimmungId, customerId: e.customerId },
+    select: { titel: true, locationId: true, unitIds: true, bisTag: true },
+  })
+  if (!a || a.bisTag < e.heute) return NIEMAND
+  const kinder = await prisma.kind.findMany({
+    where: {
+      customerId: e.customerId, locationId: a.locationId,
+      OR: [{ betreuungBis: null }, { betreuungBis: { gte: e.heute } }],
+    },
+    select: { id: true, vorname: true, nachname: true, locationId: true, betreuungVon: true, betreuungBis: true },
+  })
+  const zugehoerig = await prisma.kindGruppe.findMany({
+    where: { kindId: { in: kinder.map(k => k.id) } }, select: { kindId: true, unitId: true, von: true, bis: true },
+  })
+  const empfaenger = await empfaengerFuer(e.customerId, kinder.filter(k => betrifft(a, k, zugehoerig, e.heute)))
+  if (empfaenger.length === 0) return NIEMAND
+  const n = neueAbstimmungAnEltern(await einrichtungsname(e.customerId), { titel: a.titel, bisTag: a.bisTag })
+  const angenommen = await sendEmails(empfaenger.map(x => ({
+    to: x.email, subject: n.titel, text: n.text,
+    options: { ctaUrl: `${e.basis}/eltern/abstimmungen`, ctaLabel: 'Zur Abstimmung' },
+  })))
+  return { konten: empfaenger.length, angenommen }
+}
+
+/**
+ * Kinder sind NEU auf der Liste eines Termins: an ihre Eltern — und nur an
+ * sie. Wer schon daraufstand, bekommt nichts, und wer heruntergenommen
+ * wurde, auch nicht (dass ein Kind NICHT mehr zur AG geht, sagt die
+ * Einrichtung besser selbst).
+ */
+export async function teilnahmeMelden(e: {
+  customerId: string; terminId: string; kindIds: string[]; heute: string; basis: string
+}): Promise<Postergebnis> {
+  if (e.kindIds.length === 0) return NIEMAND
+  const sicht = await terminFuerEltern(e.customerId, e.terminId, e.heute, e.kindIds)
+  if (!sicht) return NICHT_SICHTBAR
+  const empfaenger = await empfaengerFuer(e.customerId, sicht.kinder)
+  if (empfaenger.length === 0) return NIEMAND
+  const einrichtung = await einrichtungsname(e.customerId)
+  const serie = sicht.zeile.wiederholung !== 'keine'
+  const angenommen = await sendEmails(empfaenger.map(x => {
+    // Der früheste Tag unter den EIGENEN Kindern dieses Kontos.
+    const tage = sicht.kinder.filter(k => x.kindIds.includes(k.id)).map(k => k.naechsterTag).sort()
+    const n = teilnahmeAnEltern(einrichtung, x.vornamen, tage[0], serie)
+    return {
+      to: x.email, subject: n.titel, text: n.text,
+      options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },
+    }
+  }))
+  return { konten: empfaenger.length, angenommen }
 }

@@ -117,7 +117,7 @@ export async function teilnahmeLesen(t: TerminKurz, heute: string): Promise<Teil
 export async function teilnahmeSetzen(e: {
   customerId: string; standortIds: string[]; terminId: string; kindIds: string[]; userId: string; heute: string
 }): Promise<
-  | { ok: true; dazu: number; weg: number; jetzt: number }
+  | { ok: true; dazu: number; weg: number; jetzt: number; dazuIds: string[] }
   | { ok: false; status: number; text: string; mehr?: Record<string, unknown> }
 > {
   return prisma.$transaction(async db => {
@@ -165,7 +165,11 @@ export async function teilnahmeSetzen(e: {
     if (weg.length > 0) {
       await db.kindTerminTeilnahme.deleteMany({ where: { terminId: termin.id, kindId: { in: weg } } })
     }
-    return { ok: true as const, dazu: dazu.length, weg: weg.length, jetzt: bisher.length + dazu.length - weg.length }
+    // §354 `dazuIds`: Die Nachricht an die Eltern geht an die, deren Kind NEU auf der Liste steht — nicht an alle.
+    return {
+      ok: true as const, dazu: dazu.length, weg: weg.length, jetzt: bisher.length + dazu.length - weg.length,
+      dazuIds: dazu,
+    }
   })
 }
 

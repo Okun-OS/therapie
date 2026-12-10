@@ -76,6 +76,18 @@ export const TERMIN = {
   spanneHoechstens: 400,
 } as const
 
+/**
+ * §354 So weit voraus zeigen die Listen der Termine, wenn niemand einen
+ * Zeitraum nennt — bei der Leitung, im Team und bei den Eltern.
+ *
+ * Die Zahl stand bis §354 zweimal da, einmal in jeder der beiden Routen. Seit
+ * eine Nachricht an die Eltern sagt „sehen Sie unter Termine", muss sie mit
+ * derselben Zahl rechnen wie die Seite, auf die sie zeigt: Ein Termin, der
+ * weiter voraus liegt, als die Seite zeigt, wäre angekündigt und nicht zu
+ * finden.
+ */
+export const TERMIN_VORAUS_TAGE = 120
+
 /** Der Tag `n` Tage nach `tag` (oder davor, wenn `n` negativ ist). */
 export function tagPlus(tag: string, n: number): string {
   const [j, m, t] = tag.split('-').map(Number)

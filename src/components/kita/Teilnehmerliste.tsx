@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import { postAus, postInWorten, POST_MELDUNG_MS } from '@/lib/kita/elternnachricht'
+import { ElternpostHaken } from './ElternpostHaken'
 
 /**
  * §353 Die Teilnehmerliste eines Termins — der Dialog der Leitung.
@@ -37,7 +39,8 @@ interface Zeile {
 }
 
 interface Daten {
-  termin: { id: string; titel: string }
+  /** §354 `fuerEltern`: Nur dann gibt es den Haken für die E-Mail. */
+  termin: { id: string; titel: string; fuerEltern?: boolean }
   kinder: Zeile[]
 }
 
@@ -54,9 +57,11 @@ export function Teilnehmerliste({ terminId, onSchliessen, onGespeichert }: {
   const [gewaehlt, setGewaehlt] = useState<string[]>([])
   const [fehler, setFehler] = useState('')
   const [sendet, setSendet] = useState(false)
+  // §354 Der Haken „Eltern eine E-Mail schicken" — bei jedem Öffnen wieder aus.
+  const [benachrichtigen, setBenachrichtigen] = useState(false)
 
   const laden = useCallback(async (id: string) => {
-    setD(null); setFehler('')
+    setD(null); setFehler(''); setBenachrichtigen(false)
     try {
       const r = await fetch(`/api/kita/termine/${id}/teilnahme`)
       const rumpf = await r.json().catch(() => ({}))
@@ -77,11 +82,15 @@ export function Teilnehmerliste({ terminId, onSchliessen, onGespeichert }: {
     try {
       const r = await fetch(`/api/kita/termine/${terminId}/teilnahme`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kindIds: gewaehlt }),
+        body: JSON.stringify({
+          kindIds: gewaehlt, ...(benachrichtigen && d?.termin.fuerEltern ? { benachrichtigen: true } : {}),
+        }),
       })
       const rumpf = await r.json().catch(() => ({}))
       if (!r.ok) { setFehler(fehlertext(rumpf, 'Die Liste konnte nicht gespeichert werden.')); return }
-      showToast('Teilnehmerliste gespeichert', 'success')
+      // §354 Was aus der E-Mail geworden ist, steht im selben Satz — auch, wenn niemand eine bekam.
+      const post = postInWorten(postAus(rumpf.nachricht), typeof rumpf.dazu === 'number' ? rumpf.dazu : undefined)
+      showToast(`Teilnehmerliste gespeichert${post.text ? `. ${post.text}` : ''}`, post.gut ? 'success' : 'error', post.text ? POST_MELDUNG_MS : undefined)
       onGespeichert()
     } catch {
       setFehler(fehlertext({ error: 'offline' }, ''))
@@ -159,6 +168,13 @@ export function Teilnehmerliste({ terminId, onSchliessen, onGespeichert }: {
               ))}
             </div>
           </>
+        )}
+        {d?.termin.fuerEltern && (
+          <ElternpostHaken id="teilnahme-benachrichtigen" checked={benachrichtigen} onChange={setBenachrichtigen}
+            titel="Eltern der neu eingetragenen Kinder eine E-Mail schicken">
+            Darin steht der Vorname des Kindes und der nächste Tag — nicht, welcher Termin es ist. Wer schon auf der
+            Liste stand, bekommt nichts.
+          </ElternpostHaken>
         )}
         {fehler && <p className="text-sm text-red-700" role="alert" data-kita="teilnehmerliste-fehler">{fehler}</p>}
         <div className="flex justify-end gap-2 pt-1">

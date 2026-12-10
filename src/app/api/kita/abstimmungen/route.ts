@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
+import { abstimmungMelden } from '@/lib/kita/elternpost'
+import type { Postergebnis } from '@/lib/kita/elternnachricht'
+import { getAppOrigin } from '@/lib/app-url'
 import { requireKita, KITA_LEITUNG } from '@/lib/kita/zugang'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { abstimmungenLesen, abstimmungAnnehmen } from '@/lib/kita/abstimmungsdaten'
@@ -59,6 +62,10 @@ export async function POST(req: NextRequest) {
   if (typeof b.locationId !== 'string' || !k.standortIds.includes(b.locationId)) {
     return fehler('Standort nicht gefunden', 404)
   }
+  // §354 Der Haken „Eltern eine E-Mail schicken". Geprüft, BEVOR etwas gespeichert wird.
+  if (b.benachrichtigen !== undefined && typeof b.benachrichtigen !== 'boolean') {
+    return fehler('„Eltern eine E-Mail schicken" ist ja oder nein.')
+  }
   const { tag: heute } = jetztImBetrieb()
   const a = await abstimmungAnnehmen(prisma, { customerId: k.customerId, locationId: b.locationId, roh: b, heute })
   if (!a.ok) return fehler(a.text, a.status, a.mehr)
@@ -77,5 +84,17 @@ export async function POST(req: NextRequest) {
     action: 'create', entityType: 'KitaAbstimmung', entityId: abstimmung.id,
     customerId: k.customerId, details: { locationId: b.locationId, bisTag: a.wert.bisTag, fragen: a.wert.fragen.length },
   })
-  return NextResponse.json({ id: abstimmung.id }, { status: 201 })
+  // §354 Erst gespeichert, dann geschrieben — wie bei den Terminen; ein Versand, der scheitert, nimmt nichts zurück.
+  let nachricht: Postergebnis | undefined
+  if (b.benachrichtigen === true) {
+    nachricht = await abstimmungMelden({
+      customerId: k.customerId, abstimmungId: abstimmung.id, heute, basis: getAppOrigin(req),
+    }).catch(() => ({ konten: 0, angenommen: 0, gescheitert: true }))
+    await logAudit({
+      userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
+      action: 'notify', entityType: 'KitaAbstimmung', entityId: abstimmung.id,
+      customerId: k.customerId, details: { ...nachricht },
+    })
+  }
+  return NextResponse.json({ id: abstimmung.id, ...(nachricht ? { nachricht } : {}) }, { status: 201 })
 }

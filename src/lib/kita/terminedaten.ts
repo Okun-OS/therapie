@@ -2,7 +2,8 @@ import { prisma } from '../prisma'
 import { gruppeAm } from './tagesliste'
 import { nachnameImText } from './gruppenbuch'
 import {
-  vorkommen, terminBetrifftKind, terminVergleich, terminPruefen, type Terminzeile, type Termineingabe,
+  vorkommen, terminBetrifftKind, terminVergleich, terminPruefen, tagPlus, TERMIN_VORAUS_TAGE,
+  type Terminzeile, type Termineingabe,
 } from './termine'
 import type { ElternSitzung } from './elternzugang'
 
@@ -188,6 +189,62 @@ export async function elterntermine(e: ElternSitzung, von: string, bis: string):
     })
   }
   return ergebnis
+}
+
+/**
+ * §354 Wen ein Termin betrifft — für die Nachricht an die Eltern.
+ *
+ * Gerechnet wird mit DENSELBEN Zeilen und DERSELBEN Regel wie auf der Seite
+ * der Eltern (`elterntermine`): das Fenster, „für Eltern sichtbar", die Tage,
+ * die ausfallen, die Gruppe am Tag, die Liste. Eine eigene Rechnung hier
+ * schriebe über kurz oder lang jemandem von einem Termin, den er unter
+ * „Termine" dann nicht findet — oder umgekehrt.
+ *
+ * `null` heißt: Die Eltern sehen von diesem Termin nichts (er ist nur für das
+ * Team, er liegt weiter voraus als das Fenster, oder jeder Tag darin fällt
+ * aus). Dann bekommt niemand eine Nachricht.
+ *
+ * Je Kind steht dabei, an welchem Tag es der Termin das NÄCHSTE Mal betrifft:
+ * Ein Kind, dessen Betreuung erst im Januar beginnt, geht nicht schon im
+ * Dezember zur AG.
+ */
+export async function terminFuerEltern(
+  customerId: string, terminId: string, heute: string, nurKinder?: string[],
+): Promise<{ zeile: Terminzeile; kinder: { id: string; vorname: string; naechsterTag: string }[] } | null> {
+  const termin = await prisma.kitaTermin.findFirst({
+    where: { id: terminId, customerId }, select: { locationId: true },
+  })
+  if (!termin) return null
+  const zeilen = (await termineLesen({
+    customerId, locationIds: [termin.locationId], von: heute, bis: tagPlus(heute, TERMIN_VORAUS_TAGE),
+    nurFuerEltern: true,
+  }))
+    .filter(z => z.quelle === 'termin' && z.id === terminId && !z.faelltAus)
+    .sort((a, b) => a.tag.localeCompare(b.tag))
+  if (zeilen.length === 0) return null
+
+  const kinder = await prisma.kind.findMany({
+    where: {
+      customerId, locationId: termin.locationId,
+      ...(nurKinder ? { id: { in: nurKinder } } : {}),
+      OR: [{ betreuungBis: null }, { betreuungBis: { gte: heute } }],
+    },
+    select: { id: true, vorname: true, locationId: true, betreuungVon: true, betreuungBis: true },
+  })
+  const [zugehoerig, listen] = await Promise.all([
+    prisma.kindGruppe.findMany({
+      where: { kindId: { in: kinder.map(k => k.id) } }, select: { kindId: true, unitId: true, von: true, bis: true },
+    }),
+    prisma.kindTerminTeilnahme.findMany({ where: { customerId, terminId }, select: { kindId: true } }),
+  ])
+  const aufDerListe = new Set(listen.map(l => l.kindId))
+  const betroffen: { id: string; vorname: string; naechsterTag: string }[] = []
+  for (const k of kinder) {
+    const eigene = zugehoerig.filter(g => g.kindId === k.id)
+    const erste = zeilen.find(z => terminBetrifftKind(z, k, gruppeAm(eigene, z.tag), aufDerListe.has(k.id)))
+    if (erste) betroffen.push({ id: k.id, vorname: k.vorname, naechsterTag: erste.tag })
+  }
+  return { zeile: zeilen[0], kinder: betroffen }
 }
 
 /** Die Nachnamen der Kinder, die in diesem Haus heute betreut werden — für die Rückfrage beim Speichern. */

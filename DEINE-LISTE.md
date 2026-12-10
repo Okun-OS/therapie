@@ -1529,6 +1529,83 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: die Nachricht an die Eltern — fünf Dinge, die ich gesetzt habe, und zwei Fragen
+
+Der letzte Teil von Stufe 7 ist gebaut (§354): Legt die Leitung einen Termin
+oder eine Abstimmung an oder setzt sie Kinder auf die Liste eines Termins,
+kann sie den Eltern dazu eine E-Mail schicken lassen. Konzept: §12.1.11.
+
+**Fünf Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+
+1. **Nur auf einen Haken hin, und der ist von Haus aus aus.** Eine E-Mail
+   lässt sich nicht zurückholen, und wer die Termine eines Jahres am Stück
+   einträgt, soll damit nicht jeder Familie dreißig Nachrichten schicken. Die
+   Leitung setzt den Haken bei jedem Termin neu. Das Gegenmodell wäre „immer,
+   außer man nimmt den Haken heraus" — dann erfahren die Eltern mehr, und die
+   erste Leitung, die dreißig Termine einträgt, verschickt dreißig E-Mails.
+2. **In der Nachricht zu einem Termin stehen Titel, Tag, Uhrzeit und Ort —
+   kein Kind und keine Beschreibung.** Das ist ein Aushang; die Beschreibung
+   steht hinter der Anmeldung.
+3. **Wird ein Kind auf eine Liste gesetzt (die AG), steht sein Vorname in der
+   Nachricht — aber NICHT, welcher Termin es ist.** Eine AG kann
+   „Sprachförderung" heißen, und Titel und Kind zusammen sagten einem
+   fremden Postfach, welches Kind gefördert wird. Die Eltern sehen es nach
+   einem Klick. Wenn dir das zu vorsichtig ist: Der Titel ließe sich
+   hineinnehmen, es ist eine Zeile.
+4. **Wer von einer Liste heruntergenommen wird, bekommt nichts.** Dass ein
+   Kind nicht mehr zur AG geht, sagt die Einrichtung besser selbst.
+5. **Gespeichert wird nur, an wie viele Konten es ging — nie an welche.**
+   Sonst überlebte im Protokoll, welches Kind auf einer Liste stand, nachdem
+   die Liste gelöscht ist.
+
+**Zwei Fragen an dich (oder an den ersten Träger):**
+
+1. **Soll das Programm den Eltern schreiben, wenn ein Termin ausfällt oder
+   verlegt wird?** Das ist nicht gebaut — und es ist die Nachricht, die
+   Eltern am ehesten brauchen („die AG fällt heute aus"). Ich habe es nicht
+   einfach mitgebaut, weil dort die Fragen andere sind: wem (allen, die ihn
+   sahen), wie oft (jede Änderung der Uhrzeit?), und ob das ohne Haken
+   geschehen soll.
+2. **Reicht die E-Mail, bis es den Eltern-Bereich auf dem Telefon gibt?**
+   Aufs Telefon geht bisher nichts — Mitteilungen dorthin gibt es nur für
+   Beschäftigte. Für Eltern kommt das mit Stufe 8; dafür braucht es Firebase
+   (steht weiter oben in dieser Liste).
+
+**Was du wissen solltest:** Der Weg zum Versanddienst ist hier nicht
+ausprobiert — es gibt in meiner Umgebung keinen Schlüssel, und ich dürfte
+auch niemandem wirklich schreiben. Geprüft ist, wer die Nachricht bekommt
+und was darin steht, und was das Programm mit den Antworten des Dienstes
+tut (gegen einen Platzhalter). **Bevor eine Kita den Haken das erste Mal
+setzt, schick dir bitte selbst eine:** einen Termin in einem Haus anlegen,
+in dem du ein Eltern-Konto hast, Haken setzen, und nachsehen, ob die E-Mail
+ankommt und wie sie aussieht.
+
+Nicht gebaut: eine Nachricht bei Änderung oder Absage (Frage 1); nichts aufs
+Telefon (Frage 2); kein Abbestellen je Konto; keine gesammelte Nachricht
+einmal am Tag; kein Nachholen, wenn der Haken beim Anlegen fehlte.
+
+### 🟢 Das wirst du sehen: Die Meldungen nach dem Speichern stehen jetzt oben rechts — im ganzen Programm
+
+Nichts zu tun, nur damit du dich nicht wunderst (gefunden und behoben mit
+§354, am 10.12.):
+
+- **Was war:** Die kleine grüne oder rote Meldung nach einem Handgriff
+  („Gespeichert", „Termin angelegt", „Das hat nicht geklappt …") stand seit
+  Juni nicht oben rechts, wo sie hingehört, sondern am **Ende der Seite**. Auf
+  jeder Seite, die länger ist als der Bildschirm, hat sie also niemand
+  gesehen — und ihr Kreuz zum Schließen ließ sich nicht anklicken. Das galt
+  überall, nicht nur in der Kita-Edition, und es war auch im Netz so.
+- **Was jetzt ist:** Sie steht oben rechts über der Kopfzeile, auf dem
+  Telefon von Rand zu Rand, bleibt vier Sekunden (ein Satz zur E-Mail an die
+  Eltern zwölf) und lässt sich wegklicken.
+- **Warum das ein halbes Jahr niemand gemerkt hat:** Nichts wird rot, wenn
+  eine Gestaltungsangabe fehlt, und meine Prüfungen suchten die Meldung im
+  Aufbau der Seite — dort stand sie ja. Aufgefallen ist es an einem Bild, auf
+  dem sie fehlte. Die Prüfung fragt jetzt, ob sie wirklich zu sehen ist.
+- **Worauf du achten könntest:** Vier Sekunden lang verdeckt sie oben rechts
+  die Glocke und dein Kürzel. Wenn dich das stört, sag es — sie ließe sich
+  auch unter die Kopfzeile setzen.
+
 ### 🟢 Kita-Edition: wer an einem Termin teilnimmt (die AG) — sechs Dinge, die ich gesetzt habe, und eine Frage
 
 Der fünfte Teil von Stufe 7 ist gebaut (§353):
@@ -1571,8 +1648,8 @@ Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
    braucht die Liste von der Leitung. Dafür müsste am Termin stehen, wer ihn
    leitet; das ist nicht gebaut.
 
-Nicht gebaut: ob ein Kind in der AG ankam (keine Anwesenheit dort); eine
-Nachricht an die Eltern — das ist der Rest von Stufe 7 (§354).
+Nicht gebaut: ob ein Kind in der AG ankam (keine Anwesenheit dort). Die
+Nachricht an die Eltern kam mit §354 — der Eintrag darüber.
 
 ### 🟢 Kita-Edition: der feste Heimweg und die Geburtstage — sechs Dinge, die ich gesetzt habe, und zwei Fragen
 
@@ -1626,9 +1703,8 @@ Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
    lange?** Dieselbe Sorge von der anderen Seite. Die unterschriebene
    Erklärung liegt beim Träger; ob das reicht, weiß ein Träger besser als ich.
 
-Nicht gebaut: eine Nachricht an die Eltern — das ist der Rest von Stufe 7
-(§354). Wer an einem Termin teilnimmt (die AG am Dienstag), ist seit §353
-gebaut — der Eintrag darüber.
+Wer an einem Termin teilnimmt (die AG am Dienstag), ist seit §353 gebaut,
+die Nachricht an die Eltern seit §354 — die Einträge darüber.
 
 ### 🟢 Kita-Edition: die Abstimmungen — sechs Dinge, die ich gesetzt habe
 

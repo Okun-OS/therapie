@@ -5,6 +5,14 @@ const config: Config = {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    // §354 Auch `src/lib` — dort liegt die Meldung nach dem Speichern (`toast-context.tsx`). Vorher fehlte diese
+    // Zeile, und was NUR dort an Klassen stand, kam nie im Stylesheet an: `top-4` und `pointer-events-auto`. Die
+    // Meldung stand deshalb seit Juni 2026 nicht oben rechts, sondern am ENDE der Seite — auf jeder Seite, die
+    // länger ist als das Fenster, also unter dem sichtbaren Bereich —, und ihr Kreuz ließ sich nicht anklicken.
+    // Aufgefallen an einem Bild: `pruefungen/browser/kita-elternpost.mjs` maß die Meldung „im Fenster" (gefragt
+    // war nur links, rechts, oben — nicht unten), auf dem Bild fehlte sie.
+    // Wächter: `src/lib/__tests__/tailwind-inhalt.test.ts`.
+    './src/lib/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
     extend: {
