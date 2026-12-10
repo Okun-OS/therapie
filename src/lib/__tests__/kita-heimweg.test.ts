@@ -325,10 +325,18 @@ describe('Wächter: Heimweg und Geburtstage', () => {
     const quelle = lies('src/app/api/kita/kinder/[id]/heimweg/route.ts')
     const sperre = quelle.indexOf('await aktenfelderSperren(db, k.customerId)')
     const kind = quelle.indexOf('await db.kind.findUnique(')
-    const schreiben = quelle.indexOf('await db.kindHeimweg.create(')
+    /*
+     * §356 Hier stand `await db.kindHeimweg.create(`. Das Schreiben liegt
+     * jetzt in `heimwegSchreiben` (auch die Übernahme einer Erklärung der
+     * Eltern geht dort hindurch) — geprüft wird deshalb der AUFRUF, und dass
+     * die Route daneben keinen eigenen Weg in die Tabelle hat.
+     */
+    const schreiben = quelle.indexOf('await heimwegSchreiben(db, {')
     expect(sperre).toBeGreaterThan(0)
     expect(kind).toBeGreaterThan(sperre)
     expect(schreiben).toBeGreaterThan(kind)
+    expect(quelle).not.toContain('db.kindHeimweg.')
+    expect(lies('src/lib/kita/erklaerungsdaten.ts')).toContain('await db.kindHeimweg.create(')
   })
 
   it('die Gruppenliste rechnet „jetzt" vom Stand des Servers aus weiter — und ruft dafür nichts ab', () => {

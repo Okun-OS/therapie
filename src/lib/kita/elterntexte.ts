@@ -253,3 +253,81 @@ export function teilnahmeAnEltern(
       + 'Stimmt etwas nicht, sprechen Sie bitte die Einrichtung an.',
   }
 }
+
+// ── §356 Die Erklärung zum Heimweg ───────────────────────────────────────────
+
+/*
+ *   5. (§356) Eine Nachricht über den Heimweg nennt KEINEN TAG UND KEINE
+ *      UHRZEIT. „Mia geht montags um 15:00 allein" sagte einem fremden
+ *      Postfach, wann ein Kind ohne Begleitung unterwegs ist. In der
+ *      Nachricht steht deshalb nur, DASS etwas erklärt, übernommen oder
+ *      abgelehnt wurde — was, steht hinter der Anmeldung. Die Funktionen
+ *      nehmen die Woche gar nicht entgegen. Auch der Satz, mit dem die
+ *      Einrichtung ablehnt, steht in keiner Nachricht: Ihn hat niemand für
+ *      ein Postfach geschrieben.
+ */
+
+const BEI_DEN_KINDERN = 'Was erklärt wurde, sehen Sie nach dem Anmelden unter „Meine Kinder".'
+
+/**
+ * An die ANDEREN Sorgeberechtigten: Für das Kind wurde der Heimweg neu
+ * erklärt. `sofort`: Ein „geht allein" ist damit schon entfallen.
+ */
+export function erklaerungAnEltern(vorname: string, sofort: boolean): Nachricht {
+  return {
+    titel: `Der feste Heimweg für ${vorname} wurde neu erklärt`,
+    text: `Für ${vorname} wurde der feste Heimweg neu erklärt. Die Erklärung gilt erst, wenn die Einrichtung `
+      + 'sie übernommen hat.'
+      + (sofort ? ` Ab sofort gilt aber an mindestens einem Tag nicht mehr, dass ${vorname} allein geht.` : '')
+      + `\n\n${BEI_DEN_KINDERN}`,
+  }
+}
+
+/** An die Leitung: Eine Erklärung wartet. Ohne Namen (Regel 3). */
+export function erklaerungAnLeitung(sofort: boolean): Nachricht {
+  return {
+    titel: 'Eine Erklärung zum Heimweg wartet',
+    text: 'Sorgeberechtigte haben für ein Kind den festen Heimweg neu erklärt. Die Erklärung wartet darauf, '
+      + 'dass Sie sie übernehmen oder ablehnen.'
+      + (sofort
+        ? ' Ein „geht allein" ist damit schon entfallen — das gilt sofort; die Gruppe im Dienst hat einen '
+          + 'Hinweis bekommen.'
+        : ''),
+  }
+}
+
+/** Aufs Telefon der Gruppe im Dienst: Ein „geht allein" gilt nicht mehr. Ohne Namen, mit „du". */
+export function heimwegEntfaelltAnGruppe(): Nachricht {
+  return {
+    titel: 'Ein „geht allein" gilt nicht mehr',
+    text: 'In deiner Gruppe haben Eltern zurückgenommen, dass ein Kind allein geht. Bitte die Liste neu öffnen.',
+  }
+}
+
+/**
+ * An alle Sorgeberechtigten: Die Einrichtung hat entschieden.
+ *
+ * `sofort`: Mit dem Einreichen war schon ein „geht allein" entfallen. Dann
+ * stimmt nach einer Ablehnung „es gilt weiter, was bisher galt" nicht — das
+ * Entfallene kommt mit der Ablehnung nicht zurück, und genau das müssen die
+ * Eltern lesen, sonst rechnen sie am Montag mit einem Kind, das allein kommt.
+ */
+export function entscheidungAnEltern(
+  vorname: string, aktion: 'uebernehmen' | 'ablehnen', sofort: boolean,
+): Nachricht {
+  return aktion === 'uebernehmen'
+    ? {
+      titel: `Der feste Heimweg für ${vorname} gilt jetzt`,
+      text: `Die Einrichtung hat die Erklärung zum Heimweg für ${vorname} übernommen. Sie gilt ab jetzt so, `
+        + `wie sie eingereicht wurde.\n\n${BEI_DEN_KINDERN}`,
+    }
+    : {
+      titel: `Die Erklärung zum Heimweg für ${vorname} wurde nicht übernommen`,
+      text: `Die Einrichtung hat die Erklärung zum Heimweg für ${vorname} nicht übernommen. `
+        + (sofort
+          ? 'Was mit dem Einreichen sofort entfallen ist („geht allein"), bleibt entfallen; im Übrigen gilt weiter, '
+            + 'was vorher galt. '
+          : 'Es gilt weiter, was bisher galt. ')
+        + 'Warum, steht nach dem Anmelden bei der Erklärung unter „Meine Kinder".',
+    }
+}

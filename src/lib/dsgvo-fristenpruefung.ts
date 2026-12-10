@@ -485,7 +485,45 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'unterschriebene Erklärung der Sorgeberechtigten in den Unterlagen des '
       + 'Trägers aufbewahrt — und wie lange (mögliche Ansprüche aus der '
       + 'Aufsichtspflicht: Regelverjährung drei Jahre, §195 BGB)? Genügt das, '
-      + 'oder soll das Programm frühere Fassungen aufheben?',
+      + 'oder soll das Programm frühere Fassungen aufheben? (Seit §356 hebt es '
+      + 'auf, was Eltern im Elternbereich erklärt haben — siehe die Erklärungen '
+      + 'zum Heimweg. Für das, was die Leitung von einem Zettel überträgt, '
+      + 'bleibt die Frage.)',
+  },
+  {
+    /*
+     * §356 Die Erklärungen der Eltern zum Heimweg. „Klären", weil die Frist
+     * GESETZT ist: Keine Vorschrift nennt eine, und ob der Nachweis so lange
+     * gebraucht wird wie die namentliche Anwesenheit, kürzer (Verjährung)
+     * oder gar nicht über das Ende der Betreuung hinaus, entscheidet der
+     * Träger. Gesetzt wurde die LÄNGERE Frist — eine zu kurze lässt sich
+     * nicht zurücknehmen: Was gelöscht ist, belegt nichts mehr.
+     */
+    id: 'kind_erklaerungen',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Eine übernommene Erklärung belegt, dass '
+      + 'ein Kind allein gehen durfte; sie bleibt, solange die namentliche '
+      + 'Anwesenheit aufbewahrt wird, die sie erklärt (dort steht, wann das '
+      + 'Kind ging), und wird mit den Stammdaten gelöscht. Eine Erklärung, die '
+      + 'nie übernommen wurde (abgelehnt, zurückgezogen, ersetzt), war nie '
+      + 'Grundlage von etwas und bleibt die eingestellte Protokollfrist, in '
+      + 'der Voreinstellung 90 Tage. Eine, über die bis zum Ende der Betreuung '
+      + 'nicht entschieden wurde, wird mit diesem gelöscht (Art. 5 Abs. 1 '
+      + 'lit. e DSGVO).',
+    frage:
+      'Unterschrieben wird mit dem getippten Namen und dem Kennwort des '
+      + 'Eltern-Zugangs — nicht mit einer handschriftlichen oder qualifizierten '
+      + 'elektronischen Unterschrift. Fragen an den Träger und dessen '
+      + 'Datenschutzbeauftragten: (1) Genügt diese Form für die Erklärung, dass '
+      + 'ein Kind allein gehen darf, oder verlangt der Träger (Satzung, '
+      + 'Betreuungsvertrag, Versicherer) Schriftform auf Papier? (2) Wie lange '
+      + 'soll eine übernommene Erklärung nach dem Ende der Betreuung bleiben — '
+      + 'so lange wie die Anwesenheiten (so ist es gesetzt), nur bis zur '
+      + 'Regelverjährung möglicher Ansprüche aus der Aufsichtspflicht (drei '
+      + 'Jahre, §§195, 199 BGB), oder gar nicht? (3) Im Hinweis eines Tages '
+      + 'können Namen Dritter stehen („mit der großen Schwester"); sie bleiben '
+      + 'so lange wie die Erklärung.',
   },
   {
     id: 'kind_zugriffe',

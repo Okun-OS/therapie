@@ -162,7 +162,9 @@ describe('Vollständigkeit des Katalogs', () => {
       // war diese Prüfung rot, solange das Modell nur im Schema stand.
       // §353 `KindTerminTeilnahme`: wer auf der Liste eines Termins steht —
       // ebenso rot, bis es im Katalog der Kinder stand.
-      'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung', 'KindTerminTeilnahme',
+      // §356 `KindErklaerung`: was Eltern zum Heimweg erklärt haben — dasselbe
+      // noch einmal: rot, solange das Modell nur im Schema stand.
+      'KindErklaerung', 'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung', 'KindTerminTeilnahme',
     ])
   })
 

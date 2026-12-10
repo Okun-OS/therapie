@@ -3158,6 +3158,53 @@ model KindHeimweg {
   @@index([customerId])
 }
 
+/// §356 Was Sorgeberechtigte im Elternbereich ERKLAERT haben — unter ihrem
+/// Namen, mit ihrem Kennwort bestaetigt.
+///
+/// Zuerst fuer den festen Heimweg: Die Eltern reichen die Woche ein, die
+/// Einrichtung uebernimmt sie in die Akte (`KindHeimweg`) oder lehnt mit
+/// einem Satz ab. Die Erklaerung ist der NACHWEIS, die Zeilen in
+/// `KindHeimweg` sind, was gilt — deshalb zwei Tabellen: Die eine wird
+/// ueberschrieben, die andere nie.
+///
+/// Keine Verknuepfung zum Kind im Schema, wie bei `KindHeimweg`: Das
+/// Loeschkonzept nennt jedes Modell beim Namen und raeumt es selbst ab.
+model KindErklaerung {
+  id                     String    @id @default(cuid())
+  customerId             String
+  kindId                 String
+  /// heimweg
+  art                    String
+  /// Was erklaert wurde — beim Heimweg die Woche als JSON. Verschluesselt:
+  /// Im Hinweis eines Tages stehen Namen Dritter.
+  inhaltVerschluesselt   String
+  /// Der Satz, wie er ueber dem Namen stand. Der Server schreibt ihn, nicht
+  /// die Seite — unterschrieben ist, was hier steht.
+  wortlautVerschluesselt String
+  /// Der Name, wie er darunter getippt wurde.
+  nameVerschluesselt     String
+  /// Womit unterschrieben wurde: name_kennwort
+  unterschrift           String
+  /// Das Konto, das erklaert hat. Kein Fremdschluessel: Das Konto geht mit
+  /// dem letzten Kind des Zugangs, der Nachweis bleibt, solange er gebraucht
+  /// wird — der Name steht deshalb in der Zeile selbst.
+  userId                 String
+  /// eingereicht | uebernommen | abgelehnt | zurueckgezogen | ersetzt
+  status                 String    @default("eingereicht")
+  /// Wochentage, an denen „allein" schon mit dem Einreichen entfiel — die
+  /// sichere Richtung wartet nicht auf die Einrichtung.
+  sofortEntfallen        Int[]     @default([])
+  entschiedenVon         String?
+  /// Seit wann sie nicht mehr offen ist.
+  erledigtAm             DateTime?
+  /// Der Satz der Einrichtung beim Ablehnen.
+  grundVerschluesselt    String?
+  createdAt              DateTime  @default(now())
+
+  @@index([kindId, art, status])
+  @@index([customerId, status])
+}
+
 /// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
 /// Notfallkontakt — oder mehreres davon.
 ///

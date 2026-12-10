@@ -7,6 +7,7 @@ import {
   eintragungAnEltern, eintragungAnLeitung, bestaetigungAnEltern,
   ruecknahmeAnEltern, ruecknahmeAnLeitung, ruecknahmeAnGruppe,
   neuerTerminAnEltern, neueAbstimmungAnEltern, teilnahmeAnEltern, wannInWorten,
+  erklaerungAnEltern, erklaerungAnLeitung, heimwegEntfaelltAnGruppe, entscheidungAnEltern,
 } from './elterntexte'
 import { empfaengerliste, type Empfaenger, type Postergebnis } from './elternnachricht'
 import { terminFuerEltern } from './terminedaten'
@@ -212,6 +213,67 @@ export async function ruecknahmeMelden(
     ).catch(() => undefined)),
   ])
   return { eltern: eltern.length, leitung: leitung.length, gruppe: gruppe.length }
+}
+
+// ─── §356 Die Erklärung zum Heimweg ─────────────────────────────────────────
+
+/**
+ * Eltern haben den Heimweg neu erklärt — den anderen Sorgeberechtigten und
+ * der Leitung Bescheid geben. Ist damit ein „geht allein" SOFORT entfallen,
+ * erfährt es auch die Gruppe im Dienst, aufs Telefon: Ihre Liste kann seit
+ * einer Stunde offen sein, und darin stünde das Kind noch als eines, das
+ * gleich allein geht.
+ *
+ * Scheitert eine Zustellung, scheitert nicht die Erklärung — sie steht in der
+ * Datenbank, und die Zeile in `KindHeimweg` ist schon weg.
+ */
+export async function erklaerungMelden(
+  kind: Kindangabe, e: { vonUserId: string; sofort: boolean; basis: string; tag: string },
+): Promise<{ eltern: number; leitung: number; gruppe: number }> {
+  const [eltern, leitung] = await Promise.all([
+    sorgeberechtigteKonten(kind.id, e.vonUserId),
+    leitungKonten(kind.customerId, kind.locationId),
+  ])
+  let gruppe: string[] = []
+  if (e.sofort) {
+    const zugehoerig = await prisma.kindGruppe.findMany({
+      where: { kindId: kind.id }, select: { unitId: true, von: true, bis: true },
+    })
+    const unitId = gruppeAm(zugehoerig, e.tag)
+    if (unitId) gruppe = await fachkraefteImDienst(kind.locationId, unitId).catch(() => [])
+  }
+  const anEltern = erklaerungAnEltern(kind.vorname, e.sofort)
+  const anLeitung = erklaerungAnLeitung(e.sofort)
+  const anGruppe = heimwegEntfaelltAnGruppe()
+  await Promise.all([
+    ...gruppe.map(employeeId => sendPushToEmployee(employeeId, {
+      title: anGruppe.titel, body: anGruppe.text, url: '/employee/gruppe',
+    }).catch(() => undefined)),
+    ...eltern.map(k => sendEmail(
+      k.email, anEltern.titel, anEltern.text, { ctaUrl: `${e.basis}/eltern`, ctaLabel: 'Ansehen' },
+    ).catch(() => undefined)),
+    ...leitung.map(k => sendEmail(
+      k.email, anLeitung.titel, anLeitung.text,
+      { ctaUrl: `${e.basis}${leitungsseite(k.role)}`, ctaLabel: 'Zur Kinderakte' },
+    ).catch(() => undefined)),
+  ])
+  return { eltern: eltern.length, leitung: leitung.length, gruppe: gruppe.length }
+}
+
+/**
+ * Die Einrichtung hat entschieden — ALLE Sorgeberechtigten mit Zugang
+ * erfahren es, nicht nur, wer eingereicht hat: Was für das Kind gilt, geht
+ * beide an.
+ */
+export async function entscheidungMelden(
+  kind: Kindangabe, aktion: 'uebernehmen' | 'ablehnen', sofort: boolean, basis: string,
+): Promise<number> {
+  const eltern = await sorgeberechtigteKonten(kind.id)
+  const n = entscheidungAnEltern(kind.vorname, aktion, sofort)
+  await Promise.all(eltern.map(k => sendEmail(
+    k.email, n.titel, n.text, { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
+  ).catch(() => undefined)))
+  return eltern.length
 }
 
 // ─── §354 Termine, Abstimmungen, Teilnehmerlisten ───────────────────────────

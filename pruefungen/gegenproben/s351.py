@@ -8,9 +8,15 @@ nicht gefunden. Die Kennung steht in `STAND.md`; sie bleibt.
 Drei Runden: `hw` an den Modultests und Wächtern, `am` an den Schnittstellen, `hwb` im Browser. `am` und `hwb`
 brauchen den laufenden Server; beide Prüfungen räumen beim Start Heimweg-Zeilen ohne Kind weg — `A10` hinterlässt
 eine, und in der ersten Runde war danach jede weitere Probe an der Ausgangslage rot statt an ihrer Stelle.
+
+§356 Der Heimweg wird seither an EINER Stelle geschrieben (`heimwegSchreiben` in `erklaerungsdaten.ts`), weil auch
+die übernommene Erklärung der Eltern ihn schreibt. `A03` und `A15` zeigten bis dahin auf die Schnittstelle der Akte
+und griffen nach dem Umzug ins Leere (0 Treffer); `A10` nannte die Zeile, die auf das Löschen des Heimwegs folgte —
+dort steht jetzt das Löschen der Erklärungen. Alle drei sind nachgezogen und neu gefahren.
 """
 
 R = 'src/app/api/kita/kinder/[id]/heimweg/route.ts'
+SCHREIBER = 'src/lib/kita/erklaerungsdaten.ts'
 H = 'src/lib/kita/heimweg.ts'
 GB = 'src/lib/kita/geburtstag.ts'
 KD = 'src/lib/kita/kinderdaten.ts'
@@ -61,8 +67,8 @@ AM = [
    [('import { requireKita, kindHolen, KITA_LEITUNG } from', 'import { requireKita, kindHolen, KITA_LEITUNG, KITA_TEAM } from'), ('requireKita(req, KITA_LEITUNG)', 'requireKita(req, KITA_TEAM)')]),  # soll: Die Fachkraft und die Eltern dürfen es nicht
   ('A02 Schnittstelle: nimmt nach dem Ende der Betreuung noch an', R,
    [('if (jetzt.betreuungBis && jetzt.betreuungBis < heute) {', "if (jetzt.betreuungBis && jetzt.betreuungBis < '0000-00-00') {")]),  # soll: Janas Betreuung endete gestern
-  ('A03 Schnittstelle: schreibt auch unveränderte Zeilen neu', R,
-   [('      if (gleich) continue\n      await db.kindHeimweg.delete(', '      await db.kindHeimweg.delete('), ('      if (gleich) continue\n      await db.kindHeimweg.create(', '      await db.kindHeimweg.create(')]),  # soll: Was sich nicht geändert hat, bleibt liegen | gemeldet werden zwei Änderungen
+  ('A03 Schnittstelle: schreibt auch unveränderte Zeilen neu', SCHREIBER,
+   [('    if (gleich) continue\n    await db.kindHeimweg.delete(', '    await db.kindHeimweg.delete('), ('    if (gleich) continue\n    await db.kindHeimweg.create(', '    await db.kindHeimweg.create(')]),  # soll: Was sich nicht geändert hat, bleibt liegen | gemeldet werden zwei Änderungen
   ('A04 Protokoll: enthält die Werte statt der Tage', R,
    [('details: { heimweg: { geaendert: ergebnis.geaendert, entfernt: ergebnis.entfernt } },', 'details: { heimweg: p.woche },')]),  # soll: Im Protokoll steht, WELCHE Tage
   ('A05 Protokoll: schreibt auch, wenn sich nichts geändert hat', R,
@@ -76,7 +82,7 @@ AM = [
   ('A09 Täglicher Lauf: löscht den Heimweg nach dem Ende der Betreuung nicht', LK,
    [('      bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({\n        where: { kindId: { in: beendetIds } },\n      })).count\n', '')]),  # soll: Der tägliche Lauf löscht seinen Heimweg
   ('A10 Restlos entfernen: lässt den Heimweg des Kindes liegen', LK,
-   [('    await db.kindHeimweg.deleteMany({ where: { kindId } })\n    await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })', '    await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })')]),  # soll: nach dem Entfernen ist auch er weg
+   [('    await db.kindHeimweg.deleteMany({ where: { kindId } })\n    await db.kindErklaerung.deleteMany({ where: { kindId } })', '    await db.kindErklaerung.deleteMany({ where: { kindId } })')]),  # soll: nach dem Entfernen ist auch er weg
   ('A11 Übersicht: dreißig Tage Geburtstage statt vierzehn', UE,
    [('const GEBURTSTAGE_LEITUNG_TAGE = 14', 'const GEBURTSTAGE_LEITUNG_TAGE = 30')]),  # soll: vierzehn Tage voraus
   ('A12 Auskunft: ein Feld mehr (wer eingetragen hat)', LK,
@@ -85,7 +91,7 @@ AM = [
    [('      geburtstag: geburtstagAm(kind.geburtsdatum, tag),', '      geburtstag: geburtstagAm(kind.geburtsdatum, tag), geburtsdatum: kind.geburtsdatum,')]),  # soll: In der ganzen Antwort steht kein Geburtsdatum
   ('A14 Übersicht: Kinder ohne Gruppe als ganzer Datensatz (mit Geburtsdatum)', UE,
    [('  }).map(x => ({ id: x.id, vorname: x.vorname, nachname: x.nachname, locationId: x.locationId }))', '  })')]),  # soll: Otto hat keine Gruppe
-  ('A15 Schnittstelle: speichert den Hinweis unverschlüsselt', R,
+  ('A15 Schnittstelle: speichert den Hinweis unverschlüsselt', SCHREIBER,
    [('hinweisVerschluesselt: kitaVerschluesselnOderNull(neu.hinweis),', 'hinweisVerschluesselt: neu.hinweis,')]),  # soll: der Hinweis liegt verschlüsselt
 ]
 

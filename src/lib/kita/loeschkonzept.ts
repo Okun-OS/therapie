@@ -51,6 +51,8 @@ import { aktenfelderSperren } from './aktenfelderdaten'
 import { TERMIN } from './termine'
 import { ABSTIMMUNG, antwortAus, antwortInWorten } from './abstimmung'
 import { abstimmungenSperren, fragenAus } from './abstimmungsdaten'
+import { erklaerungInWorten, statusInWorten, wocheAusInhalt } from './erklaerung'
+import { WOCHENTAG_NAMEN } from './heimweg'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -164,6 +166,41 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'niemanden mehr los — der Zweck entfällt am selben Tag, wie bei den Hinweisen für die Gruppe. '
       + 'Aufzubewahren ist davon nichts: Was an einem Tag wirklich geschah (wann das Kind ging, wer es '
       + 'abgeholt hat), steht bei der Anwesenheit und folgt deren Frist.',
+  },
+  {
+    id: 'erklaerungen',
+    bezeichnung: 'Erklärungen zum Heimweg',
+    beschreibung: 'Was Sie im Elternbereich zum festen Heimweg erklärt haben: die Woche, der Satz, unter den Sie '
+      + 'Ihren Namen gesetzt haben, Ihr Name und der Zeitpunkt — und was die Einrichtung daraus gemacht hat: '
+      + 'übernommen, oder mit einem Satz abgelehnt.',
+    /*
+     * §356 DREI FRISTEN, WEIL ES DREI VERSCHIEDENE DINGE SIND
+     *
+     *   übernommen       der Nachweis, auf den sich die Einrichtung stützt,
+     *                    wenn sie ein Kind allein gehen lässt. Bei §351 lag
+     *                    er auf Papier beim Träger, und das Programm musste
+     *                    nichts aufbewahren. Jetzt IST das Programm die
+     *                    Ablage — löschte es den Nachweis mit dem Ende der
+     *                    Betreuung, gäbe es ihn nirgends mehr. Er bleibt
+     *                    deshalb so lange wie das, was er belegt: die
+     *                    namentliche Anwesenheit („ging um 15:02 allein").
+     *   nie übernommen   war nie die Grundlage von etwas.
+     *   noch offen       kann nach dem Ende der Betreuung nicht mehr
+     *                    übernommen werden.
+     */
+    modelle: ['KindErklaerung'],
+    behandlung: 'loeschen',
+    wann: 'Eine Erklärung, die die Einrichtung übernommen hat: zusammen mit den Stammdaten Ihres Kindes — sobald '
+      + 'keine namentlichen Anwesenheiten mehr aufzubewahren sind. Eine, die nicht übernommen wurde (abgelehnt, '
+      + 'zurückgezogen oder durch eine neuere ersetzt): nach der eingestellten Protokollfrist (Voreinstellung '
+      + '90 Tage). Eine, über die bis zum Ende der Betreuung nicht entschieden wurde: mit dem Ende der Betreuung.',
+    begruendung:
+      'Eine übernommene Erklärung belegt, dass Ihr Kind allein gehen durfte. Solange mit Namen aufbewahrt wird, '
+      + 'wann es gegangen ist, muss sich auch belegen lassen, dass Sie es so erklärt hatten — der Zettel, der '
+      + 'sonst beim Träger läge, liegt hier. Was nie übernommen wurde, war nie die Grundlage von etwas: Es '
+      + 'bleibt nur so lange, wie sich nachvollziehen lassen soll, was eingereicht und entschieden wurde. Eine '
+      + 'Pflicht, Erklärungen aufzubewahren, gibt es nicht — die Fristen sind gesetzt, nicht aus einem Gesetz '
+      + 'hergeleitet.',
   },
   {
     id: 'zugriffe',
@@ -368,6 +405,8 @@ export interface Aufraeumbericht {
   aktenwerteGeloescht: number
   /** §351 Feste Heimwege von Kindern, deren Betreuung geendet hat. */
   heimwegeGeloescht: number
+  /** §356 Erklärungen der Eltern — auf allen drei Wegen zusammen (offen am Ende der Betreuung, nie übernommen nach der Protokollfrist, übernommen mit dem Kind). */
+  erklaerungenGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
   hinweiseGeloescht: number
@@ -453,7 +492,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, erklaerungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
@@ -587,6 +626,11 @@ export async function kitaAufraeumen(
       bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({
         where: { kindId: { in: beendetIds } },
       })).count
+      // §356 Worüber bis hierher nicht entschieden wurde, kann nicht mehr übernommen werden — die Schnittstelle
+      // lehnt es nach dem Ende der Betreuung ab. NUR die offenen: Die übernommenen sind der Nachweis und bleiben.
+      bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({
+        where: { kindId: { in: beendetIds }, status: 'eingereicht' },
+      })).count
       // §353 Und die Listen der Termine: Wer nicht mehr betreut wird, nimmt an keiner AG mehr teil.
       bericht.teilnahmenGeloescht = (await db.kindTerminTeilnahme.deleteMany({
         where: { kindId: { in: beendetIds } },
@@ -620,6 +664,8 @@ export async function kitaAufraeumen(
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
         await db.kindAktenwert.deleteMany({ where: { kindId: kind.id } })
         await db.kindHeimweg.deleteMany({ where: { kindId: kind.id } })
+        // §356 Mit der letzten namentlichen Anwesenheit gibt es nichts mehr, was eine Erklärung belegen müsste.
+        bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({ where: { kindId: kind.id } })).count
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
@@ -640,6 +686,22 @@ export async function kitaAufraeumen(
     // 7 ── §309 Die Meldungen „nicht erschienen" nach derselben Frist.
     bericht.meldungenGeloescht = (await db.kindMeldung.deleteMany({
       where: { customerId, datum: { lt: protokollTag } },
+    })).count
+
+    /*
+     * 7a ── §356 Erklärungen, die nie übernommen wurden, nach derselben Frist
+     * — gezählt ab dem Augenblick, seit dem sie nicht mehr offen sind.
+     *
+     * Die drei Stände stehen hier AUSGESCHRIEBEN und nicht als „alles außer
+     * übernommen": Käme ein vierter Stand dazu, fiele er sonst von selbst
+     * unter die kurze Frist — und wäre er ein Nachweis, wäre er nach drei
+     * Monaten weg, ohne dass es jemand entschieden hätte.
+     */
+    bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({
+      where: {
+        customerId, status: { in: ['abgelehnt', 'zurueckgezogen', 'ersetzt'] },
+        erledigtAm: { lt: protokollGrenze },
+      },
     })).count
 
     /*
@@ -795,6 +857,7 @@ export async function kindRestlosEntfernen(
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kindAktenwert.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
+    await db.kindErklaerung.deleteMany({ where: { kindId } })
     await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })
     await db.kindTerminTeilnahme.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
@@ -885,6 +948,32 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       wochentag: z.wochentag, um: z.um, art: z.art,
       hinweis: kitaEntschluesseln(z.hinweisVerschluesselt), eingetragenAm: z.createdAt,
     }))
+  },
+  /*
+   * §356 Die Erklärungen der Eltern — im Klartext, mit dem Satz, unter dem der Name steht. Der Stand in
+   * Worten; das Konto, das erklärt hat, als Name (er steht in der Zeile), nicht als Kennung.
+   */
+  KindErklaerung: async id => {
+    const zeilen = await prisma.kindErklaerung.findMany({
+      where: { kindId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    })
+    return zeilen.map(z => {
+      const woche = wocheAusInhalt(kitaEntschluesseln(z.inhaltVerschluesselt))
+      return {
+        eingereichtAm: z.createdAt,
+        erklaertVon: kitaEntschluesseln(z.nameVerschluesselt),
+        unterschrift: z.unterschrift === 'name_kennwort' ? 'Name und Kennwort' : z.unterschrift,
+        wortlaut: kitaEntschluesseln(z.wortlautVerschluesselt),
+        erklaert: erklaerungInWorten(woche),
+        hinweise: (woche ?? []).filter(h => h.hinweis)
+          .map(h => `${WOCHENTAG_NAMEN[h.wochentag - 1]}: ${h.hinweis}`).join(' · ') || null,
+        sofortEntfallen: z.sofortEntfallen.length > 0
+          ? [...z.sofortEntfallen].sort((a, b) => a - b).map(w => WOCHENTAG_NAMEN[w - 1]).join(', ') : null,
+        stand: statusInWorten(z.status),
+        seit: z.erledigtAm,
+        grund: kitaEntschluesseln(z.grundVerschluesselt),
+      }
+    })
   },
   /*
    * §328 Die weiteren Angaben — unter dem Namen, den der Träger dem Feld gegeben hat, und bei einer besonders
@@ -1207,6 +1296,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // §328 Die weiteren Angaben der Akte — die Einträge und die Felder selbst.
     entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
     entfernt.KindHeimweg = (await db.kindHeimweg.deleteMany({ where: { customerId } })).count
+    entfernt.KindErklaerung = (await db.kindErklaerung.deleteMany({ where: { customerId } })).count
     entfernt.KitaAktenfeld = (await db.kitaAktenfeld.deleteMany({ where: { customerId } })).count
     entfernt.KitaZugriff = (await db.kitaZugriff.deleteMany({ where: { customerId } })).count
     entfernt.KitaGruppenbestaetigung = (await db.kitaGruppenbestaetigung.deleteMany({
@@ -1276,4 +1366,5 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
+  'KindErklaerung',
 ] as const

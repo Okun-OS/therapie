@@ -2406,6 +2406,132 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
 - **Kein zweiter Versand.** Wer den Haken beim Anlegen nicht gesetzt hat,
   kann die Nachricht nicht nachholen.
 
+### 12.1.12 Eltern erklären den Heimweg selbst — die Unterschrift, die Übernahme, und die eine Ausnahme
+
+*Gebaut mit §356 (der Serverteil). Der erste Teil von Stufe 8; die Seiten für
+Eltern und Leitung folgen mit §357.*
+
+**Was es ist.** Bisher trägt die Leitung den festen Heimweg in die Akte ein —
+nach einem Zettel der Eltern. Jetzt können Sorgeberechtigte die Woche selbst
+erklären (an welchem Tag das Kind um wie viel Uhr allein geht oder abgeholt
+wird), und die Einrichtung übernimmt die Erklärung oder lehnt sie ab.
+
+**Zwei Tabellen, eine Wahrheit.** Was gilt, steht weiter in `KindHeimweg`:
+Daraus liest die Gruppe, und keine Stelle, die liest, hat sich geändert. Was
+erklärt wurde, steht in `KindErklaerung` — der Beleg. Eine Erklärung ist nie
+selbst der Heimweg; sie wird es erst, wenn jemand in der Einrichtung sie
+übernimmt. Ihre Stände: eingereicht, übernommen, abgelehnt, zurückgezogen,
+ersetzt.
+
+**Womit unterschrieben wird.** Mit dem eigenen Namen, getippt, und dem
+Kennwort, noch einmal. Der Name muss der sein, unter dem die Einrichtung
+dieses Konto beim Kind führt (Groß, Klein und Lücken zählen nicht) — die Mutter
+kann nicht mit dem Namen des Vaters unterschreiben. Den Satz, unter dem der
+Name steht, schreibt der SERVER aus der erklärten Woche, nicht die Seite:
+Sonst ließe sich unter einem harmlosen Satz etwas anderes einreichen.
+Gespeichert werden der getippte Name, der Satz und die Woche (alle drei
+verschlüsselt), das Konto, der Zeitpunkt und die Art der Unterschrift
+(`name_kennwort` — damit später eine andere Art dazukommen kann). Das ist
+KEINE gezeichnete Unterschrift und keine qualifizierte elektronische Signatur.
+Ob es einem Träger genügt, wo Land, Satzung oder Versicherung Schriftform
+verlangen, ist nicht geprüft (§12.2, Punkt 6).
+
+**Die Regeln stehen vor dem Kennwort.** Erst wird gefragt, ob das Kind zum
+Konto gehört, ob die Woche gültig ist und ob der Name stimmt — dann das
+Kennwort. Ein Tippfehler in der Uhrzeit kostet so keinen der zehn Versuche,
+nach denen ein Konto für eine Viertelstunde gesperrt ist. Das Kennwort prüft
+dieselbe Stelle wie beim Eintragen einer Abholperson (§308): eine Stelle,
+eine Zählung.
+
+**Einreichen ist nicht Eintragen — mit EINER Ausnahme.** Eine Erklärung ändert
+die Akte nicht. Die Ausnahme geht nur in die sichere Richtung: Steht in der
+Akte an einem Tag „geht allein" und erklären die Eltern diesen Tag nicht mehr
+als „allein", ist die Zeile mit dem Einreichen weg, und die Gruppe im Dienst
+bekommt einen Hinweis aufs Telefon (ist niemand im Dienst, bekommt ihn
+niemand — die Liste zeigt das Kind am nächsten Morgen ohne den Vermerk). Der
+Grund: Ein Kind, das nicht mehr allein gehen soll, darf nicht deshalb noch
+losgeschickt werden, weil die Leitung im Urlaub ist. Alles andere wartet —
+eine andere Uhrzeit für „allein", ein „wird abgeholt", das wegfällt, ein
+neues „allein". Das steht in dem Satz, den die Eltern unterschreiben.
+
+**Was „sofort" heißt — und was nicht.** Sofort heißt: auf dem Server, und auf
+jeder Liste, die von da an geladen wird. Eine Liste, die schon offen auf
+einem Bildschirm steht, erfährt es erst beim nächsten Laden — wenn das
+Telefon wieder aufgeweckt wird, nach jeder eigenen Buchung, über „Liste neu
+laden". Von selbst lädt sie nicht nach: Jedes Laden steht im
+Zugriffsprotokoll, und ein Takt von zwanzig Sekunden füllte es mit Einträgen,
+die nichts sagen. Deshalb der Hinweis aufs Telefon — er bittet genau darum.
+Wer keine Mitteilungen eingeschaltet hat und die Liste ununterbrochen offen
+hält, sieht so lange den alten Stand. Für ein Gerät, das die Liste den ganzen
+Tag zeigt (das Gruppen-Tablet, Stufe 9), reicht das nicht: Dort braucht es
+eine Abfrage „hat sich etwas geändert?", die kein Kind nennt und nichts
+protokolliert (§359). Gebaut ist sie nicht.
+
+**Zurückziehen bringt nichts zurück.** Wer eingereicht hat, kann die offene
+Erklärung zurückziehen — ohne Kennwort, denn es nimmt nur etwas Eigenes
+zurück, das noch nicht gilt. Ein „allein", das mit dem Einreichen entfallen
+ist, kommt damit NICHT wieder: Dass ein Kind allein gehen darf, entsteht nur
+durch Erklären und Übernehmen, nie durch ein Zurück.
+
+**Wer entscheidet.** Leitung und Träger des Hauses, nicht die Fachkraft.
+Übernehmen heißt: Genau die erklärte Woche wird der Heimweg — über dieselbe
+Stelle, die auch die Akte schreibt (`heimwegSchreiben`; es gibt nur diese
+eine), eingetragen unter dem Konto, das übernimmt. Ablehnen verlangt einen
+Satz an die Eltern. Übernommen wird nur, wenn das erklärende Konto in diesem
+Augenblick noch als bestätigt sorgeberechtigt in der Akte steht; sonst bleibt
+das Ablehnen. Nach dem Ende der Betreuung wird nichts mehr übernommen.
+
+**Eine offene je Kind.** Reicht jemand eine neue ein, ist die offene ersetzt —
+auch wenn sie vom anderen Elternteil stammt. Die Einrichtung hat so nie zwei
+offene Erklärungen vor sich, die sich widersprechen; dass es zwei gab, steht
+im Verlauf.
+
+**Nicht beliebig viele.** Fünf Erklärungen je Kind in 24 Stunden. Die Grenze
+gilt NICHT, wenn mit dem Einreichen ein „allein" entfällt: Eine Bremse darf
+die sichere Richtung nicht sperren — ein Elternteil könnte sonst die fünf
+verbrauchen, damit der andere nichts mehr zurücknehmen kann.
+
+**Wer was erfährt.** Beim Einreichen die anderen Sorgeberechtigten des Kindes
+und die Leitung des Hauses, per E-Mail; die Gruppe im Dienst nur, wenn etwas
+sofort entfallen ist. Nach der Entscheidung alle Sorgeberechtigten. In keiner
+Nachricht steht ein Wochentag, eine Uhrzeit oder der Grund einer Ablehnung
+(eine E-Mail liegt in einem fremden Postfach) — nur, dass es etwas zu lesen
+gibt, und ob schon etwas gilt. War mit dem Einreichen ein „allein" entfallen,
+sagt auch die Ablehnung nicht „es gilt weiter, was bisher galt". Wer
+zurückzieht, benachrichtigt niemanden.
+
+**Wer was sieht.** Eltern die Erklärungen zu ihren Kindern, mit dem Vermerk
+„von mir" — nie die Kennung eines Kontos. Die Leitung eine Liste der offenen
+über ihre Häuser, ohne Inhalt (im Zugriffsprotokoll als „Übersicht"); den
+Inhalt nur mit dem Kind (im Zugriffsprotokoll als geöffnete Akte). Im
+Protokoll der Änderungen steht, dass erklärt, übernommen oder abgelehnt wurde
+und welche Tage sich geändert haben — nie die Woche, nie der Name, nie der
+Satz.
+
+**Wie lange es bleibt.** Gesetzt, nicht aus einem Gesetz hergeleitet (§12.2,
+Punkt 7). Übernommene Erklärungen bleiben, solange die Stammdaten des Kindes
+bleiben — also solange es eine namentliche Anwesenheit gibt, zu der jemand
+fragen könnte, ob das Kind an dem Tag allein gehen durfte. Nie Übernommenes
+(abgelehnt, zurückgezogen, ersetzt) geht nach der Protokollfrist des Trägers
+(90 Tage, wenn nichts anderes eingestellt ist), gerechnet ab dem Tag, an dem
+es erledigt war. Offenes geht mit dem Ende der Betreuung. In der Auskunft zu
+einem Kind steht jede Erklärung in Worten.
+
+**Was nicht gebaut ist.**
+
+- **Die Seiten** (§357). Dorthin gehört: dass die Leitung vor dem Übernehmen
+  sieht, was sich gegenüber der Akte von heute ändert — und dass sichtbar
+  wird, wenn zwei Sorgeberechtigte kurz nacheinander Verschiedenes erklärt
+  haben.
+- **Ein „gültig ab".** Eine Erklärung gilt, sobald sie übernommen ist.
+- **Eine Erklärung für einen einzelnen Tag** („heute ausnahmsweise"). Das ist
+  die Meldung der Eltern für den Tag, nicht der feste Heimweg.
+- **Eine gezeichnete Unterschrift, ein Ausdruck der Erklärung.**
+- **Ein Knopf „sofort alles zurücknehmen" ohne Kennwort.** Die Erklärung mit
+  leerer Woche tut dasselbe, mit Unterschrift.
+- **Einwilligungen** (Fotos, Ausflüge). Sie kommen als eigene Art von
+  Erklärung; die Tabelle ist dafür angelegt (`art`).
+
 ### 12.2 Offen geblieben
 
 1. **Darf die „Kind nicht erschienen"-Meldung an die Eltern abschaltbar
@@ -2425,7 +2551,23 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
 5. **Braucht der feste Heimweg eine Geschichte?** (§12.1.9) Heute gilt, was
    dasteht; was vorher galt, ist nach dem Speichern weg. Die unterschriebene
    Erklärung liegt beim Träger. Reicht das — oder soll das Programm frühere
-   Fassungen behalten, und wie lange?
+   Fassungen behalten, und wie lange? *Seit §356 zum Teil beantwortet:* Was
+   Eltern im Programm erklärt haben und was die Einrichtung davon übernommen
+   hat, bleibt als Erklärung liegen (§12.1.12). Was die Leitung von Hand in
+   der Akte ändert, hat weiter keine Geschichte.
+6. **Genügt der getippte Name mit Kennwort als Unterschrift?** (§12.1.12)
+   Ob ein Träger für „darf allein nach Hause gehen" Papier mit Unterschrift
+   braucht — nach Landesrecht, Satzung oder den Bedingungen seiner
+   Versicherung —, ist nicht geprüft. Die Erklärung im Programm belegt,
+   welches Konto wann was erklärt hat; mehr nicht.
+7. **Wie lange bleiben übernommene Erklärungen?** (§12.1.12) Gesetzt ist: so
+   lange wie die Stammdaten des Kindes. Kürzer (eine feste Zeit nach dem Ende
+   der Betreuung) und länger (bis Ansprüche nach einem Unfall verjährt sind)
+   lassen sich beide begründen. Im Fristenverzeichnis steht es als „zu
+   klären".
+8. **Namen Dritter in den Hinweisen zu einem Tag** („mit der großen
+   Schwester"). Sie bleiben so lange wie die Erklärung. Soll das Programm
+   vor dem Einreichen darauf hinweisen?
 
 ### 12.3 Aufgaben, die vor dem ersten Modell erledigt sein müssen
 

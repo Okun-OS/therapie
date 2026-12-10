@@ -3,8 +3,8 @@ import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
 import { requireKita, kindHolen, KITA_LEITUNG } from '@/lib/kita/zugang'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
-import { kitaEntschluesseln, kitaVerschluesselnOderNull } from '@/lib/kita/kinderschluessel'
 import { aktenfelderSperren } from '@/lib/kita/aktenfelderdaten'
+import { heimwegSchreiben } from '@/lib/kita/erklaerungsdaten'
 import { heimwegPruefen } from '@/lib/kita/heimweg'
 
 export const dynamic = 'force-dynamic'
@@ -64,31 +64,12 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
       }
     }
 
-    const bisher = await db.kindHeimweg.findMany({ where: { kindId: kind.id } })
-    const geaendert: number[] = []
-    const entfernt: number[] = []
-    for (const alt of bisher) {
-      const neu = p.woche.find(h => h.wochentag === alt.wochentag)
-      const gleich = !!neu && neu.um === alt.um && neu.art === alt.art
-        && neu.hinweis === kitaEntschluesseln(alt.hinweisVerschluesselt)
-      if (gleich) continue
-      await db.kindHeimweg.delete({ where: { id: alt.id } })
-      if (!neu) entfernt.push(alt.wochentag)
-    }
-    for (const neu of p.woche) {
-      const alt = bisher.find(h => h.wochentag === neu.wochentag)
-      const gleich = !!alt && neu.um === alt.um && neu.art === alt.art
-        && neu.hinweis === kitaEntschluesseln(alt.hinweisVerschluesselt)
-      if (gleich) continue
-      await db.kindHeimweg.create({
-        data: {
-          customerId: k.customerId, kindId: kind.id, wochentag: neu.wochentag, um: neu.um, art: neu.art,
-          hinweisVerschluesselt: kitaVerschluesselnOderNull(neu.hinweis),
-          eingetragenVon: k.session.userId,
-        },
-      })
-      geaendert.push(neu.wochentag)
-    }
+    // §356 Das Schreiben selbst stand bis hierher an dieser Stelle. Seit die
+    // Einrichtung auch eine Erklärung der Eltern übernehmen kann, gibt es
+    // einen zweiten Weg dorthin — beide gehen durch `heimwegSchreiben`.
+    const { geaendert, entfernt } = await heimwegSchreiben(db, {
+      customerId: k.customerId, kindId: kind.id, woche: p.woche, userId: k.session.userId,
+    })
     return { ok: true as const, geaendert, entfernt }
   })
   if (!ergebnis.ok) return NextResponse.json(ergebnis.rumpf, { status: ergebnis.status })

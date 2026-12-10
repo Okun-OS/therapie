@@ -694,6 +694,33 @@ const KINDER_ZWECKE: Record<string, {
       'Die Sorgeberechtigten des Kindes in ihrer App (nur lesend)',
     ],
   },
+  /*
+   * §356 Die Erklärungen der Eltern zum Heimweg. Bis hierher lag der Nachweis
+   * auf Papier beim Träger; reichen die Eltern im Elternbereich ein, liegt er
+   * hier. Zwei Zwecke, deshalb zwei Grundlagen: das Einreichen und Übernehmen
+   * gehört zur Betreuung, das AUFBEWAHREN danach dient dem Nachweis. Ob die
+   * zweite Grundlage trägt und wie lange, ist eine Frage an den Träger — sie
+   * steht in `dsgvo-fristenpruefung.ts`.
+   */
+  erklaerungen: {
+    zweck:
+      'Sorgeberechtigte erklären der Einrichtung, an welchen Wochentagen ihr '
+      + 'Kind zu welcher Uhrzeit allein nach Hause geht oder abgeholt wird; '
+      + 'die Einrichtung übernimmt die Erklärung oder lehnt sie ab. Danach: '
+      + 'nachweisen können, was erklärt wurde, von wem und wann.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag: die Übergabe am Ende '
+      + 'der Betreuungszeit gehört zur Betreuung). Für das Aufbewahren einer '
+      + 'übernommenen Erklärung Art. 6 Abs. 1 lit. f DSGVO (berechtigtes '
+      + 'Interesse der Einrichtung, belegen zu können, dass ein Kind allein '
+      + 'gehen durfte)',
+    betroffene: 'Betreute Kinder und ihre Sorgeberechtigten; im Hinweis eines Tages genannte Dritte',
+    empfaenger: [
+      'Die Leitung der Einrichtung',
+      'Die Sorgeberechtigten des Kindes in ihrer App — auch die Erklärung '
+        + 'des jeweils anderen',
+    ],
+  },
   gruppenbuch: {
     zweck:
       'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '

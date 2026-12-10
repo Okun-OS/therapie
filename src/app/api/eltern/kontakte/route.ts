@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
-import { verifyPassword } from '@/lib/auth'
 import { getAppOrigin } from '@/lib/app-url'
-import {
-  kennungAus, pruefeSperre, zaehleFehlversuch, versucheLoeschen,
-  alteVersucheWegraeumen,
-} from '@/lib/anmeldeschutz-db'
 import { requireEltern } from '@/lib/kita/elternzugang'
+import { kennwortBestaetigen } from '@/lib/kita/elternkennwort'
 import { kitaVerschluesseln, kitaVerschluesselnOderNull } from '@/lib/kita/kinderschluessel'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { elternKontaktPruefen, HOECHSTENS_WARTEND } from '@/lib/kita/kontakt'
@@ -80,47 +76,14 @@ export async function POST(req: NextRequest) {
   // Erst jetzt: Eine Eingabe, die ohnehin nicht gespeichert würde, soll
   // keinen Versuch kosten. Was die Prüfung oben verrät, ist nichts
   // Geheimes — es sind die Regeln für eine Vollmacht.
-  const passwort = typeof b.passwort === 'string' ? b.passwort : ''
-  if (!passwort) {
-    return fehler('Bitte bestätigen Sie die Eintragung mit Ihrem Kennwort.', 400, {
-      code: 'KENNWORT_FEHLT',
-    })
-  }
-
-  // Erst die Sperre, dann der teure Vergleich — wie bei der Anmeldung.
-  // Dieselbe Kennung wie dort: Fehlversuche hier und dort zählen zusammen,
-  // sonst wäre diese Stelle der Ort, an dem sich das Kennwort ungestört
-  // durchprobieren ließe.
-  const kennung = kennungAus(e.session.email, req.headers)
-  const sperre = await pruefeSperre(kennung)
-  if (sperre.gesperrt) {
-    return NextResponse.json(
-      { error: sperre.meldung, gesperrtBis: sperre.bis?.toISOString() },
-      {
-        status: 429,
-        headers: sperre.bis
-          ? {
-            'Retry-After': String(Math.max(1, Math.ceil(
-              (sperre.bis.getTime() - Date.now()) / 1000))),
-          }
-          : {},
-      },
-    )
-  }
-  const konto = await prisma.user.findUnique({
-    where: { id: e.session.userId }, select: { passwordHash: true },
+  // §356 Der Ablauf (Sperre, Vergleich, Zählen, Protokoll) stand bis hierher
+  // an dieser Stelle; seit es mit der Erklärung zum Heimweg eine zweite gibt,
+  // die ihn braucht, liegt er in `kennwortBestaetigen` — unverändert.
+  const abgewiesen = await kennwortBestaetigen(req, e, b.passwort, {
+    entityType: 'KindKontakt', wo: 'Abholperson eintragen',
+    bitte: 'Bitte bestätigen Sie die Eintragung mit Ihrem Kennwort.',
   })
-  if (!konto || !(await verifyPassword(passwort, konto.passwordHash))) {
-    await zaehleFehlversuch(kennung)
-    alteVersucheWegraeumen().catch(() => undefined)
-    await logAudit({
-      userId: e.session.userId, userEmail: e.session.email, userRole: e.session.role,
-      action: 'login_failed', entityType: 'KindKontakt',
-      customerId: e.customerId, details: { wo: 'Abholperson eintragen' },
-    })
-    return fehler('Das Kennwort stimmt nicht.', 401, { code: 'KENNWORT_FALSCH' })
-  }
-  await versucheLoeschen(kennung)
+  if (abgewiesen) return abgewiesen
 
   // ── Nicht beliebig viele ───────────────────────────────────────────────
   const wartend = await prisma.kindKontakt.groupBy({

@@ -34,8 +34,8 @@ unverständlichen Fehlern abzubrechen.
 einen Fehler in den Quelltext, lässt die zugehörige Prüfung laufen und stellt
 die Zeile zurück. Die Runden stehen in `pruefungen/gegenproben/` (bisher
 `s342.py`: `ea`, `lh`, `d26`, `d27`, `d29`, `lvh`, `lhb` — `s351.py`:
-`hw`, `am`, `hwb` — `s353.py`: `tn`, `an`, `tnb` — und `s354.py`: `epm`,
-`ao`, `epb`); `laeufer.py muster`
+`hw`, `am`, `hwb` — `s353.py`: `tn`, `an`, `tnb` — `s354.py`: `epm`,
+`ao`, `epb` — und `s356.py`: `erm`, `ap`); `laeufer.py muster`
 prüft, ob jedes Muster noch genau eine Stelle trifft. Die Runden an der
 Schnittstelle und im Browser brauchen den Entwicklungsserver (`npm run dev`),
 weil der Quelltext sich während des Laufs ändert. Solange eine Runde läuft:
@@ -65,7 +65,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-3981 Checks in 86 Prüfungen — gegen eine frische Datenbank, so wie auf
+4086 Checks in 87 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -127,6 +127,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `am-kita-heimweg.mjs` | §351 Die Kita-Edition, Stufe 7 (vierter Teil) — der feste Heimweg und die Geburtstage, der Serverteil (48 Checks). In EIGENEN Häusern (zwei), mit eigenen Gruppen, zwölf Kindern und Konten (eine Leitung je Haus, eine Fachkraft, zwei Elternkonten — angelegt NACH dem täglichen Aufräumen). **Wer einträgt:** die Leitung für ihr Haus und der Träger; Fachkraft und Eltern bekommen 403, die Leitung des Nachbarhauses und der fremde Träger 404, ohne Anmeldung 401. **Was angenommen wird:** eine Woche auf einmal — abgelehnt mit dem Tag im Satz, was keine Woche ist (ein Wochentag, den es nicht gibt, ein doppelter Tag, eine Uhrzeit, die keine ist, eine unbekannte Art, 121 Zeichen Hinweis); als Gegenprobe gehen genau 120 Zeichen. **Die ganze Woche:** Ein Tag, der nicht mitkommt, gilt nicht mehr; was sich nicht geändert hat, bleibt DIESELBE Zeile (Tag der Eintragung, Name); dieselbe Woche noch einmal ändert nichts und steht nicht im Protokoll; im Protokoll stehen die Tage, nicht die Werte; der Hinweis liegt verschlüsselt. **Sechs Speichervorgänge im selben Augenblick** mit zwei verschiedenen Wochen: kein 500, und am Ende steht EINE der beiden Wochen ganz da. **Die Liste der Gruppe** nennt nur den Eintrag von HEUTE (als Menge geprüft: genau diese Kinder) und `mitHeimweg` erst, wenn der Träger einen führt; Geburtstage sieben Tage voraus (der achte nicht, die andere Gruppe nicht) — und in der ganzen Antwort kein Geburtsdatum. **Kein Riegel:** Ein Kind ohne Eintrag lässt sich als allein gegangen buchen wie eines mit. **Die Übersicht der Leitung:** vierzehn Tage (der fünfzehnte nicht), in der Reihenfolge der Tage, je Haus; die Kinder ohne Gruppe mit GENAU vier Feldern — seit die Übersicht das Geburtsdatum mitliest, gäbe ein durchgereichter Datensatz es heraus (beim Gegenlesen bemerkt, bevor etwas eingecheckt war); die Fachkraft bekommt die Übersicht nicht. **Akte, Eltern, Auskunft:** die Woche in der Akte; Eltern sehen GENAU ihr Kind; die Auskunft hat einen Abschnitt „Der feste Heimweg" mit GENAU fünf Feldern, in Worten. **Löschen:** nach dem Ende der Betreuung 409; der tägliche Lauf löscht den Heimweg eines beendeten Kindes und meldet genau diesen einen, die der betreuten Kinder bleiben; mit einem irrtümlich angelegten Kind geht er mit; die leere Woche nimmt alles zurück. **Edition aus:** alles 403, nichts verändert. **Beim Start** räumt die Prüfung Heimweg-Zeilen OHNE Kind weg und sagt es — nur dort, nicht am Ende: Sie blieben sonst nach einem roten Lauf liegen und machten jeden weiteren an der Ausgangslage rot (so geschehen in der Runde der Gegenproben). **Was sie nicht prüft:** dass sich ohne die Sperre tatsächlich eine halbe Woche herstellen ließe (dass sie genommen wird, hält ein Wächter am Quelltext fest); das Entfernen eines ganzen Trägers. Gegenproben: `gegenproben/s351.py`, Runde `am` |
 | `an-kita-teilnahme.mjs` | §353 Die Kita-Edition, Stufe 7 (fünfter Teil) — wer an einem Termin teilnimmt (die AG), der Serverteil (57 Checks). In EIGENEN Häusern (zwei), mit eigenen Gruppen, Kindern und Konten (eine Leitung je Haus, eine Fachkraft, zwei Elternkonten — angelegt NACH dem täglichen Aufräumen), dazu ein Kind eines fremden Trägers. **Wer die Liste führt:** Leitung und Träger; Fachkraft und Eltern 403, ohne Anmeldung 401, Nachbarhaus, fremder Träger und Unbekanntes 404 — nichts geschrieben, nichts herausgegeben, und keiner der Versuche steht als Öffnen im Protokoll. Das Öffnen der Leitung steht genau einmal im Zugriffsprotokoll. Ein Termin für alle führt keine Liste (409, lesen wie setzen). **Die Liste setzen:** die ganze auf einmal; dieselbe Liste noch einmal ändert keine Zeile (dieselben Zeilen, derselbe Tag der Eintragung) und steht nicht als Änderung im Protokoll (nachgezogen mit der Gegenprobe N20); wer heruntergenommen wird, geht — die Zeilen der anderen gehören weiter dem, der sie eingetragen hat. Abgewiesen: das Kind des Nachbarhauses und das des fremden Trägers (beide 404, dieselbe Antwort, kein Name), ein Kind ohne Betreuung an einem Tag des Termins (400, mit dem Namen), Unsinn (400). **Zwei Fenster zugleich:** beide 200, und auf der Liste steht EINE der beiden, keine Mischung. Im Protokoll der Änderungen stehen Zahlen, keine Namen. **Die Liste der Termine** nennt Leitung und Fachkraft dieselbe ZAHL — und in keiner Antwort ein Kind. **Eltern** sehen GENAU, was ihr Kind betrifft: die AG, auf deren Liste es steht (auch die für eine andere Gruppe gedachte), nicht die fürs ganze Haus, auf der es nicht steht, nie den Termin „nur Team"; keine Zahl, kein anderes Kind; von der Liste genommen, ist der Termin weg. **Die Tagesliste der Gruppe:** an den Kindern der Liste der Termin von HEUTE (Titel, Uhrzeit, Ort) — nicht der in drei Tagen, nicht der für alle, nicht der ausgefallene Tag; das abgemeldete Kind behält die Angabe (die Oberfläche zählt es, statt es zu nennen). **Der Termin ändert sich:** Eine Änderung ohne das Feld lässt die Liste stehen; ausdrücklich „alle" löscht GENAU diese Liste; eine AG mit leerer Liste betrifft niemanden; mit dem Termin geht seine Liste. **Auskunft und Löschen:** ein Abschnitt „Teilnahme an Terminen" mit GENAU fünf Feldern, in Worten; der tägliche Lauf nimmt ein Kind nach dem Ende der Betreuung von der Liste und meldet genau diese Zeile; ein restlos entferntes Kind nimmt seine Zeile mit; ein Termin jenseits der Frist geht MIT seiner Liste, die laufende AG bleibt. **Edition aus:** 403, nichts verändert. **Beim Start** räumt die Prüfung Zeilen OHNE Kind oder OHNE Termin weg und sagt es — nur dort, nicht am Ende (wie `am-kita-heimweg.mjs`). **Was sie nicht prüft:** dass sich ohne die Sperre tatsächlich eine gemischte Liste herstellen ließe (dass sie genommen wird, hält ein Wächter am Quelltext fest); das Entfernen eines ganzen Trägers (ebenso ein Wächter). Gegenproben: `gegenproben/s353.py`, Runde `an` |
 | `ao-kita-elternpost.mjs` | §354 Die Kita-Edition, Stufe 7 (Rest) — die Nachricht an die Eltern, der Serverteil (65 Checks). In EIGENEN Häusern (zwei), mit eigenen Gruppen, neun Kindern und acht Eltern-Konten — je Bedingung eines, an dem sie hängt: bestätigt und sorgeberechtigt (drei), **kein Zugang**, **Kontakt unbestätigt**, **darf nur abholen**, **Betreuung beendet**, **anderes Haus**, **anderer Träger**. **Ohne den Haken** geht nichts hinaus (weggelassen und ausdrücklich `false`), und im Protokoll steht kein Versand. **Ein Haken, der keiner ist** (`"ja"`, `1`, `null`, eine Liste): 400, und es ist nichts entstanden. **Widersprüche** lehnt die Schnittstelle ab, bevor sie speichert: Haken und „nur fürs Team", Haken und Teilnehmerliste beim Anlegen. **Wer eine bekommt:** für das ganze Haus drei Konten (ein Konto mit zwei Kindern EINE Nachricht), und JEDE Ausschlussbedingung einzeln umgestellt und zurückgestellt — die Zahl geht um genau eins hinauf und wieder hinunter. **Je Gruppe** die Konten dieser Gruppe; **die Gruppe AM TAG des Termins** zählt (ein Kind, das morgen wechselt). **Was die Eltern nicht sehen, wird nicht angekündigt:** der letzte Tag des Fensters (120 Tage) ja, einen Tag weiter niemand — mit dem Grund `nicht_sichtbar`; eine Serie, die schon läuft, ja; ein Termin von gestern nein. **Abstimmung:** ganzes Haus, eine Gruppe, mit und ohne Haken. **Teilnehmerliste:** geschrieben wird nur den Konten der NEU eingetragenen Kinder — dieselbe Liste noch einmal: niemand, und kein zweiter Eintrag im Protokoll; ein Kind herunterzunehmen schreibt niemandem; **fällt der einzige Tag aus, niemand** (Gegenprobe: findet er wieder statt, ein Konto); eine AG „nur fürs Team" mit Haken: 400, und die Liste bleibt leer. **Im Protokoll** je Versand ein Eintrag `notify` mit genau zwei Zahlen — keine Adresse, kein Kind. **Wer nicht darf, verschickt nichts:** Fachkraft 403, die Leitung des anderen Hauses 404, Edition aus 403. Endzustand: nichts bleibt zurück. **Was sie NICHT sieht:** den Text und die Adressen der E-Mails (das halten die Modultests an den Bausteinen fest; hier steht nur die ZAHL der Konten) und den Weg zum Versanddienst — ohne Schlüssel schreibt das Programm die E-Mail nur ins Protokoll des Servers |
+| `ap-kita-erklaerung.mjs` | §356 Die Kita-Edition, Stufe 8 (erster Teil) — Eltern erklären den festen Heimweg selbst, der Serverteil (105 Checks). In EIGENEN Häusern (zwei), mit eigenen Gruppen, einer Fachkraft IM DIENST (eigene Schicht, Planeintrag, offene Stempelung), neun Kindern (eines bei einem fremden Träger) und sieben Eltern-Konten — angelegt NACH dem täglichen Aufräumen. **Die Regeln stehen vor dem Kennwort:** eine kaputte Woche und ein fremder Name antworten 400 — auch mit FALSCHEM Kennwort, und kein Versuch ist gezählt; erst wenn alles andere stimmt, kostet ein falsches Kennwort einen Versuch (401), und das richtige löscht die Zählung. **Unterschrieben wird mit dem EIGENEN Namen:** die Mutter mit dem Namen des Vaters wird abgewiesen; Groß, Klein und Lücken zählen nicht. **Einreichen ist nicht Eintragen:** nach dem 201 ist die Tabelle, aus der die Gruppe liest, leer; Name, Satz und Woche liegen verschlüsselt; der Satz, unter dem der Name steht, kommt vom Server. **Die Einrichtung entscheidet:** die Leitung des Hauses übernimmt (genau die erklärte Woche, eingetragen unter IHREM Konto) oder lehnt mit einem Satz ab — nicht die Fachkraft (403), nicht die Leitung des anderen Hauses (404), kein zweites Mal (409). **Die sichere Richtung wartet nicht:** ein „geht allein", das nicht mehr erklärt wird, ist mit dem Einreichen weg, und die Gruppe im Dienst bekommt einen Hinweis; Gegenprobe: eine andere Uhrzeit und ein „wird abgeholt", das wegfällt, warten. Zurückziehen bringt das Entfallene nicht zurück. **Eine offene je Kind:** die zweite ersetzt die erste; zurückziehen kann nur, wer eingereicht hat (403 für den anderen Elternteil, 404 für eine andere Familie). **Nicht beliebig viele:** fünf je Kind und Tag, die sechste 429 — aber NICHT, wenn damit ein „allein" entfällt. **Wer erklärt hat, muss es beim Übernehmen noch dürfen:** ohne Sorgerecht in der Akte oder unbestätigt 409; ablehnen geht weiter. **In der Auskunft** des Kindes ein Abschnitt in Worten, GENAU diese Felder, keine Kennung eines Kontos. **Was geht, wenn es Zeit ist:** nie Übernommenes nach der Protokollfrist (seit 91 Tagen erledigt geht, seit 89 bleibt), Offenes mit dem Ende der Betreuung, Übernommenes erst mit den Stammdaten — jedes mit der Gegenprobe, dass das andere bleibt. NICHT bewiesen: an welche Adresse eine Nachricht geht und was darin steht (gezählt werden Konten; die Texte prüft `kita-erklaerung.test.ts`), und die Antwort „Betreuung beendet" beim EINREICHEN — Eltern eines Kindes, dessen Betreuung beendet ist, kommen nicht bis dorthin |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -766,7 +767,7 @@ uneingecheckte Arbeit von sechs Stunden (aus dem Protokoll der Sitzung wieder
 abgespielt) und der Läufer samt allen Mustern (nicht wiederherzustellen; ihre
 Ergebnisse stehen in `STAND.md`, die Muster selbst nirgends). Er liegt jetzt
 hier: `pruefungen/gegenproben/laeufer.py`, die Muster je Schritt in einer
-Datei daneben (`s342.py`, `s351.py`, `s353.py`, `s354.py`). Frühere Muster kommen wieder dazu, wenn ihr
+Datei daneben (`s342.py`, `s351.py`, `s353.py`, `s354.py`, `s356.py`). Frühere Muster kommen wieder dazu, wenn ihr
 Bereich angefasst wird. Und zwischen zwei Einchecken liegt keine Arbeit von
 Stunden mehr: Ein Schritt, der so groß ist, wird geteilt.
 
@@ -818,3 +819,45 @@ anderen Port läuft (`npx next dev -p 3100`) und die Runde ihn über
 `PRUEF_BASIS=http://localhost:3100` anspricht — die Kopie hat ihre eigene
 Datenbank, die beiden kommen sich nicht in die Quere. Nicht zwei Läufe gegen
 DIESELBE Datenbank: Die Kita-Prüfungen teilen sich einen Träger.
+
+**Fehlversuche zählen je Konto UND je Absenderadresse — eine Prüfung räumt
+beide weg (§356).** `ap-kita-erklaerung` erzeugt absichtlich einen
+Kennwort-Fehlversuch und räumte nur die Zeile des Kontos weg. Ein einzelner
+Lauf merkt das nicht. Die Gegenproben fahren die Prüfung aber fünfzigmal
+hintereinander — und beim vierzigsten Lauf in einer Viertelstunde war die
+ADRESSE gesperrt: Jede Anmeldung antwortete 429, vier Gegenproben endeten „nur
+durch Abbruch", eine wurde an einer Stelle rot, die mit ihrem Fehler nichts zu
+tun hatte. `ab-kita-eltern` kannte die Lehre schon; in die neue Prüfung war sie
+nicht mitgekommen. Jetzt: zu Beginn die Tabelle leeren, am Ende alles seit dem
+eigenen Start löschen, und der Endzustand fragt nach beidem. Ob noch andere
+Prüfungen Fehlversuche liegen lassen, ist nicht untersucht (§358).
+
+**Wer „die Regeln stehen vor dem Kennwort" beweisen will, schickt das FALSCHE
+Kennwort mit (§356).** Alle fehlerhaften Anfragen der ersten Fassung trugen das
+richtige Kennwort — sie bewiesen, dass die Regel greift, aber nicht, dass sie
+VOR dem Kennwort greift. Eine Reihenfolge beweist nur eine Anfrage, bei der
+beide Stufen ablehnen würden: Die Antwort verrät, welche zuerst gefragt hat
+(400 statt 401), und die Zählung der Fehlversuche bleibt leer.
+
+**Eine JSON-Spalte gibt ihre Schlüssel in eigener Reihenfolge zurück (§356).**
+Zwei Checks verglichen die Einzelheiten eines Protokolleintrags als Text
+(`JSON.stringify`) — und waren rot, obwohl alles stimmte: PostgreSQL sortiert
+die Schlüssel von `jsonb` selbst. Verglichen wird seither ohne Rücksicht auf
+die Reihenfolge. Ebenso wenig sortiert eine Prüfung nach einer Spalte, die sie
+selbst umschreibt (`createdAt`, um Fristen zu prüfen) — sie nennt die Zeilen
+bei ihrer Kennung.
+
+**Eine Grenze bekommt ihre Probe aus der Richtung, die offen bleiben muss
+(§356).** „Höchstens fünf Erklärungen je Kind und Tag" war gebaut und geprüft —
+und hätte einem Elternteil verwehrt, ein „geht allein" zurückzunehmen, wenn der
+andere die fünf schon verbraucht hatte. Gefunden beim Wiederlesen mit der Frage
+„wer ruft das, und WANN?", nicht von einer Prüfung. Zu jeder Bremse gehört
+seither ein Check, der sie von der Seite anfährt, auf der sie nicht greifen
+darf.
+
+**Auf das Ende eines Laufs wartet man an seiner Schlusszeile (§356).** Zweimal
+falsch gewartet: `pgrep -f "laeufer.py erm"` findet auch die Shell, die
+gerade danach sucht — die Runde war nach achtzig Sekunden fertig, gewartet
+wurde neun Minuten. Und ein Muster, das auf `ABBRUCH` hört, schlägt schon bei
+der Zeile „NUR DURCH ABBRUCH" einer einzelnen Gegenprobe an, lange vor dem
+Ende. Die Schlusszeile des Läufers heißt „… gefunden; offen: […]".

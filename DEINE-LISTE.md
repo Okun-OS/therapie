@@ -1529,6 +1529,73 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
+
+Der erste Teil von Stufe 8 ist gebaut (§356) — **bisher nur der Serverteil;
+die Seiten für Eltern und Leitung kommen als Nächstes (§357), zu sehen ist
+also noch nichts.** Sorgeberechtigte können den festen Heimweg ihres Kindes
+selbst erklären, mit ihrem Namen und ihrem Kennwort; die Einrichtung übernimmt
+die Erklärung oder lehnt sie ab. Konzept: §12.1.12.
+
+**Sieben Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+
+1. **Unterschrieben wird mit getipptem Namen und dem Kennwort** — nicht mit
+   einer gezeichneten Unterschrift. Der Name muss der sein, unter dem die
+   Einrichtung das Konto beim Kind führt; den Satz darüber schreibt das
+   Programm, nicht die Seite. Gespeichert werden Name, Satz, Woche, Konto und
+   Zeitpunkt.
+2. **Einreichen ist nicht Eintragen.** Erst wenn Leitung oder Träger die
+   Erklärung übernehmen, gilt sie. Das Gegenmodell — sie gilt sofort — nähme
+   der Einrichtung das letzte Wort darüber, wann ein Kind allein losgeschickt
+   wird.
+3. **Eine Ausnahme: „Geht allein" zurücknehmen gilt sofort.** Erklären Eltern
+   einen Tag nicht mehr als „allein", ist die Zeile mit dem Einreichen weg,
+   und die Gruppe im Dienst bekommt einen Hinweis aufs Telefon. Jede:r
+   Sorgeberechtigte kann das allein, auch gegen den anderen Elternteil — im
+   Zweifel wird das Kind abgeholt statt losgeschickt. Die Erklärung
+   zurückzuziehen bringt das „allein" nicht wieder.
+4. **Eine offene Erklärung je Kind.** Eine neue ersetzt die offene, auch die
+   des anderen Elternteils. Die Einrichtung hat so nie zwei vor sich, die
+   sich widersprechen.
+5. **Höchstens fünf Erklärungen je Kind in 24 Stunden** — außer es entfällt
+   damit ein „allein"; das geht immer.
+6. **Wie lange es bleibt:** Übernommene Erklärungen so lange wie die
+   Stammdaten des Kindes (also solange es eine namentliche Anwesenheit gibt);
+   abgelehnte, zurückgezogene und ersetzte 90 Tage (die Protokollfrist des
+   Trägers); offene bis zum Ende der Betreuung.
+7. **In den E-Mails steht kein Tag, keine Uhrzeit und kein Grund einer
+   Ablehnung** — nur, dass es etwas zu lesen gibt und ob schon etwas gilt.
+   Alles Weitere nach dem Anmelden.
+
+**Drei Fragen:**
+
+- [ ] **Genügt das als Unterschrift?** Ob ein Träger für „darf allein nach
+      Hause gehen" Papier mit Unterschrift braucht (Landesrecht, Satzung,
+      Versicherung), habe ich nicht geprüft und kann es nicht beurteilen. Die
+      Erklärung im Programm belegt, welches Konto wann was erklärt hat — nicht
+      mehr. Wenn Papier nötig ist, kann die Erklärung trotzdem der Weg sein,
+      auf dem die Einrichtung davon erfährt; der Zettel käme dann dazu.
+- [ ] **Bleiben übernommene Erklärungen zu lange — oder zu kurz?** Gesetzt ist
+      „so lange wie die Stammdaten". Denkbar ist kürzer (etwa ein Jahr nach
+      dem Ende der Betreuung) oder länger (bis Ansprüche nach einem Unfall
+      verjährt sind). Das ist eine Frage für den Datenschutz des Trägers; im
+      Fristenverzeichnis steht sie als „zu klären".
+- [ ] **In den Hinweisen zu einem Tag können Namen Dritter stehen** („mit der
+      großen Schwester Lena"). Sie bleiben so lange wie die Erklärung. Soll
+      das Programm vor dem Einreichen darauf hinweisen?
+
+**Eine Grenze, die du kennen solltest:** „Gilt sofort" heißt: auf dem Server
+und auf jeder Liste, die von da an geladen wird. Eine Gruppenliste, die schon
+offen auf einem Telefon steht, zeigt es erst nach dem nächsten Laden (beim
+Aufwecken des Telefons, nach einer Buchung, über „Liste neu laden") — deshalb
+geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
+den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
+Abfrage (§359); vorher gibt es so ein Gerät im Programm nicht.
+
+**Was ich nicht prüfen konnte:** dass die E-Mails und der Hinweis aufs Telefon
+wirklich ankommen (hier gibt es keinen Versanddienst — gezählt ist, an wie
+viele Konten es ging), und alles, was erst die Seiten zeigen.
+
 ### 🟢 Kita-Edition: die Nachricht an die Eltern — fünf Dinge, die ich gesetzt habe, und zwei Fragen
 
 Der letzte Teil von Stufe 7 ist gebaut (§354): Legt die Leitung einen Termin

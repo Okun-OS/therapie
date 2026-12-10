@@ -58,12 +58,18 @@ const FELDNAMEN: Record<string, string> = {
   // §353 Die Teilnahme an Terminen.
   termin: 'Termin', ersterTag: 'Erster Tag', letzterTag: 'Letzter Tag', wiederholung: 'Wiederholung',
   beantwortetDurch: 'Eingetragen durch', beantwortetAm: 'Zuletzt geändert am',
+  // §356 Die Erklärungen der Eltern zum Heimweg.
+  eingereichtAm: 'Eingereicht am', erklaertVon: 'Erklärt von', unterschrift: 'Unterschrieben mit',
+  wortlaut: 'Wortlaut', erklaert: 'Erklärt wurde', hinweise: 'Hinweise zu den Tagen',
+  sofortEntfallen: '„Geht allein" sofort entfallen am', stand: 'Stand', seit: 'Seit',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */
 const JE_DATENART: Record<string, Record<string, string>> = {
   zugriffe: { art: 'Was geschah' },
   heimweg: { art: 'Vereinbart' },
+  // §356 Der Satz, mit dem die Einrichtung abgelehnt hat — nicht der Grund einer Abmeldung.
+  erklaerungen: { grund: 'Begründung der Einrichtung' },
   meldungen: { art: 'Meldung', datum: 'Tag', createdAt: 'Festgestellt am' },
 }
 
