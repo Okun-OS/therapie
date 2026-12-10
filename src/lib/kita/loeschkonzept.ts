@@ -52,6 +52,7 @@ import { TERMIN } from './termine'
 import { ABSTIMMUNG, antwortAus, antwortInWorten } from './abstimmung'
 import { abstimmungenSperren, fragenAus } from './abstimmungsdaten'
 import { erklaerungInWorten, statusInWorten, wocheAusInhalt } from './erklaerung'
+import { einwilligungInWorten, widerrufe } from './einwilligung'
 import { WOCHENTAG_NAMEN } from './heimweg'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
@@ -200,6 +201,38 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'sonst beim Träger läge, liegt hier. Was nie übernommen wurde, war nie die Grundlage von etwas: Es '
       + 'bleibt nur so lange, wie sich nachvollziehen lassen soll, was eingereicht und entschieden wurde. Eine '
       + 'Pflicht, Erklärungen aufzubewahren, gibt es nicht — die Fristen sind gesetzt, nicht aus einem Gesetz '
+      + 'hergeleitet.',
+  },
+  {
+    id: 'einwilligungen',
+    bezeichnung: 'Einwilligungen',
+    beschreibung: 'Was Sie im Elternbereich auf eine Frage der Einrichtung nach Ihrer Einwilligung geantwortet '
+      + 'haben — zum Beispiel zu Fotos im Gruppenraum: ob Sie eingewilligt, nicht eingewilligt oder widerrufen '
+      + 'haben, der Satz dazu, Ihr Name und der Zeitpunkt.',
+    /*
+     * §366 Das THEMA (`KitaEinwilligungsthema`) ist eine Frage des Hauses an
+     * alle Eltern und steht in keiner Auskunft — wie ein Termin oder eine
+     * Abstimmung. Die ANTWORT ist ein Datum des Kindes und steht hier.
+     *
+     * EINE FRIST, NICHT DREI wie bei den Erklärungen zum Heimweg: Dort gibt
+     * es Erklärungen, auf die sich nie jemand gestützt hat (nie übernommen).
+     * Hier gilt jede Antwort von dem Augenblick an, in dem sie gegeben ist —
+     * und auch das Nein und der Widerruf sind Nachweise: Sie belegen, ab
+     * wann etwas NICHT mehr erlaubt war. Eine Antwort wird deshalb nie
+     * einzeln gelöscht, auch nicht, wenn die Einrichtung das Thema beendet
+     * oder das Konto nicht mehr sorgeberechtigt ist.
+     */
+    modelle: ['KindEinwilligung'],
+    behandlung: 'loeschen',
+    wann: 'Zusammen mit den Stammdaten Ihres Kindes — sobald keine namentlichen Anwesenheiten mehr aufzubewahren '
+      + 'sind. Das gilt für jede Antwort: auch für eine widerrufene und für eine zu einem Thema, nach dem die '
+      + 'Einrichtung nicht mehr fragt.',
+    begruendung:
+      'Mit Ihrer Einwilligung belegt die Einrichtung, dass sie etwas durfte; mit Ihrem Nein oder Ihrem Widerruf '
+      + 'lässt sich belegen, ab wann sie es nicht mehr durfte. Wo eine Einwilligung die Verarbeitung von Daten '
+      + 'trägt — bei Fotos etwa —, muss die Einrichtung sie nachweisen können (Art. 7 Abs. 1 DSGVO). Wie lange, '
+      + 'steht dort nicht: Die Antworten bleiben so lange wie die Stammdaten Ihres Kindes, damit sich für die '
+      + 'ganze Zeit der Betreuung nachsehen lässt, was galt. Diese Frist ist gesetzt, nicht aus einem Gesetz '
       + 'hergeleitet.',
   },
   {
@@ -407,6 +440,8 @@ export interface Aufraeumbericht {
   heimwegeGeloescht: number
   /** §356 Erklärungen der Eltern — auf allen drei Wegen zusammen (offen am Ende der Betreuung, nie übernommen nach der Protokollfrist, übernommen mit dem Kind). */
   erklaerungenGeloescht: number
+  /** §366 Antworten auf Einwilligungen — sie gehen nur mit den Stammdaten des Kindes. */
+  einwilligungenGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
   hinweiseGeloescht: number
@@ -492,7 +527,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, erklaerungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
@@ -666,6 +701,8 @@ export async function kitaAufraeumen(
         await db.kindHeimweg.deleteMany({ where: { kindId: kind.id } })
         // §356 Mit der letzten namentlichen Anwesenheit gibt es nichts mehr, was eine Erklärung belegen müsste.
         bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({ where: { kindId: kind.id } })).count
+        // §366 Die Antworten auf Einwilligungen gehen NUR hier — mit dem Kind, nie vorher (Katalog, „einwilligungen").
+        bericht.einwilligungenGeloescht += (await db.kindEinwilligung.deleteMany({ where: { kindId: kind.id } })).count
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
@@ -858,6 +895,7 @@ export async function kindRestlosEntfernen(
     await db.kindAktenwert.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindErklaerung.deleteMany({ where: { kindId } })
+    await db.kindEinwilligung.deleteMany({ where: { kindId } })
     await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })
     await db.kindTerminTeilnahme.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
@@ -972,6 +1010,40 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
         stand: statusInWorten(z.status),
         seit: z.erledigtAm,
         grund: kitaEntschluesseln(z.grundVerschluesselt),
+      }
+    })
+  },
+  /*
+   * §366 Die Antworten auf Einwilligungen — JEDE, auch die überholte: Das
+   * Blatt zeigt, was wann erklärt wurde, nicht nur, was heute gilt. Das
+   * Thema steht mit seinem Titel da; der ganze Text, in den eingewilligt
+   * wurde, steht im Wortlaut der Antwort (der Server hat ihn hineingeschrieben).
+   *
+   * „widerrufen" heißt ein Nein nur, wenn vom selben Menschen zum selben
+   * Thema zuletzt ein Ja stand — deshalb je Thema gerechnet, nicht über
+   * alle Zeilen des Kindes.
+   */
+  KindEinwilligung: async id => {
+    const zeilen = await prisma.kindEinwilligung.findMany({
+      where: { kindId: id }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    })
+    if (zeilen.length === 0) return []
+    const themaIds = Array.from(new Set(zeilen.map(z => z.themaId)))
+    const themen = await prisma.kitaEinwilligungsthema.findMany({
+      where: { id: { in: themaIds } }, select: { id: true, titel: true, beendetAm: true },
+    })
+    const widerrufen = new Set(themaIds.flatMap(t => Array.from(widerrufe(zeilen.filter(z => z.themaId === t)))))
+    return zeilen.map(z => {
+      const thema = themen.find(t => t.id === z.themaId)
+      return {
+        thema: thema ? thema.titel : 'Thema entfernt',
+        antwort: einwilligungInWorten(z.antwort, widerrufen.has(z.id)),
+        am: z.createdAt,
+        erklaertVon: kitaEntschluesseln(z.nameVerschluesselt),
+        unterschrift: z.unterschrift === 'name_kennwort'
+          ? 'Name und Kennwort' : 'keine — nicht einwilligen und widerrufen geht ohne',
+        wortlaut: kitaEntschluesseln(z.wortlautVerschluesselt),
+        gefragtBis: thema?.beendetAm ?? null,
       }
     })
   },
@@ -1297,6 +1369,9 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
     entfernt.KindHeimweg = (await db.kindHeimweg.deleteMany({ where: { customerId } })).count
     entfernt.KindErklaerung = (await db.kindErklaerung.deleteMany({ where: { customerId } })).count
+    // §366 Die Einwilligungen — erst die Antworten (an ihnen hängen die Kinder), dann die Themen der Häuser.
+    entfernt.KindEinwilligung = (await db.kindEinwilligung.deleteMany({ where: { customerId } })).count
+    entfernt.KitaEinwilligungsthema = (await db.kitaEinwilligungsthema.deleteMany({ where: { customerId } })).count
     entfernt.KitaAktenfeld = (await db.kitaAktenfeld.deleteMany({ where: { customerId } })).count
     entfernt.KitaZugriff = (await db.kitaZugriff.deleteMany({ where: { customerId } })).count
     entfernt.KitaGruppenbestaetigung = (await db.kitaGruppenbestaetigung.deleteMany({
@@ -1366,5 +1441,6 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
+  'KindEinwilligung',
   'KindErklaerung',
 ] as const

@@ -721,6 +721,34 @@ const KINDER_ZWECKE: Record<string, {
         + 'des jeweils anderen',
     ],
   },
+  /*
+   * §366 Die Antworten auf Einwilligungen. Hier steht nur das FÜHREN der
+   * Antworten — die Verarbeitung, IN die eingewilligt wird (Fotos aufhängen
+   * etwa), ist eine eigene Tätigkeit des Trägers und gehört in dessen
+   * Verzeichnis, nicht in dieses. Empfänger sind Leitung und Eltern; eine
+   * Ansicht für die Gruppe gibt es noch nicht (sie kommt mit §367 und gehört
+   * dann hierher).
+   */
+  einwilligungen: {
+    zweck:
+      'Die Einrichtung fragt Sorgeberechtigte nach ihrer Einwilligung zu '
+      + 'einem Thema, das sie selbst festlegt (zum Beispiel Fotos im '
+      + 'Gruppenraum); Sorgeberechtigte willigen ein, willigen nicht ein oder '
+      + 'widerrufen. Danach: nachweisen können, was erklärt wurde, von wem '
+      + 'und wann.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse der Einrichtung, '
+      + 'belegen zu können, was Sorgeberechtigte erlaubt und was sie nicht '
+      + 'erlaubt haben); soweit ein Thema eine Verarbeitung personenbezogener '
+      + 'Daten betrifft, Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit Art. 7 '
+      + 'Abs. 1 DSGVO (die Einwilligung muss sich nachweisen lassen)',
+    betroffene: 'Betreute Kinder und ihre Sorgeberechtigten',
+    empfaenger: [
+      'Die Leitung der Einrichtung',
+      'Die Sorgeberechtigten des Kindes in ihrer App — auch die Antwort '
+        + 'des jeweils anderen',
+    ],
+  },
   gruppenbuch: {
     zweck:
       'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '

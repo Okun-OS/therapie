@@ -156,6 +156,10 @@ describe('Vollständigkeit des Katalogs', () => {
       // §348 `KindAbstimmungsantwort`: was für ein Kind auf eine Abstimmung geantwortet wurde.
       'Kind', 'KindAbstimmungsantwort', 'KindAbwesenheit', 'KindAktenwert', 'KindAufenthalt', 'KindBetreuungsstand',
       'KindBetreuungszeit',
+      // §366 `KindEinwilligung`: was Sorgeberechtigte auf ein Thema der
+      // Einrichtung geantwortet haben. Das Thema selbst (`KitaEinwilligungsthema`)
+      // ist eine Frage des Hauses und kein Datum eines Kindes.
+      'KindEinwilligung',
       // §307 `KindMeldung` kam mit Stufe 2 dazu — und genau diese Prüfung
       // wurde rot, bevor es im Katalog stand.
       // §351 `KindHeimweg`: was je Wochentag fest vereinbart ist. Auch hier

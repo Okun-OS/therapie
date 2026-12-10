@@ -1529,6 +1529,73 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: Einwilligungen — acht Dinge, die ich gesetzt habe, und vier Fragen
+
+Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt
+Themen an („Fotos im Gruppenraum", mit dem Text, worin eingewilligt wird),
+Sorgeberechtigte antworten für jedes ihrer Kinder einzeln. **Zu sehen ist
+davon noch nichts** — die Seite der Leitung (§367) und die der Eltern (§368)
+kommen als Nächstes; bis dahin gibt es nur die Schnittstellen. Konzept:
+§12.1.13.
+
+**Acht Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+
+1. **Das Ja ist eine Unterschrift, das Nein nicht.** Eingewilligt wird mit
+   getipptem Namen und Kennwort, wie beim Heimweg; den Satz darüber schreibt
+   das Programm, mit dem ganzen Text des Themas. Nicht einwilligen und
+   widerrufen geht ohne beides.
+2. **Ein Nein genügt.** Je Kind und Thema zählt von jedem Menschen, der heute
+   sorgeberechtigt ist, die neueste Antwort. Eingewilligt ist nur, wenn
+   mindestens eine:r Ja sagt und niemand Nein. Sagt der Vater Nein, hilft es
+   nichts, wenn die Mutter ihr Ja wiederholt. Wer in der Akte nicht mehr
+   sorgeberechtigt ist, zählt nicht mit; wird er es wieder, zählt seine alte
+   Antwort wieder.
+3. **Niemand in der Einrichtung kann ein Ja eintragen** — auch nicht vom
+   Zettel. Es gibt dafür keinen Knopf und keine Schnittstelle.
+4. **Der Text steht fest, sobald jemand geantwortet hat.** Wer etwas anderes
+   fragen will, beendet das Thema und legt ein neues an; die Eltern werden
+   neu gefragt.
+5. **Wer einwilligt, bestätigt den Text, den er gelesen hat.** Hat die Leitung
+   ihn in der Zwischenzeit geändert, gibt es kein Ja, sondern die Bitte, noch
+   einmal zu lesen.
+6. **Ein beendetes Thema** nimmt keine Antwort mehr an, und für kein Kind
+   steht dort mehr „eingewilligt". Die Antworten bleiben als Nachweis.
+7. **Wie lange es bleibt:** Jede Antwort — auch die überholte, auch die zu
+   einem beendeten Thema — so lange wie die Stammdaten des Kindes. Nie nach
+   Alter, nie mit dem Ende der Betreuung.
+8. **Grenzen:** 30 offene Themen je Haus; fünf Ja je Kind und Thema in 24
+   Stunden (das Nein geht immer).
+
+**Vier Fragen:**
+
+- [ ] **Genügt EIN Elternteil?** Das Programm nennt ein Kind „eingewilligt",
+      wenn eine sorgeberechtigte Person mit Zugang Ja sagt und keine Nein. Ob
+      für ein Thema beide zustimmen müssen (die Eltern vertreten das Kind
+      gemeinschaftlich, § 1629 Abs. 1 BGB; bei getrennt lebenden Eltern
+      § 1687 BGB), habe ich nicht geprüft und kann es nicht beurteilen. Das
+      Programm weiß auch nicht, ob es einen zweiten Sorgeberechtigten gibt,
+      der gar nicht in der Akte steht. Die Leitung sieht, wer geantwortet
+      hat, wer nicht, und wer keinen Zugang hat. Soll es je Thema die
+      Einstellung „beide müssen einwilligen" geben?
+- [ ] **Soll die Leitung eine Einwilligung vom Papier nachtragen können?**
+      Jetzt geht das bewusst nicht. Eltern ohne Zugang können damit gar nicht
+      einwilligen — für sie bleibt der Zettel, und in der Liste steht „ohne
+      Antwort, ohne Zugang".
+- [ ] **Genügt Name und Kennwort als Form?** Für ein Foto im Gruppenraum
+      vermutlich; für eine Veröffentlichung oder die Gabe eines Medikaments
+      will ein Träger womöglich Papier. Nicht geprüft.
+- [ ] **Bleiben die Antworten zu lange — oder zu kurz?** Gesetzt ist „so lange
+      wie die Stammdaten", weil der Träger die Einwilligung nachweisen können
+      muss (Art. 7 Abs. 1 DSGVO). Im Fristenverzeichnis steht es als „zu
+      klären".
+
+**Was nicht bewiesen ist, und warum:** Alles, was zwei Anfragen im selben
+Augenblick braucht, lässt sich hier nicht herstellen und ist nur am Quelltext
+festgehalten — dass zwei Antworten in der Reihenfolge gelten, in der der
+Server sie verarbeitet; dass Sorgerecht und Text unmittelbar vor dem Schreiben
+noch einmal gelesen werden; dass zwei Leitungen einander beim Ändern nichts
+zurückdrehen. Und gesehen hat das Ganze noch niemand: Es gibt keine Seite.
+
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 
 Der erste Teil von Stufe 8 ist gebaut (§356), die Leitung hat ihre Seite dazu

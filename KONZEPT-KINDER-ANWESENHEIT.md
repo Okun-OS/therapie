@@ -2661,8 +2661,144 @@ dem neuen Stand der Akte.
 - **Eine gezeichnete Unterschrift, ein Ausdruck der Erklärung.**
 - **Ein Knopf „sofort alles zurücknehmen" ohne Kennwort.** Die Erklärung mit
   leerer Woche tut dasselbe, mit Unterschrift.
-- **Einwilligungen** (Fotos, Ausflüge). Sie kommen als eigene Art von
-  Erklärung; die Tabelle ist dafür angelegt (`art`).
+- **Einwilligungen** (Fotos, Ausflüge). Hier stand zuerst: „Sie kommen als
+  eigene Art von Erklärung; die Tabelle ist dafür angelegt (`art`)." Gebaut
+  sind sie anders — in eigenen Tabellen. Warum, steht in §12.1.13.
+
+### 12.1.13 Einwilligungen — die Einrichtung fragt, die Eltern antworten
+
+*Gebaut mit §366 (der Serverteil). Die Seite der Leitung (§367) und die der
+Eltern (§368) folgen — bis dahin ist für niemanden etwas zu sehen. Der zweite
+Teil von Stufe 8.*
+
+**Was es ist.** Für manches braucht eine Einrichtung die Einwilligung der
+Eltern: das Foto im Gruppenraum, die Sonnencreme, den Ausflug in den Wald.
+Bisher lag das auf Papier, und wer wissen wollte, ob Mia fotografiert werden
+darf, ging zum Ordner. Jetzt legt die Leitung THEMEN an („Fotos im
+Gruppenraum", mit dem Text, worin eingewilligt wird), je Haus — und
+Sorgeberechtigte antworten im Elternbereich, für jedes ihrer Kinder einzeln.
+
+**Zwei Tabellen — und nicht die der Erklärungen.** In §12.1.12 stand,
+Einwilligungen kämen „als eigene Art von Erklärung" in `KindErklaerung`.
+Gebaut ist es anders, aus zwei Gründen. Eine Erklärung zum Heimweg WARTET, bis
+die Einrichtung sie übernimmt; eine Einwilligung wartet auf niemanden — die
+Stände (eingereicht, übernommen, abgelehnt, ersetzt) passen auf keine Antwort.
+Und das Löschen der Erklärungen hängt an genau diesen Ständen: Eine
+Einwilligung in derselben Tabelle fiele unter eine Frist, die niemand für sie
+entschieden hat. Deshalb: `KitaEinwilligungsthema` (wozu die Einrichtung
+fragt — eine Einstellung des Hauses, kein Datum eines Kindes) und
+`KindEinwilligung` (was für EIN Kind geantwortet wurde — der Nachweis). Zeilen
+werden nie geändert. Was gilt, wird bei jedem Lesen aus ihnen gerechnet; es
+gibt keine zweite Stelle, an der „eingewilligt" gespeichert wäre und die mit
+den Antworten auseinanderlaufen könnte.
+
+**Das Ja ist eine Unterschrift, das Nein nicht.** Eingewilligt wird mit dem
+getippten Namen und dem Kennwort, wie beim festen Heimweg; den Satz, unter dem
+der Name steht, schreibt der Server — mit dem Titel und dem GANZEN Text des
+Themas, damit der Nachweis lesbar bleibt, auch wenn es das Thema nicht mehr
+gibt. Nicht einwilligen und widerrufen geht ohne beides und kostet nie einen
+Versuch. Art. 7 Abs. 3 DSGVO verlangt, dass der Widerruf so einfach ist wie
+die Einwilligung; hier ist er einfacher, und das ist die sichere Richtung.
+
+**Wer einwilligt, sagt, welchen Text er gelesen hat.** Solange niemand
+geantwortet hat, darf die Leitung Titel und Text noch ändern. Eine Mutter, die
+das Thema schon offen hatte, unterschriebe sonst einen Text, den sie nie
+gesehen hat. Deshalb trägt jedes Thema, wie Eltern es lesen, eine FASSUNG (ein
+kurzer Fingerabdruck von Titel und Text), und das Ja schickt sie zurück: Steht
+inzwischen etwas anderes da, gibt es kein Ja, sondern die Bitte, noch einmal
+zu lesen — vor dem Namen und vor dem Kennwort, und unter der Sperre noch
+einmal. „Die Gruppe sieht den Stand" geht nicht in die Fassung ein; das Nein
+sieht sie nicht an. *Im ersten Entwurf fehlte das — gefunden beim Durchlesen
+vor dem Einchecken, kein Test war rot.*
+
+**Was gilt: je Mensch die neueste Antwort — und ein Nein genügt.** Je Kind und
+Thema zählt von jedem Menschen, der HEUTE sorgeberechtigt ist, die neueste
+Antwort. Eingewilligt ist, wenn mindestens eine:r Ja sagt und niemand Nein.
+Sagt die Mutter Ja und der Vater danach Nein, gilt Nein — und es bleibt dabei,
+auch wenn die Mutter ihr Ja wiederholt. Im Zweifel gibt es keine Einwilligung.
+Wer nicht mehr sorgeberechtigt ist, zählt nicht mehr mit, weder mit dem Ja
+noch mit dem Nein; seine Antworten bleiben als Nachweis liegen — und zählen
+wieder, wenn die Einrichtung das Sorgerecht wieder einträgt. „Die neueste" ist
+die, die der Server zuletzt verarbeitet hat: Der Zeitpunkt entsteht unter der
+Sperre und liegt immer nach der letzten Antwort.
+
+**Was das Programm nicht weiß.** Ob es weitere Sorgeberechtigte gibt, die
+keinen Zugang haben, und ob für ein Thema BEIDE einwilligen müssen. Es zeigt
+der Leitung, wer geantwortet hat, wer nicht, und wer gar keinen Zugang hat;
+ob das genügt, entscheidet der Träger. Die Frage steht in `DEINE-LISTE.md`
+und in der Fristenprüfung.
+
+**Keine Übernahme, kein Eintrag von Hand.** Die Einrichtung FRAGT — antworten
+können nur Eltern. Eine Einwilligung gilt, sobald sie erteilt ist, und endet
+mit dem Widerruf. Niemand in der Einrichtung kann ein Ja eintragen: Es gibt
+keine Schnittstelle dafür, und die der Eltern weist Leitung und Träger ab.
+Ob jemand sorgeberechtigt ist, wird beim Antworten zweimal gelesen — am
+Anfang der Anfrage und noch einmal unter der Sperre, unmittelbar vor dem
+Schreiben.
+
+**Der Text steht fest, sobald jemand geantwortet hat.** Unter einem geänderten
+Text stünde sonst ein altes Ja. Wer etwas anderes fragen will, beendet das
+Thema und legt ein neues an; die Eltern werden dann neu gefragt. Ein Thema
+ohne Antworten lässt sich ändern und löschen (ein Tippfehler, ein Versehen).
+Ändern zwei Leitungen dasselbe Thema im selben Augenblick, dreht keine der
+anderen etwas zurück: Was nicht mitgeschickt ist, bleibt, wie es unter der
+Sperre dasteht.
+
+**Ein beendetes Thema.** Niemand antwortet mehr (auch kein Nein), und die
+Einrichtung stützt sich auf keine Antwort mehr: Für jedes Kind heißt der
+Stand „wird nicht mehr gefragt", Zahlen gibt es keine. Die Antworten bleiben —
+sie belegen, was galt, solange gefragt wurde. Zurück geht es nicht; derselbe
+Titel lässt sich neu anlegen, die alten Antworten gehen nicht mit.
+
+**Grenzen.** Je Haus höchstens 30 offene Themen (jede Frage ist eine Bitte an
+alle Eltern), kein zweites offenes mit demselben Titel. Titel bis 80, Text bis
+2000 Zeichen. Steht im Titel oder Text der Nachname eines Kindes des Hauses,
+fragt das Programm nach, wie bei Terminen — das Thema lesen alle Eltern. Je
+Kind und Thema höchstens fünf Ja in 24 Stunden, gleich von wem; das Nein
+scheitert an keiner Zählung. Dieselbe Antwort noch einmal schreibt nichts.
+
+**Wer was sieht.** Die Leitung und der Träger (nicht die Fachkraft): die
+Themen ihres Hauses mit Zahlen — wie viele Kinder eingewilligt haben, wie
+viele nicht, für wie viele niemand geantwortet hat; und je Thema die Kinder
+mit Namen, wer was geantwortet hat und wer noch nicht (dieser Abruf steht im
+Zugriffsprotokoll, der mit den Zahlen nicht). Eltern: je eigenem Kind die
+offenen Themen seines Hauses, was gilt, die eigene Antwort und die der anderen
+Sorgeberechtigten — unter dem Namen, unter dem die Einrichtung sie führt,
+ohne Konto. Die Gruppe: noch nichts. „Die Gruppe sieht den Stand" lässt sich
+je Thema schon einstellen; eine Ansicht dafür gibt es noch nicht (§367).
+
+**Was im Protokoll steht.** DASS geantwortet wurde und zu welchem Thema —
+nicht, was. Die Antwort liegt bei der Einwilligung selbst; Satz und Name
+verschlüsselt.
+
+**Wie lange es bleibt.** Gesetzt, nicht aus einem Gesetz hergeleitet: Eine
+Antwort geht NUR mit den Stammdaten des Kindes, mit dem restlosen Entfernen
+eines irrtümlich angelegten Kindes, und wenn der Träger geht — nie nach
+Alter, nie mit dem Ende der Betreuung, nie weil das Thema beendet ist. Der
+Grund: Art. 7 Abs. 1 DSGVO verlangt vom Träger den NACHWEIS der Einwilligung,
+und gefragt wird danach womöglich erst später. In der Auskunft des Kindes
+steht jede Antwort, auch die überholte, in Worten. Die Themen sind
+Einstellungen der Einrichtung; sie gehen mit dem Träger. Ob die Frist so
+stimmt, steht als Frage in `DEINE-LISTE.md` und in der Fristenprüfung
+(„klären").
+
+**Was nicht gebaut ist.**
+
+- **Die beiden Seiten** — die der Leitung (§367) und die der Eltern (§368).
+  Bis dahin ist die Funktion nur über die Schnittstellen erreichbar.
+- **Die Ansicht der Gruppe** für Themen mit „die Gruppe sieht den Stand". Mit
+  ihr kommen die Fachkräfte als Empfänger ins Verzeichnis der Verarbeitungen.
+- **Eine Nachricht an die Eltern**, wenn ein Thema neu ist, und eine
+  Erinnerung an die, die nicht geantwortet haben.
+- **Der Verlauf in der Akte** des Kindes. Alle Antworten stehen in der
+  Auskunft; die Akte zeigt sie noch nicht.
+- **„Beide müssen einwilligen"** als Einstellung je Thema.
+- **Eine Einwilligung vom Papier nachtragen.** Bewusst nicht: Niemand in der
+  Einrichtung trägt ein Ja ein.
+- **Eine Einwilligung mit Ablaufdatum** oder für einen einzelnen Tag (der
+  Ausflug am 14. Mai). Wer das braucht, beendet das Thema danach.
+- **Ein beendetes Thema räumt niemand weg.** Ohne Antworten kann die Leitung
+  es löschen; mit Antworten bleibt es, bis der Träger geht.
 
 ### 12.2 Offen geblieben
 

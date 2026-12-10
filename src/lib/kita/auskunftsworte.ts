@@ -62,6 +62,8 @@ const FELDNAMEN: Record<string, string> = {
   eingereichtAm: 'Eingereicht am', erklaertVon: 'Erklärt von', unterschrift: 'Unterschrieben mit',
   wortlaut: 'Wortlaut', erklaert: 'Erklärt wurde', hinweise: 'Hinweise zu den Tagen',
   sofortEntfallen: '„Geht allein" sofort entfallen am', stand: 'Stand', seit: 'Seit',
+  // §366 Die Antworten auf Einwilligungen.
+  thema: 'Thema', gefragtBis: 'Die Einrichtung fragt danach nicht mehr seit',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */
@@ -70,6 +72,8 @@ const JE_DATENART: Record<string, Record<string, string>> = {
   heimweg: { art: 'Vereinbart' },
   // §356 Der Satz, mit dem die Einrichtung abgelehnt hat — nicht der Grund einer Abmeldung.
   erklaerungen: { grund: 'Begründung der Einrichtung' },
+  // §366 Bei einer Einwilligung ist die „Antwort" keine auf eine Meldung, und der Zeitpunkt ist der der Erklärung.
+  einwilligungen: { antwort: 'Antwort', am: 'Erklärt am' },
   meldungen: { art: 'Meldung', datum: 'Tag', createdAt: 'Festgestellt am' },
 }
 

@@ -3205,6 +3205,63 @@ model KindErklaerung {
   @@index([customerId, status])
 }
 
+/// §366 Wozu die Einrichtung die Einwilligung der Sorgeberechtigten einholt
+/// — „Fotos im Gruppenraum", „Sonnencreme auftragen". Je Haus.
+///
+/// Der TEXT ist, worin eingewilligt wird. Er laesst sich nur aendern, solange
+/// niemand geantwortet hat: Sonst stuende ein altes Ja unter einem neuen Text.
+/// Kein Datum eines Kindes — eine Einstellung der Einrichtung, wie die
+/// Felder der Akte (`KitaAktenfeld`).
+model KitaEinwilligungsthema {
+  id          String    @id @default(cuid())
+  customerId  String
+  locationId  String
+  titel       String
+  text        String
+  /// Sieht die Gruppe im Dienst beim Kind, ob eingewilligt ist?
+  fuerGruppe  Boolean   @default(false)
+  /// Seit wann nicht mehr gefragt wird: Niemand antwortet mehr, und die
+  /// Einrichtung stuetzt sich auf keine Antwort mehr.
+  beendetAm   DateTime?
+  beendetVon  String?
+  angelegtVon String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([customerId, locationId])
+}
+
+/// §366 Eine Antwort Sorgeberechtigter auf ein Thema, fuer EIN Kind — der
+/// Nachweis. Zeilen werden nie geaendert: Wer seine Antwort aendert, schreibt
+/// eine neue. Was gilt, ergibt sich aus der NEUESTEN Antwort je Mensch
+/// (`einwilligung.ts`, §2) — es gibt keine zweite Tabelle dafuer.
+model KindEinwilligung {
+  id                     String   @id @default(cuid())
+  customerId             String
+  kindId                 String
+  themaId                String
+  /// Das Konto, das geantwortet hat. Kein Fremdschluessel, wie bei
+  /// `KindErklaerung`: Das Konto geht mit dem letzten Kind des Zugangs, der
+  /// Nachweis bleibt — der Name steht deshalb in der Zeile selbst.
+  userId                 String
+  /// ja | nein
+  antwort                String
+  /// Der Satz, wie er ueber dem Namen stand — mit Titel und Text des Themas.
+  /// Der Server schreibt ihn; er bleibt lesbar, auch wenn es das Thema nicht
+  /// mehr gibt.
+  wortlautVerschluesselt String
+  /// Beim Ja der getippte Name; beim Nein der, unter dem die Einrichtung das
+  /// Konto fuehrt.
+  nameVerschluesselt     String
+  /// name_kennwort (das Ja) | ohne (das Nein: Die sichere Richtung braucht
+  /// keine Unterschrift)
+  unterschrift           String
+  createdAt              DateTime @default(now())
+
+  @@index([kindId, themaId, createdAt])
+  @@index([customerId, themaId])
+}
+
 /// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
 /// Notfallkontakt — oder mehreres davon.
 ///

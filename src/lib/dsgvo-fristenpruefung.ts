@@ -526,6 +526,43 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'so lange wie die Erklärung.',
   },
   {
+    /*
+     * §366 Die Antworten auf Einwilligungen. „Klären" aus demselben Grund wie
+     * bei den Erklärungen zum Heimweg — die Frist ist GESETZT, und gesetzt
+     * wurde die längere —, und aus einem zweiten: WAS als eingewilligt gilt
+     * (eine sorgeberechtigte Person sagt Ja, keine sagt Nein), ist eine Regel
+     * des Programms. Ob sie für jedes Thema genügt, kann nur der Träger sagen.
+     */
+    id: 'kind_einwilligungen',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine Vorschrift nennt eine Frist. Wo eine Einwilligung die '
+      + 'Verarbeitung personenbezogener Daten trägt, muss der Verantwortliche '
+      + 'sie nachweisen können (Art. 7 Abs. 1 DSGVO) — wie lange, sagt die '
+      + 'Vorschrift nicht. Jede Antwort bleibt, bis die Stammdaten des Kindes '
+      + 'gelöscht werden, und geht mit ihnen: das Ja als Nachweis, das Nein '
+      + 'und der Widerruf als Beleg dafür, ab wann etwas nicht mehr erlaubt '
+      + 'war. Dass die Einrichtung nach einem Thema nicht mehr fragt, ändert '
+      + 'daran nichts.',
+    frage:
+      'Fragen an den Träger und dessen Datenschutzbeauftragten: (1) Als '
+      + 'eingewilligt gilt, wenn mindestens eine sorgeberechtigte Person mit '
+      + 'Eltern-Zugang Ja sagt und keine Nein. Genügt das für jedes Thema — '
+      + 'oder müssen bei manchen beide Sorgeberechtigten einwilligen (die '
+      + 'Eltern vertreten das Kind gemeinschaftlich, §1629 Abs. 1 BGB; bei '
+      + 'getrennt lebenden Eltern §1687 BGB)? Das Programm zeigt, wer '
+      + 'geantwortet hat und wer nicht; ob das genügt, entscheidet es nicht. '
+      + '(2) Unterschrieben wird mit dem getippten Namen und dem Kennwort des '
+      + 'Eltern-Zugangs. Genügt diese Form, oder verlangt der Träger für '
+      + 'einzelne Themen Schriftform auf Papier? (3) Wie lange sollen die '
+      + 'Antworten nach dem Ende der Betreuung bleiben — so lange wie die '
+      + 'Stammdaten (so ist es gesetzt), nur bis zur Regelverjährung (drei '
+      + 'Jahre, §§195, 199 BGB), oder so lange, wie etwa Fotos des Kindes noch '
+      + 'verwendet werden? (4) Ob ein Thema eine Einwilligung im Sinne der '
+      + 'DSGVO ist (Fotos) oder eine andere Erlaubnis (Sonnencreme, Ausflug), '
+      + 'unterscheidet das Programm nicht; beides wird gleich geführt.',
+  },
+  {
     id: 'kind_zugriffe',
     sicherheit: 'auslegung',
     herleitung:
