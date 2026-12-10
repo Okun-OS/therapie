@@ -174,6 +174,37 @@ export function einwilligungInWorten(antwort: string, widerruf = false): string 
 }
 
 /**
+ * §368 Der Satz, den Eltern nach dem Antworten lesen.
+ *
+ * Aus der ANTWORT DES SERVERS, nicht aus dem, was die Seite vorher wusste:
+ * Was für das Kind gilt, hängt auch an den anderen Sorgeberechtigten (§2) —
+ * und ob ein Nein ein Widerruf war, daran, was unter der Sperre als die
+ * neueste eigene Antwort dastand. Beides steht erst nach dem Schreiben fest.
+ *
+ * Ein Ja, nach dem für das Kind trotzdem „nicht eingewilligt" gilt, wird
+ * nicht als Erfolg ohne Zusatz gemeldet: Wer „gespeichert" liest und nichts
+ * weiter, verlässt sich darauf, dass es nun gilt.
+ */
+export function gespeichertInWorten(
+  vorname: string, titel: string, antwort: Antwort,
+  ergebnis: { unveraendert?: unknown; widerruf?: unknown; stand?: unknown },
+): string {
+  if (ergebnis.unveraendert === true) return `Das war schon Ihre Antwort zu „${titel}“ — es hat sich nichts geändert.`
+  if (antwort === 'ja') {
+    if (ergebnis.stand === 'ja') return `Ihre Einwilligung ist gespeichert. Für ${vorname} gilt jetzt: eingewilligt — „${titel}“.`
+    if (ergebnis.stand === 'nein') {
+      return `Ihre Einwilligung ist gespeichert. Für ${vorname} gilt „${titel}“ trotzdem als nicht eingewilligt: `
+        + 'Jemand anderes, der sorgeberechtigt ist, hat nicht eingewilligt.'
+    }
+    // Was gilt, hat der Server nicht gesagt — dann behauptet die Seite es auch nicht.
+    return `Ihre Einwilligung ist gespeichert — „${titel}“.`
+  }
+  return ergebnis.widerruf === true
+    ? `Ihr Widerruf ist gespeichert. Für ${vorname} gilt ab jetzt: nicht eingewilligt — „${titel}“.`
+    : `Gespeichert: Sie willigen nicht ein. Für ${vorname} gilt: nicht eingewilligt — „${titel}“.`
+}
+
+/**
  * Welche Nein eines Kontos ein WIDERRUF sind: die, vor denen vom selben
  * Konto zuletzt ein Ja stand. Erwartet die Antworten EINES Kindes und EINES
  * Themas, nach Zeit geordnet; liefert die Kennungen.

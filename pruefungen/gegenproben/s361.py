@@ -90,7 +90,9 @@ _E23 = ('E23 Kinderseite: fehlt nur die zweite Antwort, verliert das offene Form
         [("      else if (!formOffen.current) setHeimwege(null)\n", "      else setHeimwege(null)\n")])
 
 _E24 = ('E24 Kinderseite: „offen" heißt wieder „jemand hat es geöffnet" — auch wenn das Formular sein Kind verloren hat', MK,
-        [("  formOffen.current = erklaerenStand !== null\n", "  formOffen.current = erklaerenFuer !== null\n")])
+        # §368 Die Zeile hat ein zweites Glied bekommen (das Fenster der Einwilligung); das Muster ist nachgezogen.
+        [("  formOffen.current = erklaerenStand !== null || einwilligenStand !== null\n",
+          "  formOffen.current = erklaerenFuer !== null || einwilligenStand !== null\n")])
 _E25 = ('E25 Kinderseite: verliert das Formular sein Kind, bleibt das Öffnen gesetzt (es ginge von selbst wieder auf)', MK,
         [("    if (erklaerenFuer !== null && erklaerenStand === null) setErklaerenFuer(null)\n", "")])
 

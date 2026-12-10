@@ -1529,17 +1529,25 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Einwilligungen — acht Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: Einwilligungen — neun Dinge, die ich gesetzt habe, und vier Fragen
 
 Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt
 Themen an („Fotos im Gruppenraum", mit dem Text, worin eingewilligt wird),
 Sorgeberechtigte antworten für jedes ihrer Kinder einzeln. **Die Leitung hat
 ihre Seite** (§367: der Reiter „Einwilligungen" — Themen anlegen, ändern,
-beenden, löschen; je Kind sehen, was gilt und wer was geantwortet hat). **Die
-Seite der Eltern fehlt noch** (§368, als Nächstes) — bis dahin kann niemand
-antworten. Konzept: §12.1.13.
+beenden, löschen; je Kind sehen, was gilt und wer was geantwortet hat). **Und
+jetzt haben auch die Eltern ihre** (§368: in „Meine Kinder" steht in der Karte
+jedes Kindes, wonach die Einrichtung fragt — lesen, einwilligen, nicht
+einwilligen, widerrufen). **Damit kann zum ersten Mal wirklich geantwortet
+werden.** Konzept: §12.1.13.
 
-**Acht Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+- [ ] **Bevor eine Kita es nutzt: einmal selbst antworten.** Lege als Leitung
+      ein Thema an, melde dich mit einem Zugang für Eltern an, willige ein
+      und widerrufe wieder. Ich habe auf der echten Anlage keinen solchen
+      Zugang und habe die Seite dort nicht gesehen — nur hier, im Browser der
+      Prüfung.
+
+**Neun Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
 
 1. **Das Ja ist eine Unterschrift, das Nein nicht.** Eingewilligt wird mit
    getipptem Namen und Kennwort, wie beim Heimweg; den Satz darüber schreibt
@@ -1566,6 +1574,12 @@ antworten. Konzept: §12.1.13.
    Alter, nie mit dem Ende der Betreuung.
 8. **Grenzen:** 30 offene Themen je Haus; fünf Ja je Kind und Thema in 24
    Stunden (das Nein geht immer).
+9. **„Offen" heißt: Noch NIEMAND hat geantwortet** (§368). Nur dann steht das
+   Thema bei den Eltern im gelben Kasten und oben auf der Seite. Hat die
+   Mutter geantwortet, steht es beim Vater unter „mit Antwort" — mit ihrer
+   Antwort und „Sie haben noch nicht geantwortet." Antworten kann er
+   trotzdem. Soll jede:r so lange gefragt werden, bis er oder sie selbst
+   geantwortet hat, sag es.
 
 **Vier Fragen:**
 
@@ -1595,7 +1609,8 @@ Augenblick braucht, lässt sich hier nicht herstellen und ist nur am Quelltext
 festgehalten — dass zwei Antworten in der Reihenfolge gelten, in der der
 Server sie verarbeitet; dass Sorgerecht und Text unmittelbar vor dem Schreiben
 noch einmal gelesen werden; dass zwei Leitungen einander beim Ändern nichts
-zurückdrehen. Und gesehen hat das Ganze noch niemand: Es gibt keine Seite.
+zurückdrehen. Beide Seiten gibt es jetzt (§367, §368) — benutzt hat sie auf
+der echten Anlage noch niemand.
 
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 

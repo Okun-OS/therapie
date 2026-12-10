@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   EINWILLIGUNG_JA_JE_TAG, EINWILLIGUNG_TEXT_MAX, EINWILLIGUNG_THEMEN_JE_HAUS, EINWILLIGUNG_TITEL_MAX, UNTERSCHRIFT_OHNE,
-  antwortPruefen, einwilligungInWorten, einwilligungWortlaut, einwilligungsstand, neuesteJeKonto, standInWorten,
-  themaPruefen, widerrufe, type Antwort,
+  antwortPruefen, einwilligungInWorten, einwilligungWortlaut, einwilligungsstand, gespeichertInWorten, neuesteJeKonto,
+  standInWorten, themaPruefen, widerrufe, type Antwort,
 } from '@/lib/kita/einwilligung'
 import { TEXT_GEAENDERT, staendeZaehlen } from '@/lib/kita/einwilligungsdaten'
 import { themaFassung } from '@/lib/kita/einwilligungsfassung'
@@ -613,5 +613,109 @@ describe('§367 Die Seite der Leitung (Quelltext)', () => {
     const leitung = lies('src/components/kita/KitaLeitung.tsx')
     expect(leitung).toContain("['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'],\n          ['einwilligungen', 'Einwilligungen'], ['kinder', 'Kinder'],")
     expect(leitung).toContain("{reiter === 'einwilligungen' && <KitaEinwilligungen />}")
+  })
+})
+
+describe('§368 Was nach dem Antworten dasteht — aus der Antwort des Servers', () => {
+  it('ein Ja, das gilt: „eingewilligt"', () => {
+    expect(gespeichertInWorten('Anna', 'Fotos', 'ja', { stand: 'ja' }))
+      .toBe('Ihre Einwilligung ist gespeichert. Für Anna gilt jetzt: eingewilligt — „Fotos“.')
+  })
+
+  it('ein Ja, gegen das ein anderes Nein steht: gespeichert — und es gilt TROTZDEM „nicht eingewilligt"', () => {
+    const satz = gespeichertInWorten('Anna', 'Fotos', 'ja', { stand: 'nein' })
+    expect(satz).toBe('Ihre Einwilligung ist gespeichert. Für Anna gilt „Fotos“ trotzdem als nicht eingewilligt: '
+      + 'Jemand anderes, der sorgeberechtigt ist, hat nicht eingewilligt.')
+    // Der Satz darf nicht nach „es gilt" klingen: kein „gilt jetzt: eingewilligt".
+    expect(satz).not.toContain('gilt jetzt: eingewilligt')
+  })
+
+  it('ein Ja ohne Auskunft, was gilt: Der Satz behauptet darüber nichts', () => {
+    for (const ergebnis of [{}, { stand: 'offen' }, { stand: null }, { stand: 'JA' }]) {
+      const satz = gespeichertInWorten('Anna', 'Fotos', 'ja', ergebnis)
+      expect(satz).toBe('Ihre Einwilligung ist gespeichert — „Fotos“.')
+      expect(satz).not.toContain('gilt')
+    }
+  })
+
+  it('ein Nein nach einem Ja heißt Widerruf, ein Nein ohne Ja nicht', () => {
+    expect(gespeichertInWorten('Ben', 'Fotos', 'nein', { widerruf: true, stand: 'nein' }))
+      .toBe('Ihr Widerruf ist gespeichert. Für Ben gilt ab jetzt: nicht eingewilligt — „Fotos“.')
+    expect(gespeichertInWorten('Ben', 'Fotos', 'nein', { widerruf: false, stand: 'nein' }))
+      .toBe('Gespeichert: Sie willigen nicht ein. Für Ben gilt: nicht eingewilligt — „Fotos“.')
+    // Nur ein wörtliches `true` ist ein Widerruf — kein Text, keine 1.
+    for (const widerruf of ['true', 1, undefined, null]) {
+      expect(gespeichertInWorten('Ben', 'Fotos', 'nein', { widerruf })).toContain('Sie willigen nicht ein')
+    }
+  })
+
+  it('dieselbe Antwort noch einmal: „es hat sich nichts geändert" — beim Ja wie beim Nein, und nur bei einem wörtlichen `true`', () => {
+    const satz = 'Das war schon Ihre Antwort zu „Fotos“ — es hat sich nichts geändert.'
+    expect(gespeichertInWorten('Anna', 'Fotos', 'ja', { unveraendert: true, stand: 'ja' })).toBe(satz)
+    expect(gespeichertInWorten('Anna', 'Fotos', 'nein', { unveraendert: true, stand: 'nein' })).toBe(satz)
+    expect(gespeichertInWorten('Anna', 'Fotos', 'ja', { unveraendert: 'true', stand: 'ja' })).toContain('ist gespeichert')
+    expect(gespeichertInWorten('Anna', 'Fotos', 'ja', { unveraendert: false, stand: 'ja' })).toContain('ist gespeichert')
+  })
+})
+
+describe('§368 Die Seite der Eltern (Quelltext)', () => {
+  const seite = lies('src/components/eltern/ElternEinwilligung.tsx')
+  /** Ohne Kommentare — damit ein Wort in einer Erklärung nicht als Programm zählt. */
+  const programm = seite.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  const kinder = lies('src/components/eltern/MeineKinder.tsx')
+
+  it('geschickt wird die Fassung dessen, was im Fenster STEHT — nie die, die die Seite nachgeladen hat', () => {
+    const s = zwischen(seite, 'const senden = async () => {', '\n  }\n')
+    expect(s).toContain("? { kindId: kind.kindId, themaId, antwort: 'ja', fassung: gelesen.fassung, name, passwort }")
+    expect(s).not.toContain('frisch.fassung')
+    // `frisch.fassung` kommt im Programm genau dreimal vor: beim Festhalten, beim Vergleich, beim Aufrufen des neuen Textes.
+    expect(programm.match(/frisch\.fassung/g)).toHaveLength(3)
+    expect(programm).toContain('const neuerTextDa = frisch.fassung !== gelesen.fassung')
+  })
+
+  it('gezeigt wird Titel und Text, wie sie beim Öffnen dastanden — der Satz kommt aus derselben Funktion wie beim Server', () => {
+    expect(programm).toContain("{einwilligungWortlaut(vorname, gelesen, 'ja')}")
+    expect(programm).toContain("{einwilligungWortlaut(vorname, gelesen, 'nein', davorJa)}")
+    expect(programm.match(/einwilligungWortlaut\(/g)).toHaveLength(2)
+    expect(programm).toContain('{gelesen.text}')
+    // Der frische Titel und der frische Text stehen nur da, wo sie FESTGEHALTEN werden: beim Öffnen und bei „Neuen Text anzeigen".
+    expect(programm.match(/frisch\.text/g)).toHaveLength(2)
+    expect(programm.match(/frisch\.titel/g)).toHaveLength(2)
+    const zeigen = zwischen(seite, 'const neuenTextZeigen = () => {', '\n  }\n')
+    expect(zeigen).toContain('setGelesen({ titel: frisch.titel, text: frisch.text, fassung: frisch.fassung })')
+    // Name und Kennwort standen unter einem anderen Satz.
+    expect(zeigen).toContain("setSchritt(1); setName(''); setPasswort(''); setFehler('')")
+  })
+
+  it('das Nein schickt weder Namen noch Kennwort, und sein Schritt hat kein Feld', () => {
+    const s = zwischen(seite, 'const senden = async () => {', '\n  }\n')
+    expect(s).toContain(": { kindId: kind.kindId, themaId, antwort: 'nein' })")
+    const nein = zwischen(seite, "if (wahl === 'nein') {", '\n  }\n')
+    expect(nein).not.toContain('<Input')
+    expect(nein).not.toContain('passwort')
+  })
+
+  it('das Fenster spricht nur mit der Schnittstelle der Eltern — und an genau einer Stelle', () => {
+    expect(programm.match(/\bfetch\(/g)).toHaveLength(1)
+    expect(programm).toContain("await fetch('/api/eltern/einwilligungen', {")
+    expect(programm).not.toContain('/api/kita/')
+  })
+
+  it('wird gesendet, schließt weder das Kreuz noch „Abbrechen" das Fenster — und jedes Fenster schließt über diese eine Stelle', () => {
+    expect(programm).toContain('const schliessen = () => { if (!sendet) onSchliessen() }')
+    expect(programm.match(/onSchliessen\(\)/g)).toHaveLength(1)
+    const fenster = programm.match(/<Modal open onClose=\{([a-zA-Z]+)\}/g) ?? []
+    expect(fenster).toHaveLength(5)
+    for (const f of fenster) expect(f).toBe('<Modal open onClose={schliessen}')
+  })
+
+  it('ein Nachladen, das scheitert, während das Fenster offen ist, nimmt dem Fenster nicht den Boden', () => {
+    expect(kinder).toContain('formOffen.current = erklaerenStand !== null || einwilligenStand !== null')
+    expect(kinder).toContain('else if (!formOffen.current) setEinwilligungen(null)')
+  })
+
+  it('das Fenster wird je Kind und Thema neu eingehängt — sonst hielte es fest, was beim VORIGEN Öffnen dastand', () => {
+    expect(kinder).toContain('key={`${einwilligenFuer.kindId}:${einwilligenFuer.themaId}`}')
+    expect(kinder).toContain('{einwilligenFuer && einwilligenStand && (')
   })
 })

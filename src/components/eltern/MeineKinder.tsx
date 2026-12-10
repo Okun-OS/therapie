@@ -18,6 +18,7 @@ import { entfernen } from '@/lib/warteschlange'
 import { schlangeGeaendert, SCHLANGE_EREIGNIS } from '@/components/offline/Warteschlange'
 import type { HeimwegFuerEltern } from '@/lib/kita/erklaerung'
 import { Heimwegblock, Erklaerformular } from './ElternHeimweg'
+import { Einwilligungsblock, Einwilligungsformular, type EinwilligungenKind } from './ElternEinwilligung'
 
 /**
  * §305–§308 „Meine Kinder" — was Eltern sehen und tun.
@@ -147,16 +148,30 @@ export function MeineKinder() {
    * etwas anderem. Gefunden beim Durchlesen vor dem Einchecken.
    */
   const erklaerenStand = erklaerenFuer ? heimwege?.find(x => x.kindId === erklaerenFuer) ?? null : null
+  /**
+   * §368 Die Einwilligungen, je Kind — aus einer dritten Anfrage. `null`: Sie
+   * ließ sich nicht laden; dann steht beim Kind genau das, und antworten
+   * lässt sich nichts.
+   */
+  const [einwilligungen, setEinwilligungen] = useState<EinwilligungenKind[] | null>(null)
+  const [einwilligenFuer, setEinwilligenFuer] = useState<{ kindId: string; themaId: string } | null>(null)
+  const einwilligenStand = einwilligenFuer ? einwilligungen?.find(x => x.kindId === einwilligenFuer.kindId) ?? null : null
   const formOffen = useRef(false)
-  formOffen.current = erklaerenStand !== null
+  // §368 Für das Fenster der Einwilligung gilt dasselbe wie für das der Erklärung: Name und Kennwort stehen darin.
+  formOffen.current = erklaerenStand !== null || einwilligenStand !== null
   // Hat das Formular sein Kind verloren, ist es ZU — nicht bloß unsichtbar.
   useEffect(() => {
     if (erklaerenFuer !== null && erklaerenStand === null) setErklaerenFuer(null)
   }, [erklaerenFuer, erklaerenStand])
+  useEffect(() => {
+    if (einwilligenFuer !== null && einwilligenStand === null) setEinwilligenFuer(null)
+  }, [einwilligenFuer, einwilligenStand])
 
   const laden = useCallback(async () => {
     setLaedt(true)
-    const [r, h] = await Promise.all([anfrage('/api/eltern/kinder', 'GET'), anfrage('/api/eltern/heimweg', 'GET')])
+    const [r, h, w] = await Promise.all([
+      anfrage('/api/eltern/kinder', 'GET'), anfrage('/api/eltern/heimweg', 'GET'), anfrage('/api/eltern/einwilligungen', 'GET'),
+    ])
     if (!r.ok && formOffen.current) { setLaedt(false); return }
     if (r.ok) {
       setDaten(r.body as Daten); setZu(null); setOhneNetz(false)
@@ -164,6 +179,9 @@ export function MeineKinder() {
       // verlöre das Formular sein Kind und ginge zu — mit allem, was darin getippt ist.
       if (h.ok && Array.isArray(h.body.kinder)) setHeimwege(h.body.kinder as HeimwegFuerEltern[])
       else if (!formOffen.current) setHeimwege(null)
+      // §368 Ebenso die dritte: Mit `null` verlöre das Fenster der Einwilligung sein Kind.
+      if (w.ok && Array.isArray(w.body.kinder)) setEinwilligungen(w.body.kinder as EinwilligungenKind[])
+      else if (!formOffen.current) setEinwilligungen(null)
       kinderMerken(KINDER_SCHLUESSEL, (r.body as Daten).kinder)
     } else if (keinNetz(r)) {
       /*
@@ -372,6 +390,12 @@ export function MeineKinder() {
    * Zeichnen: Direkt danach wird neu geladen, und dieses Laden soll wieder gelten wie jedes andere.
    */
   const erklaerungZu = () => { formOffen.current = false; setErklaerenFuer(null) }
+  /** §368 Dasselbe für das Fenster der Einwilligung. */
+  const einwilligungZu = () => { formOffen.current = false; setEinwilligenFuer(null) }
+  /** §368 Worauf noch NIEMAND geantwortet hat — je Kind; steht oben auf der Seite, mit einem Sprung zum Kind. */
+  const fragen = (einwilligungen ?? [])
+    .map(k => ({ kindId: k.kindId, vorname: k.vorname, anzahl: k.themen.filter(t => t.stand === 'offen').length }))
+    .filter(k => k.anzahl > 0 && daten.kinder.some(x => x.id === k.kindId))
   const kindAbmelden = daten.kinder.find(k => k.id === abmeldenFuer) ?? null
   const kindAbholer = daten.kinder.find(k => k.id === abholerFuer) ?? null
 
@@ -400,10 +424,28 @@ export function MeineKinder() {
         </p>
       )}
 
+      {fragen.length > 0 && (
+        <p className="text-sm rounded-xl px-3 py-2 border text-amber-900 bg-amber-50 border-amber-200" data-eltern="einwilligungen-hinweis">
+          Die Einrichtung fragt nach Ihrer Einwilligung:{' '}
+          {fragen.map((f, i) => (
+            <span key={f.kindId}>
+              {i > 0 && ', '}
+              <a href={`#einwilligungen-${f.kindId}`} className="font-semibold underline">
+                für {f.vorname} ({f.anzahl === 1 ? 'ein Thema' : `${f.anzahl} Themen`})
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+
       {daten.kinder.map(kind => (
         <Kindkarte
           key={kind.id} kind={kind} arbeitet={arbeitet} tun={tun} melden={melden}
           stand={heimwege?.find(x => x.kindId === kind.id) ?? null}
+          einwilligung={einwilligungen
+            ? einwilligungen.find(x => x.kindId === kind.id) ?? { kindId: kind.id, vorname: kind.vorname, meinName: null, themen: [] }
+            : null}
+          onEinwilligung={themaId => { setMeldung(null); setEinwilligenFuer({ kindId: kind.id, themaId }) }}
           onErklaeren={() => { setMeldung(null); setErklaerenFuer(kind.id) }}
           onAbmelden={() => { setMeldung(null); setAbmeldenFuer(kind.id) }}
           onAbholer={() => { setMeldung(null); setAbholerFuer(kind.id) }}
@@ -426,6 +468,16 @@ export function MeineKinder() {
         onSchliessen={() => { erklaerungZu(); void laden() }}
         onFertig={async text => { erklaerungZu(); setMeldung({ text, gut: true }); await laden() }}
       />
+      {/* §368 Je Öffnen neu eingehängt (der Schlüssel): Was das Fenster beim Öffnen festhält, steht vom ersten Bild an da. */}
+      {einwilligenFuer && einwilligenStand && (
+        <Einwilligungsformular
+          key={`${einwilligenFuer.kindId}:${einwilligenFuer.themaId}`}
+          kind={einwilligenStand} themaId={einwilligenFuer.themaId}
+          onSchliessen={() => { einwilligungZu(); void laden() }}
+          onFertig={async text => { einwilligungZu(); setMeldung({ text, gut: true }); await laden() }}
+          onNeuLaden={laden}
+        />
+      )}
     </div>
   )
 }
@@ -471,10 +523,13 @@ function standtext(k: Kind): { text: string; farbe: string; icon: typeof Check }
   return { text: 'Noch nicht da', farbe: 'bg-gray-100 text-navy', icon: Clock }
 }
 
-function Kindkarte({ kind, stand, arbeitet, tun, melden, onAbmelden, onAbholer, onErklaeren }: {
+function Kindkarte({ kind, stand, einwilligung, arbeitet, tun, melden, onAbmelden, onAbholer, onErklaeren, onEinwilligung }: {
   kind: Kind; arbeitet: boolean
   /** §361 Der feste Heimweg mit den Erklärungen — `null`: nicht geladen. */
   stand: HeimwegFuerEltern | null
+  /** §368 Die Themen, zu denen die Einrichtung fragt — `null`: nicht geladen. */
+  einwilligung: EinwilligungenKind | null
+  onEinwilligung: (themaId: string) => void
   tun: (pfad: string, methode: string, body: unknown, gut: string) => Promise<boolean>
   melden: (kindId: string, aktion: 'da' | 'weg', gut: string) => Promise<void>
   onAbmelden: () => void; onAbholer: () => void; onErklaeren: () => void
@@ -641,6 +696,9 @@ function Kindkarte({ kind, stand, arbeitet, tun, melden, onAbmelden, onAbholer, 
         onZurueckziehen={e => void tun(`/api/eltern/heimweg/${e.id}`, 'PATCH', { aktion: 'zurueckziehen' },
           'Die Erklärung ist zurückgezogen. Es gilt weiter, was eingetragen ist.'
             + (e.sofortEntfallen.length > 0 ? ' Was mit dem Einreichen schon entfallen ist, bleibt entfallen.' : ''))} />
+
+      {/* §368 Wozu die Einrichtung die Einwilligung braucht — gleich unter dem Heimweg: Beides ist, was Eltern ERKLÄREN. */}
+      <Einwilligungsblock kind={einwilligung} arbeitet={arbeitet} onOeffnen={onEinwilligung} />
 
       {/* ── Wer abholen darf ── */}
       <div className="border-t border-gray-100 px-4 py-3 space-y-2" data-eltern="kontakte">

@@ -2667,9 +2667,8 @@ dem neuen Stand der Akte.
 
 ### 12.1.13 Einwilligungen — die Einrichtung fragt, die Eltern antworten
 
-*Gebaut mit §366 (der Serverteil). Die Seite der Leitung (§367) und die der
-Eltern (§368) folgen — bis dahin ist für niemanden etwas zu sehen. Der zweite
-Teil von Stufe 8.*
+*Gebaut mit §366 (der Serverteil), §367 (die Seite der Leitung) und §368 (die
+Seite der Eltern). Der zweite Teil von Stufe 8.*
 
 **Was es ist.** Für manches braucht eine Einrichtung die Einwilligung der
 Eltern: das Foto im Gruppenraum, die Sonnencreme, den Ausflug in den Wald.
@@ -2799,10 +2798,49 @@ geantwortet hat; kommt die erste Antwort, während die Maske offen ist, hat
 der Server das letzte Wort, und sein Satz steht in der Maske. Beenden fragt
 vorher und geht nicht zurück.
 
+**Die Seite der Eltern (§368).** Kein eigener Reiter: Die Fragen stehen in der
+Karte des Kindes unter „Meine Kinder", unter dem festen Heimweg — geantwortet
+wird je Kind, und in der Leiste unten ist bei einem schmalen Telefon kein
+Platz für einen fünften Knopf. Worauf noch NIEMAND geantwortet hat, steht in
+einem gelben Kasten offen da und oben auf der Seite noch einmal, mit einem
+Verweis zum Kind. Alles andere ist zugeklappt („2 Themen mit Antwort —
+ansehen oder ändern"): was gilt, die eigene Antwort, die der anderen. Hat die
+Mutter geantwortet, steht das Thema also auch beim Vater nicht mehr als
+offene Frage da — antworten kann er trotzdem.
+
+Das Fenster zeigt erst den Text der Einrichtung und was gilt; nach
+„Einwilligen" den Satz, unter den der Name kommt — BEVOR etwas getippt ist,
+aus derselben Funktion wie beim Server. „Nicht einwilligen" und „Einwilligung
+widerrufen" zeigen, was festgehalten wird, und brauchen weder Namen noch
+Kennwort; einen zweiten Schritt haben sie trotzdem, denn ein Widerruf aus
+Versehen lässt sich nur mit einer neuen Unterschrift zurücknehmen. Wer
+eingewilligt hat, bekommt genau „widerrufen" angeboten; wer Nein gesagt hat,
+genau „einwilligen". Hat jemand anderes Nein gesagt, steht VOR der
+Unterschrift da, dass die eigene Einwilligung am Stand nichts ändert — und
+die Meldung danach sagt es noch einmal. Was gilt, nimmt die Meldung aus der
+Antwort des Servers; die Seite kann es vorher nicht wissen.
+
+*Unterschrieben wird, was gelesen wurde.* Das Fenster hält beim Öffnen fest,
+was dasteht — Titel, Text, Fassung —, und zeigt und schickt DAS, auch wenn die
+Seite inzwischen neu geladen hat (sie tut es, sobald man in die App
+zurückkehrt). Folgte das Fenster dem neuen Stand, tauschte es den Text unter
+dem Satz aus, während jemand seinen Namen tippt, und schickte die neue
+Fassung gleich mit — der Server vergliche zwei gleiche Fassungen und fände
+nichts. Hat die Einrichtung das Thema geändert, sagt das Fenster es, sperrt
+die Antwort und bietet den neuen Text an; Name und Kennwort sind dann leer.
+Sagt es erst der Server beim Absenden, geschieht dasselbe, und die Seite lädt
+von selbst neu. Ist das Thema inzwischen beendet, steht das da, und es bleibt
+„Schließen".
+
+Kein Netz: Meldet der Browser es selbst, steht da „NICHT gespeichert". Geht
+die Anfrage hinaus und kommt keine Antwort, steht da, dass es NICHT feststeht
+— und woran man es sieht. Lassen sich nur die Einwilligungen nicht laden,
+steht das bei jedem Kind, nicht „nichts", als fragte die Einrichtung nach
+nichts. Ist für den Zugang kein Name eingetragen, lässt sich nicht einwilligen
+(das Nein geht), und es steht da, an wen man sich wendet.
+
 **Was nicht gebaut ist.**
 
-- **Die Seite der Eltern** (§368). Bis dahin kann niemand antworten außer
-  über die Schnittstelle.
 - **Die Ansicht der Gruppe** für Themen mit „die Gruppe sieht den Stand". Mit
   ihr kommen die Fachkräfte als Empfänger ins Verzeichnis der Verarbeitungen.
   Bis dahin bietet die Seite der Leitung den Haken dafür nicht an: Er
