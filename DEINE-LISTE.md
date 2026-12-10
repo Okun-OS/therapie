@@ -1531,10 +1531,11 @@ hängt, die deine ist:
 
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 
-Der erste Teil von Stufe 8 ist gebaut (§356) — **bisher nur der Serverteil;
-die Seiten kommen als Nächstes: erst die der Leitung (§360), dann die der
-Eltern (§361). Für Eltern ist also noch nichts zu sehen; in der Akte der
-Leitung gibt es eine Neuerung (§357, unten).** Sorgeberechtigte können den festen Heimweg ihres Kindes
+Der erste Teil von Stufe 8 ist gebaut (§356), **und die Leitung hat jetzt ihre
+Seite dazu (§360, unten). Die Seite der Eltern kommt als Nächstes (§361) — bis
+dahin kann noch niemand etwas einreichen: Für Eltern ist noch nichts zu sehen,
+und der neue Block in der Übersicht der Leitung bleibt leer. In der Akte gibt
+es außerdem eine Neuerung beim Speichern (§357, unten).** Sorgeberechtigte können den festen Heimweg ihres Kindes
 selbst erklären, mit ihrem Namen und ihrem Kennwort; die Einrichtung übernimmt
 die Erklärung oder lehnt sie ab. Konzept: §12.1.12.
 
@@ -1609,9 +1610,42 @@ gibt es diese Sicherung nicht: Dort können zwei Geräte der Einrichtung
 einander weiter überschreiben, die zweite Eingabe gilt. Eltern können dort
 nichts ändern. **Sag, wenn du es dort auch willst (§362).**
 
+**Die Seite der Leitung (§360) — das wirst du sehen, sobald Eltern einreichen
+können (§361):**
+
+- **Unter *Kinder → Heute*** steht ein Block „Für … Kinder warten Erklärungen
+  der Eltern zum Heimweg" — je Kind eine Schaltfläche „… — prüfen". Was
+  erklärt wurde, steht dort nicht; nur, wo damit schon ein „geht allein"
+  entfallen ist. Ein Tipp öffnet die Akte.
+- **In der Akte**, unter „Fester Heimweg", steht der Abschnitt „Erklärungen
+  der Eltern": wer unterschrieben hat, der Satz im Wortlaut — und Tag für
+  Tag, was sich mit der Übernahme in der Akte ändert (neu, anders, entfällt,
+  bleibt). Wo das Kind damit NEU allein gehen dürfte, ist das hervorgehoben,
+  und die Seite fragt vor dem Übernehmen noch einmal nach.
+- **Ablehnen geht nur mit einem Satz** — den lesen die Eltern in ihrem Zugang.
+- **Haben zwei Sorgeberechtigte nacheinander Verschiedenes erklärt**, steht
+  das bei der wartenden Erklärung, mit dem Rat, im Zweifel mit beiden zu
+  sprechen.
+- Darunter stehen die früheren Erklärungen des Kindes.
+
+**Zwei Dinge daran habe ich gesetzt — sag, wenn du es anders willst:**
+
+1. **Übernommen wird nur von dem Stand der Akte aus, den die Leitung gesehen
+   hat.** Hat sich der Heimweg in der Akte geändert, während die Erklärung
+   offen auf dem Bildschirm stand (ein zweites Gerät, eine zweite Leitung),
+   wird die Übernahme abgewiesen: „Bitte noch einmal ansehen, was sich
+   ändert." Der Vergleich steht dann neu da, und ein zweiter Klick übernimmt.
+   Sonst entfiele ein Tag, den nie jemand unter „entfällt" gelesen hat.
+2. **Ist die Betreuung eines Kindes beendet, steht seine offene Erklärung
+   nicht mehr in der Übersicht** (in der Akte schon, ohne Knöpfe). Entscheiden
+   ließe sich darüber ohnehin nicht mehr; der tägliche Lauf löscht sie.
+
 **Was ich nicht prüfen konnte:** dass die E-Mails und der Hinweis aufs Telefon
 wirklich ankommen (hier gibt es keinen Versanddienst — gezählt ist, an wie
-viele Konten es ging), und alles, was erst die Seiten zeigen.
+viele Konten es ging); ein echtes Telefon in der Hand (geprüft ist die Seite
+in Telefonbreite im Browser); und ob jemand den Vergleich LIEST, bevor er
+übernimmt — geprüft ist, dass er dasteht und stimmt. Was erst die Seite der
+Eltern zeigt, kommt mit §361.
 
 ### 🟢 Kita-Edition: die Nachricht an die Eltern — fünf Dinge, die ich gesetzt habe, und zwei Fragen
 

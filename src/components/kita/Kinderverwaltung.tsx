@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Plus, Search, Loader2, AlertTriangle, Trash2, Check, X, Phone, FileText, Printer,
-  Smartphone, Mail,
+  Smartphone, Mail, FileSignature,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +15,8 @@ import { wocheKurz } from '@/lib/kita/betreuungszeit'
 import { Kinderverlauf } from './Kinderverlauf'
 import { Kinderangaben, type Angabe } from './Kinderangaben'
 import { Kinderheimweg, type Heimwegzeile } from './Kinderheimweg'
+import { Kindererklaerungen } from './Kindererklaerungen'
+import type { ErklaerungFuerLeitung } from '@/lib/kita/erklaerung'
 import { KitaAbgleich } from './KitaAbgleich'
 
 /**
@@ -55,6 +57,8 @@ interface Akte {
   heimweg: Heimwegzeile[]
   /** §357 Der Fingerabdruck dieser Zeilen — wer den Heimweg speichert, schickt ihn mit. */
   heimwegFassung: string
+  /** §360 Die Erklärungen der Eltern zum Heimweg, die neueste zuerst. */
+  erklaerungen: ErklaerungFuerLeitung[]
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -328,6 +332,8 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
   const [zeitenAb, setZeitenAb] = useState('')
   const [meldung, setMeldung] = useState('')
   const [auskunft, setAuskunft] = useState<Record<string, any> | null>(null)
+  /** §360 Zählt die übernommenen Erklärungen: Danach liest der Abschnitt „Fester Heimweg" neu ein. */
+  const [heimwegEinlesen, setHeimwegEinlesen] = useState(0)
 
   /*
    * Jeder Abschnitt der Akte hat eigene Eingabefelder. Sie werden beim
@@ -339,7 +345,7 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
    * Großmutter eingetragen hatte, fand den Hinweis danach leer: Die Akte
    * hatte ihn stillschweigend verworfen.
    */
-  type Abschnitt = 'stamm' | 'zeiten' | 'gruppe'
+  type Abschnitt = 'stamm' | 'zeiten' | 'gruppe' | 'heimweg'
   const gefuelltFuer = useRef<string | null>(null)
   const laden = useCallback(async (neu: Abschnitt[] = []) => {
     if (!kindId) return
@@ -368,6 +374,10 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
     if (erstesMal || neu.includes('gruppe')) {
       setWechsel({ unitId: d.kind.unitId ?? '', ab: d.heute })
     }
+    // §360 Im selben Zug wie `setA` oben: Der Abschnitt bekommt den neuen Heimweg
+    // und den Anstoß zusammen. Ob er wirklich neu füllt, entscheidet er selbst —
+    // nicht, wenn dort gerade etwas getippt ist (`Kinderheimweg`, §6).
+    if (neu.includes('heimweg')) setHeimwegEinlesen(n => n + 1)
   }, [kindId])
 
   useEffect(() => {
@@ -387,6 +397,8 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
 
   /** §308 Eintragungen der Eltern, die auf die Bestätigung der Einrichtung warten. */
   const wartend = a?.kontakte.filter(c => c.status === 'gemeldet').length ?? 0
+  /** §360 Eine Erklärung der Eltern zum Heimweg, über die noch nicht entschieden ist. */
+  const erklaerungWartet = a?.erklaerungen?.some(e => e.status === 'eingereicht') ?? false
 
   return (
     <Modal open onClose={onClose} title={a ? `${a.kind.vorname} ${a.kind.nachname}` : 'Kinderakte'} size="lg">
@@ -423,6 +435,25 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
                 Von den Eltern eingetragen — gilt erst, wenn du bestätigt hast.
               </span>
               <span className="text-xs font-semibold text-amber-900 underline shrink-0">Zur Eintragung</span>
+            </button>
+          )}
+
+          {/*
+            §360 Dasselbe für eine wartende Erklärung zum Heimweg: Sie steht
+            unter Stammdaten, Gruppe und Betreuungszeiten. Teal wie der Block
+            in der Übersicht, von dem aus man hierher kommt.
+          */}
+          {erklaerungWartet && (
+            <button type="button" data-kita="akte-erklaerung-wartet"
+              onClick={() => document.querySelector('[data-kita="erklaerung-wartet"]')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              className="w-full text-left rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-3 flex items-center gap-3">
+              <FileSignature size={16} className="text-teal-700 shrink-0" />
+              <span className="min-w-0 flex-1 text-sm text-teal-900">
+                <strong>Eine Erklärung der Eltern zum Heimweg wartet.</strong>{' '}
+                In der Akte gilt sie erst, wenn du sie übernommen hast.
+              </span>
+              <span className="text-xs font-semibold text-teal-900 underline shrink-0">Zur Erklärung</span>
             </button>
           )}
 
@@ -584,8 +615,13 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
 
           {/* ── §351 Der feste Heimweg ── */}
           <Kinderheimweg kindId={a.kind.id} vorname={a.kind.vorname} heimweg={a.heimweg ?? []} fassung={a.heimwegFassung ?? ''}
-            betreuungstage={a.zeiten.map(z => z.wochentag)}
+            einlesen={heimwegEinlesen} betreuungstage={a.zeiten.map(z => z.wochentag)}
             beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
+
+          {/* ── §360 Was die Eltern zum Heimweg erklärt haben — direkt unter dem, was gilt ── */}
+          <Kindererklaerungen vorname={a.kind.vorname} erklaerungen={a.erklaerungen ?? []} heimweg={a.heimweg ?? []}
+            fassung={a.heimwegFassung ?? ''} beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute}
+            onEntschieden={geaendert => laden(geaendert ? ['heimweg'] : [])} />
 
           {/* ── §327 Anwesenheit ── */}
           <Kinderverlauf kindId={a.kind.id} startMonat={verlaufMonat} />

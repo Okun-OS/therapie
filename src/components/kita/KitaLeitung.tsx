@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Blocks, ChevronDown, ChevronRight, AlertTriangle, Loader2, RefreshCw, Check,
-  UserCheck, Cake,
+  UserCheck, Cake, FileSignature,
 } from 'lucide-react'
 import { Gruppenliste } from './Gruppenliste'
 import { Kinderverwaltung } from './Kinderverwaltung'
@@ -50,6 +50,8 @@ interface Uebersicht {
   ohneGruppe: { id: string; vorname: string; nachname: string }[]
   /** §308 Kinder, für die eine Eintragung der Eltern auf Bestätigung wartet. */
   offeneEintragungen: { id: string; vorname: string; nachname: string; anzahl: number }[]
+  /** §360 Erklärungen der Eltern zum Heimweg, über die noch nicht entschieden ist — die älteste zuerst. */
+  offeneErklaerungen?: { id: string; kindId: string; vorname: string; nachname: string; sofortEntfallen: boolean }[]
   /** §351 Wer in den nächsten vierzehn Tagen Geburtstag hat — Tag und Alter, kein Geburtsdatum. */
   geburtstage?: { kindId: string; vorname: string; nachname: string; tag: string; wird: number; inTagen: number }[]
   aufgeraeumtAm: string | null
@@ -218,6 +220,40 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
               <button key={k.id} onClick={() => onKindOeffnen(k.id)} data-kita="eintragung-oeffnen"
                 className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-teal-300 text-teal-900">
                 {k.vorname} {k.nachname}{k.anzahl > 1 ? ` (${k.anzahl})` : ''} — prüfen
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/*
+        §360 Erklärungen der Eltern zum festen Heimweg, die auf die Einrichtung
+        warten. Hier steht nur, FÜR WEN — was erklärt wurde, steht in der Akte
+        des Kindes, und wer sie öffnet, steht damit im Zugriffsprotokoll.
+        Vorher wartete eine Erklärung, ohne dass es in der Einrichtung jemand
+        sah: Es gab die Schnittstelle, aber keine Seite.
+      */}
+      {(daten.offeneErklaerungen?.length ?? 0) > 0 && (
+        <div className="rounded-2xl border border-teal-200 bg-teal-50 p-4" data-kita="offene-erklaerungen">
+          <p className="text-sm font-semibold text-teal-900 flex items-center gap-2">
+            <FileSignature size={16} />
+            {daten.offeneErklaerungen!.length === 1
+              ? 'Für ein Kind wartet eine Erklärung der Eltern zum Heimweg'
+              : `Für ${daten.offeneErklaerungen!.length} Kinder warten Erklärungen der Eltern zum Heimweg`}
+          </p>
+          <p className="text-xs text-teal-900 mt-1">
+            Von Sorgeberechtigten erklärt und unterschrieben. In der Akte gilt die Erklärung erst, wenn die Einrichtung
+            sie übernommen hat.
+            {daten.offeneErklaerungen!.some(e => e.sofortEntfallen)
+              && ' Mit „schon entfallen" markiert: Dort haben die Eltern ein „geht allein" zurückgenommen — das gilt bereits.'}
+          </p>
+          <div className="flex flex-wrap gap-2 mt-2.5">
+            {daten.offeneErklaerungen!.map(e => (
+              <button key={e.id} onClick={() => onKindOeffnen(e.kindId)} data-kita="erklaerung-oeffnen"
+                className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-white border border-teal-300 text-teal-900 text-left">
+                {e.vorname} {e.nachname} — prüfen
+                {/* Mit einem echten Leerzeichen davor: Ein Abstand nur aus dem Stil fehlt, wo der Text vorgelesen oder kopiert wird. */}
+                {e.sofortEntfallen && <>{' '}<span className="font-normal text-amber-900" data-kita="erklaerung-schon-entfallen">· schon entfallen</span></>}
               </button>
             ))}
           </div>

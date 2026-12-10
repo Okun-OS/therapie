@@ -7,6 +7,7 @@ import { heimwegFassung } from './heimwegfassung'
 import {
   ERKLAERUNG_JE_TAG, UNTERSCHRIFT_NAME_KENNWORT,
   heimwegWortlaut, inhaltAusWoche, sofortEntfallend, wocheAusInhalt,
+  type ErklaerungFuerLeitung, type OffeneErklaerung,
 } from './erklaerung'
 
 /**
@@ -235,10 +236,23 @@ export async function erklaerungZurueckziehen(e: {
  * Der Inhalt wird beim Übernehmen NOCH EINMAL geprüft: Er lag in der
  * Datenbank, und zwischen Einreichen und Übernehmen können sich die Regeln
  * geändert haben. Was nicht mehr als Woche gilt, wird nicht geschrieben.
+ *
+ * §360 ÜBERNOMMEN WIRD VON DEM STAND DER AKTE AUS, DER DANEBEN STAND
+ * Übernehmen ersetzt die GANZE Woche der Akte. Die Seite der Leitung zeigt
+ * deshalb vor der Entscheidung, was sich damit ändert — auch, was entfällt.
+ * Das ist ein Versprechen, und es stimmt nur für die Akte, mit der verglichen
+ * wurde: Trägt ein zweites Gerät inzwischen den Freitag ein, entfiele er mit
+ * dem Klick, ohne dass ihn jemand unter „entfällt" gelesen hat. Deshalb sagt,
+ * wer übernimmt, welche Fassung der Akte er gesehen hat (`gesehen`, wie beim
+ * Speichern in der Akte seit §357) — steht inzwischen etwas anderes da, wird
+ * nichts geschrieben. Vorher gab es die Angabe nicht; solange keine Seite
+ * einen Vergleich zeigte, versprach auch niemand etwas.
+ *
+ * Ablehnen braucht sie nicht: Es schreibt nichts in die Akte.
  */
 export async function erklaerungEntscheiden(e: {
   customerId: string; id: string; standortIds: string[]; userId: string; heute: string; jetzt?: Date
-} & ({ aktion: 'uebernehmen' } | { aktion: 'ablehnen'; grund: string })): Promise<Schreibfehler | {
+} & ({ aktion: 'uebernehmen'; gesehen: string } | { aktion: 'ablehnen'; grund: string })): Promise<Schreibfehler | {
   ok: true; aktion: 'uebernehmen' | 'ablehnen'; geaendert: number[]; entfernt: number[]
   /** Ist mit dem Einreichen schon ein „allein" entfallen? Dann stimmt „es gilt weiter, was bisher galt" nicht ganz. */
   sofortEntfallen: boolean
@@ -308,6 +322,16 @@ export async function erklaerungEntscheiden(e: {
           + 'und bitten Sie die Eltern, neu einzureichen.',
       }
     }
+    // §360 Unter der Sperre, nach allem, was die Erklärung selbst betrifft, VOR
+    // dem Schreiben — an derselben Stelle wie beim Speichern in der Akte (§357).
+    if (e.gesehen !== await heimwegFassungLesen(db, kind.id)) {
+      return {
+        ok: false as const, status: 409, grund: 'inzwischen_geaendert',
+        text: 'Übernommen ist nichts: In der Akte steht inzwischen ein anderer fester Heimweg als der, mit dem diese '
+          + 'Erklärung verglichen wurde. Bitte noch einmal ansehen, was sich mit der Übernahme ändert, und dann '
+          + 'erneut entscheiden.',
+      }
+    }
     const { geaendert, entfernt } = await heimwegSchreiben(db, {
       customerId: e.customerId, kindId: kind.id, woche: p.woche, userId: e.userId,
     })
@@ -367,6 +391,73 @@ export async function erklaerungenVon(customerId: string, kindIds: string[]): Pr
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   })
   return zeilen.map(erklaerungLesen)
+}
+
+/**
+ * §360 Wo etwas wartet, in diesen Häusern — die älteste zuerst.
+ *
+ * Stand bis hierher in der Route `GET /api/kita/erklaerungen`. Jetzt fragt
+ * auch die Übersicht der Leitung danach; beide bekommen dieselbe Antwort aus
+ * derselben Funktion. Ein Kind an einem Standort, der nicht dabei ist, steht
+ * nicht in der Liste — und keines, dessen Betreuung beendet ist.
+ */
+export async function offeneErklaerungen(
+  customerId: string, standortIds: string[], heute: string,
+): Promise<OffeneErklaerung[]> {
+  const offen = await prisma.kindErklaerung.findMany({
+    where: { customerId, status: 'eingereicht' },
+    select: { id: true, kindId: true, art: true, createdAt: true, sofortEntfallen: true },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  })
+  if (offen.length === 0) return []
+  const kinder = await prisma.kind.findMany({
+    where: {
+      id: { in: offen.map(o => o.kindId) }, customerId, locationId: { in: standortIds },
+      // Ist die Betreuung beendet, gibt es nichts mehr zu entscheiden (`erklaerungEntscheiden` weist
+      // beides ab), und der nächste tägliche Lauf löscht die offene Erklärung. Hier stünde sie bis
+      // dahin als „wartet" — mit einer Schaltfläche, hinter der sich nichts tun lässt.
+      OR: [{ betreuungBis: null }, { betreuungBis: { gte: heute } }],
+    },
+    select: { id: true, vorname: true, nachname: true, locationId: true },
+  })
+  return offen.flatMap(o => {
+    const kind = kinder.find(c => c.id === o.kindId)
+    return kind ? [{
+      id: o.id, art: o.art, kindId: kind.id, vorname: kind.vorname, nachname: kind.nachname,
+      locationId: kind.locationId, eingereichtAm: o.createdAt.toISOString(),
+      sofortEntfallen: o.sofortEntfallen.length > 0,
+    }] : []
+  })
+}
+
+/**
+ * §360 Alle Erklärungen zu EINEM Kind, wie die Leitung sie sieht — die
+ * neueste zuerst, mit Inhalt (`ErklaerungFuerLeitung`).
+ *
+ * Stand bis hierher in der Route `GET /api/kita/erklaerungen?kindId=`. Jetzt
+ * bringt auch die Akte sie mit — dieselben Zeilen aus derselben Funktion,
+ * damit die Akte nicht ein zweites Mal fragen muss (und das Öffnen nicht
+ * zweimal im Zugriffsprotokoll steht). Die Kennung des Kontos geht nicht
+ * hinaus; an ihrer Stelle steht eine laufende Nummer je Zugang, gezählt von
+ * der ÄLTESTEN Erklärung an — so behält ein Zugang seine Nummer, wenn neue
+ * Erklärungen dazukommen.
+ *
+ * Wer das ruft, hat das Kind schon geprüft (`kindHolen`) und hält den Zugriff
+ * selbst fest.
+ */
+export async function erklaerungenFuerLeitung(customerId: string, kindId: string): Promise<ErklaerungFuerLeitung[]> {
+  const zeilen = await erklaerungenVon(customerId, [kindId])
+  if (zeilen.length === 0) return []
+  const konten = Array.from(new Set([...zeilen].reverse().map(z => z.userId)))
+  const kontakte = await prisma.kindKontakt.findMany({
+    where: { kindId, userId: { in: konten } },
+    select: { userId: true, nameVerschluesselt: true },
+  })
+  return zeilen.map(({ userId, ...z }) => ({
+    ...z,
+    gefuehrtAls: kitaEntschluesseln(kontakte.find(c => c.userId === userId)?.nameVerschluesselt),
+    zugang: konten.indexOf(userId) + 1,
+  }))
 }
 
 /** Der Name, unter dem die Einrichtung dieses Konto an diesem Kind führt — oder `null`. */

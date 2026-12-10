@@ -2408,9 +2408,9 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
 
 ### 12.1.12 Eltern erklären den Heimweg selbst — die Unterschrift, die Übernahme, und die eine Ausnahme
 
-*Gebaut mit §356 (der Serverteil) und §357 (die Akte überschreibt nichts, was
-sie nicht gesehen hat). Der erste Teil von Stufe 8; die Seiten folgen — erst
-die der Leitung (§360), dann die der Eltern (§361).*
+*Gebaut mit §356 (der Serverteil), §357 (die Akte überschreibt nichts, was
+sie nicht gesehen hat) und §360 (die Seite der Leitung). Der erste Teil von
+Stufe 8; die Seite der Eltern folgt (§361).*
 
 **Was es ist.** Bisher trägt die Leitung den festen Heimweg in die Akte ein —
 nach einem Zettel der Eltern. Jetzt können Sorgeberechtigte die Woche selbst
@@ -2545,18 +2545,72 @@ Was das NICHT ist: kein Zusammenführen (wer zuerst speichert, gewinnt; der
 andere liest neu) — und kein Schutz für die anderen Abschnitte der Akte.
 Stammdaten, Betreuungszeiten und Gruppe speichern weiter, was auf dem
 Bildschirm steht; dort ändert nur die Einrichtung selbst, zwei ihrer Geräte
-können einander aber überschreiben (§12.2, Punkt 9). Die Übernahme einer
-Erklärung braucht die Fassung nicht: Sie setzt die Woche, die die Eltern
-erklärt haben, was auch immer vorher dastand.
+können einander aber überschreiben (§12.2, Punkt 9).
+
+Zur Übernahme einer Erklärung stand hier bis §360: „Sie braucht die Fassung
+nicht: Sie setzt die Woche, die die Eltern erklärt haben, was auch immer
+vorher dastand." Das war zu kurz gedacht — es stimmt für die Tabelle und
+nicht für die Entscheidung. Siehe den nächsten Absatz.
+
+**Die Seite der Leitung (§360).** Dass etwas wartet, steht in der Übersicht
+„Heute": ein Block mit den Kindern, für die eine Erklärung vorliegt — der
+Name des Kindes, sonst nichts; wo die Eltern ein „geht allein" zurückgenommen
+haben, steht „schon entfallen" dabei. Der Block kommt mit dem, was die
+Übersicht ohnehin lädt, und nur für die Häuser, die sie gerade zeigt. Ein
+Kind, dessen Betreuung beendet ist, steht dort nicht: Es gäbe nichts zu
+entscheiden (der letzte Tag der Betreuung zählt noch). Ein Tipp öffnet die
+Akte.
+
+In der Akte steht unter „Fester Heimweg" der Abschnitt „Erklärungen der
+Eltern". Die wartende Erklärung zeigt: wer unterschrieben hat (der Name, wie
+er getippt wurde, und der, unter dem die Einrichtung den Zugang führt), wann,
+den Satz im Wortlaut — und Tag für Tag, **was sich mit der Übernahme in der
+Akte ändert**: neu, anders, entfällt, bleibt. Wo das Kind damit NEU allein
+gehen dürfte, ist die Zeile hervorgehoben, und vor dem Übernehmen fragt die
+Seite nach. Zwei Hinweise stehen nur, wenn sie zutreffen: was mit der
+Erklärung schon geschehen ist (ein „geht allein" ist entfallen und bleibt es,
+auch bei einer Ablehnung), und dass ein ANDERER Zugang davor etwas anderes
+erklärt hat, über das niemand entschieden hat — dann soll die Leitung im
+Zweifel mit beiden sprechen. Wer sich selbst berichtigt, löst diesen Hinweis
+nicht aus. Ablehnen geht nur mit einem Satz an die Eltern.
+
+**Übernommen wird von dem Stand der Akte aus, neben dem die Erklärung
+stand.** Der Vergleich ist das, worauf die Leitung ihre Entscheidung stützt.
+Trägt ein zweites Gerät inzwischen einen Tag in die Akte ein, entfiele er mit
+der Übernahme — ohne je unter „entfällt" gestanden zu haben. Deshalb schickt
+die Seite mit dem Übernehmen die Fassung (§357) der Akte mit, gegen die sie
+verglichen hat; der Server vergleicht unter der Sperre und übernimmt nichts,
+wenn dort inzwischen etwas anderes steht (409). Die Angabe ist Pflicht (400).
+Die Akte lädt dann nach, der Vergleich steht neu da, und die Meldung, warum,
+bleibt stehen. Zuerst wird gefragt, ob die Erklärung überhaupt noch wartet:
+Über eine entschiedene heißt es „wartet nicht mehr", nicht „bitte noch einmal
+ansehen". Ablehnen braucht keine Fassung — es schreibt nichts in die Akte.
+
+Nach der eigenen Übernahme liest der Abschnitt „Fester Heimweg" von selbst
+neu ein — aber nur, wenn dort nichts getippt ist; sonst bleibt es bei dem
+Hinweis aus §357, und nichts Getipptes verschwindet. Der Kasten mit dem Satz
+zum Ablehnen gehört zu EINER Erklärung: Ersetzen die Eltern sie, während die
+Leitung tippt, wird abgewiesen, und unter der neuen Erklärung steht ein leeres
+Feld — der alte Satz geht nicht mit einem Klick an etwas, das die Leitung
+noch nicht gelesen hat; die Meldung darüber sagt dazu, dass darunter die
+Erklärung steht, die JETZT wartet. Darunter stehen die früheren Erklärungen, solange sie
+aufbewahrt werden: übernommen, abgelehnt (mit dem Satz), zurückgezogen,
+ersetzt.
+
+Was die Seite NICHT zeigt: das Konto (an seiner Stelle steht je Zugang eine
+laufende Nummer, gezählt von der ältesten Erklärung an) — und nicht, ob die
+Akte heute von der zuletzt übernommenen Erklärung abweicht. Das zweite wäre
+möglich, ist aber eine andere Frage („wurde die Akte danach von Hand
+geändert?") und nicht gebaut. Die Fachkraft sieht von alledem nichts. Im
+Zugriffsprotokoll ist der Blick in die Übersicht eine „Übersicht" und das
+Öffnen der Akte EIN Eintrag; die Erklärungen darin zählen nicht noch einmal.
 
 **Was nicht gebaut ist.**
 
-- **Die Seiten** (§360 für die Leitung, §361 für die Eltern — in dieser
-  Reihenfolge, damit nichts eingereicht werden kann, was die Leitung nicht
-  bearbeiten kann). Dorthin gehört: dass die Leitung vor dem Übernehmen
-  sieht, was sich gegenüber der Akte von heute ändert — und dass sichtbar
-  wird, wenn zwei Sorgeberechtigte kurz nacheinander Verschiedenes erklärt
-  haben.
+- **Die Seite der Eltern** (§361). Bis dahin erklären Eltern nur über die
+  Schnittstelle — für sie ist noch nichts zu sehen. Die Reihenfolge war
+  Absicht: Nichts soll eingereicht werden können, was die Leitung nicht
+  bearbeiten kann.
 - **Ein „gültig ab".** Eine Erklärung gilt, sobald sie übernommen ist.
 - **Eine Erklärung für einen einzelnen Tag** („heute ausnahmsweise"). Das ist
   die Meldung der Eltern für den Tag, nicht der feste Heimweg.

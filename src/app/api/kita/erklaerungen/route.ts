@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { prisma } from '@/lib/prisma'
 import { requireKita, kindHolen, zugriffFesthalten, KITA_LEITUNG } from '@/lib/kita/zugang'
-import { kitaEntschluesseln } from '@/lib/kita/kinderschluessel'
-import { erklaerungenVon } from '@/lib/kita/erklaerungsdaten'
+import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
+import { erklaerungenFuerLeitung, offeneErklaerungen } from '@/lib/kita/erklaerungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,6 +16,11 @@ export const dynamic = 'force-dynamic'
  * Inhalt, kein Name eines Elternteils — sie ist ein Blick in die Übersicht.
  * Wer den Inhalt liest, öffnet die Akte dieses Kindes, und so steht es dann
  * auch im Protokoll.
+ *
+ * §360 Beides bringen inzwischen auch die Übersicht der Leitung (was wartet)
+ * und die Akte (die Erklärungen des Kindes) mit — aus denselben zwei
+ * Funktionen. Das Lesen stand vorher hier in der Route; es liegt jetzt in
+ * `erklaerungsdaten.ts`, damit es EINE Stelle gibt.
  */
 export async function GET(req: NextRequest) {
   const k = await requireKita(req, KITA_LEITUNG)
@@ -26,41 +30,12 @@ export async function GET(req: NextRequest) {
   if (kindId) {
     const kind = await kindHolen(k, kindId)
     if (kind instanceof NextResponse) return kind
-    const zeilen = await erklaerungenVon(k.customerId, [kind.id])
-    // Unter welchem Namen die Einrichtung das Konto führt, das erklärt hat —
-    // daneben steht der getippte. Gibt es den Zugang nicht mehr: `null`.
-    const kontakte = await prisma.kindKontakt.findMany({
-      where: { kindId: kind.id, userId: { in: Array.from(new Set(zeilen.map(z => z.userId))) } },
-      select: { userId: true, nameVerschluesselt: true },
-    })
+    const erklaerungen = await erklaerungenFuerLeitung(k.customerId, kind.id)
     await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
-    return NextResponse.json({
-      erklaerungen: zeilen.map(({ userId, ...z }) => ({
-        ...z,
-        gefuehrtAls: kitaEntschluesseln(kontakte.find(c => c.userId === userId)?.nameVerschluesselt),
-      })),
-    })
+    return NextResponse.json({ erklaerungen })
   }
 
-  const offen = await prisma.kindErklaerung.findMany({
-    where: { customerId: k.customerId, status: 'eingereicht' },
-    select: { id: true, kindId: true, art: true, createdAt: true, sofortEntfallen: true },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-  })
-  const kinder = await prisma.kind.findMany({
-    where: { id: { in: offen.map(o => o.kindId) }, customerId: k.customerId, locationId: { in: k.standortIds } },
-    select: { id: true, vorname: true, nachname: true, locationId: true },
-  })
+  const offen = await offeneErklaerungen(k.customerId, k.standortIds, jetztImBetrieb().tag)
   await zugriffFesthalten(k, 'uebersicht')
-  return NextResponse.json({
-    offen: offen.flatMap(o => {
-      // Ein Kind an einem Standort, den diese Sitzung nicht sieht, steht nicht in der Liste.
-      const kind = kinder.find(c => c.id === o.kindId)
-      return kind ? [{
-        id: o.id, art: o.art, kindId: kind.id, vorname: kind.vorname, nachname: kind.nachname,
-        locationId: kind.locationId, eingereichtAm: o.createdAt.toISOString(),
-        sofortEntfallen: o.sofortEntfallen.length > 0,
-      }] : []
-    }),
-  })
+  return NextResponse.json({ offen })
 }

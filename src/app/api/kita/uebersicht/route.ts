@@ -7,6 +7,7 @@ import { geburtstageAb } from '@/lib/kita/geburtstag'
 import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
 import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
 import { getAppOrigin } from '@/lib/app-url'
+import { offeneErklaerungen } from '@/lib/kita/erklaerungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,6 +37,15 @@ const GEBURTSTAGE_LEITUNG_TAGE = 14
  * abhängen, dass die Leitung zufällig die richtige Akte öffnet. Genannt
  * werden das Kind und die Anzahl, nicht die eingetragene Person: Die steht
  * in der Akte, und deren Öffnen wird je Kind festgehalten.
+ *
+ * WARTENDE ERKLÄRUNGEN (§360)
+ * Dasselbe gilt für eine Erklärung der Eltern zum Heimweg: Sie gilt erst,
+ * wenn die Einrichtung sie übernommen hat, und die Eltern warten darauf.
+ * Genannt werden das Kind, der Zeitpunkt und ob mit dem Einreichen schon ein
+ * „geht allein" entfallen ist — nicht, was erklärt wurde, und nicht von wem.
+ * Anders als bei den Eintragungen zählt hier JEDES Kind der Häuser, auch
+ * eines, dessen Betreuung erst beginnt: Gefragt wird von den Erklärungen
+ * aus, nicht von den Kindern von heute.
  *
  * KINDER OHNE GRUPPE
  * Stehen ausdrücklich da. Ein Kind ohne Gruppe erscheint in keiner
@@ -138,6 +148,8 @@ export async function GET(req: NextRequest) {
     }))
     .filter(x => x.anzahl > 0)
 
+  // §360 Erklärungen der Eltern, die auf eine Entscheidung warten (siehe Kopf).
+  const offeneErkl = await offeneErklaerungen(k.customerId, standorte, tag)
   await zugriffFesthalten(k, 'uebersicht')
 
   void taeglichAufraeumen(k.customerId, tag).catch(fehler => {
@@ -166,6 +178,7 @@ export async function GET(req: NextRequest) {
     summe,
     ohneGruppe,
     offeneEintragungen,
+    offeneErklaerungen: offeneErkl,
     /*
      * §351 Wer in den nächsten vierzehn Tagen Geburtstag hat — Tag und
      * Alter, nicht das Geburtsdatum. Nur für die Leitung (diese Übersicht

@@ -3,8 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import {
   ERKLAERUNG_GRUND_MAX, ERKLAERUNG_JE_TAG, ERKLAERUNG_NAME_MAX, ERKLAERUNG_STATUS,
-  erklaerungInWorten, grundPruefen, heimwegWortlaut, inhaltAusWoche, namePruefen, nameVergleichbar,
-  sofortEntfallend, statusInWorten, wocheAusInhalt,
+  aendertEtwas, andereErklaerungDavor, erklaerungInWorten, grundPruefen, heimwegAenderungen, heimwegWortlaut,
+  inhaltAusWoche, namePruefen, nameVergleichbar, sofortEntfallend, statusInWorten, wocheAusInhalt,
 } from '../kita/erklaerung'
 import {
   entscheidungAnEltern, erklaerungAnEltern, erklaerungAnLeitung, heimwegEntfaelltAnGruppe,
@@ -434,10 +434,25 @@ describe('Wächter: die Schnittstellen', () => {
   })
 
   it('die Liste über alle Häuser liest keinen Inhalt — den gibt es nur mit dem Kind, und das steht im Zugriffsprotokoll', () => {
-    const haus = liste.slice(liste.indexOf('const offen = await prisma.kindErklaerung.findMany({'))
-    expect(haus.slice(0, haus.indexOf('orderBy'))).not.toContain('Verschluesselt')
-    expect(haus).toContain("await zugriffFesthalten(k, 'uebersicht')")
+    /*
+     * §360 Das Lesen ist aus der Route nach `erklaerungsdaten.ts` gezogen
+     * (`offeneErklaerungen`, `erklaerungenFuerLeitung`), weil die Übersicht
+     * der Leitung und die Akte dasselbe brauchen. Hier stand der Blick in
+     * die Route selbst (`const offen = await prisma.kindErklaerung…`); der
+     * Wächter geht mit dem Quelltext mit: keine verschlüsselte Spalte und
+     * kein Konto in der Liste — und die Route hält weiter fest, WAS geöffnet
+     * wurde.
+     */
+    const daten = lies('src/lib/kita/erklaerungsdaten.ts')
+    const offene = daten.slice(daten.indexOf('export async function offeneErklaerungen('), daten.indexOf('export async function erklaerungenFuerLeitung('))
+    expect(offene).toContain("where: { customerId, status: 'eingereicht' }")
+    expect(offene).not.toContain('Verschluesselt')
+    expect(offene).not.toContain('userId')
+    const ohneKind = liste.slice(liste.indexOf('const offen = await offeneErklaerungen('))
+    expect(ohneKind).toContain("await zugriffFesthalten(k, 'uebersicht')")
     expect(liste.slice(0, liste.indexOf('const offen ='))).toContain("await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })")
+    // Die Route selbst fasst keine Tabelle mehr an.
+    expect(liste).not.toContain('prisma.')
   })
 
   it('im Protokoll steht, welche Tage — nie die Woche, nie der Name, nie der Satz', () => {
@@ -446,5 +461,269 @@ describe('Wächter: die Schnittstellen', () => {
       expect(details.length).toBeGreaterThan(10)
       expect(details).not.toMatch(/woche|name|grund|wortlaut|hinweis/i)
     }
+  })
+})
+
+/**
+ * §360 Die Seite der Leitung — was sich rechnen lässt, und die Stellen im
+ * Quelltext, an denen hängt, was sie vom Server bekommt.
+ */
+describe('§360 Was sich mit der Übernahme in der Akte ändert', () => {
+  const kurz = (akte: Heimweg[], erklaert: Heimweg[]) =>
+    heimwegAenderungen(akte, erklaert).map(a => `${a.wochentag} ${a.was}${a.neuAllein ? ' ALLEIN' : ''}${a.nurHinweis ? ' hinweis' : ''}`).join(' | ')
+
+  it('ein Tag, der nur erklärt ist, ist neu — einer, der nur in der Akte steht, entfällt', () => {
+    const a = heimwegAenderungen([tag(1, '15:00', 'abholung')], [tag(3, '12:30', 'abholung', 'mit Oma')])
+    expect(a).toEqual([
+      { wochentag: 1, was: 'entfaellt', vorher: tag(1, '15:00', 'abholung'), nachher: null, neuAllein: false, nurHinweis: false },
+      { wochentag: 3, was: 'neu', vorher: null, nachher: tag(3, '12:30', 'abholung', 'mit Oma'), neuAllein: false, nurHinweis: false },
+    ])
+  })
+
+  it('gleicher Tag mit anderer Uhrzeit oder anderer Art ist „anders" — mit anderem Hinweis auch, dann aber „nur der Hinweis"', () => {
+    expect(kurz([tag(1, '15:00', 'abholung')], [tag(1, '15:30', 'abholung')])).toBe('1 anders')
+    expect(kurz([tag(1, '15:00', 'allein')], [tag(1, '15:00', 'abholung')])).toBe('1 anders')
+    expect(kurz([tag(1, '15:00', 'abholung', 'mit Oma')], [tag(1, '15:00', 'abholung', 'mit Opa')])).toBe('1 anders hinweis')
+    expect(kurz([tag(1, '15:00', 'abholung', 'mit Oma')], [tag(1, '15:00', 'abholung')])).toBe('1 anders hinweis')
+    // Uhrzeit UND Hinweis anders: nicht „nur der Hinweis".
+    expect(kurz([tag(1, '15:00', 'abholung', 'mit Oma')], [tag(1, '15:30', 'abholung', 'mit Opa')])).toBe('1 anders')
+  })
+
+  it('was gleich ist, bleibt — ein leerer Hinweis ist dabei keiner', () => {
+    expect(kurz([tag(2, '14:00', 'allein', 'bis zur Ecke')], [tag(2, '14:00', 'allein', 'bis zur Ecke')])).toBe('2 bleibt')
+    expect(kurz([tag(2, '14:00', 'allein', null)], [{ wochentag: 2, um: '14:00', art: 'allein', hinweis: '' }])).toBe('2 bleibt')
+    expect(heimwegAenderungen([tag(2, '14:00', 'allein')], [{ wochentag: 2, um: '14:00', art: 'allein', hinweis: '' }])[0].nachher?.hinweis).toBeNull()
+  })
+
+  it('„neu allein" steht GENAU dort, wo das Kind bisher nicht allein ging und es dann dürfte', () => {
+    expect(kurz([], [tag(1, '15:00', 'allein')])).toBe('1 neu ALLEIN')
+    expect(kurz([tag(1, '15:00', 'abholung')], [tag(1, '15:00', 'allein')])).toBe('1 anders ALLEIN')
+    // Es ging schon allein — nur wann, ändert sich.
+    expect(kurz([tag(1, '15:00', 'allein')], [tag(1, '16:00', 'allein')])).toBe('1 anders')
+    expect(kurz([tag(1, '15:00', 'allein')], [tag(1, '15:00', 'abholung')])).toBe('1 anders')
+    expect(kurz([tag(1, '15:00', 'allein')], [])).toBe('1 entfaellt')
+    expect(kurz([], [tag(1, '15:00', 'abholung')])).toBe('1 neu')
+  })
+
+  it('die Tage kommen in der Reihenfolge der Woche, jeder einmal — gleich, wie die Zeilen hereinkommen', () => {
+    const akte = [tag(5, '13:00', 'abholung'), tag(1, '15:00', 'allein')]
+    const erklaert = [tag(3, '12:00', 'allein'), tag(1, '15:00', 'allein'), tag(2, '11:00', 'abholung')]
+    expect(kurz(akte, erklaert)).toBe('1 bleibt | 2 neu | 3 neu ALLEIN | 5 entfaellt')
+    // Die hereingegebenen Felder bleiben, wie sie waren.
+    expect(akte.map(z => z.wochentag)).toEqual([5, 1])
+  })
+
+  it('eine Art, die es nicht gibt, gilt als „wird abgeholt" — im Zweifel geht kein Kind allein', () => {
+    const a = heimwegAenderungen([{ wochentag: 1, um: '15:00', art: 'irgendwas' }], [{ wochentag: 1, um: '15:00', art: 'allein' }])
+    expect(a[0].vorher?.art).toBe('abholung')
+    expect(a[0].neuAllein).toBe(true)
+    expect(heimwegAenderungen([], [{ wochentag: 1, um: '15:00', art: 'ALLEIN' }])[0]).toMatchObject({ was: 'neu', neuAllein: false })
+  })
+
+  it('aendertEtwas: Nur „bleibt" ist keine Änderung — und zwei leere Wochen ändern nichts', () => {
+    expect(heimwegAenderungen([], [])).toEqual([])
+    expect(aendertEtwas(heimwegAenderungen([], []))).toBe(false)
+    expect(aendertEtwas(heimwegAenderungen([tag(1, '15:00', 'allein')], [tag(1, '15:00', 'allein')]))).toBe(false)
+    expect(aendertEtwas(heimwegAenderungen([tag(1, '15:00', 'allein')], []))).toBe(true)
+    expect(aendertEtwas(heimwegAenderungen([], [tag(1, '15:00', 'abholung')]))).toBe(true)
+    expect(aendertEtwas(heimwegAenderungen([tag(1, '15:00', 'abholung', 'x')], [tag(1, '15:00', 'abholung', 'y')]))).toBe(true)
+  })
+})
+
+describe('§360 Wächter: was die Seite der Leitung vom Server bekommt', () => {
+  const daten = lies('src/lib/kita/erklaerungsdaten.ts')
+
+  it('die Übersicht fragt nach den Erklärungen der Häuser, die sie gerade ZEIGT — nicht aller Häuser der Sitzung', () => {
+    const quelle = lies('src/app/api/kita/uebersicht/route.ts')
+    expect(quelle).toContain('const offeneErkl = await offeneErklaerungen(k.customerId, standorte, tag)')
+    expect(quelle).toContain('offeneErklaerungen: offeneErkl,')
+    expect(quelle).not.toContain('offeneErklaerungen(k.customerId, k.standortIds')
+  })
+
+  it('als „wartet" zählt nur, worüber sich noch entscheiden lässt: kein Kind, dessen Betreuung beendet ist — der Tag des Endes selbst gehört noch dazu', () => {
+    const offene = daten.slice(daten.indexOf('export async function offeneErklaerungen('), daten.indexOf('export async function erklaerungenFuerLeitung('))
+    expect(offene).toContain('OR: [{ betreuungBis: null }, { betreuungBis: { gte: heute } }],')
+    // Dieselbe Grenze wie beim Entscheiden: Dort ist „beendet", was VOR heute endete.
+    expect(daten).toContain('if (kind.betreuungBis && kind.betreuungBis < e.heute) return BEENDET')
+    expect(lies('src/app/api/kita/erklaerungen/route.ts')).toContain('await offeneErklaerungen(k.customerId, k.standortIds, jetztImBetrieb().tag)')
+  })
+
+  it('die Akte bringt die Erklärungen mit — aus derselben Funktion wie die eigene Abfrage, und nur für Leitung und Träger', () => {
+    const akte = lies('src/app/api/kita/kinder/[id]/route.ts')
+    const get = akte.slice(akte.indexOf('export async function GET'), akte.indexOf('export async function PATCH'))
+    expect(get).toContain('const k = await requireKita(req, KITA_LEITUNG)')
+    expect(get).toContain('erklaerungenFuerLeitung(k.customerId, kind.id),')
+    expect(get).toMatch(/\n    erklaerungen,\n/)
+    expect(lies('src/app/api/kita/erklaerungen/route.ts')).toContain('const erklaerungen = await erklaerungenFuerLeitung(k.customerId, kind.id)')
+  })
+
+  it('die Kennung des Kontos geht nicht hinaus — an ihrer Stelle steht eine laufende Nummer, gezählt von der ÄLTESTEN Erklärung an', () => {
+    const lesen = daten.slice(daten.indexOf('export async function erklaerungenFuerLeitung('), daten.indexOf('/** Der Name, unter dem die Einrichtung dieses Konto'))
+    expect(lesen).toContain('const konten = Array.from(new Set([...zeilen].reverse().map(z => z.userId)))')
+    expect(lesen).toContain('return zeilen.map(({ userId, ...z }) => ({')
+    expect(lesen).toContain('zugang: konten.indexOf(userId) + 1,')
+    // Gesucht wird der Kontakt an DIESEM Kind — nicht irgendein Kontakt des Kontos.
+    expect(lesen).toContain('where: { kindId, userId: { in: konten } }')
+  })
+})
+
+describe('§360 Hat ein anderer Zugang davor etwas anderes erklärt?', () => {
+  // Wie die Akte sie liefert: die neueste zuerst.
+  const e = (status: string, zugang: number, woche: Heimweg[] | null) => ({ status, zugang, woche })
+  const MO_ALLEIN = [tag(1, '15:00', 'allein')], MO_ABGEHOLT = [tag(1, '15:00', 'abholung')]
+
+  it('die Mutter erklärt „allein", der Vater danach „wird abgeholt": Bei der offenen des Vaters steht die ersetzte der Mutter', () => {
+    const mutter = e('ersetzt', 1, MO_ALLEIN)
+    expect(andereErklaerungDavor([e('eingereicht', 2, MO_ABGEHOLT), mutter])).toBe(mutter)
+  })
+
+  it('GEGENPROBE: Derselbe Zugang berichtigt sich selbst — das ist kein Widerspruch', () => {
+    expect(andereErklaerungDavor([e('eingereicht', 1, MO_ABGEHOLT), e('ersetzt', 1, MO_ALLEIN)])).toBeNull()
+  })
+
+  it('GEGENPROBE: Beide erklären DASSELBE — auch das ist keiner; ein leerer Hinweis zählt dabei nicht als Unterschied', () => {
+    expect(andereErklaerungDavor([e('eingereicht', 2, MO_ALLEIN), e('ersetzt', 1, [tag(1, '15:00', 'allein', '')])])).toBeNull()
+  })
+
+  it('berichtigt der Vater seine Erklärung noch einmal, bleibt die der Mutter im Blick — über sie hat niemand entschieden', () => {
+    const mutter = e('ersetzt', 1, MO_ALLEIN)
+    const liste = [e('eingereicht', 2, [tag(1, '16:00', 'abholung')]), e('ersetzt', 2, MO_ABGEHOLT), mutter]
+    expect(andereErklaerungDavor(liste)).toBe(mutter)
+  })
+
+  it('von mehreren abweichenden die JÜNGSTE', () => {
+    const juengere = e('ersetzt', 3, [tag(2, '12:00', 'abholung')])
+    expect(andereErklaerungDavor([e('eingereicht', 2, MO_ABGEHOLT), juengere, e('ersetzt', 1, MO_ALLEIN)])).toBe(juengere)
+  })
+
+  it('eine Entscheidung beendet die Kette: Was davor ersetzt wurde, gehört zu einer Erklärung, über die entschieden ist', () => {
+    for (const entschieden of ['uebernommen', 'abgelehnt', 'zurueckgezogen']) {
+      expect(andereErklaerungDavor([e('eingereicht', 2, MO_ABGEHOLT), e(entschieden, 2, MO_ABGEHOLT), e('ersetzt', 1, MO_ALLEIN)])).toBeNull()
+    }
+  })
+
+  it('lässt sich eine der beiden nicht lesen, steht der Hinweis da — im Zweifel', () => {
+    const unlesbar = e('ersetzt', 1, null)
+    expect(andereErklaerungDavor([e('eingereicht', 2, MO_ABGEHOLT), unlesbar])).toBe(unlesbar)
+    const lesbar = e('ersetzt', 1, MO_ALLEIN)
+    expect(andereErklaerungDavor([e('eingereicht', 2, null), lesbar])).toBe(lesbar)
+  })
+
+  it('wartet nichts, gibt es nichts zu vergleichen — auch wenn Ersetzte in der Liste stehen', () => {
+    expect(andereErklaerungDavor([])).toBeNull()
+    expect(andereErklaerungDavor([e('abgelehnt', 2, MO_ABGEHOLT), e('ersetzt', 1, MO_ALLEIN)])).toBeNull()
+  })
+})
+
+describe('§360 Wächter: Übernommen wird von dem Stand der Akte aus, neben dem die Erklärung stand', () => {
+  const daten = lies('src/lib/kita/erklaerungsdaten.ts')
+  const entscheiden = daten.slice(daten.indexOf('export async function erklaerungEntscheiden('), daten.indexOf('/** Eine Erklärung, wie Eltern und Leitung sie sehen'))
+  const route = lies('src/app/api/kita/erklaerungen/[id]/route.ts')
+
+  it('die Schnittstelle verlangt die Fassung für das Übernehmen — und NUR dafür; eine, die keine ist, kommt gar nicht erst bis zur Datenbank', () => {
+    const uebernehmen = route.slice(route.indexOf("if (b.aktion === 'uebernehmen') {"), route.indexOf("} else if (b.aktion === 'ablehnen') {"))
+    const pflicht = uebernehmen.indexOf('if (!istFassung(b.fassung)) {')
+    expect(pflicht).toBeGreaterThan(0)
+    expect(uebernehmen.indexOf("grund: 'fassung_fehlt'")).toBeGreaterThan(pflicht)
+    expect(uebernehmen.indexOf("aktion: 'uebernehmen', gesehen: b.fassung })")).toBeGreaterThan(uebernehmen.indexOf('{ status: 400 }'))
+    const ablehnen = route.slice(route.indexOf("} else if (b.aktion === 'ablehnen') {"), route.indexOf('if (!ergebnis.ok) {'))
+    expect(ablehnen).not.toContain('fassung')
+  })
+
+  it('verglichen wird unter der Sperre — nach allem, was die Erklärung selbst betrifft, und VOR dem Schreiben', () => {
+    const sperre = entscheiden.indexOf('await aktenfelderSperren(db, e.customerId)')
+    const ablehnen = entscheiden.indexOf("if (e.aktion === 'ablehnen') {")
+    const berechtigt = entscheiden.indexOf('if (berechtigt === 0) {')
+    const lesbar = entscheiden.indexOf('if (!p.ok) {')
+    const vergleich = entscheiden.indexOf('if (e.gesehen !== await heimwegFassungLesen(db, kind.id)) {')
+    const schreiben = entscheiden.indexOf('await heimwegSchreiben(db, {')
+    expect(sperre).toBeGreaterThan(0)
+    // Ablehnen kehrt vorher zurück: Es schreibt nichts in die Akte und braucht keinen Stand.
+    expect(ablehnen).toBeGreaterThan(sperre)
+    expect(berechtigt).toBeGreaterThan(ablehnen)
+    expect(lesbar).toBeGreaterThan(berechtigt)
+    expect(vergleich).toBeGreaterThan(lesbar)
+    expect(schreiben).toBeGreaterThan(vergleich)
+    expect(entscheiden.slice(vergleich, schreiben)).toContain("grund: 'inzwischen_geaendert'")
+    // Die eine Stelle, die den Abdruck der Akte liest — dieselbe wie beim Speichern in der Akte (§357).
+    expect(lies('src/app/api/kita/kinder/[id]/heimweg/route.ts')).toContain('if (gesehen !== await heimwegFassungLesen(db, kind.id)) {')
+  })
+})
+
+describe('§360 Wächter: die Seite der Leitung', () => {
+  const seite = lies('src/components/kita/Kindererklaerungen.tsx')
+  const abschnitt = seite.slice(seite.indexOf('export function Kindererklaerungen('), seite.indexOf('function Wartende('))
+  const wartende = seite.slice(seite.indexOf('function Wartende('), seite.indexOf('function Aenderungszeile('))
+  const akte = lies('src/components/kita/Kinderverwaltung.tsx')
+
+  it('mit dem Übernehmen geht die Fassung der Akte mit, GEGEN die verglichen wurde — beide kommen aus demselben Ladevorgang', () => {
+    expect(abschnitt).toContain("body: JSON.stringify(aktion === 'uebernehmen' ? { aktion, fassung } : { aktion, grund }),")
+    expect(wartende).toContain('heimwegAenderungen(akteAlsWoche(heimweg), offen.woche)')
+    // Die Akte gibt Zeilen und Abdruck aus EINEM Objekt weiter.
+    expect(akte).toMatch(/<Kindererklaerungen [^\n]*heimweg=\{a\.heimweg \?\? \[\]\}\n\s+fassung=\{a\.heimwegFassung \?\? ''\}/)
+  })
+
+  it('die Meldung gehört zum Abschnitt, nicht zum Kasten — sie bleibt stehen, wenn der Kasten mit dem Nachladen verschwindet', () => {
+    expect(abschnitt).toContain("const [meldung, setMeldung] = useState('')")
+    expect(abschnitt).toContain('data-kita="erklaerung-fehler"')
+    expect(wartende).not.toContain('setMeldung')
+    expect(abschnitt).toContain("if (r.body.grund === 'nicht_mehr_offen' || r.body.grund === 'inzwischen_geaendert') await onEntschieden(false)")
+  })
+
+  it('steht nach dem Nachladen eine ANDERE Erklärung im Kasten, sagt die Meldung das dazu — und nur dann', () => {
+    // Die Meldung merkt sich, zu welcher Erklärung sie gehört …
+    expect(abschnitt.indexOf('setMeldungZu(offen.id)')).toBeGreaterThan(abschnitt.indexOf("setMeldung(fehlertext(r.body, 'Die Entscheidung konnte nicht gespeichert werden.'))"))
+    expect(abschnitt).toContain("setMeldung(''); setMeldungZu(''); setSendet(aktion)")
+    // … und der Zusatz steht nur da, wenn JETZT eine wartet, die eine andere ist.
+    expect(abschnitt).toContain('{offen && meldungZu && offen.id !== meldungZu && (')
+    expect(abschnitt).toContain('data-kita="erklaerung-fehler-andere">Darunter steht die Erklärung, die JETZT wartet')
+  })
+
+  it('der Kasten ist an die Kennung der Erklärung gebunden: Ein Satz, der unter einer anderen getippt wurde, steht nicht unter dieser', () => {
+    expect(abschnitt).toContain('<Wartende key={offen.id} ')
+    expect(wartende).toContain("const [grund, setGrund] = useState('')")
+  })
+
+  it('wo das Kind damit neu allein gehen dürfte, fragt die Seite nach — und ohne Satz geht keine Ablehnung hinaus', () => {
+    const uebernehmen = wartende.slice(wartende.indexOf('const uebernehmen = () => {'), wartende.indexOf('const ablehnen = () => {'))
+    expect(uebernehmen.indexOf('if (neuAllein.length > 0) {')).toBeGreaterThan(0)
+    expect(uebernehmen.indexOf('window.confirm(')).toBeLessThan(uebernehmen.indexOf("void onEntscheiden('uebernehmen')"))
+    const ablehnen = wartende.slice(wartende.indexOf('const ablehnen = () => {'), wartende.indexOf('return ('))
+    expect(ablehnen.indexOf('if (!g.ok) {')).toBeLessThan(ablehnen.indexOf("void onEntscheiden('ablehnen', g.grund)"))
+    expect(ablehnen.slice(ablehnen.indexOf('if (!g.ok) {'), ablehnen.indexOf("void onEntscheiden('ablehnen', g.grund)"))).toContain('return')
+  })
+
+  it('nach einer Übernahme stößt die Akte das Neueinlesen des Heimwegs an — nach einer Ablehnung und nach einer Abweisung nicht', () => {
+    expect(abschnitt).toContain("await onEntschieden(aktion === 'uebernehmen')")
+    expect(akte).toContain("onEntschieden={geaendert => laden(geaendert ? ['heimweg'] : [])}")
+    expect(akte).toContain("if (neu.includes('heimweg')) setHeimwegEinlesen(n => n + 1)")
+    expect(akte).toContain('einlesen={heimwegEinlesen}')
+  })
+
+  it('… und der Abschnitt „Fester Heimweg" füllt auf diesen Anstoß nur neu, wenn dort nichts getippt ist', () => {
+    const heimweg = lies('src/components/kita/Kinderheimweg.tsx')
+    const ende = heimweg.indexOf('}, [kindId, stand, einlesen])')
+    expect(ende).toBeGreaterThan(0)
+    const fuellen = heimweg.slice(heimweg.indexOf('useEffect(() => {'), ende)
+    const anstoss = fuellen.indexOf('if (eingelesen.current !== einlesen) {')
+    expect(anstoss).toBeGreaterThan(0)
+    expect(fuellen.indexOf('if (beruehrt.current) return')).toBeGreaterThan(anstoss)
+    // Erst danach wird gefüllt — und mit dem Füllen gilt der Abschnitt wieder als unberührt.
+    expect(fuellen.indexOf('beruehrt.current = false')).toBeGreaterThan(fuellen.indexOf('if (beruehrt.current) return'))
+    expect(fuellen.indexOf('setEingaben(e)')).toBeGreaterThan(fuellen.indexOf('beruehrt.current = false'))
+    // Jede Eingabe geht durch `setze` — dort wird der Abschnitt „berührt".
+    const setze = heimweg.slice(heimweg.indexOf('const setze = '), heimweg.indexOf('const woche = tage'))
+    expect(setze).toContain('beruehrt.current = true')
+    expect(heimweg.match(/setEingaben\(/g)).toHaveLength(2)
+  })
+
+  it('die Übersicht zeigt, FÜR WEN etwas wartet — aus dem, was der Server dazu liefert, ohne eigenen Abruf', () => {
+    const uebersicht = lies('src/components/kita/KitaLeitung.tsx')
+    expect(uebersicht).toContain('data-kita="offene-erklaerungen"')
+    // Kam dazu, nachdem die Gegenprobe L21 (der Block hinter `false &&`) hier unbemerkt blieb: Dass der
+    // Block im Quelltext STEHT, heißt nicht, dass er gezeigt wird.
+    expect(uebersicht).toContain('{(daten.offeneErklaerungen?.length ?? 0) > 0 && (')
+    expect(uebersicht).toContain('onClick={() => onKindOeffnen(e.kindId)} data-kita="erklaerung-oeffnen"')
+    expect(uebersicht).not.toContain('/api/kita/erklaerungen')
   })
 })

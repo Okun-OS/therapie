@@ -48,6 +48,16 @@ import {
  * lehnt ab, wenn inzwischen etwas anderes dasteht. Lädt die Akte aus einem
  * anderen Grund nach und bringt eine andere Fassung mit, steht das hier,
  * bevor jemand speichert: mit dem Knopf „Neu einlesen".
+ *
+ * §6 NACH EINER ÜBERNOMMENEN ERKLÄRUNG LIEST DER ABSCHNITT VON SELBST NEU EIN —
+ * WENN NICHTS GETIPPT IST (§360)
+ * Übernimmt die Leitung im Abschnitt darunter eine Erklärung der Eltern, hat
+ * SIE den Heimweg geändert, und der Hinweis aus §5 („ist geändert worden …
+ * zum Beispiel durch eine Erklärung der Eltern") erzählte ihr, was sie gerade
+ * selbst getan hat — mit einem gesperrten Speichern-Knopf dazu. Die Akte
+ * zählt deshalb `einlesen` hoch, und der Abschnitt füllt sich neu. Aber nur,
+ * solange hier niemand etwas geändert hat: Was getippt wurde, verschwindet
+ * nicht von selbst (§2) — dann bleibt es beim Hinweis und beim Knopf.
  */
 
 export interface Heimwegzeile { wochentag: number; um: string; art: string; hinweis: string | null }
@@ -57,12 +67,14 @@ interface Eingabe { an: boolean; um: string; art: Heimwegart; hinweis: string }
 const LEER: Eingabe = { an: false, um: '15:00', art: 'allein', hinweis: '' }
 const FELD = 'h-9 px-2 rounded-lg border border-gray-200 text-sm text-navy bg-white'
 
-export function Kinderheimweg({ kindId, vorname, heimweg, fassung, betreuungstage, beendet, onGespeichert }: {
+export function Kinderheimweg({ kindId, vorname, heimweg, fassung, einlesen = 0, betreuungstage, beendet, onGespeichert }: {
   kindId: string
   vorname: string
   heimweg: Heimwegzeile[]
   /** §357 Der Fingerabdruck von `heimweg`, wie die Akte ihn zuletzt geladen hat. */
   fassung: string
+  /** §360 Zählt, wie oft die Akte den Heimweg SELBST geändert hat (eine übernommene Erklärung) — siehe §6. */
+  einlesen?: number
   /** Die Wochentage mit einer vereinbarten Betreuungszeit — leer: Es gilt jeder Tag. */
   betreuungstage: number[]
   /** Die Betreuung ist beendet: Ein Heimweg wird nicht mehr geführt. */
@@ -81,8 +93,18 @@ export function Kinderheimweg({ kindId, vorname, heimweg, fassung, betreuungstag
   fassungAktuell.current = fassung
   /** §357 Die Fassung, mit der die Zeilen GEFÜLLT wurden — von ihr aus wird gespeichert (§5). */
   const [gelesen, setGelesen] = useState(fassung)
+  /** §360 Hat hier jemand etwas geändert, seit die Zeilen gefüllt wurden? */
+  const beruehrt = useRef(false)
+  const eingelesen = useRef(einlesen)
 
   useEffect(() => {
+    // §360 Der Anstoß kam von der Akte (§6), nicht vom eigenen Speichern oder vom
+    // Knopf: Dann wird nur neu gefüllt, wenn dabei nichts Getipptes verloren geht.
+    if (eingelesen.current !== einlesen) {
+      eingelesen.current = einlesen
+      if (beruehrt.current) return
+    }
+    beruehrt.current = false
     const e: Record<number, Eingabe> = {}
     for (const h of aktuell.current) {
       e[h.wochentag] = { an: true, um: h.um, art: h.art === 'allein' ? 'allein' : 'abholung', hinweis: h.hinweis ?? '' }
@@ -90,7 +112,7 @@ export function Kinderheimweg({ kindId, vorname, heimweg, fassung, betreuungstag
     setEingaben(e)
     setGelesen(fassungAktuell.current)
     setMeldung('')
-  }, [kindId, stand])
+  }, [kindId, stand, einlesen])
 
   /** §357 Die Akte hat inzwischen einen anderen Heimweg geladen, als hier in den Zeilen steht. */
   const veraltet = fassung !== gelesen
@@ -100,8 +122,10 @@ export function Kinderheimweg({ kindId, vorname, heimweg, fassung, betreuungstag
     ...heimweg.map(h => h.wochentag),
   ])).sort((a, b) => a - b)
 
-  const setze = (w: number, teil: Partial<Eingabe>) =>
+  const setze = (w: number, teil: Partial<Eingabe>) => {
+    beruehrt.current = true
     setEingaben(e => ({ ...e, [w]: { ...(e[w] ?? LEER), ...teil } }))
+  }
 
   const woche = tage
     .filter(w => eingaben[w]?.an)

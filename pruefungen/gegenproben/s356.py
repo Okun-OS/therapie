@@ -122,7 +122,7 @@ ERM = [
    [(_SOFORT_LOESCHEN, "    if (sofort.length > 0) {\n      await db.kindHeimweg.updateMany({\n")]),  # soll: es gibt GENAU EINE Stelle, die eine Zeile in `KindHeimweg` anlegt
   ('M40 Entscheiden: auch die Fachkraft', RD,
    [("  const k = await requireKita(req, KITA_LEITUNG)", "  const k = await requireKita(req, KITA_TEAM)")]),  # soll: entscheiden dürfen Leitung und Träger, nicht die Fachkraft
-  ('M41 Die Liste über alle Häuser liest den Namen mit', RL,
+  ('M41 Die Liste über alle Häuser liest den Namen mit', ED,
    [("    select: { id: true, kindId: true, art: true, createdAt: true, sofortEntfallen: true },", "    select: { id: true, kindId: true, art: true, createdAt: true, sofortEntfallen: true, nameVerschluesselt: true },")]),  # soll: die Liste über alle Häuser liest keinen Inhalt
   ('M42 Protokoll: der Name steht in den Einzelheiten', RE,
    [("    details: { art: 'heimweg', sofortEntfallen: ergebnis.sofortEntfallen, ersetzt: ergebnis.ersetzt },", "    details: { art: 'heimweg', name: n.name, sofortEntfallen: ergebnis.sofortEntfallen, ersetzt: ergebnis.ersetzt },")]),  # soll: im Protokoll steht, welche Tage — nie die Woche, nie der Name
@@ -184,14 +184,14 @@ AP = [
    [("    sorgeberechtigteKonten(kind.id, e.vonUserId),", "    Promise.resolve([] as { id: string; email: string }[]),")]),  # soll: Benachrichtigt sind der Vater (das andere Konto am Kind) und die Leitung
   ('A16 Einreichen: auch wer einreicht, bekommt die Nachricht', EP,
    [("    sorgeberechtigteKonten(kind.id, e.vonUserId),", "    sorgeberechtigteKonten(kind.id),")]),  # soll: Benachrichtigt sind der Vater (das andere Konto am Kind) und die Leitung
-  ('A17 Liste der Leitung: auch die anderen Häuser', RL,
-   [("    where: { id: { in: offen.map(o => o.kindId) }, customerId: k.customerId, locationId: { in: k.standortIds } },", "    where: { id: { in: offen.map(o => o.kindId) }, customerId: k.customerId },")]),  # soll: GEGENPROBE: Die Leitung des anderen Hauses und die eines fremden Trägers sehen sie nicht
+  ('A17 Liste der Leitung: auch die anderen Häuser', ED,
+   [("      id: { in: offen.map(o => o.kindId) }, customerId, locationId: { in: standortIds },", "      id: { in: offen.map(o => o.kindId) }, customerId,")]),  # soll: GEGENPROBE: Die Leitung des anderen Hauses und die eines fremden Trägers sehen sie nicht
   ('A18 Liste der Leitung: der Blick steht nicht im Zugriffsprotokoll', RL,
    [("  await zugriffFesthalten(k, 'uebersicht')\n", '')]),  # soll: Dieser Blick steht als „Übersicht" im Zugriffsprotokoll
   ('A19 Erklärungen eines Kindes: das Lesen steht nicht im Zugriffsprotokoll', RL,
    [("    await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })\n", '')]),  # soll: … und DAS steht als geöffnete Akte im Zugriffsprotokoll
-  ('A20 Erklärungen eines Kindes: die Kennung des Kontos geht an die Seite', RL,
-   [("      erklaerungen: zeilen.map(({ userId, ...z }) => ({\n        ...z,", "      erklaerungen: zeilen.map(({ userId, ...z }) => ({\n        ...z, userId,")]),  # soll: Mit dem Kind: die Erklärung mit Inhalt
+  ('A20 Erklärungen eines Kindes: die Kennung des Kontos geht an die Seite', ED,
+   [("  return zeilen.map(({ userId, ...z }) => ({\n    ...z,", "  return zeilen.map(({ userId, ...z }) => ({\n    ...z, userId,")]),  # soll: Mit dem Kind: die Erklärung mit Inhalt
   ('A21 Entscheiden: auch die Leitung eines anderen Hauses', ED,
    [("      where: { id: zeile.kindId, customerId: e.customerId, locationId: { in: e.standortIds } },", "      where: { id: zeile.kindId, customerId: e.customerId },")]),  # soll: Übernehmen darf nicht: die Leitung des anderen Hauses (404)
   ('A22 Entscheiden: auch die Fachkraft', RD,

@@ -13,6 +13,7 @@ import { kindRestlosEntfernen, tagVor } from '@/lib/kita/loeschkonzept'
 import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/kita/betreuungszeit'
 import { angabenVon } from '@/lib/kita/aktenfelderdaten'
 import { heimwegFassung } from '@/lib/kita/heimwegfassung'
+import { erklaerungenFuerLeitung } from '@/lib/kita/erklaerungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (kind instanceof NextResponse) return kind
 
   const { tag } = jetztImBetrieb()
-  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben, heimweg] = await Promise.all([
+  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben, heimweg, erklaerungen] = await Promise.all([
     prisma.kindGruppe.findMany({ where: { kindId: kind.id }, orderBy: { von: 'asc' } }),
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: kind.id }, orderBy: { wochentag: 'asc' },
@@ -55,6 +56,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     angabenVon(k.customerId, kind.id),
     // §351 Der feste Heimweg — die ganze Woche.
     prisma.kindHeimweg.findMany({ where: { kindId: kind.id }, orderBy: { wochentag: 'asc' } }),
+    // §360 Was die Eltern zum Heimweg erklärt haben — alles, die neueste zuerst.
+    erklaerungenFuerLeitung(k.customerId, kind.id),
   ])
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
@@ -93,6 +96,13 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // §357 Der Fingerabdruck dieser Zeilen: Wer den Heimweg speichert, schickt
     // ihn mit — und der Server lehnt ab, wenn inzwischen etwas anderes dasteht.
     heimwegFassung: heimwegFassung(heimwegzeilen),
+    /*
+     * §360 Die Erklärungen der Eltern zum Heimweg, mit Inhalt. Sie stehen
+     * hier und nicht hinter einer zweiten Anfrage: Wer die Akte öffnet, soll
+     * sehen, dass etwas wartet, und das Öffnen steht EINMAL im Protokoll.
+     * Dieselben Zeilen gibt `GET /api/kita/erklaerungen?kindId=`.
+     */
+    erklaerungen,
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),

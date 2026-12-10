@@ -246,6 +246,17 @@ const heimweg = async kindId => (await prisma.kindHeimweg.findMany({ where: { ki
 const reiche = (wer, kindId, woche, name, passwort = KENNWORT) =>
   sende(wer, '/api/eltern/heimweg', 'POST', { kindId, heimweg: woche, name, passwort })
 const entscheide = (wer, id, daten) => sende(wer, `/api/kita/erklaerungen/${id}`, 'PATCH', daten)
+/*
+ * §360 Wer übernimmt, sagt, neben welchem Stand der Akte die Erklärung stand:
+ * erst die Akte lesen, dann mit ihrer Fassung entscheiden — wie die Seite.
+ * `leser` liest die Akte, wenn `wer` es nicht darf: Die Abweisung soll dann an
+ * der Berechtigung liegen, nicht an einer fehlenden Angabe. Vorher schickten
+ * alle Stellen unten nur `{ aktion: 'uebernehmen' }`; das nimmt die
+ * Schnittstelle nicht mehr an.
+ */
+const fassungVon = async (kindId, leser) => (await hole(leser, `/api/kita/kinder/${kindId}`)).body.heimwegFassung
+const uebernimm = async (wer, id, kindId, leser = wer) =>
+  entscheide(wer, id, { aktion: 'uebernehmen', fassung: await fassungVon(kindId, leser) })
 const zieheZurueck = (wer, id) => sende(wer, `/api/eltern/heimweg/${id}`, 'PATCH', { aktion: 'zurueckziehen' })
 /*
  * §357 Wer den Heimweg in der AKTE speichert, sagt, von welchem Stand aus:
@@ -256,6 +267,17 @@ const zieheZurueck = (wer, id) => sende(wer, `/api/eltern/heimweg/${id}`, 'PATCH
 const akteVon = async kindId => (await hole(leitung, `/api/kita/kinder/${kindId}`)).body
 const inAkteSpeichern = (kindId, woche, fassung) => sende(leitung, `/api/kita/kinder/${kindId}/heimweg`, 'PUT', { heimweg: woche, fassung })
 const trageEin = async (kindId, woche) => inAkteSpeichern(kindId, woche, (await akteVon(kindId)).heimwegFassung)
+/*
+ * §360 Was die Seite der Leitung liest: in der Übersicht, DASS etwas wartet,
+ * in der Akte, WAS erklärt wurde. Beides kommt mit dem, was die Seite ohnehin
+ * lädt — die Prüfung liest es dort, wo die Seite es liest, und hält die Felder
+ * fest: Ein neues fiele hier auf, bevor es auf einem Bildschirm steht.
+ */
+const wartend = async (wer, haus = '') => (await hole(wer, `/api/kita/uebersicht${haus ? `?locationId=${haus}` : ''}`)).body.offeneErklaerungen
+const FELDER_OFFEN = 'art,eingereichtAm,id,kindId,locationId,nachname,sofortEntfallen,vorname'
+const FELDER_AKTE = 'art,eingereichtAm,erledigtAm,gefuehrtAls,grund,id,kindId,name,sofortEntfallen,status,unterschrift,woche,wortlaut,zugang'
+const felder = o => Object.keys(o ?? {}).sort().join()
+const kurz = (wert, laenge = 300) => JSON.stringify(wert ?? null).slice(0, laenge)
 const versuche = email => prisma.anmeldeversuch.count({ where: { kennung: email } })
 const protokoll = (userId, entityType = 'KindErklaerung') => prisma.auditLog.findMany({
   where: { userId, entityType }, orderBy: { createdAt: 'asc' },
@@ -378,21 +400,54 @@ check('… und DAS steht als geöffnete Akte im Zugriffsprotokoll, mit dem Kind'
 r = await hole(leitung2, `/api/kita/erklaerungen?kindId=${anna}`)
 check('GEGENPROBE: Die Leitung des anderen Hauses bekommt für Anna 404', r.status === 404, zeig(r))
 
+// §360 Dasselbe dort, wo die Seite der Leitung es liest: in der Übersicht und in der Akte.
+const [uVor2, kVor2] = [await zugriffe('uebersicht'), await zugriffe('kontakte')]
+let offene = await wartend(leitung)
+check('§360 In der ÜBERSICHT der Leitung steht, dass für Anna etwas wartet — GENAU diese Felder: Kind, Haus, Zeitpunkt; kein Inhalt, kein Name, kein Konto',
+  Array.isArray(offene) && offene.length === 1 && felder(offene[0]) === FELDER_OFFEN && offene[0].id === a1 && offene[0].kindId === anna
+    && offene[0].vorname === 'Anna' && offene[0].nachname === NACHNAME && offene[0].locationId === H1 && offene[0].art === 'heimweg'
+    && offene[0].sofortEntfallen === false && !Number.isNaN(Date.parse(offene[0].eingereichtAm))
+    && !/Prüflena|MUTTER|Mutter|15:00/.test(JSON.stringify(offene)) && !JSON.stringify(offene).includes(eltern[1].id), kurz(offene))
+check('… und dieser Blick ist EIN Eintrag „Übersicht" im Zugriffsprotokoll, keine geöffnete Akte',
+  await zugriffe('uebersicht') === uVor2 + 1 && await zugriffe('kontakte') === kVor2)
+const beimTraeger = await wartend(traeger), beimTraegerZwei = await wartend(traeger, H2)
+const beiZwei = await wartend(leitung2), beimFremdenTraeger = await wartend(fremd)
+r = await hole(f1, '/api/kita/uebersicht')
+check('GEGENPROBE: Der Träger sieht sie auch — nach Haus zwei gefragt nicht; die Leitung von Haus zwei und ein fremder Träger sehen sie nicht, die Fachkraft bekommt die Übersicht gar nicht (403)',
+  beimTraeger?.some(o => o.id === a1) && gleich(beimTraegerZwei, []) && gleich(beiZwei, [])
+    && Array.isArray(beimFremdenTraeger) && !beimFremdenTraeger.some(o => o.id === a1 || o.kindId === anna) && r.status === 403,
+  `Träger ${kurz(beimTraeger, 120)} · Haus zwei ${kurz(beimTraegerZwei, 60)} · Leitung zwei ${kurz(beiZwei, 60)} · fremd ${kurz(beimFremdenTraeger, 60)} · Fachkraft ${r.status}`)
+const akteAnna = await akteVon(anna)
+const nachAkte = await zugriffe('kontakte')
+const ausListe = (await hole(leitung, `/api/kita/erklaerungen?kindId=${anna}`)).body.erklaerungen
+check('§360 Die AKTE bringt die Erklärung mit — GENAU diese Felder: der getippte Name, der geführte, der Satz, die Woche mit dem Hinweis; statt des Kontos eine laufende Nummer',
+  akteAnna.erklaerungen?.length === 1 && felder(akteAnna.erklaerungen[0]) === FELDER_AKTE && akteAnna.erklaerungen[0].id === a1
+    && akteAnna.erklaerungen[0].name === 'erklär MUTTER anna' && akteAnna.erklaerungen[0].gefuehrtAls === MUTTER && akteAnna.erklaerungen[0].zugang === 1
+    && akteAnna.erklaerungen[0].status === 'eingereicht' && akteAnna.erklaerungen[0].wortlaut.includes('für Anna:')
+    && akteAnna.erklaerungen[0].woche.length === 2 && akteAnna.erklaerungen[0].woche[0].hinweis === HINWEIS
+    && !JSON.stringify(akteAnna.erklaerungen).includes(eltern[1].id), kurz(akteAnna.erklaerungen))
+check('… Feld für Feld dasselbe wie die Abfrage mit dem Kind: EINE Stelle liest es, zwei geben es aus', gleich(akteAnna.erklaerungen, ausListe), kurz(ausListe))
+check('Das Öffnen der Akte ist EIN Eintrag im Zugriffsprotokoll — die Erklärungen darin zählen nicht noch einmal', nachAkte === kVor2 + 1, `${nachAkte - kVor2}`)
+const akteDora = await akteVon(dora)
+r = await hole(leitung2, `/api/kita/kinder/${anna}`)
+check('GEGENPROBE: In Doras Akte steht eine leere Liste — und die Leitung von Haus zwei bekommt Annas Akte nicht (404)',
+  gleich(akteDora.erklaerungen, []) && r.status === 404 && !('erklaerungen' in r.body), `${kurz(akteDora.erklaerungen, 80)} · ${zeig(r)}`)
+
 const wer = [[f1, 403, 'die Fachkraft'], [leitung2, 404, 'die Leitung des anderen Hauses'], [fremd, 404, 'ein fremder Träger'], [e1, 403, 'die Mutter selbst']]
 for (const [cookie, status, name] of wer) {
-  r = await entscheide(cookie, a1, { aktion: 'uebernehmen' })
+  r = await uebernimm(cookie, a1, anna, leitung)
   check(`Übernehmen darf nicht: ${name} (${status})`, r.status === status, zeig(r))
 }
 r = await entscheide(leitung, a1, { aktion: 'verschieben' })
 check('Eine Aktion, die es nicht gibt: 400', r.status === 400, zeig(r))
 r = await entscheide(leitung, a1, { aktion: 'ablehnen', grund: '   ' })
 check('Ablehnen ohne einen Satz: 400', r.status === 400 && /Satz/.test(r.body.error ?? ''), zeig(r))
-r = await entscheide(leitung, 'gibt-es-nicht', { aktion: 'uebernehmen' })
+r = await uebernimm(leitung, 'gibt-es-nicht', anna)
 check('Eine Erklärung, die es nicht gibt: 404', r.status === 404, zeig(r))
 check('Nach all dem wartet die Erklärung noch, und Anna hat keinen Heimweg',
   (await erklaerungen(anna))[0].status === 'eingereicht' && await heimweg(anna) === '')
 
-r = await entscheide(leitung, a1, { aktion: 'uebernehmen' })
+r = await uebernimm(leitung, a1, anna)
 check('Die Leitung übernimmt: 200 — zwei Tage geschrieben, beide Eltern benachrichtigt',
   r.status === 200 && r.body.status === 'uebernommen' && r.body.geaendert === 2 && gleich(r.body.benachrichtigt, { eltern: 2 }), zeig(r))
 check('KERN: JETZT hat Anna ihren Heimweg — genau die erklärte Woche', await heimweg(anna) === '1 15:00 allein | 3 12:30 abholung', await heimweg(anna))
@@ -406,16 +461,25 @@ r = await hole(e2, '/api/eltern/kinder')
 check('Beim Vater steht der Heimweg jetzt unter „Meine Kinder" — die Seite liest dieselbe Tabelle wie vorher',
   r.status === 200 && r.body.kinder.find(k => k.id === anna)?.heimweg?.length === 2
     && r.body.kinder.find(k => k.id === anna).heimweg[0].hinweis === HINWEIS, JSON.stringify(r.body.kinder?.[0]?.heimweg))
-r = await entscheide(leitung, a1, { aktion: 'uebernehmen' })
+r = await uebernimm(leitung, a1, anna)
 const nochmalAblehnen = await entscheide(leitung, a1, { aktion: 'ablehnen', grund: 'Zu spät.' })
 check('Ein zweites Mal entscheiden geht nicht: 409, nicht_mehr_offen — beim Übernehmen wie beim Ablehnen',
   r.status === 409 && r.body.grund === 'nicht_mehr_offen' && nochmalAblehnen.status === 409 && (await erklaerungen(anna))[0].status === 'uebernommen', zeig(r))
+r = await entscheide(leitung, a1, { aktion: 'uebernehmen', fassung: akteAnna.heimwegFassung })
+check('§360 … auch mit der Fassung von VOR der Übernahme lautet die Antwort „nicht mehr offen": Was mit der Erklärung selbst ist, geht dem Stand der Akte vor — sonst hieße es „bitte noch einmal ansehen" über etwas, das längst entschieden ist',
+  r.status === 409 && r.body.grund === 'nicht_mehr_offen', zeig(r))
 r = await zieheZurueck(e1, a1)
 check('Zurückziehen lässt sich eine übernommene Erklärung auch nicht mehr: 409', r.status === 409 && r.body.grund === 'nicht_mehr_offen', zeig(r))
 const entschieden = await protokoll(uLeitung.id)
 check('Im Protokoll der Leitung: übernommen, und welche Tage sich in der Akte geändert haben — nicht, was dort steht',
   entschieden.length === 1 && gleichOhneReihenfolge(entschieden[0].details, { status: 'uebernommen', heimweg: { geaendert: [1, 3], entfernt: [] } }),
   JSON.stringify(entschieden.map(p => p.details)))
+offene = await wartend(leitung)
+const akteDanach = await akteVon(anna)
+check('§360 Nach der Entscheidung wartet in der Übersicht nichts mehr; in der Akte BLEIBT die Erklärung stehen — als übernommen, mit dem Zeitpunkt, neben der Woche, die jetzt gilt',
+  gleich(offene, []) && akteDanach.erklaerungen.length === 1 && akteDanach.erklaerungen[0].id === a1 && akteDanach.erklaerungen[0].status === 'uebernommen'
+    && !Number.isNaN(Date.parse(akteDanach.erklaerungen[0].erledigtAm ?? '')) && akteDanach.heimweg.length === 2,
+  `${kurz(offene, 80)} · ${kurz(akteDanach.erklaerungen?.map(e => [e.status, e.erledigtAm]))}`)
 
 // ══ 4. Die sichere Richtung wartet nicht ═══════════════════════════════════
 console.log('\n=== 4. Die sichere Richtung wartet nicht ===')
@@ -443,6 +507,16 @@ check('In der Zeile steht, welcher Tag sofort entfiel; die Erklärung selbst war
 r = await hole(leitung, '/api/kita/erklaerungen')
 check('Die Leitung sieht an der wartenden Erklärung, dass damit schon etwas entfallen ist',
   r.body.offen.length === 1 && r.body.offen[0].id === a2 && r.body.offen[0].sofortEntfallen === true, zeig(r))
+offene = await wartend(leitung)
+const akteZwei = await akteVon(anna)
+check('§360 … auch in der Übersicht: DASS damit schon etwas entfallen ist. WELCHER Tag, steht erst in der Akte',
+  offene.length === 1 && offene[0].id === a2 && offene[0].sofortEntfallen === true && gleich(akteZwei.erklaerungen[0].sofortEntfallen, [1]),
+  `${kurz(offene)} · ${kurz(akteZwei.erklaerungen?.[0]?.sofortEntfallen)}`)
+check('§360 In der Akte stehen jetzt zwei, die neueste zuerst — die Mutter ist Zugang 1, der Vater Zugang 2: gezählt wird von der ÄLTESTEN Erklärung her, die Nummer der Mutter bleibt',
+  gleich(akteZwei.erklaerungen.map(e => [e.id, e.status, e.zugang, e.gefuehrtAls]), [[a2, 'eingereicht', 2, VATER], [a1, 'uebernommen', 1, MUTTER]])
+    && akteZwei.erklaerungen.every(e => felder(e) === FELDER_AKTE)
+    && ![eltern[1].id, eltern[2].id].some(id => JSON.stringify(akteZwei.erklaerungen).includes(id)),
+  kurz(akteZwei.erklaerungen?.map(e => [e.id === a2 ? 'a2' : e.id === a1 ? 'a1' : e.id, e.status, e.zugang, e.gefuehrtAls])))
 
 // §357 Die Akte, die die Leitung VOR der Erklärung geöffnet hatte: Sie ändert den Hinweis am Mittwoch und speichert —
 // die ganze Woche, wie immer, und in ihren Zeilen steht der Montag noch.
@@ -477,8 +551,11 @@ check('Der Vater zieht sie zurück — ohne Kennwort: 200', r.status === 200 && 
   && (await erklaerungen(anna))[1].erledigtAm instanceof Date, zeig(r))
 check('KERN: Der Montag kommt damit NICHT zurück — ein „geht allein" entsteht nur, wenn die Einrichtung es übernimmt',
   await heimweg(anna) === '3 12:30 abholung', await heimweg(anna))
+offene = await wartend(leitung)
+check('§360 Zurückgezogen: Für Anna wartet in der Übersicht nichts mehr — Bodos Erklärung steht weiter da',
+  gleich(offene.map(o => o.id), [b1]), kurz(offene.map(o => [o.vorname, o.id])))
 r = await zieheZurueck(e2, a2)
-const zuSpaet = await entscheide(leitung, a2, { aktion: 'uebernehmen' })
+const zuSpaet = await uebernimm(leitung, a2, anna)
 check('Ein zweites Mal zurückziehen: 409 — und übernehmen lässt sich eine zurückgezogene nicht mehr (409)',
   r.status === 409 && zuSpaet.status === 409 && zuSpaet.body.grund === 'nicht_mehr_offen' && await heimweg(anna) === '3 12:30 abholung', `${zeig(r)} / ${zeig(zuSpaet)}`)
 
@@ -493,7 +570,15 @@ zeilen = await erklaerungen(anna)
 check('Der Vater erklärt etwas anderes: Die Erklärung der Mutter ist damit ERSETZT — es bleibt bei einer offenen',
   r.status === 201 && r.body.ersetzt === 1 && zeilen.find(z => z.id === a3).status === 'ersetzt' && zeilen.find(z => z.id === a3).erledigtAm instanceof Date
     && zeilen.filter(z => z.status === 'eingereicht').length === 1 && zeilen.find(z => z.id === a4).status === 'eingereicht', JSON.stringify(zeilen.map(z => z.status)))
-r = await entscheide(leitung, a3, { aktion: 'uebernehmen' })
+const akteDrei = await akteVon(anna)
+check('§360 Zwei Eltern, zwei Erklärungen: In der Akte steht die offene des Vaters (Zugang 2) und DIREKT davor die ersetzte der Mutter (Zugang 1), mit einer anderen Uhrzeit — daran erkennt die Seite, dass zwei Sorgeberechtigte Verschiedenes erklärt haben',
+  gleich(akteDrei.erklaerungen.slice(0, 2).map(e => [e.id, e.status, e.zugang]), [[a4, 'eingereicht', 2], [a3, 'ersetzt', 1]])
+    && akteDrei.erklaerungen[0].woche[0].um === '16:00' && akteDrei.erklaerungen[1].woche[0].um === '15:00',
+  kurz(akteDrei.erklaerungen?.slice(0, 2).map(e => [e.status, e.zugang, e.woche?.[0]?.um])))
+offene = await wartend(leitung)
+check('… in der Übersicht ist es für Anna EINE (die des Vaters); Bodos ältere steht davor — die älteste zuerst',
+  gleich(offene.map(o => o.id), [b1, a4]), kurz(offene.map(o => [o.vorname, o.id])))
+r = await uebernimm(leitung, a3, anna)
 check('Die ersetzte lässt sich nicht mehr übernehmen: 409', r.status === 409 && r.body.grund === 'nicht_mehr_offen', zeig(r))
 const GRUND = 'Bitte sprechen Sie beide mit uns – die Erklärungen widersprechen sich (Prüfgrund).'
 r = await entscheide(leitung, a4, { aktion: 'ablehnen', grund: `  ${GRUND}  ` })
@@ -501,15 +586,38 @@ check('Die Leitung lehnt mit einem Satz ab: 200 — beide Eltern benachrichtigt,
   r.status === 200 && r.body.status === 'abgelehnt' && r.body.geaendert === 0 && gleich(r.body.benachrichtigt, { eltern: 2 }) && await heimweg(anna) === '3 12:30 abholung', zeig(r))
 zeilen = await erklaerungen(anna)
 check('Der Satz liegt verschlüsselt bei der Erklärung', zeilen.find(z => z.id === a4).status === 'abgelehnt' && !zeilen.find(z => z.id === a4).grundVerschluesselt.includes('Prüfgrund'))
+const akteVier = await akteVon(anna)
+check('§360 In der Akte steht der Satz bei der abgelehnten Erklärung, lesbar für die Leitung — bei den anderen steht keiner',
+  akteVier.erklaerungen[0].id === a4 && akteVier.erklaerungen[0].status === 'abgelehnt' && akteVier.erklaerungen[0].grund === GRUND
+    && akteVier.erklaerungen.slice(1).every(e => e.grund === null), kurz(akteVier.erklaerungen?.map(e => [e.status, e.grund])))
 r = await hole(e1, '/api/eltern/heimweg')
 const verlauf = r.body.kinder.find(k => k.kindId === anna)
 check('Beide Eltern lesen den Satz im Verlauf — die neueste Erklärung zuerst, nichts wartet mehr',
   verlauf.offen === null && gleich(verlauf.verlauf.map(v => v.status), ['abgelehnt', 'ersetzt', 'zurueckgezogen', 'uebernommen'])
     && verlauf.verlauf[0].grund === GRUND && verlauf.verlauf[0].vonMir === false && verlauf.verlauf[1].vonMir === true
     && (await hole(e2, '/api/eltern/heimweg')).body.kinder[0].verlauf[0].grund === GRUND, JSON.stringify(verlauf.verlauf.map(v => [v.status, v.grund])))
+
+// §360 Übernommen wird von dem Stand der Akte aus, neben dem die Erklärung stand. Die Leitung hat Bodos Akte offen:
+// Dienstag 14:00 allein, Donnerstag 12:00 „wird abgeholt" — daneben die Erklärung „Dienstag 16:00 allein".
+const bodoGesehen = await fassungVon(bodo, leitung)
 r = await entscheide(leitung, b1, { aktion: 'uebernehmen' })
-check('Bodos Erklärung übernommen: Der Dienstag steht jetzt auf 16:00, der Donnerstag ist entfernt — zwei Änderungen',
-  r.status === 200 && r.body.geaendert === 2 && await heimweg(bodo) === '2 16:00 allein', `${zeig(r)} ${await heimweg(bodo)}`)
+const keineFassung = await entscheide(leitung, b1, { aktion: 'uebernehmen', fassung: 'keine-fassung' })
+check('§360 Übernehmen OHNE die Angabe, neben welchem Stand der Akte die Erklärung stand: 400, fassung_fehlt — ebenso mit einer, die keine ist; nichts ist entschieden, nichts geschrieben',
+  r.status === 400 && r.body.grund === 'fassung_fehlt' && keineFassung.status === 400 && keineFassung.body.grund === 'fassung_fehlt'
+    && (await erklaerungen(bodo))[0].status === 'eingereicht' && await heimweg(bodo) === '2 14:00 allein | 4 12:00 abholung',
+  `${zeig(r)} / ${zeig(keineFassung)} · ${await heimweg(bodo)}`)
+// Ein zweites Gerät der Einrichtung trägt inzwischen den Freitag in die Akte ein.
+r = await trageEin(bodo, [{ wochentag: 2, um: '14:00', art: 'allein' }, { wochentag: 4, um: '12:00', art: 'abholung' }, { wochentag: 5, um: '13:00', art: 'abholung' }])
+const freitagDa = await heimweg(bodo)
+r = await entscheide(leitung, b1, { aktion: 'uebernehmen', fassung: bodoGesehen })
+check('KERN §360: Die Leitung übernimmt von dem Stand aus, den sie gesehen hat — inzwischen steht in der Akte ein Freitag, den sie nie unter „entfällt" gelesen hat: abgewiesen (409, inzwischen_geaendert), der Freitag BLEIBT, die Erklärung wartet weiter',
+  freitagDa === '2 14:00 allein | 4 12:00 abholung | 5 13:00 abholung'
+    && r.status === 409 && r.body.grund === 'inzwischen_geaendert' && await heimweg(bodo) === freitagDa
+    && (await erklaerungen(bodo))[0].status === 'eingereicht' && (await protokoll(uLeitung.id)).every(z => z.entityId !== b1),
+  `${zeig(r)} · ${await heimweg(bodo)}`)
+r = await uebernimm(leitung, b1, bodo)
+check('GEGENPROBE: Neu gelesen und von dort aus übernommen: 200 — der Dienstag steht jetzt auf 16:00, Donnerstag UND Freitag sind entfernt: drei Änderungen, und alle drei standen in dem, was die Akte dazu geliefert hat',
+  r.status === 200 && r.body.geaendert === 3 && await heimweg(bodo) === '2 16:00 allein', `${zeig(r)} ${await heimweg(bodo)}`)
 
 // ══ 6. Nicht beliebig viele ════════════════════════════════════════════════
 console.log('\n=== 6. Nicht beliebig viele ===')
@@ -547,15 +655,23 @@ console.log('\n=== 6b. Wer erklärt hat, muss es beim Übernehmen noch dürfen =
 // Hugo, Haus zwei: Zwischen Einreichen und Entscheiden nimmt die Einrichtung der Mutter das Sorgerecht aus der Akte.
 r = await reiche(e6, hugo, [{ wochentag: 1, um: '15:00', art: 'allein' }], 'Erklär Mutter Hugo')
 const h1 = r.body.id
+const beiEins = await wartend(leitung), beiZweiHugo = await wartend(leitung2)
+const beimTraegerAlle = await wartend(traeger), beimTraegerNurZwei = await wartend(traeger, H2)
+check('§360 Jede Leitung sieht die wartenden Erklärungen IHRES Hauses: Haus zwei nur Hugos, Haus eins Annas und Doras und nicht Hugos; der Träger alle drei — und nach Haus zwei gefragt nur Hugos',
+  gleich(beiZweiHugo.map(o => o.id), [h1]) && beiZweiHugo[0].locationId === H2
+    && gleich(beiEins.map(o => o.kindId).sort(), [anna, dora].sort())
+    && [anna, dora, hugo].every(id => beimTraegerAlle.filter(o => o.kindId === id).length === 1)
+    && gleich(beimTraegerNurZwei.map(o => o.id), [h1]),
+  `Haus eins ${kurz(beiEins.map(o => o.vorname))} · Haus zwei ${kurz(beiZweiHugo.map(o => o.vorname))} · Träger ${kurz(beimTraegerAlle.map(o => o.vorname))} · Träger, Haus zwei ${kurz(beimTraegerNurZwei.map(o => o.vorname))}`)
 await prisma.kindKontakt.update({ where: { id: kHugo }, data: { sorgeberechtigt: false } })
-r = await entscheide(leitung2, h1, { aktion: 'uebernehmen' })
+r = await uebernimm(leitung2, h1, hugo)
 check('Wer erklärt hat, ist nicht mehr als sorgeberechtigt eingetragen: Übernehmen geht nicht (409, nicht_mehr_berechtigt) — Hugo hat keinen Heimweg, die Erklärung wartet',
   r.status === 409 && r.body.grund === 'nicht_mehr_berechtigt' && await heimweg(hugo) === '' && (await erklaerungen(hugo))[0].status === 'eingereicht', zeig(r))
 await prisma.kindKontakt.update({ where: { id: kHugo }, data: { sorgeberechtigt: true, status: 'gemeldet' } })
-r = await entscheide(leitung2, h1, { aktion: 'uebernehmen' })
+r = await uebernimm(leitung2, h1, hugo)
 check('Ebenso, wenn der Kontakt nicht (mehr) bestätigt ist: 409', r.status === 409 && r.body.grund === 'nicht_mehr_berechtigt' && await heimweg(hugo) === '', zeig(r))
 await prisma.kindKontakt.update({ where: { id: kHugo }, data: { status: 'bestaetigt' } })
-r = await entscheide(leitung2, h1, { aktion: 'uebernehmen' })
+r = await uebernimm(leitung2, h1, hugo)
 check('GEGENPROBE: Steht das Sorgerecht wieder in der Akte, übernimmt die Leitung von Haus zwei dieselbe Erklärung (200) — Hugo geht montags allein',
   r.status === 200 && await heimweg(hugo) === '1 15:00 allein', `${zeig(r)} ${await heimweg(hugo)}`)
 r = await reiche(e6, hugo, [{ wochentag: 1, um: '15:00', art: 'allein' }, { wochentag: 2, um: '15:00', art: 'allein' }], 'Erklär Mutter Hugo')
@@ -598,7 +714,7 @@ const vorTagen = n => new Date(Date.now() - n * 86400000)
 // Kurt bekommt vier Erklärungen: K1 übernommen, K2 abgelehnt, K3 zurückgezogen, K4 offen.
 const k = []
 r = await reiche(e3, kurt, [{ wochentag: 1, um: '15:00', art: 'allein' }], MUTTER3); k.push(r.body.id)
-await entscheide(leitung, k[0], { aktion: 'uebernehmen' })
+await uebernimm(leitung, k[0], kurt)
 r = await reiche(e3, kurt, [{ wochentag: 1, um: '15:00', art: 'allein' }, { wochentag: 2, um: '15:00', art: 'allein' }], MUTTER3); k.push(r.body.id)
 await entscheide(leitung, k[1], { aktion: 'ablehnen', grund: 'Dienstags ist die AG.' })
 r = await reiche(e3, kurt, [{ wochentag: 1, um: '15:30', art: 'allein' }], MUTTER3); k.push(r.body.id)
@@ -631,7 +747,23 @@ check('GEGENPROBE: Die ÜBERNOMMENE bleibt, auch wenn sie über ein Jahr alt ist
 
 // (b) Das Ende der Betreuung: die offene geht, der Nachweis bleibt.
 await prisma.kind.update({ where: { id: kurt }, data: { betreuungBis: T(-1) } })
-r = await entscheide(leitung, k[3], { aktion: 'uebernehmen' })
+const kurtVorher = (await wartend(leitung)).some(o => o.kindId === kurt)
+await prisma.kind.update({ where: { id: kurt }, data: { betreuungBis: null } })
+const kurtBetreut = (await wartend(leitung)).filter(o => o.kindId === kurt).map(o => o.id)
+// Der LETZTE Tag gehört noch dazu — in der Übersicht wie beim Entscheiden. Entschieden wird hier nichts: Die
+// Fassung ist mit Absicht eine andere als die der Akte, und die Antwort zeigt, WIE WEIT die Anfrage gekommen ist —
+// bis zum Vergleich mit der Akte (dann war die Betreuung kein Hindernis) oder nur bis „Betreuung beendet".
+await prisma.kind.update({ where: { id: kurt }, data: { betreuungBis: T(0) } })
+const kurtLetzterTag = (await wartend(leitung)).filter(o => o.kindId === kurt).map(o => o.id)
+const amLetztenTag = await entscheide(leitung, k[3], { aktion: 'uebernehmen', fassung: '0000000000000000' })
+await prisma.kind.update({ where: { id: kurt }, data: { betreuungBis: T(-1) } })
+check('§360 Endet Kurts Betreuung HEUTE, wartet seine Erklärung noch in der Übersicht — und entscheiden ließe sich auch noch: Die Anfrage kommt bis zum Vergleich mit der Akte (409, inzwischen_geaendert), nicht nur bis „Betreuung beendet"',
+  gleich(kurtLetzterTag, [k[3]]) && amLetztenTag.status === 409 && amLetztenTag.body.grund === 'inzwischen_geaendert', `${kurz(kurtLetzterTag)} ${zeig(amLetztenTag)}`)
+check('§360 Kurts Betreuung endete gestern: Seine offene Erklärung steht in der Übersicht NICHT mehr als „wartet" — es gibt nichts zu entscheiden; in seiner Akte steht sie noch',
+  kurtVorher === false && (await akteVon(kurt)).erklaerungen?.some(e => e.id === k[3] && e.status === 'eingereicht'),
+  `in der Übersicht: ${kurtVorher}`)
+check('GEGENPROBE: Dasselbe Kind OHNE Ende der Betreuung steht mit genau dieser Erklärung in der Übersicht', gleich(kurtBetreut, [k[3]]), kurz(kurtBetreut))
+r = await uebernimm(leitung, k[3], kurt)
 check('Kurts Betreuung endete gestern: Die offene Erklärung lässt sich nicht mehr übernehmen (409, betreuung_beendet) — nichts ist geschrieben',
   r.status === 409 && r.body.grund === 'betreuung_beendet' && await standKurt() === 'uebernommen,weg,zurueckgezogen,eingereicht' && await heimweg(kurt) === '1 15:00 allein', zeig(r))
 r = await lauf()
@@ -667,11 +799,14 @@ check('… und nach dem restlosen Entfernen ist auch sie weg', r.status === 200 
 console.log('\n=== 9. Edition aus ===')
 const doraOffen = (await erklaerungen(dora)).find(z => z.status === 'eingereicht').id
 const vorher9 = [await prisma.kindErklaerung.count({ where: { customerId: A } }), await heimweg(anna), await heimweg(bodo)]
+// §360 Die Fassung liest die Prüfung VOR dem Ausschalten — danach gibt es die Akte nicht mehr, und die Abweisung
+// unten soll an der Edition liegen, nicht an einer fehlenden Angabe.
+const doraFassung = await fassungVon(dora, leitung)
 await schalte(A, false)
 const aus = [
   await hole(e1, '/api/eltern/heimweg'), await reiche(e1, anna, [], MUTTER), await zieheZurueck(e1, doraOffen),
   await hole(leitung, '/api/kita/erklaerungen'), await hole(leitung, `/api/kita/erklaerungen?kindId=${anna}`),
-  await entscheide(leitung, doraOffen, { aktion: 'uebernehmen' }),
+  await entscheide(leitung, doraOffen, { aktion: 'uebernehmen', fassung: doraFassung }),
 ]
 check('Edition aus: Alle vier Schnittstellen antworten 403 — Erklärungen und Heimwege stehen wie vorher',
   aus.every(antwort => antwort.status === 403)

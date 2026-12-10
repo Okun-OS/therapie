@@ -173,3 +173,154 @@ export function erklaerungInWorten(woche: Heimweg[] | null): string {
   if (woche === null) return 'nicht lesbar'
   return woche.length === 0 ? 'kein fester Heimweg' : heimwegwocheInWorten(woche)
 }
+
+/**
+ * §360 Was sich in der Akte ändert, wenn die Einrichtung eine Erklärung
+ * übernimmt — Tag für Tag, BEVOR sie entscheidet.
+ *
+ * WARUM ES DAS GIBT
+ * Übernehmen setzt die erklärte Woche an die Stelle dessen, was dasteht. Die
+ * Erklärung allein zeigt nur das Neue; was damit ENTFÄLLT, sieht man erst
+ * neben der Akte. Und die eine Richtung, die niemand übersehen darf, soll
+ * nicht aus zwei Zeilen herausgelesen werden müssen: `neuAllein` sagt, dass
+ * das Kind mit der Übernahme an einem Tag allein gehen dürfte, an dem es das
+ * bisher nicht durfte.
+ *
+ * WIE VERGLICHEN WIRD
+ * Wie beim Abdruck der Akte (`heimwegfassung.ts`): Uhrzeit, Art und Hinweis;
+ * ein leerer Hinweis ist keiner. Eine Art, die es nicht gibt, gilt als „wird
+ * abgeholt" — im Zweifel geht kein Kind allein (wie in der Tagesliste).
+ *
+ * Gerechnet wird gegen die Akte VON JETZT. Ein „allein", das mit dem
+ * Einreichen schon entfallen ist (§3), steht dort nicht mehr — es erscheint
+ * hier also nicht als „entfällt"; dafür trägt die Erklärung `sofortEntfallen`.
+ */
+export type Aenderungsart = 'neu' | 'anders' | 'entfaellt' | 'bleibt'
+
+export interface Heimwegaenderung {
+  wochentag: number
+  was: Aenderungsart
+  /** Was in der Akte steht — `null`: An dem Tag steht dort nichts. */
+  vorher: Heimweg | null
+  /** Was erklärt ist — `null`: Für den Tag ist nichts erklärt. */
+  nachher: Heimweg | null
+  /** Mit der Übernahme dürfte das Kind an diesem Tag allein gehen, was es bisher nicht durfte. */
+  neuAllein: boolean
+  /** Bei „anders": Uhrzeit und Art bleiben, nur der Hinweis für die Gruppe ist ein anderer. */
+  nurHinweis: boolean
+}
+
+type Vergleichszeile = { wochentag: number; um: string; art: string; hinweis?: string | null }
+
+export function heimwegAenderungen(
+  akte: readonly Vergleichszeile[], erklaert: readonly Vergleichszeile[],
+): Heimwegaenderung[] {
+  const zeile = (z: Vergleichszeile | undefined): Heimweg | null => z
+    ? { wochentag: z.wochentag, um: z.um, art: z.art === 'allein' ? 'allein' : 'abholung', hinweis: z.hinweis || null }
+    : null
+  const tage = Array.from(new Set([...akte, ...erklaert].map(z => z.wochentag))).sort((a, b) => a - b)
+  return tage.map(wochentag => {
+    const vorher = zeile(akte.find(z => z.wochentag === wochentag))
+    const nachher = zeile(erklaert.find(z => z.wochentag === wochentag))
+    const zeitUndArtGleich = !!vorher && !!nachher && vorher.um === nachher.um && vorher.art === nachher.art
+    const was: Aenderungsart = !vorher ? 'neu' : !nachher ? 'entfaellt'
+      : zeitUndArtGleich && vorher.hinweis === nachher.hinweis ? 'bleibt' : 'anders'
+    return {
+      wochentag, was, vorher, nachher,
+      neuAllein: nachher?.art === 'allein' && vorher?.art !== 'allein',
+      nurHinweis: was === 'anders' && zeitUndArtGleich,
+    }
+  })
+}
+
+/** Ändert die Übernahme überhaupt etwas an der Akte? */
+export function aendertEtwas(aenderungen: readonly Heimwegaenderung[]): boolean {
+  return aenderungen.some(a => a.was !== 'bleibt')
+}
+
+/**
+ * §360 Wo eine Erklärung wartet — für die Übersicht der Leitung. Kind und
+ * Zeitpunkt, kein Inhalt und kein Name eines Elternteils: Wer den Inhalt
+ * liest, öffnet die Akte dieses Kindes, und so steht es dann im Protokoll.
+ */
+export interface OffeneErklaerung {
+  /** Die Kennung der Erklärung. */
+  id: string
+  art: string
+  kindId: string
+  vorname: string
+  nachname: string
+  locationId: string
+  eingereichtAm: string
+  /** Mit dem Einreichen ist schon ein „geht allein" entfallen. */
+  sofortEntfallen: boolean
+}
+
+/**
+ * §360 Eine Erklärung, wie die Leitung sie in der Akte sieht.
+ *
+ * `gefuehrtAls`: unter welchem Namen die Einrichtung den Zugang führt, der
+ * erklärt hat — daneben steht der getippte. `null`: Den Zugang gibt es an
+ * diesem Kind nicht mehr.
+ *
+ * `zugang`: eine laufende Nummer je Zugang, der zu diesem Kind erklärt hat
+ * (1 für den ersten, 2 für den zweiten …) — NIE die Kennung des Kontos. Sie
+ * sagt nur, ob zwei Erklärungen vom selben Zugang stammen: Ersetzt die
+ * Erklärung des einen Elternteils die des anderen, soll die Leitung das
+ * sehen, bevor sie übernimmt.
+ */
+export interface ErklaerungFuerLeitung {
+  id: string
+  kindId: string
+  art: string
+  status: string
+  eingereichtAm: string
+  erledigtAm: string | null
+  name: string | null
+  unterschrift: string
+  wortlaut: string | null
+  /** `null`: nicht lesbar — nicht dasselbe wie eine leere Woche. */
+  woche: Heimweg[] | null
+  sofortEntfallen: number[]
+  grund: string | null
+  gefuehrtAls: string | null
+  zugang: number
+}
+
+/**
+ * §360 Hat vor der offenen Erklärung ein ANDERER Zugang etwas ANDERES erklärt,
+ * ohne dass die Einrichtung darüber entschieden hat?
+ *
+ * WARUM ES DAS GIBT
+ * Je Kind wartet höchstens eine Erklärung; eine neue ersetzt die offene (§2).
+ * Erklärt die Mutter „Montag allein" und der Vater kurz darauf „Montag wird
+ * abgeholt", sieht die Leitung nur noch die des Vaters — und übernähme sie,
+ * ohne zu wissen, dass die beiden sich nicht einig sind. Wer die spätere
+ * übernimmt, soll das vorher lesen.
+ *
+ * WIE WEIT ZURÜCK
+ * Durch alle Erklärungen, die UNENTSCHIEDEN ersetzt wurden — die Kette direkt
+ * vor der offenen. Eine übernommene, abgelehnte oder zurückgezogene beendet
+ * sie: Darüber ist entschieden. Nur auf die EINE davor zu sehen reichte nicht:
+ * Berichtigt der Vater seine eigene Erklärung noch einmal, stünde direkt
+ * davor seine erste — und die der Mutter wäre aus dem Blick, obwohl niemand
+ * über sie entschieden hat.
+ *
+ * Erwartet die Liste, wie die Akte sie liefert: die neueste zuerst. Gibt die
+ * jüngste solche Erklärung zurück, sonst `null`. Lässt sich eine der beiden
+ * nicht lesen, gilt sie als abweichend — im Zweifel steht der Hinweis da.
+ */
+export function andereErklaerungDavor<T extends { status: string; zugang: number; woche: Heimweg[] | null }>(
+  erklaerungen: readonly T[],
+): T | null {
+  const i = erklaerungen.findIndex(e => e.status === 'eingereicht')
+  if (i < 0) return null
+  const offen = erklaerungen[i]
+  for (let j = i + 1; j < erklaerungen.length && erklaerungen[j].status === 'ersetzt'; j++) {
+    const davor = erklaerungen[j]
+    if (davor.zugang === offen.zugang) continue
+    if (davor.woche === null || offen.woche === null) return davor
+    if (aendertEtwas(heimwegAenderungen(davor.woche, offen.woche))) return davor
+  }
+  return null
+}

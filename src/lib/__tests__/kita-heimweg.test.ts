@@ -462,7 +462,12 @@ describe('§357 Die Fassung des Heimwegs', () => {
     const quelle = lies('src/components/kita/Kinderheimweg.tsx')
     expect(quelle).toContain('body: JSON.stringify({ heimweg: woche, fassung: gelesen })')
     // Die gemerkte Fassung wechselt nur dort, wo auch die Zeilen neu gefüllt werden.
-    const fuellen = quelle.slice(quelle.indexOf('useEffect(() => {'), quelle.indexOf('}, [kindId, stand])'))
+    // §360 Die Abhängigkeiten haben einen dritten Eintrag bekommen (`einlesen`). Mit der alten Zeichenfolge
+    // wäre `indexOf` hier -1 gewesen und der Ausschnitt fast die ganze Datei — der Wächter hätte bestanden,
+    // ohne zu wachen. Deshalb steht die Stelle jetzt selbst unter Prüfung.
+    const ende = quelle.indexOf('}, [kindId, stand, einlesen])')
+    expect(ende).toBeGreaterThan(0)
+    const fuellen = quelle.slice(quelle.indexOf('useEffect(() => {'), ende)
     expect(fuellen).toContain('setEingaben(e)')
     expect(fuellen).toContain('setGelesen(fassungAktuell.current)')
     expect(quelle.match(/setGelesen\(/g)).toHaveLength(1)
