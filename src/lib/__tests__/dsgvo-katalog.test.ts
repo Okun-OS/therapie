@@ -158,7 +158,9 @@ describe('Vollständigkeit des Katalogs', () => {
       'KindBetreuungszeit',
       // §307 `KindMeldung` kam mit Stufe 2 dazu — und genau diese Prüfung
       // wurde rot, bevor es im Katalog stand.
-      'KindGruppe', 'KindKontakt', 'KindMeldung',
+      // §351 `KindHeimweg`: was je Wochentag fest vereinbart ist. Auch hier
+      // war diese Prüfung rot, solange das Modell nur im Schema stand.
+      'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung',
     ])
   })
 

@@ -58,6 +58,7 @@ const BERICHT_TEXT: Record<string, string> = {
   abstimmungsantwortenGeloescht: 'Antworten auf Abstimmungen gelöscht',
   betreuungsstaendeGeloescht: 'Frühere Betreuungszeiten gelöscht',
   aktenwerteGeloescht: 'Weitere Angaben in der Akte gelöscht',
+  heimwegeGeloescht: 'Feste Heimwege gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',
   gruendeGeloescht: 'Abwesenheitsgründe gelöscht',
   kontakteGeloescht: 'Kontakte gelöscht',

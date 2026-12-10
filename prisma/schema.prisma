@@ -3129,6 +3129,35 @@ model KindBetreuungszeit {
   @@index([kindId])
 }
 
+/// §351 Der Heimweg: was an einem Wochentag fuer ein Kind FEST vereinbart
+/// ist — "geht um 15:00 allein", "wird um 12:30 abgeholt" (das Mittagskind).
+///
+/// Eine Zeile je Kind und Wochentag, wie bei der Betreuungszeit. KEINE
+/// Geschichte: Die Liste der Gruppe fragt, was HEUTE gilt; was an einem
+/// vergangenen Tag wirklich geschah, steht am Aufenthalt (wer abgeholt hat,
+/// oder niemand). Wer wann was eingetragen hat, steht im Protokoll.
+///
+/// Der Name heisst mit Absicht nicht "Gehzeit": So heisst hier schon die
+/// Uhrzeit, zu der ein Kind an einem Tag wirklich gegangen ist.
+model KindHeimweg {
+  id                    String   @id @default(cuid())
+  customerId            String
+  kindId                String
+  /// 1 = Montag … 7 = Sonntag.
+  wochentag             Int
+  um                    String
+  /// allein | abholung
+  art                   String
+  /// "mit der grossen Schwester", "Oma holt ab" — Namen Dritter, deshalb
+  /// verschluesselt wie der Hinweis am Kind.
+  hinweisVerschluesselt String?
+  eingetragenVon        String
+  createdAt             DateTime @default(now())
+
+  @@unique([kindId, wochentag])
+  @@index([customerId])
+}
+
 /// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
 /// Notfallkontakt — oder mehreres davon.
 ///

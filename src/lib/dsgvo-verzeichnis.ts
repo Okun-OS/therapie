@@ -672,6 +672,28 @@ const KINDER_ZWECKE: Record<string, {
         + 'Träger für die Gruppe freigegeben hat',
     ],
   },
+  /*
+   * §351 Der feste Heimweg. Grundlage des einzelnen Eintrags ist, was die
+   * Sorgeberechtigten der Einrichtung erklärt haben — die Leitung trägt es
+   * ein. Ob diese Erklärung vorliegt und trägt, prüft das Programm nicht.
+   */
+  heimweg: {
+    zweck:
+      'Die Gruppe weiß, welches Kind an welchem Wochentag zu welcher Uhrzeit '
+      + 'allein nach Hause geht oder abgeholt wird — damit kein Kind zu früh '
+      + 'oder ohne Absprache losgeschickt wird.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag: die Übergabe am Ende '
+      + 'der Betreuungszeit gehört zur Betreuung). Der einzelne Eintrag beruht '
+      + 'auf der Erklärung der Sorgeberechtigten gegenüber der Einrichtung',
+    betroffene: 'Betreute Kinder; mittelbar ihre Sorgeberechtigten',
+    empfaenger: [
+      'Die Leitung der Einrichtung',
+      'Die Fachkräfte der Gruppe während ihres Dienstes — nur der Eintrag '
+        + 'des heutigen Tages',
+      'Die Sorgeberechtigten des Kindes in ihrer App (nur lesend)',
+    ],
+  },
   gruppenbuch: {
     zweck:
       'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '

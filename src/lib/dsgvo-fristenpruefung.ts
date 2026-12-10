@@ -462,6 +462,32 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'dem Ende der Betreuung gelöscht.',
   },
   {
+    /*
+     * §351 Der feste Heimweg. Keine Vorschrift nennt eine Frist; sie folgt
+     * dem Zweck. „Klären", weil das Programm nur festhält, was GERADE gilt —
+     * und ob frühere Fassungen gebraucht werden, entscheidet nicht das
+     * Programm.
+     */
+    id: 'kind_heimweg',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Die Vereinbarung sagt der Gruppe, wen '
+      + 'sie an welchem Wochentag wann losschickt; mit dem Ende der Betreuung '
+      + 'entfällt dieser Zweck (Art. 5 Abs. 1 lit. e DSGVO), und der Eintrag '
+      + 'wird gelöscht. Wird die Vereinbarung vorher geändert, ersetzt die neue '
+      + 'Fassung die alte — eine Geschichte führt das Programm nicht. Was an '
+      + 'einem Tag wirklich geschah (wann das Kind ging, wer es abgeholt hat), '
+      + 'steht bei der Anwesenheit und folgt deren Frist.',
+    frage:
+      'Wird ein Heimweg geändert oder zurückgenommen, lässt sich aus dem '
+      + 'Programm nicht mehr zeigen, was an einem früheren Tag vereinbart war. '
+      + 'Frage an den Träger und dessen Datenschutzbeauftragten: Wird die '
+      + 'unterschriebene Erklärung der Sorgeberechtigten in den Unterlagen des '
+      + 'Trägers aufbewahrt — und wie lange (mögliche Ansprüche aus der '
+      + 'Aufsichtspflicht: Regelverjährung drei Jahre, §195 BGB)? Genügt das, '
+      + 'oder soll das Programm frühere Fassungen aufheben?',
+  },
+  {
     id: 'kind_zugriffe',
     sicherheit: 'auslegung',
     herleitung:

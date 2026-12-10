@@ -3,11 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Lock, RefreshCw, LogIn, LogOut, Phone, AlertTriangle, Check, Undo2,
-  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone,
+  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone, Footprints, Cake,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import {
+  heimwegInWorten, heimweglage, heimwegliste, heimwegeZuerst, uhrzeitNach, type Heimwegart,
+} from '@/lib/kita/heimweg'
+import { geburtstagWann } from '@/lib/kita/geburtstag'
 
 /**
  * §302 Die Tagesliste einer Gruppe — für die Fachkraft am Telefon und für
@@ -57,6 +61,10 @@ interface Listenkind {
    */
   abholungGemeldet: { um: string; von: string | null; kontaktId: string | null; darf: boolean } | null
   abholer: { id: string; name: string; verhaeltnis: string | null; sorgeberechtigt: boolean }[]
+  /** §351 Für HEUTE fest vereinbart: geht zu dieser Uhrzeit allein oder wird abgeholt. */
+  heimweg: { um: string; art: Heimwegart; hinweis: string | null } | null
+  /** §351 Hat heute Geburtstag — und wird so alt. */
+  geburtstag: { wird: number } | null
 }
 
 interface Liste {
@@ -73,6 +81,10 @@ interface Liste {
   bestaetigt: { uhrzeit: string; anwesend: number } | null
   /** §328 Führt der Träger Felder, die auch die Gruppe sieht? */
   mitAngaben?: boolean
+  /** §351 Führt der Träger feste Heimwege? Dann sagt das Blatt auch, wenn für heute KEINER eingetragen ist. */
+  mitHeimweg?: boolean
+  /** §351 Geburtstage dieser Gruppe, heute und in den nächsten Tagen. */
+  geburtstage?: { kindId: string; vorname: string; nachname: string; tag: string; wird: number; inTagen: number }[]
 }
 
 interface Zu {
@@ -92,6 +104,9 @@ const datumKurz = (iso: string) => {
 }
 const tagPlus = (tag: string, n: number) =>
   new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+
+/** §351 So viele Zeilen zeigt „Wer geht wann", bevor jemand „alle" antippt. */
+const HEIMWEGE_ZUERST = 5
 
 /**
  * Die Reihenfolge der Abschnitte — das, was Handeln verlangt, steht oben.
@@ -133,6 +148,23 @@ export function Gruppenliste({ unitId, onAenderung }: {
   const [gewaehlt, setGewaehlt] = useState<string | null>(null)
   const [arbeitet, setArbeitet] = useState(false)
   const [meldung, setMeldung] = useState('')
+  /*
+   * §351 DIE UHR ZWISCHEN ZWEI ABRUFEN
+   * Die Liste lädt nicht ständig nach (siehe oben). Für „wer geht JETZT"
+   * reicht der Stand des letzten Abrufs aber nicht: Die Zeile von 15 Uhr
+   * muss um 15 Uhr aufleuchten, auch wenn seit halb drei niemand etwas
+   * gebucht hat. Deshalb merkt sich die Liste, WANN sie geladen wurde, und
+   * rechnet die vergangene Zeit auf die Uhrzeit des Servers (`uhrzeitNach`)
+   * — ohne Abruf, also ohne Zeile im Zugriffsprotokoll. Der Takt unten
+   * zeichnet nur neu.
+   */
+  const [geladenUm, setGeladenUm] = useState(0)
+  const [, setTakt] = useState(0)
+  const [alleWege, setAlleWege] = useState(false)
+  useEffect(() => {
+    const takt = setInterval(() => setTakt(n => n + 1), 20000)
+    return () => clearInterval(takt)
+  }, [])
   const notausgangRef = useRef(false)
   notausgangRef.current = notausgang
 
@@ -147,6 +179,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
       const d = await r.json().catch(() => ({}))
       if (r.ok) {
         setListe(d)
+        setGeladenUm(Date.now())
         setZu(null)
       } else if (r.status === 403 && d.grund) {
         setListe(null)
@@ -265,6 +298,16 @@ export function Gruppenliste({ unitId, onAenderung }: {
   const offeneMeldungen = offeneAnkuenfte + offeneAbholungen
   const buche = (kindId: string, aktion: string) =>
     senden('/api/kita/aufenthalt', 'POST', { kindId, aktion })
+  // §351 Die Uhrzeit im Betrieb, jetzt: der Stand des Servers plus die Zeit seit dem Abruf.
+  const jetzt = uhrzeitNach(liste.jetzt, (Date.now() - geladenUm) / 60000)
+  const wege = heimwegliste(liste.kinder, jetzt)
+  /*
+   * Zuerst nur, was noch aussteht — und davon alles, was JETZT fällig ist,
+   * auch wenn es mehr als fünf sind. Ein fälliges Kind hinter „alle zeigen"
+   * wäre genau das eine, das vergessen wird.
+   */
+  const faellige = wege.filter(w => w.lage === 'jetzt')
+  const wegeGezeigt = alleWege ? wege : heimwegeZuerst(wege, HEIMWEGE_ZUERST)
   const kommen = (kindId: string) => buche(kindId, 'kommen')
   const ablehnen = (kindId: string) => buche(kindId, 'ablehnen')
 
@@ -291,6 +334,17 @@ export function Gruppenliste({ unitId, onAenderung }: {
             <ShieldAlert size={14} className="shrink-0 mt-0.5" />
             Geöffnet über den Notausgang, ohne eingestempelt zu sein. Das ist im
             Zugriffsprotokoll vermerkt.
+          </p>
+        )}
+
+        {(liste.geburtstage?.length ?? 0) > 0 && (
+          <p className="text-xs text-teal-900 bg-teal-50 border border-teal-100 rounded-xl px-3 py-2 flex items-start gap-2"
+            data-kita="geburtstage">
+            <Cake size={14} className="shrink-0 mt-0.5" />
+            <span>
+              <span className="font-semibold">Geburtstag</span>{' — '}
+              {liste.geburtstage!.map(g => `${geburtstagWann(g)}: ${g.vorname} ${g.nachname} (wird ${g.wird})`).join(' · ')}
+            </span>
           </p>
         )}
 
@@ -354,6 +408,52 @@ export function Gruppenliste({ unitId, onAenderung }: {
         </div>
       )}
 
+      {/*
+        §351 „Wer geht wann": die festen Heimwege von heute, nach Uhrzeit.
+        Fällig ist eine Zeile, sobald ihre Uhrzeit erreicht UND das Kind noch
+        da ist — nur dann gibt es etwas zu tun.
+      */}
+      {wege.length > 0 && (
+        <div data-kita="heimwege" data-faellig={faellige.length}>
+          <p className={`text-xs font-semibold uppercase tracking-wide px-1 mb-1.5 ${faellige.length > 0 ? 'text-amber-800' : 'text-gray-500'}`}>
+            Wer geht wann · {wege.length}
+          </p>
+          <div className={`bg-white rounded-2xl border divide-y overflow-hidden ${faellige.length > 0 ? 'border-amber-200 divide-amber-100' : 'border-gray-100 divide-gray-100'}`}>
+            {wegeGezeigt.map(w => (
+              <button key={w.kindId} type="button" data-heimweg={w.kindId} data-lage={w.lage}
+                onClick={() => { setMeldung(''); setGewaehlt(w.kindId) }}
+                className={`w-full text-left pl-4 pr-3 py-2.5 flex items-start gap-3 ${w.lage === 'jetzt' ? 'bg-amber-50' : ''}`}>
+                <span className={`tabular-nums font-bold w-12 shrink-0 ${w.lage === 'weg' ? 'text-gray-400' : 'text-navy'}`}>{w.um}</span>
+                {/*
+                  „Noch nicht da" und „gegangen" stehen UNTER dem Namen, nicht daneben. Daneben nahmen sie ihm am
+                  Telefon den Platz: Der Name brach nach dem Vornamen um, in jeder Zeile. Rechts steht nur das eine
+                  Wort, auf das es ankommt — „jetzt".
+                */}
+                <span className="min-w-0 flex-1">
+                  <span className={`block font-semibold ${w.lage === 'weg' ? 'text-gray-400' : 'text-navy'}`}>{w.vorname} {w.nachname}</span>
+                  <span className={`block text-xs ${w.lage === 'weg' ? 'text-gray-400' : 'text-gray-600'}`}>
+                    {w.art === 'allein' ? 'geht allein' : 'wird abgeholt'}{w.hinweis ? ` · ${w.hinweis}` : ''}
+                  </span>
+                  {w.lage === 'kommt' && <span className="block text-[11px] text-gray-500">noch nicht da</span>}
+                  {w.lage === 'weg' && (
+                    <span className="text-[11px] text-gray-400 flex items-center gap-1"><Check size={11} /> gegangen</span>
+                  )}
+                </span>
+                {w.lage === 'jetzt' && (
+                  <span className="text-[11px] font-bold text-amber-900 bg-amber-200 rounded-md px-1.5 py-0.5 shrink-0">jetzt</span>
+                )}
+              </button>
+            ))}
+            {(alleWege || wegeGezeigt.length < wege.length) && (
+              <button type="button" data-kita="heimwege-alle" onClick={() => setAlleWege(x => !x)}
+                className="w-full text-center text-xs font-semibold text-gray-600 py-2.5">
+                {alleWege ? 'Weniger zeigen' : `Alle ${wege.length} zeigen`}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {ABSCHNITTE.map(a => {
         const kinder = liste.kinder.filter(a.passt)
         if (kinder.length === 0) return null
@@ -362,7 +462,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
             titel={`${a.titel} · ${kinder.length}`}>
             {kinder.map(k => (
               <Zeile
-                key={k.id} kind={k} arbeitet={arbeitet}
+                key={k.id} kind={k} arbeitet={arbeitet} jetzt={jetzt}
                 onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
                 onKommen={() => kommen(k.id)}
                 onAblehnen={() => ablehnen(k.id)}
@@ -378,7 +478,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
         <Abschnitt kennung="ohne-tag" titel={`Heute kein Betreuungstag · ${ohneTag.length}`}>
           {ohneTag.map(k => (
             <Zeile
-              key={k.id} kind={k} arbeitet={arbeitet}
+              key={k.id} kind={k} arbeitet={arbeitet} jetzt={jetzt}
               onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
               onKommen={() => kommen(k.id)}
               onAblehnen={() => ablehnen(k.id)}
@@ -392,6 +492,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
       <Kindblatt
         kind={kind} tag={liste.tag} leitung={liste.weg === 'leitung'}
         notausgang={notausgang} arbeitet={arbeitet} meldung={meldung} mitAngaben={!!liste?.mitAngaben}
+        jetzt={jetzt} mitHeimweg={!!liste?.mitHeimweg}
         onSchliessen={() => { setGewaehlt(null); setMeldung('') }}
         senden={senden}
         neuLaden={async () => { await laden(); onAenderung?.() }}
@@ -462,8 +563,10 @@ function unterzeile(k: Listenkind): string {
  */
 const NICHT_UEBERGEBEN = 'Wer gemeldet hat, darf heute NICHT abholen.'
 
-function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, onNochDa }: {
+function Zeile({ kind, arbeitet, jetzt, onOeffnen, onKommen, onAblehnen, onAbgeholt, onNochDa }: {
   kind: Listenkind; arbeitet: boolean
+  /** §351 Die Uhrzeit im Betrieb — entscheidet, ob der Heimweg JETZT fällig ist. */
+  jetzt: string
   onOeffnen: () => void; onKommen: () => void; onAblehnen: () => void
   onAbgeholt: () => void; onNochDa: () => void
 }) {
@@ -474,6 +577,13 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, on
   const gemeldet = kind.stand === 'gemeldet' || abholung
   const antwort = kind.stand === 'erwartet' && kind.nichtErschienen?.antwort
     ? ELTERNANTWORT[kind.nichtErschienen.antwort] : null
+  /*
+   * §351 Der Heimweg steht an der Zeile, solange er noch bevorsteht. Ist das
+   * Kind gegangen oder für heute abgemeldet, gibt es nichts mehr zu tun —
+   * die Zeile wäre nur noch Text.
+   */
+  const lage = kind.heimweg ? heimweglage(kind.heimweg.um, kind.stand, jetzt) : null
+  const wegZeigen = !!kind.heimweg && lage !== 'weg' && lage !== 'entfaellt'
   /*
    * §306/§307 Zwei Zeilen, bei denen NICHTS abgeschnitten werden darf.
    *
@@ -503,6 +613,19 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, on
           {kind.vorname} {kind.nachname}
         </p>
         <p className={`text-xs text-gray-500 ${umbrechen ? '' : 'truncate'}`}>{unterzeile(kind)}</p>
+        {wegZeigen && (
+          <p className={`text-xs mt-0.5 flex items-center gap-1 ${lage === 'jetzt' ? 'font-semibold text-amber-900' : 'text-gray-600'}`}
+            data-kita="heimweg" data-lage={lage ?? undefined}>
+            <Footprints size={12} className="shrink-0" />
+            <span>{heimwegInWorten(kind.heimweg!)}{lage === 'jetzt' ? ' — jetzt' : ''}</span>
+          </p>
+        )}
+        {kind.geburtstag && (
+          <p className="text-xs font-semibold text-teal-800 mt-0.5 flex items-center gap-1" data-kita="geburtstag">
+            <Cake size={12} className="shrink-0" />
+            <span>Hat heute Geburtstag — wird {kind.geburtstag.wird}</span>
+          </p>
+        )}
         {antwort && (
           <p className="text-xs font-semibold text-amber-900 mt-0.5" data-kita="elternantwort">{antwort}</p>
         )}
@@ -601,11 +724,15 @@ function Zeile({ kind, arbeitet, onOeffnen, onKommen, onAblehnen, onAbgeholt, on
  * Die Telefonnummern stehen nicht in der Liste und werden erst hier geholt,
  * auf ausdrücklichen Knopfdruck — der Abruf wird mit dem Kind festgehalten.
  */
-function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngaben, onSchliessen, senden, neuLaden }: {
+function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngaben, jetzt, mitHeimweg, onSchliessen, senden, neuLaden }: {
   kind: Listenkind | null
   tag: string
   leitung: boolean
   notausgang: boolean
+  /** §351 Die Uhrzeit im Betrieb. */
+  jetzt: string
+  /** §351 Der Träger führt feste Heimwege — dann sagt das Blatt auch, wenn für heute keiner eingetragen ist. */
+  mitHeimweg: boolean
   /** §328 Der Träger führt Felder, die auch die Gruppe sieht — dann steht es auf dem Knopf. */
   mitAngaben: boolean
   arbeitet: boolean
@@ -643,6 +770,9 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
     const r = await senden('/api/kita/aufenthalt', 'POST', { kindId: kind.id, ...daten })
     if (r.ok) onSchliessen()
   }
+  // §351 Wo das Kind mit seinem Heimweg steht — `null` ohne Heimweg.
+  const lage = kind.heimweg ? heimweglage(kind.heimweg.um, kind.stand, jetzt) : null
+  const gehtAllein = kind.heimweg?.art === 'allein'
 
   const kontakteHolen = async () => {
     setKontaktFehler('')
@@ -681,6 +811,39 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
           <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2" data-kita="meldung">
             {meldung}
           </p>
+        )}
+
+        {kind.geburtstag && (
+          <p className="text-sm text-teal-900 bg-teal-50 border border-teal-100 rounded-xl px-3 py-2.5 flex items-start gap-2"
+            data-kita="blatt-geburtstag">
+            <Cake size={15} className="shrink-0 mt-0.5" />
+            <span>{kind.vorname} hat heute Geburtstag und wird {kind.geburtstag.wird}.</span>
+          </p>
+        )}
+
+        {/*
+          §351 Was für heute vereinbart ist. Solange es bevorsteht — nach dem
+          Gehen steht unter „Heute", was wirklich war.
+
+          Geht das Kind VOR der vereinbarten Zeit, sagt das Blatt es dazu. Es
+          hindert niemanden: Ein Kind, das früher losmuss, weil die Mutter
+          angerufen hat, wird trotzdem gebucht. Aber wer um halb drei ein
+          Kind losschickt, das um drei gehen soll, soll es gelesen haben.
+        */}
+        {kind.heimweg && lage !== 'weg' && lage !== 'entfaellt' && (
+          <div className={`rounded-xl border px-3 py-2.5 text-sm flex items-start gap-2 ${lage === 'jetzt' ? 'border-amber-200 bg-amber-50 text-amber-900' : 'border-gray-200 bg-gray-50 text-navy'}`}
+            data-kita="blatt-heimweg" data-lage={lage ?? undefined}>
+            <Footprints size={15} className="shrink-0 mt-0.5" />
+            <span>
+              <span className="font-semibold">Vereinbart: {kind.vorname} {heimwegInWorten(kind.heimweg)}.</span>
+              {kind.heimweg.hinweis && <span className="block">{kind.heimweg.hinweis}</span>}
+              {lage === 'spaeter' && (
+                <span className="block font-semibold text-amber-900" data-kita="heimweg-zu-frueh">
+                  Es ist erst {jetzt} — vereinbart ist {kind.heimweg.um}.
+                </span>
+              )}
+            </span>
+          </div>
         )}
 
         {kind.stand === 'erwartet' && kind.nichtErschienen && (
@@ -749,8 +912,23 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
                 </p>
               </div>
             )}
+            {/*
+              §351 Ist für heute „geht allein" eingetragen, steht das als ERSTE
+              Antwort da, groß und in einem Tipp. Dieselbe Buchung wie der
+              gestrichelte Knopf unten (Gehen ohne abholende Person) — nur
+              muss sie hier niemand suchen.
+            */}
+            {gehtAllein && (
+              <button
+                disabled={arbeitet} data-kita="geht-allein" data-vereinbart="1"
+                onClick={() => buche({ aktion: 'gehen' })}
+                className="w-full h-12 rounded-xl bg-navy text-white text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                <Footprints size={16} /> {kind.vorname} geht allein
+              </button>
+            )}
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Wer holt {kind.vorname} ab?
+              {gehtAllein ? `Oder: Wer holt ${kind.vorname} ab?` : `Wer holt ${kind.vorname} ab?`}
             </p>
             {kind.abholer.length === 0 && (
               <p className="text-sm text-gray-500">
@@ -772,13 +950,28 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
                 </span>
               </button>
             ))}
-            <button
-              disabled={arbeitet} data-kita="geht-allein"
-              onClick={() => buche({ aktion: 'gehen' })}
-              className="w-full rounded-xl border border-dashed border-gray-300 px-3.5 py-3 text-sm text-gray-600 disabled:opacity-50"
-            >
-              Geht allein oder ohne Angabe
-            </button>
+            {!gehtAllein && (
+              <>
+                <button
+                  disabled={arbeitet} data-kita="geht-allein"
+                  onClick={() => buche({ aktion: 'gehen' })}
+                  className="w-full rounded-xl border border-dashed border-gray-300 px-3.5 py-3 text-sm text-gray-600 disabled:opacity-50"
+                >
+                  Geht allein oder ohne Angabe
+                </button>
+                {/*
+                  §351 Keine Sperre, ein Satz: Buchen lässt es sich trotzdem
+                  (das Kind ist dann ja schon unterwegs, und im Protokoll
+                  stünde es sonst weiter als „da"). Der Satz steht nur bei
+                  Trägern, die feste Heimwege überhaupt führen.
+                */}
+                {mitHeimweg && (
+                  <p className="text-[11px] font-semibold text-amber-900" data-kita="kein-heimweg">
+                    Für heute ist nicht eingetragen, dass {kind.vorname} allein gehen darf.
+                  </p>
+                )}
+              </>
+            )}
             <p className="text-[11px] text-gray-400">
               Wer hier nicht steht, ist für heute nicht bestätigt. Im Zweifel die Leitung fragen.
             </p>

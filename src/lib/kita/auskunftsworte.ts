@@ -52,12 +52,15 @@ const FELDNAMEN: Record<string, string> = {
   grundlage: 'Beruht auf', einwilligungAm: 'Einwilligung erteilt am',
   // §348 Die Antworten auf Abstimmungen.
   abstimmung: 'Abstimmung', antworten: 'Antwort',
+  // §351 Der feste Heimweg.
+  um: 'Uhrzeit',
   beantwortetDurch: 'Eingetragen durch', beantwortetAm: 'Zuletzt geändert am',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */
 const JE_DATENART: Record<string, Record<string, string>> = {
   zugriffe: { art: 'Was geschah' },
+  heimweg: { art: 'Vereinbart' },
   meldungen: { art: 'Meldung', datum: 'Tag', createdAt: 'Festgestellt am' },
 }
 
@@ -85,6 +88,7 @@ const WERTE: Record<string, Record<string, string>> = {
     keiner: 'keiner',
   },
   beantwortetDurch: { eltern: 'Eltern', einrichtung: 'die Einrichtung' },
+  'heimweg.art': { allein: 'geht allein', abholung: 'wird abgeholt' },
   'meldungen.art': { nicht_erschienen: 'Das Kind war zur erwarteten Zeit nicht da' },
   'meldungen.antwort': { spaeter: 'Das Kind kommt später', abgemeldet: 'Für den Tag abgemeldet' },
 }

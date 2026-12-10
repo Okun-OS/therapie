@@ -14,6 +14,7 @@ import { fehlertext } from '@/lib/kita/fehlertext'
 import { wocheKurz } from '@/lib/kita/betreuungszeit'
 import { Kinderverlauf } from './Kinderverlauf'
 import { Kinderangaben, type Angabe } from './Kinderangaben'
+import { Kinderheimweg, type Heimwegzeile } from './Kinderheimweg'
 import { KitaAbgleich } from './KitaAbgleich'
 
 /**
@@ -50,6 +51,8 @@ interface Akte {
   zeitenFrueher: { id: string; gueltigBis: string; zeiten: { wochentag: number; von: string; bis: string }[] }[]
   /** §328 Die freien Felder des Trägers, mit dem, was für dieses Kind eingetragen ist. */
   angaben: Angabe[]
+  /** §351 Der feste Heimweg, je Wochentag höchstens eine Zeile. */
+  heimweg: Heimwegzeile[]
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -576,6 +579,11 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
               </div>
             )}
           </section>
+
+          {/* ── §351 Der feste Heimweg ── */}
+          <Kinderheimweg kindId={a.kind.id} vorname={a.kind.vorname} heimweg={a.heimweg ?? []}
+            betreuungstage={a.zeiten.map(z => z.wochentag)}
+            beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
 
           {/* ── §327 Anwesenheit ── */}
           <Kinderverlauf kindId={a.kind.id} startMonat={verlaufMonat} />

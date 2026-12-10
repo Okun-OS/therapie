@@ -3,11 +3,15 @@ import { prisma } from '@/lib/prisma'
 import { requireKita, zugriffFesthalten, KITA_LEITUNG } from '@/lib/kita/zugang'
 import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { gruppeAm } from '@/lib/kita/tagesliste'
+import { geburtstageAb } from '@/lib/kita/geburtstag'
 import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
 import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
 import { getAppOrigin } from '@/lib/app-url'
 
 export const dynamic = 'force-dynamic'
+
+/** §351 So weit sieht die Leitung bei den Geburtstagen voraus. */
+const GEBURTSTAGE_LEITUNG_TAGE = 14
 
 /**
  * §301 „Heute" — die Übersicht der Leitung über alle Gruppen.
@@ -22,7 +26,8 @@ export const dynamic = 'force-dynamic'
  * dort, wo die Leitung an EINEM BESTIMMTEN Kind etwas tun muss: bei den
  * Kindern ohne Gruppe, weil genau die sonst nirgends auftauchen, und (§308)
  * bei den Kindern, für die eine Eintragung der Eltern auf Bestätigung
- * wartet.
+ * wartet. Dazu (§351) die Geburtstage der nächsten vierzehn Tage: Name, Tag
+ * und Alter — das Geburtsdatum selbst steht nur in der Akte.
  *
  * WARTENDE EINTRAGUNGEN
  * Tragen Eltern eine Abholperson ein, gilt sie erst nach der Bestätigung
@@ -70,7 +75,7 @@ export async function GET(req: NextRequest) {
         betreuungVon: { lte: tag },
         OR: [{ betreuungBis: null }, { betreuungBis: { gte: tag } }],
       },
-      select: { id: true, vorname: true, nachname: true, locationId: true },
+      select: { id: true, vorname: true, nachname: true, locationId: true, geburtsdatum: true },
       orderBy: [{ nachname: 'asc' }, { vorname: 'asc' }],
     }),
     prisma.orgSettings.findUnique({
@@ -113,7 +118,13 @@ export async function GET(req: NextRequest) {
     const g = gruppeAm(zugehoerig.filter(z => z.kindId === x.id), tag)
     // Auch eine Gruppe, die es nicht mehr gibt, ist keine Gruppe.
     return !g || !bekannt.has(g)
-  })
+    /*
+     * §351 Ausdrücklich nur diese Felder. Seit das Geburtsdatum oben
+     * mitgelesen wird (für die Geburtstage), gäbe ein durchgereichter
+     * Datensatz es hier mit heraus — an einer Stelle, die nur einen Namen
+     * zum Antippen braucht.
+     */
+  }).map(x => ({ id: x.id, vorname: x.vorname, nachname: x.nachname, locationId: x.locationId }))
 
   const wartend = kinder.length ? await prisma.kindKontakt.groupBy({
     by: ['kindId'],
@@ -155,6 +166,12 @@ export async function GET(req: NextRequest) {
     summe,
     ohneGruppe,
     offeneEintragungen,
+    /*
+     * §351 Wer in den nächsten vierzehn Tagen Geburtstag hat — Tag und
+     * Alter, nicht das Geburtsdatum. Nur für die Leitung (diese Übersicht
+     * ist ihre); in den Terminen und vor anderen Eltern steht davon nichts.
+     */
+    geburtstage: geburtstageAb(kinder, tag, GEBURTSTAGE_LEITUNG_TAGE),
     // Wann zuletzt aufgeräumt wurde — leer oder alt ist ein Befund.
     aufgeraeumtAm: einstellung?.kitaAufgeraeumtAm ?? null,
   })

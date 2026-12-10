@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Offen aus dieser Stufe: was je Kind an einem Termin hängt (AG-Teilnahme, Gehzeiten, Geburtstage) und eine Nachricht an die Eltern.* |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Offen aus dieser Stufe: wer an einem Termin teilnimmt (die AG) und eine Nachricht an die Eltern.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -2113,6 +2113,123 @@ Fragen, wie sie in dem Augenblick dastehen.
 neu ist; eine Erinnerung vor dem letzten Tag; Ergebnisse für Eltern;
 Freitext.
 
+### 12.1.9 Der feste Heimweg und die Geburtstage — was die Gruppe an einem Tag über ein Kind wissen muss
+
+Gebaut in §351, als vierter Teil von Stufe 7.
+
+**Was ein fester Heimweg ist.** Eine Vereinbarung je Kind und Wochentag: An
+diesem Tag geht das Kind um diese Uhrzeit allein nach Hause („geht allein um
+15 Uhr"), oder es wird um diese Uhrzeit abgeholt (das „Mittagskind") — dazu
+auf Wunsch ein kurzer Hinweis für die Gruppe („mit Lena aus der 4b"). Je
+Wochentag höchstens eine Zeile. WER abholen darf, steht weiter bei den
+Kontakten; der Heimweg sagt nur, WANN und ob ALLEIN.
+
+**Warum „Heimweg" und nicht „Gehzeit".** „Gehzeit" heißt in diesem Konzept
+schon die Uhrzeit, zu der ein Kind an einem Tag tatsächlich gegangen ist —
+gebucht, im Gruppenbuch, im Abgleich (§12.1.3 bis §12.1.5). Die Vereinbarung
+ist etwas anderes: Sie gilt jede Woche und sagt, was sein SOLL. Zwei Dinge
+unter einem Wort hätten in der Akte nebeneinandergestanden.
+
+**Wer ihn einträgt.** Die Leitung oder der Träger, in der Akte des Kindes —
+nach dem, was die Sorgeberechtigten unterschrieben haben. Nicht die
+Fachkraft: Dass ein Kind allein gehen darf, ist eine Erklärung der Eltern,
+kein Vermerk aus dem Alltag der Gruppe. Und noch nicht die Eltern selbst —
+das Einreichen mit Unterschrift ist Stufe 8. Die Erklärung auf Papier bleibt
+beim Träger; das Programm hält fest, wer eingetragen hat und wann.
+
+**Gespeichert wird die ganze Woche.** Die Maske schickt alle Tage auf einmal;
+ein Tag ohne Haken gilt nicht mehr. Deshalb steht unter den Zeilen in Worten,
+was nach dem Speichern gilt — bevor jemand speichert. Eine Zeile, an der sich
+nichts geändert hat, bleibt liegen, mit dem Tag ihrer Eintragung und dem
+Namen. Im Änderungsprotokoll steht, WELCHE Tage geändert wurden, nicht, was
+dort steht (wie bei den Stammdaten).
+
+**Es gilt, was dasteht.** Der Heimweg hat keine Geschichte und kein Datum
+„gültig ab": Eine Änderung für später lässt sich nicht vormerken (wie bei den
+Betreuungszeiten, §12.1.5), und was vorher galt, ist nach dem Speichern nicht
+mehr da. Ob das reicht, ist eine offene Frage an den Träger (§12.2).
+
+**Er ist kein Riegel.** Der Heimweg sperrt nichts. Ein Kind ohne Eintrag
+lässt sich weiter als „allein gegangen" buchen — die Mutter hat morgens
+angerufen, der Zettel liegt im Fach —, und ein Kind mit Eintrag weiter einer
+abholenden Person übergeben. Ein Programm, das die Fachkraft an der Tür
+aufhält, wird umgangen; eines, das sagt, was vereinbart ist, wird gelesen.
+Was es tut: Steht für heute „allein" da, ist „… geht allein" auf dem Blatt
+des Kindes die erste, große Antwort. Steht es nicht da, bleibt es der kleine
+Knopf, und darunter steht: „Für heute ist nicht eingetragen, dass … allein
+gehen darf." Diesen Satz gibt es nur bei Trägern, die überhaupt Heimwege
+führen — bei den anderen stünde er an jedem Kind und sagte nichts.
+
+**Was die Gruppe sieht.** Nur den Eintrag von HEUTE. Die Woche gehört in die
+Akte, und die Akte ist nicht die Liste (§5.1). Über der Liste steht „Wer geht
+wann": nach Uhrzeit, zuerst fünf Zeilen, der Rest hinter „Alle … zeigen".
+Unter den fünf stehen ALLE, die jetzt fällig sind — auch wenn es mehr sind,
+und auch wenn fünf frühere Kinder heute noch gar nicht gekommen sind: Ein
+fälliges Kind hinter „alle zeigen" wäre genau das eine, das vergessen wird.
+Wer schon gegangen ist, bleibt unter „alle" stehen, als „gegangen" — die
+Liste soll zeigen, dass niemand vergessen wurde, nicht nur, wer noch
+aussteht. Ein abgemeldetes Kind steht nicht darin. Am Kind selbst steht der
+Heimweg, solange es erwartet wird oder da ist.
+
+**„Jetzt" beginnt MIT der Uhrzeit**, nicht fünf Minuten davor: Eine Liste,
+die vorher schon ruft, wird nach einer Woche überlesen. Fällig ist nur ein
+Kind, das da ist.
+
+**Die Uhr läuft, ohne dass die Liste abgerufen wird.** Jeder Abruf der Liste
+steht im Zugriffsprotokoll (§5.1.2). Eine Liste, die alle zwanzig Sekunden
+nachfragte, schriebe an einem Nachmittag Hunderte Zeilen — und der eine
+Abruf, um den es einmal gehen wird, ginge darin unter. „Jetzt" wird deshalb
+im Browser weitergerechnet: der Stand des SERVERS beim letzten Abruf, dazu die
+Zeit, die seither vergangen ist. Die Uhr des Geräts braucht dafür weder zu
+stimmen noch in der Zeitzone des Betriebs zu stehen. Über Mitternacht hinaus
+wird nicht gezählt. Nach jedem Abruf — jede Buchung löst einen aus — gilt
+wieder die Uhrzeit des Servers.
+
+**Geburtstage.** Die Gruppe sieht, wer heute und in den nächsten sieben Tagen
+Geburtstag hat, und wie alt das Kind WIRD — an der Zeile des Kindes, auf
+seinem Blatt und in einer Zeile über der Liste. **Nie das Geburtsdatum:** Es
+steht in keiner Antwort an die Gruppe, auch nicht versteckt. Die Leitung
+sieht in ihrer Übersicht vierzehn Tage voraus — sie plant, die Gruppe feiert.
+Wer am 29. Februar geboren ist, hat in einem Jahr ohne Schalttag am 1. März
+Geburtstag, nicht am 28. Februar: So rechnet das Programm überall das Alter
+(§12.1.3), und „wird 5" darf nie neben einem Kind stehen, das in den
+Auswertungen desselben Tages noch 4 ist. Gesetzt, nicht erfragt — eine
+Familie mag am 28. feiern.
+
+**Wer was sieht.**
+
+| | Heimweg | Geburtstage |
+|---|---|---|
+| Leitung, Träger | die ganze Woche, in der Akte — sie tragen ein | vierzehn Tage voraus, in der Übersicht ihrer Häuser |
+| Fachkräfte der Gruppe | den Eintrag von heute, in der Liste | heute und sieben Tage voraus, für die Kinder der Liste — mit dem Alter, ohne Datum |
+| Sorgeberechtigte | die Woche ihres Kindes, nur lesend — mit dem Satz, dass nur die Einrichtung es ändern kann | — |
+
+In der Auskunft nach Art. 15 steht der Heimweg als eigener Abschnitt („Der
+feste Heimweg"), in Worten.
+
+**Wann er gelöscht wird.** Mit dem Ende der Betreuung: Der tägliche Lauf
+löscht die Einträge am Tag nach dem letzten Betreuungstag — danach schickt
+die Gruppe niemanden mehr los —, und ab da nimmt die Schnittstelle für dieses
+Kind keinen Heimweg mehr an. Außerdem mit dem Kind (ein irrtümlich
+angelegtes, das restlos entfernt wird) und mit dem Träger. Eine
+Aufbewahrungspflicht für die Eintragung selbst habe ich nicht gefunden; die
+unterschriebene Erklärung liegt beim Träger und folgt dessen Fristen.
+
+**Was nicht dazugehört.**
+
+- **WIE ein Kind gegangen ist, wird nicht festgehalten.** Die Buchung
+  „gegangen, ohne abholende Person" unterscheidet nicht zwischen „allein, wie
+  vereinbart" und „ohne Angabe". Dafür bräuchte der Aufenthalt ein eigenes
+  Feld — offen (§12.2).
+- **Kein Hinweis, wenn die Uhrzeit außerhalb der Betreuungszeit liegt.**
+  Bewusst: Eine Warnung, die bei jedem Hortkind mit AG anschlägt, wird
+  weggeklickt. Gesagt wird nur, wenn ein Eintrag an einem Tag steht, für den
+  gar keine Betreuung vereinbart ist.
+- **Keine Erinnerung** (Ton, Mitteilung aufs Telefon), wenn ein Heimweg fällig
+  wird. Die Zeile leuchtet, wenn jemand auf die Liste sieht.
+- Wer an einem Termin teilnimmt (die AG am Dienstag) und eine Nachricht an
+  die Eltern — beides steht aus Stufe 7 noch aus.
+
 ### 12.2 Offen geblieben
 
 1. **Darf die „Kind nicht erschienen"-Meldung an die Eltern abschaltbar
@@ -2124,6 +2241,15 @@ Freitext.
 3. **Gibt es einen Betriebsrat beim Erstkunden?** Davon hängt ab, ob das
    Zugriffsprotokoll mitbestimmungspflichtig ist, bevor es eingeschaltet
    werden darf.
+4. **Soll festgehalten werden, WIE ein Kind gegangen ist?** (§12.1.9) Heute
+   steht bei einem Kind, das ohne abholende Person geht, nur „gegangen" —
+   nicht, ob es so vereinbart war. Wer nach einem Vorfall fragt, „durfte das
+   Kind an dem Tag allein gehen?", findet die Antwort nur, solange der
+   Heimweg noch so dasteht wie damals.
+5. **Braucht der feste Heimweg eine Geschichte?** (§12.1.9) Heute gilt, was
+   dasteht; was vorher galt, ist nach dem Speichern weg. Die unterschriebene
+   Erklärung liegt beim Träger. Reicht das — oder soll das Programm frühere
+   Fassungen behalten, und wie lange?
 
 ### 12.3 Aufgaben, die vor dem ersten Modell erledigt sein müssen
 

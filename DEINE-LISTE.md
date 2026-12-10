@@ -1529,6 +1529,61 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: der feste Heimweg und die Geburtstage — sechs Dinge, die ich gesetzt habe, und zwei Fragen
+
+Der vierte Teil von Stufe 7 ist gebaut (§351):
+
+- **Die Leitung** trägt in der Akte eines Kindes unter „Fester Heimweg" je
+  Wochentag ein: eine Uhrzeit, „geht allein" oder „wird abgeholt", auf Wunsch
+  einen kurzen Hinweis für die Gruppe („mit Lena aus der 4b").
+- **Die Gruppe** sieht über ihrer Liste „Wer geht wann" — nur die Einträge von
+  heute, nach Uhrzeit. Wer jetzt an der Reihe ist, ist hervorgehoben. Auf dem
+  Blatt eines Kindes, für das heute „allein" eingetragen ist, ist „… geht
+  allein" die erste, große Antwort.
+- **Eltern** sehen bei ihrem Kind die Woche — lesen, nicht ändern.
+- **Geburtstage** stehen an der Liste der Gruppe und in der Übersicht der
+  Leitung: wer, wann, und wie alt das Kind wird.
+
+Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- **Der Heimweg ist ein Hinweis, kein Riegel.** Ein Kind ohne Eintrag lässt
+  sich weiter als „allein gegangen" buchen — die Mutter hat morgens
+  angerufen, der Zettel liegt noch im Fach. Dann steht unter dem Knopf: „Für
+  heute ist nicht eingetragen, dass … allein gehen darf." Mehr nicht. Ein
+  Programm, das die Fachkraft an der Tür aufhält, wird umgangen. **Wenn du es
+  strenger willst** — etwa: ohne Eintrag nur mit einem Grund —, sag es; das
+  ist eine Entscheidung des Trägers, keine der Technik.
+- **Nur die Leitung trägt ein — nach dem, was die Eltern unterschrieben
+  haben.** Das Programm prüft keine Unterschrift und bewahrt den Zettel nicht
+  auf; es hält fest, wer eingetragen hat und wann. Eltern können es noch
+  nicht selbst einreichen (das kommt mit Stufe 8, mit Unterschrift).
+- **Es gilt, was dasteht.** Kein „gültig ab nächstem Monat", und was vorher
+  galt, ist nach dem Speichern weg. (Dazu die zweite Frage unten.)
+- **„Jetzt" beginnt mit der Uhrzeit, nicht davor — und es klingelt nichts.**
+  Die Zeile leuchtet, wenn jemand auf die Liste sieht. Kein Ton, keine
+  Mitteilung aufs Telefon.
+- **Geburtstage: die Gruppe sieht sieben Tage voraus, die Leitung vierzehn —
+  beide das Alter, nie das Geburtsdatum.** Wer am 29. Februar geboren ist,
+  steht in einem Jahr ohne Schalttag am 1. März da (so rechnet das Programm
+  überall das Alter). Eine Familie mag am 28. feiern.
+- **Gelöscht wird der Heimweg mit dem Ende der Betreuung** — am Tag nach dem
+  letzten Betreuungstag, vom täglichen Lauf. Eine Aufbewahrungspflicht für
+  die Eintragung habe ich nicht gefunden.
+
+**Zwei Fragen an dich (oder an den ersten Träger):**
+
+1. **Soll festgehalten werden, WIE ein Kind gegangen ist?** Heute steht bei
+   einem Kind, das ohne abholende Person geht, nur „gegangen" — nicht, ob es
+   so vereinbart war. Fragt nach einem Vorfall jemand „durfte das Kind an dem
+   Tag allein gehen?", steht die Antwort nur da, solange der Heimweg noch so
+   eingetragen ist wie damals.
+2. **Soll das Programm frühere Fassungen des Heimwegs behalten — und wie
+   lange?** Dieselbe Sorge von der anderen Seite. Die unterschriebene
+   Erklärung liegt beim Träger; ob das reicht, weiß ein Träger besser als ich.
+
+Nicht gebaut: wer an einem Termin teilnimmt (die AG am Dienstag) und eine
+Nachricht an die Eltern — das ist der Rest von Stufe 7.
+
 ### 🟢 Kita-Edition: die Abstimmungen — sechs Dinge, die ich gesetzt habe
 
 Der zweite Teil von Stufe 7 ist gebaut — Regeln, Server und Oberfläche:

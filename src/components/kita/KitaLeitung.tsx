@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   Blocks, ChevronDown, ChevronRight, AlertTriangle, Loader2, RefreshCw, Check,
-  UserCheck,
+  UserCheck, Cake,
 } from 'lucide-react'
 import { Gruppenliste } from './Gruppenliste'
 import { Kinderverwaltung } from './Kinderverwaltung'
@@ -15,6 +15,7 @@ import { KitaGruppenbuch } from './KitaGruppenbuch'
 import { KitaTermine } from './KitaTermine'
 import { KitaAbstimmungen } from './KitaAbstimmungen'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import { geburtstagWann } from '@/lib/kita/geburtstag'
 
 /**
  * §302 Die Kita-Edition aus Sicht der Leitung: Heute, Gruppenbuch (§326),
@@ -49,6 +50,8 @@ interface Uebersicht {
   ohneGruppe: { id: string; vorname: string; nachname: string }[]
   /** §308 Kinder, für die eine Eintragung der Eltern auf Bestätigung wartet. */
   offeneEintragungen: { id: string; vorname: string; nachname: string; anzahl: number }[]
+  /** §351 Wer in den nächsten vierzehn Tagen Geburtstag hat — Tag und Alter, kein Geburtsdatum. */
+  geburtstage?: { kindId: string; vorname: string; nachname: string; tag: string; wird: number; inTagen: number }[]
   aufgeraeumtAm: string | null
 }
 
@@ -241,6 +244,34 @@ function Heute({ onKindOeffnen }: { onKindOeffnen: (id: string) => void }) {
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/*
+        §351 Die Geburtstage der nächsten vierzehn Tage. Unter dem, was die
+        Leitung TUN muss (Eintragungen prüfen, Kinder zuordnen) — das hier
+        ist zum Wissen.
+      */}
+      {(daten.geburtstage?.length ?? 0) > 0 && (
+        <div className="bg-white rounded-2xl border border-gray-100 p-4" data-kita="geburtstage-leitung">
+          <p className="text-sm font-semibold text-navy flex items-center gap-2">
+            <Cake size={16} className="text-teal-700" /> Geburtstage in den nächsten 14 Tagen
+          </p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {daten.geburtstage!.map(g => (
+              <li key={g.kindId} className="flex items-baseline gap-3" data-geburtstag={g.kindId} data-in-tagen={g.inTagen}>
+                <span className={`w-20 shrink-0 tabular-nums ${g.inTagen === 0 ? 'font-semibold text-teal-800' : 'text-gray-500'}`}>{geburtstagWann(g)}</span>
+                <button type="button" onClick={() => onKindOeffnen(g.kindId)} className="font-semibold text-navy text-left min-w-0">
+                  {g.vorname} {g.nachname}
+                </button>
+                <span className="text-gray-500 shrink-0">wird {g.wird}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[11px] text-gray-400 mt-2">
+            Aus dem Geburtsdatum in der Akte. Steht hier und in der Liste der eigenen Gruppe — nicht bei den Terminen
+            und nicht vor anderen Eltern.
+          </p>
         </div>
       )}
 

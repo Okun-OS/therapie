@@ -40,6 +40,14 @@ export interface Elternkind {
   }
   /** Abmeldungen ab heute. */
   abwesenheiten: { id: string; von: string; bis: string; grund: string | null }[]
+  /**
+   * §351 Was die Einrichtung als festen Heimweg führt — die ganze Woche, nur
+   * zum Lesen. Eltern sollen sehen, was über ihr Kind eingetragen ist: Steht
+   * hier „Mo 15:00 allein" und stimmt das nicht mehr, erfahren sie es so,
+   * nicht erst, wenn das Kind vor der Tür steht. Ändern lässt es die
+   * Einrichtung (nach dem unterschriebenen Formular).
+   */
+  heimweg: { wochentag: number; um: string; art: string; hinweis: string | null }[]
   kontakte: {
     id: string; name: string | null; verhaeltnis: string | null
     /** Nur bei eigenen Einträgen und beim eigenen Kontakt — sonst `null`. */
@@ -56,7 +64,7 @@ export interface Elternkind {
 
 export async function elternuebersicht(e: ElternSitzung, tag: string): Promise<Elternkind[]> {
   const ids = e.kinder.map(k => k.kindId)
-  const [kinder, zugehoerig, aufenthalte, abwesenheiten, zeiten, kontakte, meldungen] =
+  const [kinder, zugehoerig, aufenthalte, abwesenheiten, zeiten, kontakte, meldungen, heimwege] =
     await Promise.all([
       prisma.kind.findMany({
         where: { id: { in: ids }, customerId: e.customerId },
@@ -80,6 +88,10 @@ export async function elternuebersicht(e: ElternSitzung, tag: string): Promise<E
       }),
       prisma.kindMeldung.findMany({
         where: { kindId: { in: ids }, datum: tag, art: 'nicht_erschienen' },
+      }),
+      // §351 Nur nach den eigenen Kindern gefragt — wie alles hier.
+      prisma.kindHeimweg.findMany({
+        where: { kindId: { in: ids }, customerId: e.customerId }, orderBy: { wochentag: 'asc' },
       }),
     ])
 
@@ -123,6 +135,9 @@ export async function elternuebersicht(e: ElternSitzung, tag: string): Promise<E
       },
       abwesenheiten: fehlt.map(a => ({
         id: a.id, von: a.von, bis: a.bis, grund: kitaEntschluesseln(a.grundVerschluesselt),
+      })),
+      heimweg: heimwege.filter(h => h.kindId === kind.id).map(h => ({
+        wochentag: h.wochentag, um: h.um, art: h.art, hinweis: kitaEntschluesseln(h.hinweisVerschluesselt),
       })),
       kontakte: kontakte.filter(c => c.kindId === kind.id).map(c => ({
         id: c.id,

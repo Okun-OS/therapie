@@ -32,7 +32,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (kind instanceof NextResponse) return kind
 
   const { tag } = jetztImBetrieb()
-  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben] = await Promise.all([
+  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben, heimweg] = await Promise.all([
     prisma.kindGruppe.findMany({ where: { kindId: kind.id }, orderBy: { von: 'asc' } }),
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: kind.id }, orderBy: { wochentag: 'asc' },
@@ -52,6 +52,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     prisma.kindAufenthalt.count({ where: { kindId: kind.id, bestaetigtAm: { not: null } } }),
     // §328 Die freien Felder des Trägers — alle, mit dem, was für dieses Kind eingetragen ist.
     angabenVon(k.customerId, kind.id),
+    // §351 Der feste Heimweg — die ganze Woche.
+    prisma.kindHeimweg.findMany({ where: { kindId: kind.id }, orderBy: { wochentag: 'asc' } }),
   ])
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
@@ -81,6 +83,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     zeitenSeit: staende[0] ? tagNach(staende[0].gueltigBis) : null,
     zeitenFrueher: staende.map(st => ({ id: st.id, gueltigBis: st.gueltigBis, zeiten: zeitenAus(st.zeiten) })),
     angaben,
+    // §351 Geschrieben wird er eigens: `PUT /api/kita/kinder/[id]/heimweg`.
+    heimweg: heimweg.map(h => ({
+      wochentag: h.wochentag, um: h.um, art: h.art, hinweis: kitaEntschluesseln(h.hinweisVerschluesselt),
+    })),
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),

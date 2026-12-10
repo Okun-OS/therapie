@@ -65,6 +65,12 @@ export async function GET(req: NextRequest) {
      * Knopf am Kind steht, was dahinter liegt („Kontakte und weitere Angaben"), bevor jemand ihn drückt.
      */
     mitAngaben: await prisma.kitaAktenfeld.count({ where: { customerId: k.customerId, sichtbarFuer: 'gruppe' } }) > 0,
+    /*
+     * §351 Führt dieser Träger überhaupt feste Heimwege? Nur OB. Davon hängt ab, ob das Blatt eines Kindes
+     * dazusagt, dass für heute KEINER eingetragen ist: In einem Hort ist das eine Warnung, in einer Krippe, in
+     * der nie ein Kind allein geht, wäre es ein Satz, den nach drei Tagen niemand mehr liest.
+     */
+    mitHeimweg: await prisma.kindHeimweg.count({ where: { customerId: k.customerId } }) > 0,
     ...liste,
   })
 }

@@ -3,8 +3,10 @@ import { tagIn, uhrzeitIn } from '../zeitzone'
 import { kitaEntschluesseln } from './kinderschluessel'
 import {
   tagesstand, gruppeAm, betreuungAm, darfAbholen, heuteVereinbart, nurGemeldet,
-  abholungGemeldet, type Tagesstand,
+  abholungGemeldet, wochentagVon, type Tagesstand,
 } from './tagesliste'
+import type { Heimwegart } from './heimweg'
+import { geburtstagAm, geburtstageAb, type Geburtstagszeile } from './geburtstag'
 import {
   faelligAb, istNichtErschienen, type NichtErschienenRegel,
 } from './nichterschienen'
@@ -127,6 +129,18 @@ export interface Listenkind {
   abholungGemeldet: { um: string; von: string | null; kontaktId: string | null; darf: boolean } | null
   /** Wer das Kind HEUTE abholen darf. Ohne Telefonnummern — die gibt es je Kind. */
   abholer: { id: string; name: string; verhaeltnis: string | null; sorgeberechtigt: boolean }[]
+  /**
+   * §351 Was für HEUTE fest vereinbart ist: Das Kind geht zu einer Uhrzeit
+   * allein oder wird abgeholt. `null`, wenn für diesen Wochentag nichts
+   * eingetragen ist. Nur der heutige Tag — die Woche steht in der Akte.
+   */
+  heimweg: { um: string; art: Heimwegart; hinweis: string | null } | null
+  /**
+   * §351 Hat das Kind heute Geburtstag? Nur DASS, und wie alt es wird. Das
+   * Geburtsdatum selbst bleibt in der Akte: Die Gruppe braucht den Tag, nicht
+   * das Jahr auf einem Bildschirm an der Tür.
+   */
+  geburtstag: { wird: number } | null
 }
 
 export interface Tagesliste {
@@ -144,7 +158,16 @@ export interface Tagesliste {
   }
   /** Das letzte Durchzählen heute — oder null. */
   bestaetigt: { uhrzeit: string; anwesend: number } | null
+  /**
+   * §351 Die Geburtstage dieser Gruppe, heute und in den nächsten sieben
+   * Tagen — damit die Krone fertig ist, bevor das Kind zur Tür hereinkommt.
+   * Tag und Alter, kein Geburtsdatum.
+   */
+  geburtstage: Geburtstagszeile[]
 }
+
+/** §351 So weit sieht die Gruppe voraus. */
+export const GEBURTSTAGE_GRUPPE_TAGE = 7
 
 /**
  * Die Tagesliste einer Gruppe.
@@ -167,7 +190,7 @@ export async function tageslisteLaden(
   const kinder = await kinderDerGruppe(unitId, tag)
   const ids = kinder.map(k => k.id)
 
-  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte, meldungen] = await Promise.all([
+  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte, meldungen, heimwege] = await Promise.all([
     ids.length ? prisma.kindAufenthalt.findMany({
       where: { kindId: { in: ids }, datum: tag }, orderBy: { kommen: 'asc' },
     }) : [],
@@ -192,6 +215,11 @@ export async function tageslisteLaden(
     ids.length ? prisma.kindMeldung.findMany({
       where: { kindId: { in: ids }, datum: tag, art: 'nicht_erschienen' },
       select: { kindId: true, antwort: true },
+    }) : [],
+    // §351 Nur die Zeile dieses Wochentags — je Kind höchstens eine.
+    ids.length ? prisma.kindHeimweg.findMany({
+      where: { kindId: { in: ids }, wochentag: wochentagVon(tag) },
+      select: { kindId: true, um: true, art: true, hinweisVerschluesselt: true },
     }) : [],
   ])
 
@@ -228,6 +256,7 @@ export async function tageslisteLaden(
     if (wartet && stand === 'da') zahlen.abholungGemeldet++
 
     const abmeldung = fehlt[0]
+    const weg = heimwege.find(h => h.kindId === kind.id)
     return {
       id: kind.id,
       vorname: kind.vorname,
@@ -266,8 +295,21 @@ export async function tageslisteLaden(
           verhaeltnis: kitaEntschluesseln(kt.verhaeltnisVerschluesselt),
           sorgeberechtigt: kt.sorgeberechtigt,
         })),
+      /*
+       * §351 Stünde in der Datenbank je eine Art, die es nicht gibt, gilt sie
+       * als „wird abgeholt": Im Zweifel schickt die Liste kein Kind allein
+       * los. Schreiben lässt sich so etwas nicht (`heimwegPruefen`).
+       */
+      heimweg: weg ? {
+        um: weg.um, art: weg.art === 'allein' ? 'allein' : 'abholung',
+        hinweis: kitaEntschluesseln(weg.hinweisVerschluesselt),
+      } : null,
+      geburtstag: geburtstagAm(kind.geburtsdatum, tag),
     }
   })
 
-  return { tag, kinder: liste, zahlen, bestaetigt: letzte ?? null }
+  return {
+    tag, kinder: liste, zahlen, bestaetigt: letzte ?? null,
+    geburtstage: geburtstageAb(kinder, tag, GEBURTSTAGE_GRUPPE_TAGE),
+  }
 }

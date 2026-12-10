@@ -16,6 +16,7 @@ import {
 } from '@/lib/kita/elternmeldung'
 import { entfernen } from '@/lib/warteschlange'
 import { schlangeGeaendert, SCHLANGE_EREIGNIS } from '@/components/offline/Warteschlange'
+import { WOCHENTAG_NAMEN } from '@/lib/kita/heimweg'
 
 /**
  * §305–§308 „Meine Kinder" — was Eltern sehen und tun.
@@ -64,6 +65,8 @@ interface Kind {
     nichtErschienen: { antwort: 'spaeter' | 'abgemeldet' | null } | null
   }
   abwesenheiten: Abwesenheit[]
+  /** §351 Was die Einrichtung als festen Heimweg führt — nur zum Lesen. */
+  heimweg?: { wochentag: number; um: string; art: string; hinweis: string | null }[]
   kontakte: Kontakt[]
 }
 
@@ -568,6 +571,32 @@ function Kindkarte({ kind, arbeitet, tun, melden, onAbmelden, onAbholer }: {
               </button>
             </div>
           ))}
+        </div>
+      )}
+
+      {/*
+        §351 Der feste Heimweg — so, wie die Einrichtung ihn führt. Nur zum
+        Lesen: Geändert wird er dort, nach dem unterschriebenen Formular.
+        Dass Eltern ihn SEHEN, ist der Sinn: Steht hier noch „Montag allein"
+        und stimmt das nicht mehr, soll das nicht erst auffallen, wenn das
+        Kind vor der Tür steht.
+      */}
+      {(kind.heimweg?.length ?? 0) > 0 && (
+        <div className="border-t border-gray-100 px-4 py-3 space-y-1.5" data-eltern="heimweg">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Fester Heimweg</p>
+          <ul className="text-sm text-navy space-y-0.5">
+            {kind.heimweg!.map(h => (
+              <li key={h.wochentag} data-heimweg-tag={h.wochentag}>
+                <span className="font-semibold">{WOCHENTAG_NAMEN[h.wochentag - 1]}:</span>{' '}
+                {h.art === 'allein' ? `geht um ${h.um} allein` : `wird um ${h.um} abgeholt`}
+                {h.hinweis && <span className="text-gray-500"> · {h.hinweis}</span>}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-gray-500">
+            So hat es die Einrichtung eingetragen. Stimmt etwas nicht mehr, sagen Sie dort bitte Bescheid —
+            ändern kann es nur die Einrichtung.
+          </p>
         </div>
       )}
 

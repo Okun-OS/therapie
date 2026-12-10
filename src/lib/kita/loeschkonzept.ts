@@ -151,6 +151,21 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'ohne sie aus.',
   },
   {
+    id: 'heimweg',
+    bezeichnung: 'Der feste Heimweg',
+    beschreibung: 'Was für einen Wochentag fest vereinbart ist: dass Ihr Kind zu einer Uhrzeit allein geht oder '
+      + 'abgeholt wird — mit dem Hinweis dazu, falls einer eingetragen ist.',
+    // §351 Eine Zeile je Kind und Wochentag.
+    modelle: ['KindHeimweg'],
+    behandlung: 'loeschen',
+    wann: 'Mit dem Ende der Betreuung.',
+    begruendung:
+      'Die Vereinbarung sagt der Gruppe, wen sie wann losschickt. Mit dem Ende der Betreuung schickt sie '
+      + 'niemanden mehr los — der Zweck entfällt am selben Tag, wie bei den Hinweisen für die Gruppe. '
+      + 'Aufzubewahren ist davon nichts: Was an einem Tag wirklich geschah (wann das Kind ging, wer es '
+      + 'abgeholt hat), steht bei der Anwesenheit und folgt deren Frist.',
+  },
+  {
     id: 'zugriffe',
     bezeichnung: 'Zugriffsprotokoll',
     beschreibung: 'Wer aus der Einrichtung wann die Daten Ihres Kindes geöffnet hat.',
@@ -327,6 +342,8 @@ export interface Aufraeumbericht {
   abmeldungenGeloescht: number
   /** §328 Weitere Angaben in der Akte von Kindern, deren Betreuung geendet hat. */
   aktenwerteGeloescht: number
+  /** §351 Feste Heimwege von Kindern, deren Betreuung geendet hat. */
+  heimwegeGeloescht: number
   gruendeGeloescht: number
   kontakteGeloescht: number
   hinweiseGeloescht: number
@@ -410,7 +427,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      aktenwerteGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
@@ -540,6 +557,10 @@ export async function kitaAufraeumen(
       bericht.aktenwerteGeloescht = (await db.kindAktenwert.deleteMany({
         where: { kindId: { in: beendetIds } },
       })).count
+      // §351 Der feste Heimweg ebenso: Nach dem letzten Tag schickt die Gruppe niemanden mehr los.
+      bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({
+        where: { kindId: { in: beendetIds } },
+      })).count
 
       const mitNachlauf = beendet
         .filter(k => (k.betreuungBis ?? '') < nachlaufGrenze).map(k => k.id)
@@ -568,6 +589,7 @@ export async function kitaAufraeumen(
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
         await db.kindAktenwert.deleteMany({ where: { kindId: kind.id } })
+        await db.kindHeimweg.deleteMany({ where: { kindId: kind.id } })
         await db.kindKontakt.deleteMany({ where: { kindId: kind.id } })
         await db.kitaZugriff.deleteMany({ where: { kindId: kind.id } })
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
@@ -727,6 +749,7 @@ export async function kindRestlosEntfernen(
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kindAktenwert.deleteMany({ where: { kindId } })
+    await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
@@ -808,6 +831,14 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
           : 'keine eingetragen',
       }
     })
+  },
+  // §351 Der feste Heimweg — je Wochentag eine Zeile, der Hinweis im Klartext.
+  KindHeimweg: async id => {
+    const zeilen = await prisma.kindHeimweg.findMany({ where: { kindId: id }, orderBy: { wochentag: 'asc' } })
+    return zeilen.map(z => ({
+      wochentag: z.wochentag, um: z.um, art: z.art,
+      hinweis: kitaEntschluesseln(z.hinweisVerschluesselt), eingetragenAm: z.createdAt,
+    }))
   },
   /*
    * §328 Die weiteren Angaben — unter dem Namen, den der Träger dem Feld gegeben hat, und bei einer besonders
@@ -1104,6 +1135,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     })).count
     // §328 Die weiteren Angaben der Akte — die Einträge und die Felder selbst.
     entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
+    entfernt.KindHeimweg = (await db.kindHeimweg.deleteMany({ where: { customerId } })).count
     entfernt.KitaAktenfeld = (await db.kitaAktenfeld.deleteMany({ where: { customerId } })).count
     entfernt.KitaZugriff = (await db.kitaZugriff.deleteMany({ where: { customerId } })).count
     entfernt.KitaGruppenbestaetigung = (await db.kitaGruppenbestaetigung.deleteMany({
@@ -1169,6 +1201,6 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  * fehlt, würde nie gelöscht, und die Prüfung macht genau das sichtbar.
  */
 export const AUFGERAEUMTE_MODELLE = [
-  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindKontakt',
+  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort',
 ] as const
