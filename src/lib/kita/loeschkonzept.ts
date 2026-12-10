@@ -236,6 +236,35 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'hergeleitet.',
   },
   {
+    id: 'geraete',
+    bezeichnung: 'Geräte für Mitteilungen',
+    beschreibung: 'Auf welchen Geräten Sie die Mitteilungen des Elternbereichs eingeschaltet haben: je Gerät die '
+      + 'Adresse, unter der der Mitteilungsdienst Ihres Browsers es erreicht, und der Tag, an dem Sie es '
+      + 'eingeschaltet haben.',
+    /*
+     * §375 Kein Datum des Kindes, sondern eines des KONTOS. In der Auskunft
+     * zu einem Kind steht deshalb nur, auf wie vielen Geräten seine
+     * Sorgeberechtigten Mitteilungen eingeschaltet haben und seit wann —
+     * nicht, wer von ihnen, und nicht die Adresse (`AUSKUNFT_LESER`). Die
+     * eigenen Geräte sieht jede:r im Elternbereich; dort lassen sie sich
+     * auch ausschalten.
+     *
+     * Im Betrieb gehen die Zeilen an den drei Stellen, an denen ihr Zweck
+     * endet (`geraetAusschalten`, `sendeAnEltern`, `elternkontoAufraeumen`).
+     * Der Tageslauf ist das Netz darunter (`kitaAufraeumen`), und mit dem
+     * Träger gehen alle (`kitaDatenEntfernen`).
+     */
+    modelle: ['KitaElterngeraet'],
+    behandlung: 'loeschen',
+    wann: 'Sofort, wenn Sie die Mitteilungen auf dem Gerät ausschalten; sobald der Mitteilungsdienst meldet, dass '
+      + 'es das Gerät nicht mehr gibt; und wenn an Ihrem Zugang kein Kind mehr hängt.',
+    begruendung:
+      'Die Adresse hat einen einzigen Zweck: Ihnen einen Hinweis aufs Gerät zu schicken. Den Inhalt eines '
+      + 'Hinweises kann nur Ihr Gerät lesen; der Mitteilungsdienst Ihres Browsers (je nach Browser Google, Mozilla, '
+      + 'Apple oder Microsoft) erfährt, dass und wann ein Hinweis kam, nicht, was darin stand. Namen stehen in '
+      + 'keinem Hinweis.',
+  },
+  {
     id: 'zugriffe',
     bezeichnung: 'Zugriffsprotokoll',
     beschreibung: 'Wer aus der Einrichtung wann die Daten Ihres Kindes geöffnet hat.',
@@ -461,6 +490,8 @@ export interface Aufraeumbericht {
   abstimmungsantwortenGeloescht: number
   /** §309 Eltern-Zugänge, an denen kein Kind mehr hing. */
   elternkontenEntfernt: number
+  /** §375 Geräte für Mitteilungen, deren Zugang an keinem Kind mehr hing — oder den es nicht mehr gab. */
+  geraeteGeloescht: number
 }
 
 type DB = Prisma.TransactionClient
@@ -530,7 +561,7 @@ export async function kitaAufraeumen(
       aktenwerteGeloescht: 0, heimwegeGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
-      abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
+      abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0, geraeteGeloescht: 0,
     }
 
     /*
@@ -787,6 +818,25 @@ export async function kitaAufraeumen(
       })).count
     }
 
+    /*
+     * §375 Geräte für Mitteilungen, deren Konto an keinem Kind (mehr) hängt
+     * — oder das es nicht mehr gibt.
+     *
+     * Im Betrieb gehen sie sofort (`elternkontoAufraeumen`). Dies ist das
+     * Netz darunter: Ein Konto kann auch auf Wegen verschwinden, die dieses
+     * Modul nicht kennt — über die Benutzerverwaltung, oder weil die Daten
+     * einer Beschäftigten gelöscht werden, die zugleich Mutter war.
+     */
+    const verknuepft = (await db.kindKontakt.findMany({
+      where: { customerId, userId: { not: null } }, select: { userId: true }, distinct: ['userId'],
+    })).map(k => k.userId!)
+    const vorhanden = (await db.user.findMany({
+      where: { id: { in: verknuepft } }, select: { id: true },
+    })).map(u => u.id)
+    bericht.geraeteGeloescht = (await db.kitaElterngeraet.deleteMany({
+      where: { customerId, userId: { notIn: vorhanden } },
+    })).count
+
     return bericht
   }, { timeout: 60_000 })
 
@@ -938,6 +988,22 @@ async function gruppenNamen(unitIds: string[]): Promise<Map<string, string>> {
 }
 
 export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[]>> = {
+  /*
+   * §375 Auf wie vielen Geräten die Sorgeberechtigten dieses Kindes
+   * Mitteilungen eingeschaltet haben, und seit wann — nicht, WER von ihnen
+   * (wie bei den Meldungen „nicht erschienen"), und nicht die Adresse des
+   * Geräts: Die ist ein Schlüssel, kein Datum zum Nachlesen.
+   */
+  KitaElterngeraet: async id => {
+    const konten = (await prisma.kindKontakt.findMany({
+      where: { kindId: id, userId: { not: null } }, select: { userId: true }, distinct: ['userId'],
+    })).map(k => k.userId!)
+    if (konten.length === 0) return []
+    const geraete = await prisma.kitaElterngeraet.findMany({
+      where: { userId: { in: konten } }, select: { createdAt: true }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    })
+    return geraete.map(g => ({ eingeschaltetAm: g.createdAt }))
+  },
   Kind: async id => {
     const k = await prisma.kind.findUnique({ where: { id } })
     if (!k) return []
@@ -1231,11 +1297,18 @@ export const ZUGANG_ENTFERNT = '(Eltern-Zugang entfernt)'
  */
 export async function elternkontoAufraeumen(userId: string | null | undefined): Promise<boolean> {
   if (!userId) return false
+  const noch = await prisma.kindKontakt.count({ where: { userId } })
+  /*
+   * §375 Die Geräte, auf denen dieses Konto Mitteilungen eingeschaltet hat,
+   * gehen mit dem letzten Kind — bei JEDEM Konto, also vor der Frage nach
+   * der Rolle: Das Konto der Erzieherin, die zugleich Mutter ist, bleibt,
+   * aber ihr Telefon hat als „Gerät einer Mutter" keinen Zweck mehr.
+   */
+  if (noch === 0) await prisma.kitaElterngeraet.deleteMany({ where: { userId } })
   const konto = await prisma.user.findUnique({
     where: { id: userId }, select: { id: true, role: true, email: true },
   })
   if (!konto || konto.role !== 'sorgeberechtigt') return false
-  const noch = await prisma.kindKontakt.count({ where: { userId } })
   if (noch > 0) return false
   await prisma.passwordResetToken.deleteMany({ where: { email: konto.email } }).catch(() => undefined)
   await prisma.smsTotpCode.deleteMany({ where: { userId } }).catch(() => undefined)
@@ -1407,6 +1480,8 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // mit (siehe oben), hier bleibt nichts von ihm zurück.
     entfernt.KitaJahresmeldung = (await db.kitaJahresmeldung.deleteMany({ where: { customerId } })).count
     entfernt.Kind = (await db.kind.deleteMany({ where: { customerId } })).count
+    // §375 Die Geräte der Eltern — auch die der Beschäftigten, die zugleich Eltern sind: Ihr Konto bleibt, der Zweck nicht.
+    entfernt.KitaElterngeraet = (await db.kitaElterngeraet.deleteMany({ where: { customerId } })).count
 
     /*
      * §309 Die Eltern-Zugänge des Trägers. Mit den Kontakten oben hängt an
@@ -1441,6 +1516,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
+  'KitaElterngeraet',
   'KindEinwilligung',
   'KindErklaerung',
 ] as const

@@ -2396,7 +2396,8 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
   `DEINE-LISTE.md`.
 - **Nichts aufs Telefon.** Mitteilungen aufs Telefon gibt es bisher nur für
   Beschäftigte; die Anmeldung eines Geräts hängt an der Person im Dienstplan.
-  Für Eltern kommt das mit ihrem Bereich (Stufe 8).
+  Für Eltern ist der Teil auf dem Server gebaut (§375, §12.1.14); an diese
+  Nachricht angeschlossen ist er noch nicht.
 - **Kein Abbestellen.** Es ist die Einrichtung, die ihren Eltern schreibt,
   und sie tut es nur auf einen Haken hin. Eine Einstellung je Konto („keine
   E-Mails zu Terminen") gibt es nicht.
@@ -2935,6 +2936,67 @@ Akte neu geöffnet wird." Die Uhr ist die des Geräts.
   Ausflug am 14. Mai). Wer das braucht, beendet das Thema danach.
 - **Ein beendetes Thema räumt niemand weg.** Ohne Antworten kann die Leitung
   es löschen; mit Antworten bleibt es, bis der Träger geht.
+
+### 12.1.14 Mitteilungen aufs Telefon der Eltern — der Serverteil
+
+Eltern bekommen ihre Nachrichten als E-Mail (§12.1.11). Eine Mitteilung aufs
+Telefon ist ein HINWEIS daneben, nie ein Ersatz: Wer sie nicht einschaltet
+oder wessen Telefon sie verschluckt, verliert nichts. Gebaut ist bisher der
+Teil auf dem Server (§375) — die Seite, auf der Eltern einschalten, und der
+Anschluss der Ereignisse („nicht erschienen", ein neuer Termin) kommen danach.
+
+**Was gespeichert wird.** Je Gerät eine Zeile (`KitaElterngeraet`): das Konto,
+der Träger, die Adresse beim Mitteilungsdienst des Browsers und zwei
+Schlüssel, mit denen nur dieses Gerät den Inhalt lesen kann. Keine
+Bezeichnung des Geräts, kein Kind. Eine eigene Tabelle neben der der
+Beschäftigten (`PushSubscription`), weil die an der Person im Dienstplan
+hängt und Eltern dort nicht stehen.
+
+**Wer darf.** Jedes Konto mit Elternrechten (`requireEltern`), für seine
+eigenen Geräte: lesen, einschalten, ausschalten, eine Probe schicken. Das
+Konto kommt immer aus der Anmeldung. Zurück kommt je Gerät eine Kennung (der
+Anfang der SHA-256-Summe der Adresse) und seit wann — die Adresse selbst
+verlässt den Server nicht wieder.
+
+**Wohin der Server schickt.** Nur zu den Mitteilungsdiensten, die er kennt
+(Google, Mozilla, Apple, Microsoft), nur verschlüsselt, ohne eigenen Port,
+ohne Zugangsdaten in der Adresse. Geprüft wird beim Einschalten UND vor jedem
+Versand. Ohne diese Liste könnte ein angemeldetes Konto den Server dazu
+bringen, beliebige Adressen aufzurufen — auch interne. Die Liste stammt aus
+meinem Wissen und ist NICHT an echten Browsern nachgeprüft; ein Browser mit
+einem anderen Dienst bekommt einen Satz, der das sagt, und der Name des
+Rechners steht im Protokoll des Servers.
+
+**Höchstens fünf Geräte je Konto**, gezählt unter einer Sperre je Konto (zwölf
+gleichzeitige Anfragen ergeben fünf Geräte). **Ein Gerät, ein Konto:** Meldet
+sich am selben Gerät ein anderes Konto an und schaltet ein, wechselt die
+Zeile — was für das erste Konto bestimmt ist, leuchtet nicht beim zweiten
+auf.
+
+**Was in einer Mitteilung steht.** Ein Titel, ein Satz, ein Ziel in der App.
+Kein Name — sie liegt auf dem Sperrbildschirm. Bisher gibt es genau eine: die
+Probe („Mitteilungen sind eingeschaltet"). Beim Dienst wartet sie höchstens
+zwei Minuten auf ein Gerät, das gerade nicht erreichbar ist.
+
+**Wann eine Zeile geht.** Sofort beim Ausschalten; sobald der Dienst meldet,
+dass es das Gerät nicht mehr gibt (404 oder 410 — bei jedem anderen Fehler
+bleibt sie); sofort, wenn am Zugang kein Kind mehr hängt, auch bei einer
+Mitarbeiterin, deren Konto bleibt; und mit allen Kinderdaten des Trägers. Der
+tägliche Lauf räumt weg, was trotzdem liegen blieb. In der Auskunft zu einem
+Kind steht je Gerät seiner Sorgeberechtigten, seit wann es eingeschaltet ist
+— sonst nichts.
+
+**Was es NICHT gibt.**
+
+- **Die Seite der Eltern und den Anschluss der Ereignisse.** Bis dahin kann
+  niemand ein Gerät eintragen, außer über die Schnittstelle direkt.
+- **Mitteilungen in der verpackten App** (über Firebase). Der Weg ist für
+  Beschäftigte gebaut und auf der echten Anlage nicht eingerichtet
+  (`/api/health` meldet dort unter `push.geraete` „fehlt").
+- **Eine Wahl je Ereignis** („nur die Abholung, keine Termine").
+- **Ein Verfallsdatum** für ein Gerät, das lange nicht benutzt wurde.
+- **Einen Nachweis, dass eine Mitteilung angekommen ist.** Der Dienst sagt
+  nur, dass er sie angenommen hat.
 
 ### 12.2 Offen geblieben
 

@@ -64,6 +64,8 @@ const FELDNAMEN: Record<string, string> = {
   sofortEntfallen: '„Geht allein" sofort entfallen am', stand: 'Stand', seit: 'Seit',
   // §366 Die Antworten auf Einwilligungen.
   thema: 'Thema', gefragtBis: 'Die Einrichtung fragt danach nicht mehr seit',
+  // §375 Die Geräte, auf denen der Eltern-Zugang Mitteilungen zeigt — in der Auskunft steht nur, seit wann.
+  eingeschaltetAm: 'Eingeschaltet am',
 }
 
 /** Wo dasselbe Feld in einem Abschnitt etwas anderes heißt. */

@@ -38,8 +38,8 @@ die Zeile zurück. Die Runden stehen in `pruefungen/gegenproben/` (bisher
 `ao`, `epb` — `s356.py`: `erm`, `ap` — `s357.py`: `fm`, `fa`, `fp`,
 `fb` — `s360.py`: `lm`, `la`, `lb` — `s361.py`: `elm`, `elb` —
 `s366.py`: `ewm`, `aq` — `s367.py`: `esm`, `esb` — `s368.py`: `eem`,
-`eeb` — `s369.py`: `egm`, `ar`, `egb` — und `s371.py`: `eam`, `as`,
-`eab`, `egh`);
+`eeb` — `s369.py`: `egm`, `ar`, `egb` — `s371.py`: `eam`, `as`,
+`eab`, `egh` — und `s375.py`: `etm`, `etk`, `at`);
 `laeufer.py muster`
 prüft, ob jedes Muster noch genau eine Stelle trifft. Die Runden an der
 Schnittstelle und im Browser brauchen den Entwicklungsserver (`npm run dev`),
@@ -70,7 +70,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-4354 Checks in 90 Prüfungen — gegen eine frische Datenbank, so wie auf
+4488 Checks in 91 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -136,6 +136,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `aq-kita-einwilligung.mjs` | §366 Die Kita-Edition, Stufe 8 (zweiter Teil) — Einwilligungen, der Serverteil (116 Checks). In EIGENEN Häusern (zwei), mit eigenen Gruppen, je einer Leitung, einer Fachkraft, zehn Kindern (eines bei einem fremden Träger) und sieben Eltern-Konten — angelegt NACH dem täglichen Aufräumen. **Themen:** Die Leitung legt für IHR Haus an (nicht die Fachkraft, nicht Eltern, nicht für das andere Haus); der Titel eine Zeile bis 80 Zeichen (81 nicht — nachgezählt), der Text bis 2000; kein zweites offenes mit demselben Titel (Groß und Klein zählen nicht), höchstens 30 offene je Haus; ein Nachname eines Kindes im Text fragt nach. **Das Ja ist eine Unterschrift:** Die Regeln stehen vor dem Kennwort — ohne Namen, fremder Name, unbekanntes Thema, Thema des anderen Hauses, fremdes Kind: alles mit FALSCHEM Kennwort, kein Versuch gezählt; erst wenn alles stimmt, kostet das falsche Kennwort einen (401). Satz und Name liegen verschlüsselt. **Wer einwilligt, sagt, welchen Text er gelesen hat:** ohne Fassung 400, mit einer, die nicht dasteht, 409 — vor dem Kennwort. Die Mutter, die das Thema gelesen hat, BEVOR die Leitung den Text änderte, bekommt auch mit richtigem Namen und Kennwort kein Ja; neu gelesen geht es, und im Satz steht der neue Text. „Die Gruppe sieht den Stand" ändert die Fassung nicht; das Nein sieht sie nicht an. **Ein Nein genügt:** Das Nein des Vaters (ohne Namen, ohne Kennwort) hebt das Ja der Mutter auf, auch wenn sie es wiederholt und auch wenn ihr Ja das NEUERE ist; erst SEIN Ja ändert es. Der Widerruf geht mit falschem Namen und Kennwort im Gepäck — beides wird nicht angesehen. Fünf Ja je Kind und Thema in 24 Stunden, gleich von wem; das Nein scheitert an keiner Zählung. **Niemand in der Einrichtung antwortet für ein Kind:** Leitung und Träger 403. **Was die Leitung sieht:** Zahlen in der Liste (ohne Zugriffsprotokoll), Namen im Thema (mit); wer geantwortet hat, wer nicht, wer keinen Zugang hat; wer nicht mehr sorgeberechtigt ist, zählt nicht und kann nicht antworten — ist er es wieder, zählt seine Antwort wieder. **Ändern, beenden, löschen:** Mit Antworten stehen Titel und Text fest (409), „die Gruppe sieht den Stand" nicht; ohne Antworten lässt sich ändern und löschen. Ein beendetes Thema nimmt nichts mehr an (auch kein Nein; kein Versuch gezählt), nennt für kein Kind mehr „eingewilligt" und steht bei Eltern nicht mehr; derselbe Titel lässt sich neu anlegen, die alten Antworten gehen nicht mit. **In der Auskunft** des Kindes jede Antwort in Worten, auch die überholte — GENAU diese Felder, „widerrufen" je Thema gerechnet, keine Kennung eines Kontos. **Was geht, wenn es Zeit ist — und was NICHT:** 400 Tage alte Antworten bleiben; mit dem Ende der Betreuung bleiben sie; erst mit den Stammdaten gehen sie (und mit dem restlosen Entfernen eines Kindes, und mit dem Träger: Antworten UND Themen) — jedes mit der Gegenprobe, dass das andere bleibt. NICHT bewiesen (nur am Quelltext, `kita-einwilligung.test.ts`): alles, was Gleichzeitigkeit braucht — dass zwei Antworten in der Reihenfolge gelten, in der der Server sie verarbeitet; dass Sorgerecht und Fassung UNTER der Sperre noch einmal gelesen werden; dass zwei Leitungen einander beim Ändern nichts zurückdrehen. Und: dass Eltern je Kind nur die Themen SEINES Hauses sehen (niemand hier hat Kinder in zwei Häusern). Gegenproben: `gegenproben/s366.py`, Runden `ewm` und `aq` — drei davon (`Q71`, `Q72`, `Q77`) geben dem Programm einen Löschbefehl, den es nicht hat, und laufen nur gegen eine Wegwerf-Datenbank |
 | `ar-kita-einwilligung-gruppe.mjs` | §369 Die Kita-Edition, Stufe 8 (dritter Teil) — die Gruppe sieht, ob eingewilligt ist: die Schnittstelle (67 Checks). In EIGENEN Häusern (zwei), mit drei Gruppen, zwei Leitungen, einer Fachkraft mit eigenem Dienst und Stempel, sieben Kindern (eines mit beendeter Betreuung, eines in der anderen Gruppe, eines im anderen Haus) und drei Elternkonten. **Ohne Freigabe** sagt die Tagesliste „nichts zu sehen", die Schnittstelle nennt kein Thema — obwohl es eines mit einem Ja gibt —, und im Zugriffsprotokoll steht nichts. **Freigegeben:** nur offene, freigegebene Themen des Hauses in der Reihenfolge des Anlegens; je Thema die Kinder, die HEUTE in der Gruppe sind; je Kind genau EIN Ja oder Nein (die Felder der Antwort sind abgezählt); jedes Öffnen mit Inhalt steht einmal im Protokoll, mit der Gruppe, ohne Kind — die Tagesliste zu laden nicht. **Die Fachkraft:** ohne Dienst und ohne Stempel zu, mit dem Satz, der sagt, WAS zu ist; der Notausgang öffnet in demselben Augenblick die Tagesliste (Ausgangslage), den Stand aber nicht; eingestempelt dasselbe wie die Leitung, für die Gruppe ihres Dienstes — eine andere kann sie nicht verlangen. **Der Stand folgt den Antworten:** ein Nein genügt, ein Widerruf gilt sofort, je Thema einzeln; acht Vergleiche mit der Ansicht der Leitung; die Antwort nennt weder Eltern noch Konten, kein Datum und kein „widerrufen"; wer nicht mehr sorgeberechtigt eingetragen ist, zählt nicht mehr (wieder eingetragen: wieder). **Zurücknehmen, beenden, später freigeben:** die Freigabe lässt sich auch nach Antworten ändern (geändert ist nur dieses Feld, die sieben Antworten bleiben), an einem beendeten Thema nicht mehr (409); ein Öffnen ohne Inhalt steht nicht im Protokoll, das nächste mit Inhalt wieder; ein Ja aus der Zeit vor der Freigabe ist danach zu sehen; Eltern lesen in ihrer Schnittstelle, ob die Gruppe es sieht. **Häuser, Träger, Rollen:** fremdes Haus und fremder Träger sehen aus wie eine Gruppe, die es nicht gibt (404), die Leitung ohne Gruppe 400, Eltern und ohne Anmeldung nichts — und keine Ablehnung steht im Protokoll. Gegenproben: `s369.py`, Runde `ar` (19) |
 | `as-kita-einwilligung-akte.mjs` | §371 Die Kita-Edition, Stufe 8 (vierter Teil) — die Einwilligungen in der Akte des Kindes: das Feld `einwilligungen` von `GET /api/kita/kinder/[id]` (53 Checks). In EIGENEN Häusern (zwei), mit zwei Leitungen, einer Fachkraft, drei Elternzugängen und sechs Kindern. Je Thema der Stand, ALLE Antworten (die älteste zuerst) mit der Marke, ob sie zählt und ob sie ein Widerruf war, und wer noch nicht geantwortet hat — mit und ohne Zugang; die Felder werden abgezählt, kein Konto und keine Kennung einer Antwort verlässt den Server. Derselbe Stand wie in der Liste der Leitung. Wer nicht mehr sorgeberechtigt eingetragen ist: Die Antwort bleibt, zählt nicht — und zählt wieder, sobald er wieder eingetragen ist. Ein beendetes Thema nur, wo es eine Antwort gibt, zuletzt und ohne Stand; nach dem Ende der Betreuung gilt das für jedes Thema (der letzte Tag zählt noch). Häuser und Träger getrennt; Fachkräfte und Eltern bekommen die Akte nicht. Das Öffnen steht weiter EINMAL im Zugriffsprotokoll. **Nicht bewiesen:** wie der Abschnitt aussieht (das zeigt `browser/kita-akte-einwilligungen`); dass ein Kind das Haus nicht wechselt (keine Schnittstelle bietet es an). Schaltet die Edition der beiden Kita-Kunden — nie gleichzeitig mit einer anderen Kita-Prüfung gegen dieselbe Datenbank |
+| `at-kita-eltern-push.mjs` | §375 Die Kita-Edition, Stufe 8 — Mitteilungen aufs Telefon der Eltern, der Serverteil: `GET/POST/DELETE /api/eltern/push` und die Probe `POST /api/eltern/push/probe` (134 Checks). In einem EIGENEN Haus mit einer Gruppe, fünf Kindern, einer Leitung, einer Fachkraft, einer Mitarbeiterin, die auch Mutter ist, und vier Eltern-Konten: wer darf (401, 403 ohne Kind, 403 ohne Edition — für alle vier Wege); was beim Lesen ankommt; Einschalten (die Zeile gehört dem Konto der Sitzung, zurück kommt die Kennung und nie die Adresse, dasselbe Gerät ist kein zweites, erneuerte Schlüssel gelten, alle vier Dienste); was nicht angenommen wird (acht unvollständige Anmeldungen, sechzehn Adressen, die zu keinem bekannten Dienst gehören — auch interne); höchstens fünf, auch bei zwölf Anfragen im selben Augenblick; ein Gerät, ein Konto; Ausschalten nur eigener Geräte; die Probe; der Abschnitt in der Auskunft des Kindes; das sofortige Aufräumen, wenn der Zugang fällt (auch bei der Mitarbeiterin, deren Konto bleibt), und der tägliche Lauf als Netz darunter, nur beim eigenen Träger. **Die Prüfung ruft nie einen Push-Dienst an:** Vor der Probe löscht sie jede Zeile mit der Adresse eines echten Dienstes; die Probe läuft nur für Konten, deren Geräte von Hand eine Adresse unter `example.invalid` bekommen haben. NICHT hier: der Versand selbst (Inhalt, Haltbarkeit, 404/410 — `kita-elternpush.test.ts`, an einem Lager und einem Versand aus Pappe); ein Server MIT Schlüssel (in keiner meiner Umgebungen ist einer gesetzt); ein echter Dienst, ein echter Browser, ein echtes Telefon. Schaltet die Edition der beiden Kita-Kunden — nie gleichzeitig mit einer anderen Kita-Prüfung gegen dieselbe Datenbank |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -1115,3 +1116,57 @@ Für dieses Kind hat aber auch niemand geantwortet — es gab nichts, was
 fälschlich zählen konnte. NICHT GEFUNDEN, und zu Recht; bewiesen ist die
 Regel am Test und an der Schnittstelle. Die Gegenprobe ist mit ihrer
 Begründung aus der Runde genommen, nicht umgedeutet.
+
+**Eine neue Tabelle mit Kinderdaten heißt `Kind…` oder `Kita…` (§375).** Die
+Tabelle für die Geräte der Eltern hieß zuerst `ElternPush`. Der Test, der das
+Schema nach Tabellen mit Kinderdaten durchsucht (`kita-loeschkonzept.test.ts`),
+blieb grün — obwohl die Tabelle nirgends eingetragen war: nicht beim Entfernen
+aller Daten eines Trägers, nicht in der Auskunft, nicht im täglichen Lauf. Er
+sucht nach dem Namen. Nach dem Umbenennen verlangte er eines nach dem
+anderen. Ein Netz, das am Namen hängt, fängt nur, was richtig heißt.
+
+**Nach JEDER Änderung an `src/` die ganze Reihe — sie hat es wieder gezeigt
+(§375).** Die Tests zum neuen Teil waren grün, die Dateien daneben, die ich
+für betroffen hielt, auch. Der ganze Lauf fand vier rote Tests in zwei Dateien, an die ich nicht
+gedacht hatte (Verzeichnis und Fristenprüfung verlangen für jede Datenart der
+Kinder einen Eintrag), und `laeufer.py muster` zwei Muster aus §356 und §366,
+die das Ende einer Liste festhalten, an das ich angefügt hatte.
+
+**Eine Höchstzahl gilt erst, wenn unter einer Sperre gezählt wird (§375).**
+„Höchstens fünf Geräte" war zuerst: zählen, dann eintragen — in einer
+Transaktion, aber ohne Sperre. Zwölf Anfragen im selben Augenblick hätten alle
+„null" gelesen. Gefunden beim Durchlesen mit der Frage „Was habe ich VOR der
+Sperre gelesen?" — es gab keine. Die Prüfung schickt jetzt zwölf zugleich und
+erwartet fünf; die Gegenprobe `K144` nimmt die Sperre weg.
+
+**Was eine Prüfung nie auslösen darf, räumt sie selbst aus dem Weg — auch für
+den Fall eines eingebauten Fehlers (§375).** Keine Prüfung darf einen
+Push-Dienst anrufen. Dass der Server an eine Adresse unter `example.invalid`
+nicht schickt, genügt dafür nicht: Eine Gegenprobe kann genau diese Regel
+wegnehmen oder die Probe an fremde Geräte lassen (`K157`). Bevor die Prüfung
+eine Probe auslöst, löscht sie deshalb jede Zeile mit der Adresse eines echten
+Dienstes und stellt fest, dass keine mehr da ist.
+
+**Ein Check, an dem eine Gegenprobe auffallen soll, heißt nicht
+„(Ausgangslage)" (§375).** „Der Lauf lässt das Gerät der Mutter stehen" stand
+zuerst als Ausgangslage vor dem eigentlichen Abschnitt — dabei ist es die
+Behauptung, an der `K165` auffällt. Eine rote Ausgangslage heißt „die Prüfung
+konnte nicht anfangen", nicht „gefunden".
+
+**Der Check, der die URSACHE nennt, steht vor denen, die ihre Folgen zeigen
+(§375).** `K110` (das Konto kommt aus der Anfrage) fiel zuerst an „In der
+Liste steht je Gerät …" auf: Das Gerät stand beim falschen Konto und fehlte
+deshalb in der Liste. Richtig gefunden, aber die erste rote Zeile sagte nicht,
+was falsch war. Der Check auf die Zeile in der Tabelle steht jetzt davor.
+
+**Die Schlussprüfung läuft nicht über Mitternacht (§375).** Ihre
+Browser-Prüfungen brauchen rund zwanzig Minuten. Am 10.12.2026 liefen sie von
+23:43 bis 00:05, und drei wurden rot, ohne dass am Programm etwas fehlte:
+`kita-teilnahme` am Tageswechsel selbst (vier statt fünf Tage der AG),
+`kita-heimweg` schon um 23:55 — Bens Heimweg „in dreißig Minuten" wird bei
+23:59 gekappt und fällt ab etwa 23:20 aus den ersten fünf Zeilen —, und
+`kita-eltern-erklaerung`, die gar nicht an der Uhr hängt (ihr `neuLaden`
+wartet auf eine von drei Antworten; §377 in `STAND.md`). Was so rot wird,
+läuft nach 00:04 noch einmal gegen DENSELBEN Bau, und im Stand steht, dass es
+eine Wiederholung war und warum. Eine rote Prüfung wird nicht wiederholt, bis
+sie grün ist: erst die erste rote Zeile lesen, dann sagen können, warum.

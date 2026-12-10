@@ -3262,6 +3262,38 @@ model KindEinwilligung {
   @@index([customerId, themaId])
 }
 
+/// §375 Ein Geraet, auf dem ein Eltern-Zugang Mitteilungen eingeschaltet hat
+/// — genauer: ein Browser oder eine auf den Startbildschirm gelegte Web-App,
+/// und die Adresse, unter der der Push-Dienst dieses Browsers sie erreicht.
+///
+/// Eine eigene Tabelle neben `PushSubscription`: Jene haengt am
+/// Beschaeftigten (`employeeId`), ein Eltern-Zugang hat keinen. Und auch die
+/// Erzieherin, die zugleich Mutter ist, schaltet beides getrennt: das
+/// Dienstliche dort, das eigene Kind hier.
+///
+/// Die Adresse ist eindeutig, nicht das Konto: Ein Geraet gehoert dem Konto,
+/// das es zuletzt eingeschaltet hat — sonst bekaeme, wer sich an einem
+/// geteilten Rechner nach jemand anderem anmeldet, dessen Mitteilungen mit.
+///
+/// Unverschluesselt, anders als die Namen in diesem Modul: Adresse und
+/// Schluessel sind keine Angaben ueber einen Menschen, sondern die
+/// Zustelladresse eines Programms. Schicken kann dorthin nur, wer den
+/// privaten Schluessel des Servers hat.
+model KitaElterngeraet {
+  id         String   @id @default(cuid())
+  customerId String
+  /// Das Konto. Kein Fremdschluessel, wie ueberall in diesem Modul — die
+  /// Zeilen gehen mit dem letzten Kind des Zugangs (`elternkontoAufraeumen`).
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@index([customerId])
+}
+
 /// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
 /// Notfallkontakt — oder mehreres davon.
 ///

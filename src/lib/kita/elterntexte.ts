@@ -331,3 +331,17 @@ export function entscheidungAnEltern(
         + 'Warum, steht nach dem Anmelden bei der Erklärung unter „Meine Kinder".',
     }
 }
+
+/**
+ * §375 Die Probe aufs Telefon — die erste Mitteilung, die ein Gerät bekommt.
+ *
+ * Sie zeigt, wie eine Mitteilung aussieht, und sagt im selben Atemzug, was
+ * nie darin stehen wird: was genau los ist. Ein Sperrbildschirm liegt auf dem
+ * Schreibtisch und im Bus; der Name eines Kindes gehört dort nicht hin.
+ */
+export function probeAufsTelefon(): Nachricht {
+  return {
+    titel: 'Mitteilungen sind eingeschaltet',
+    text: 'So meldet sich der Eltern-Zugang auf diesem Gerät. Worum es geht, lesen Sie nach dem Anmelden.',
+  }
+}

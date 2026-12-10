@@ -1529,6 +1529,55 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — fünf Dinge, die ich gesetzt habe, und drei Fragen
+
+**Stand:** Gebaut ist der Teil auf dem Server (§375). Eltern sehen davon noch
+nichts — die Seite zum Einschalten und der Anschluss der Ereignisse („nicht
+erschienen", ein neuer Termin) kommen als Nächstes.
+
+**Gesetzt — sag, wenn du es anders willst:**
+
+1. **Eine Mitteilung ist ein Hinweis neben der E-Mail, nie ihr Ersatz.** Wer
+   nichts einschaltet, bekommt alles wie bisher.
+2. **In einer Mitteilung steht kein Name** — nicht der des Kindes, nicht der
+   einer Abholperson. Sie liegt auf dem Sperrbildschirm, und den sieht auch,
+   wer das Telefon nur in die Hand nimmt. Also „Ihr Kind ist noch nicht
+   angekommen" statt „Anna ist noch nicht angekommen"; bei zwei Kindern steht
+   der Name erst in der App.
+3. **Höchstens fünf Geräte je Zugang.**
+4. **Der Server schickt nur an vier Mitteilungsdienste:** Google (Chrome,
+   Android), Mozilla (Firefox), Apple (Safari, iPhone), Microsoft (Edge). Das
+   schützt den Server davor, an beliebige Adressen zu schicken. Die Liste
+   stammt aus meinem Wissen, nicht aus einem Versuch mit echten Geräten — ein
+   Browser, der einen anderen Dienst nutzt, bekommt einen Satz, der das sagt,
+   und die E-Mails wie bisher.
+5. **Ein Gerät bleibt eingetragen, bis man es ausschaltet,** bis der Dienst
+   es abmeldet oder bis am Zugang kein Kind mehr hängt. Ein Verfallsdatum
+   gibt es nicht.
+
+**Fragen:**
+
+- **Datenschutzerklärung der Träger:** Die vier Dienste erfahren, dass und
+  wann eine Mitteilung an ein Gerät geht (den Inhalt nicht). Sie gehören als
+  Empfänger in die Datenschutzerklärung jedes Trägers, der das nutzt — alle
+  vier sind Unternehmen aus den USA. Im Verzeichnis stehen sie als Empfänger,
+  in der Fristenprüfung als Frage an den Träger. Soll ich einen Textbaustein
+  dafür vorbereiten?
+- **Als Grundlage ist die Einwilligung gesetzt** (die Mutter schaltet es auf
+  ihrem Gerät selbst ein und wieder aus). Wenn dein Datenschutzberater das
+  anders einordnet, ändere ich den Eintrag im Verzeichnis.
+- **iPhone:** Dort zeigt eine Web-App Mitteilungen nur, wenn sie zum
+  Home-Bildschirm hinzugefügt ist. Die Seite der Eltern wird das sagen. Ob
+  das für eure Eltern genügt oder ob auch Eltern die verpackte App bekommen
+  sollen (dafür bräuchte es Firebase, das noch nicht eingerichtet ist),
+  entscheidest du.
+
+**Was nur du prüfen kannst:** ob auf einem echten Telefon etwas ankommt. Ich
+habe keinen echten Mitteilungsdienst angerufen — in keiner meiner Umgebungen
+hat der Server die Schlüssel dafür, und die Prüfungen dürfen es nicht. Sobald
+die Seite der Eltern steht: mit einem Eltern-Zugang einschalten und „Probe
+schicken" tippen.
+
 ### 🟢 Kita-Edition: Einwilligungen — elf Dinge, die ich gesetzt habe, und vier Fragen
 
 Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt

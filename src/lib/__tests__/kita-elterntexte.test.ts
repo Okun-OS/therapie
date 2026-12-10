@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   einladungstext, eintragungAnEltern, eintragungAnLeitung, bestaetigungAnEltern,
   ruecknahmeAnEltern, ruecknahmeAnLeitung, ruecknahmeAnGruppe, meldungAnGruppe,
-  nichtErschienenAnGruppe, abholungAnGruppe, type Nachricht,
+  nichtErschienenAnGruppe, abholungAnGruppe, probeAufsTelefon, type Nachricht,
 } from '../kita/elterntexte'
 import { nachrichtAnEltern } from '../kita/nichterschienen'
 
@@ -27,6 +27,8 @@ const AN_ELTERN: [string, Nachricht][] = [
   ['Rücknahme durch die Einrichtung', ruecknahmeAnEltern(KIND, 'einrichtung', true)],
   ['Ablehnung durch die Einrichtung', ruecknahmeAnEltern(KIND, 'einrichtung', false)],
   ['Nicht erschienen', nachrichtAnEltern(KIND)],
+  // §375 Was aufs Telefon der Eltern geht, spricht wie jede andere Nachricht an sie.
+  ['Probe aufs Telefon', probeAufsTelefon()],
 ]
 
 /** Jede Nachricht, die aufs Telefon einer Fachkraft oder an die Leitung geht. */
@@ -115,8 +117,9 @@ describe('Was NICHT darin steht', () => {
   })
 
   it('was aufs Telefon oder an die Leitung geht, nimmt gar keinen Namen entgegen', () => {
+    // §375 Dazu die Probe aufs Telefon der ELTERN: Auch ein Sperrbildschirm nennt niemanden.
     for (const f of [eintragungAnLeitung, ruecknahmeAnLeitung, ruecknahmeAnGruppe,
-      meldungAnGruppe, abholungAnGruppe, nichtErschienenAnGruppe]) {
+      meldungAnGruppe, abholungAnGruppe, nichtErschienenAnGruppe, probeAufsTelefon]) {
       expect(f.length, f.name).toBe(0)
     }
     // … und nennt „ein Kind", nicht dieses.

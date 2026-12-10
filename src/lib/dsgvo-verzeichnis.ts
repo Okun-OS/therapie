@@ -753,6 +753,33 @@ const KINDER_ZWECKE: Record<string, {
         + 'Zugriffsprotokoll',
     ],
   },
+  /*
+   * §375 Die Geräte, auf denen Eltern Mitteilungen eingeschaltet haben.
+   * Betroffen sind die Sorgeberechtigten, nicht die Kinder — die Tätigkeit
+   * steht trotzdem hier, weil sie nur mit dem Eltern-Zugang der Kita-Edition
+   * entsteht und mit dem letzten Kind des Zugangs endet. Der Empfänger, auf
+   * den es ankommt, ist der Mitteilungsdienst des Browsers.
+   */
+  geraete: {
+    zweck:
+      'Sorgeberechtigte, die das auf einem Gerät selbst eingeschaltet haben, '
+      + 'bekommen dort einen kurzen Hinweis des Eltern-Zugangs angezeigt; die '
+      + 'E-Mails gehen unabhängig davon weiter. Gespeichert wird je Gerät die '
+      + 'Adresse beim Mitteilungsdienst des Browsers und die Schlüssel, mit '
+      + 'denen nur dieses Gerät den Inhalt lesen kann.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. a DSGVO (Einwilligung: Die sorgeberechtigte Person '
+      + 'schaltet die Mitteilungen je Gerät selbst ein und kann sie jederzeit '
+      + 'wieder ausschalten)',
+    betroffene: 'Sorgeberechtigte mit Eltern-Zugang',
+    empfaenger: [
+      'Der Mitteilungsdienst des Browsers auf dem Gerät (je nach Browser '
+        + 'Google, Mozilla, Apple oder Microsoft) — er erfährt, dass und wann '
+        + 'eine Mitteilung an das Gerät geht, nicht ihren Inhalt',
+      'Die Leitung der Einrichtung nur in der Auskunft zu einem Kind, und '
+        + 'dort nur, seit wann ein Gerät eingeschaltet ist',
+    ],
+  },
   gruppenbuch: {
     zweck:
       'Übergabe innerhalb der Gruppe und Aufzeichnung über den Betrieb der '

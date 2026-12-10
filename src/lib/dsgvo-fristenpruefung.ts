@@ -563,6 +563,39 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'unterscheidet das Programm nicht; beides wird gleich geführt.',
   },
   {
+    /*
+     * §375 Die Geräte, auf denen Eltern Mitteilungen eingeschaltet haben.
+     * „Klären", obwohl keine Frist offen ist (die Zeile geht mit ihrem Zweck):
+     * Der Hinweis läuft über den Mitteilungsdienst des Browsers, und das ist
+     * ein Empfänger, den der Träger in seiner Datenschutzerklärung nennen
+     * muss — das kann das Programm nicht für ihn tun.
+     */
+    id: 'kind_geraete',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Die Adresse eines Geräts und seine '
+      + 'Schlüssel dienen allein dazu, Mitteilungen dorthin zu schicken; sie '
+      + 'werden gelöscht, sobald dieser Zweck endet (Art. 5 Abs. 1 lit. e, '
+      + 'Art. 17 Abs. 1 lit. a und b DSGVO): sofort beim Ausschalten, sobald '
+      + 'der Mitteilungsdienst meldet, dass es das Gerät nicht mehr gibt, und '
+      + 'sobald am Zugang kein Kind mehr hängt. Eine Frist nach Tagen gibt es '
+      + 'nicht: Ein Gerät bleibt eingetragen, solange es eingeschaltet ist.',
+    frage:
+      'Fragen an den Träger und dessen Datenschutzbeauftragten: (1) Eine '
+      + 'Mitteilung erreicht das Gerät über den Mitteilungsdienst seines '
+      + 'Browsers — je nach Browser Google, Mozilla, Apple oder Microsoft. Der '
+      + 'Dienst erfährt, dass und wann eine Mitteilung an ein Gerät geht; den '
+      + 'Inhalt kann nur das Gerät entschlüsseln. Diese Dienste sind in der '
+      + 'Datenschutzerklärung des Trägers als Empfänger zu nennen; ob die '
+      + 'Übermittlung in ein Drittland für jeden von ihnen gedeckt ist '
+      + '(Art. 44 ff. DSGVO), prüft der Träger. (2) Als Grundlage ist die '
+      + 'Einwilligung gesetzt: Die sorgeberechtigte Person schaltet die '
+      + 'Mitteilungen je Gerät selbst ein und wieder aus. Trägt das — oder '
+      + 'ordnet der Träger es anders ein? (3) Ein eingeschaltetes Gerät, das '
+      + 'lange nicht benutzt wurde, bleibt eingetragen, bis der Dienst es '
+      + 'abmeldet. Soll es nach einer festen Zeit von selbst entfallen?',
+  },
+  {
     id: 'kind_zugriffe',
     sicherheit: 'auslegung',
     herleitung:

@@ -29,6 +29,8 @@ const FELDER: Record<string, string[]> = {
   meldungen: ['datum', 'art', 'createdAt', 'elternBenachrichtigtAm', 'antwort', 'antwortAm'],
   // §328 — die Systemprüfung dazu ist `aj-kita-aktenfelder.mjs`.
   aktenfelder: ['angabe', 'eintrag', 'besondersGeschuetzt', 'grundlage', 'einwilligungAm', 'eingetragenAm'],
+  // §375 — die Systemprüfung dazu ist `at-kita-eltern-push.mjs`.
+  geraete: ['eingeschaltetAm'],
 }
 
 /** Sieht ein Text aus wie ein Feldname aus der Datenbank? Kleinbuchstabe am Anfang, ein Höcker oder ein Unterstrich. */
