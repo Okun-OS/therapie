@@ -1531,11 +1531,11 @@ hängt, die deine ist:
 
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 
-Der erste Teil von Stufe 8 ist gebaut (§356), **und die Leitung hat jetzt ihre
-Seite dazu (§360, unten). Die Seite der Eltern kommt als Nächstes (§361) — bis
-dahin kann noch niemand etwas einreichen: Für Eltern ist noch nichts zu sehen,
-und der neue Block in der Übersicht der Leitung bleibt leer. In der Akte gibt
-es außerdem eine Neuerung beim Speichern (§357, unten).** Sorgeberechtigte können den festen Heimweg ihres Kindes
+Der erste Teil von Stufe 8 ist gebaut (§356), die Leitung hat ihre Seite dazu
+(§360, unten) — **und jetzt haben auch die Eltern ihre (§361, unten). Damit
+kann zum ersten Mal wirklich eingereicht werden: In „Meine Kinder" steht in
+jeder Karte der Knopf „Heimweg erklären".** In der Akte gibt es außerdem eine
+Neuerung beim Speichern (§357, unten). Sorgeberechtigte können den festen Heimweg ihres Kindes
 selbst erklären, mit ihrem Namen und ihrem Kennwort; die Einrichtung übernimmt
 die Erklärung oder lehnt sie ab. Konzept: §12.1.12.
 
@@ -1610,8 +1610,8 @@ gibt es diese Sicherung nicht: Dort können zwei Geräte der Einrichtung
 einander weiter überschreiben, die zweite Eingabe gilt. Eltern können dort
 nichts ändern. **Sag, wenn du es dort auch willst (§362).**
 
-**Die Seite der Leitung (§360) — das wirst du sehen, sobald Eltern einreichen
-können (§361):**
+**Die Seite der Leitung (§360) — das wirst du sehen, sobald Eltern etwas
+eingereicht haben:**
 
 - **Unter *Kinder → Heute*** steht ein Block „Für … Kinder warten Erklärungen
   der Eltern zum Heimweg" — je Kind eine Schaltfläche „… — prüfen". Was
@@ -1644,8 +1644,49 @@ können (§361):**
 wirklich ankommen (hier gibt es keinen Versanddienst — gezählt ist, an wie
 viele Konten es ging); ein echtes Telefon in der Hand (geprüft ist die Seite
 in Telefonbreite im Browser); und ob jemand den Vergleich LIEST, bevor er
-übernimmt — geprüft ist, dass er dasteht und stimmt. Was erst die Seite der
-Eltern zeigt, kommt mit §361.
+übernimmt — geprüft ist, dass er dasteht und stimmt.
+
+**Die Seite der Eltern (§361) — das sehen Sorgeberechtigte in „Meine
+Kinder":**
+
+- **In jeder Karte steht „Fester Heimweg"**: was in der Einrichtung gilt —
+  oder dass nichts fest eingetragen ist. Darunter der Knopf „Heimweg
+  erklären".
+- **Erklärt wird in zwei Schritten:** erst die Woche, dann die Unterschrift.
+  Der Satz, unter dem der Name stehen wird, steht da, BEVOR er getippt ist —
+  dazu, was sich gegenüber dem ändert, was jetzt gilt, und was davon SOFORT
+  gilt (ein „geht allein", das zurückgenommen wird).
+- **Solange die Einrichtung nicht entschieden hat**, steht die Erklärung in
+  einem gelben Kasten in der Karte: wer sie eingereicht hat, was erklärt ist,
+  was schon jetzt gilt. Wer eingereicht hat, kann sie zurückziehen oder neu
+  erklären (die alte ist damit ersetzt).
+- **Nach der Entscheidung** steht da, dass die Einrichtung übernommen hat —
+  oder dass nicht, mit dem Satz der Leitung.
+
+**Fünf Dinge daran habe ich gesetzt — sag, wenn du es anders willst:**
+
+1. **Ein neu angehakter Tag heißt zuerst „wird abgeholt".** „Geht allein"
+   muss jemand eigens auswählen; der Haken allein soll das nicht erklären.
+2. **Das Formular geht nie von der Erklärung des anderen Elternteils aus.**
+   Wartet die Erklärung des Vaters, sieht die Mutter sie (mit seinem Namen) —
+   ihr Formular beginnt aber bei dem, was gilt. Sonst unterschriebe sie mit
+   zwei Tipps, was er vorgeschlagen hat.
+3. **Wer die Woche nach dem Lesen des Satzes noch ändert, tippt Namen und
+   Kennwort neu.** Sie standen unter einem anderen Satz.
+4. **Zurückziehen geht ohne Kennwort** — aber nur für die eigene Erklärung,
+   und es bringt ein „allein", das schon entfallen ist, nicht zurück. Das
+   steht am Knopf.
+5. **Angeboten werden Montag bis Freitag.** Ein Samstag oder Sonntag steht nur
+   im Formular, wenn die Einrichtung ihn schon eingetragen hat.
+
+**Was ich an der Seite der Eltern nicht prüfen konnte:** ein echtes Telefon
+in der Hand (geprüft ist sie in Telefonbreite im Browser; die Felder haben 16
+Pixel Schrift, damit ein iPhone beim Antippen nicht hineinzoomt — gemessen ist
+die Schrift, nicht das iPhone); ob Eltern den Satz LESEN, bevor sie
+unterschreiben; und die E-Mail an die Leitung, wenn eingereicht wird (hier
+gibt es keinen Versanddienst). **Bevor eine Kita das benutzt, schick dir
+selbst einmal eine Erklärung von einem Elternzugang** — dann siehst du beide
+Seiten und ob die E-Mail ankommt.
 
 ### 🟢 Kita-Edition: die Nachricht an die Eltern — fünf Dinge, die ich gesetzt habe, und zwei Fragen
 

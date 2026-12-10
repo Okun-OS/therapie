@@ -25,7 +25,7 @@ GR = 'src/app/api/kita/gruppe/route.ts'
 LK = 'src/lib/kita/loeschkonzept.ts'
 GL = 'src/components/kita/Gruppenliste.tsx'
 KH = 'src/components/kita/Kinderheimweg.tsx'
-MK = 'src/components/eltern/MeineKinder.tsx'
+EH = 'src/components/eltern/ElternHeimweg.tsx'   # §361: Der Abschnitt der Eltern steht seitdem hier
 
 HW = [
   ('U01 Heimweg-Schnittstelle: schreibt ohne die Sperre des Trägers', R,
@@ -110,8 +110,10 @@ HWB = [
    [('placeholder="Hinweis für die Gruppe (freiwillig)"', 'placeholder="Hinweis für die Gruppe (freiwillig) — z. B. „mit der großen Schwester“"')]),  # soll: Auch der Platzhalter
   ('B07 Akte: Uhrzeit und Art stehen auch ohne Haken da', KH,
    [('                    {e.an && (\n                      <>', '                    {true && (\n                      <>')]),  # soll: Noch ist nichts angehakt
-  ('B08 Eltern: der Abschnitt steht auch ohne Heimweg da', MK,
-   [('{(kind.heimweg?.length ?? 0) > 0 && (', '{true && (')]),  # soll: Bei Max (kein Heimweg) steht der Abschnitt nicht
+  # §361: Bis dahin hieß B08 „der Abschnitt steht auch ohne Heimweg da" — seitdem SOLL er dastehen, nur ohne Liste.
+  ('B08 Eltern: ohne Heimweg steht eine (leere) Liste statt des Satzes', EH,
+   [('      {stand.heimweg.length > 0\n        ? <Wochenliste woche={stand.heimweg} marke="heimweg-gilt" />',
+     '      {true\n        ? <Wochenliste woche={stand.heimweg} marke="heimweg-gilt" />')]),  # soll: Bei Max (kein Heimweg) steht keine Liste
   ('B09 Blatt: „Es ist erst …" steht immer da', GL,
    [('              {lage === \'spaeter\' && (\n                <span className="block font-semibold text-amber-900" data-kita="heimweg-zu-frueh">', '              {true && (\n                <span className="block font-semibold text-amber-900" data-kita="heimweg-zu-frueh">')]),  # soll: Bei ihr steht weder
   ('B10 Akte: immer Montag bis Freitag statt der Betreuungstage', KH,

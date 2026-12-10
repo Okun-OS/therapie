@@ -16,7 +16,8 @@ import {
 } from '@/lib/kita/elternmeldung'
 import { entfernen } from '@/lib/warteschlange'
 import { schlangeGeaendert, SCHLANGE_EREIGNIS } from '@/components/offline/Warteschlange'
-import { WOCHENTAG_NAMEN } from '@/lib/kita/heimweg'
+import type { HeimwegFuerEltern } from '@/lib/kita/erklaerung'
+import { Heimwegblock, Erklaerformular } from './ElternHeimweg'
 
 /**
  * §305–§308 „Meine Kinder" — was Eltern sehen und tun.
@@ -122,12 +123,47 @@ export function MeineKinder() {
   const [meldung, setMeldung] = useState<{ text: string; gut: boolean } | null>(null)
   const [abmeldenFuer, setAbmeldenFuer] = useState<string | null>(null)
   const [abholerFuer, setAbholerFuer] = useState<string | null>(null)
+  /**
+   * §361 Der feste Heimweg mit den Erklärungen dazu, je Kind — aus einer
+   * eigenen Anfrage. `null`: Sie ließ sich nicht laden; dann steht beim Kind
+   * nur, was gilt (aus der Kinderliste), und erklären lässt sich nichts.
+   */
+  const [heimwege, setHeimwege] = useState<HeimwegFuerEltern[] | null>(null)
+  const [erklaerenFuer, setErklaerenFuer] = useState<string | null>(null)
+  /*
+   * §361 Ist das Formular der Erklärung offen? Dann räumt ein MISSLUNGENES
+   * Nachladen die Seite nicht ab. Die Seite lädt neu, sobald man in die App
+   * zurückkehrt — und ohne Netz zeigte sie dann die Ansicht „kein Netz", in
+   * der es das Formular nicht gibt: Die Woche, der Name und das Kennwort
+   * wären weg, weil jemand kurz auf eine andere App gesehen hat. Beim
+   * Schließen wird neu geladen; dann gilt wieder, was die Antwort sagt.
+   *
+   * „Offen" heißt: Es STEHT da — nicht nur: Jemand hat es geöffnet. Die erste
+   * Fassung las hier `erklaerenFuer !== null`. Verschwand das Kind mit einem
+   * GELUNGENEN Nachladen aus der Antwort (die Betreuung ist beendet, der
+   * Zugang entzogen), ging das Formular zu, der Zeiger blieb aber gesetzt:
+   * Jedes spätere misslungene Laden wäre ohne Folgen geblieben, und käme das
+   * Kind zurück, ginge das Formular von selbst wieder auf — leer, mitten in
+   * etwas anderem. Gefunden beim Durchlesen vor dem Einchecken.
+   */
+  const erklaerenStand = erklaerenFuer ? heimwege?.find(x => x.kindId === erklaerenFuer) ?? null : null
+  const formOffen = useRef(false)
+  formOffen.current = erklaerenStand !== null
+  // Hat das Formular sein Kind verloren, ist es ZU — nicht bloß unsichtbar.
+  useEffect(() => {
+    if (erklaerenFuer !== null && erklaerenStand === null) setErklaerenFuer(null)
+  }, [erklaerenFuer, erklaerenStand])
 
   const laden = useCallback(async () => {
     setLaedt(true)
-    const r = await anfrage('/api/eltern/kinder', 'GET')
+    const [r, h] = await Promise.all([anfrage('/api/eltern/kinder', 'GET'), anfrage('/api/eltern/heimweg', 'GET')])
+    if (!r.ok && formOffen.current) { setLaedt(false); return }
     if (r.ok) {
       setDaten(r.body as Daten); setZu(null); setOhneNetz(false)
+      // Kommt nur die zweite Antwort nicht, bleibt bei offenem Formular der Stand von vorhin: Mit `null`
+      // verlöre das Formular sein Kind und ginge zu — mit allem, was darin getippt ist.
+      if (h.ok && Array.isArray(h.body.kinder)) setHeimwege(h.body.kinder as HeimwegFuerEltern[])
+      else if (!formOffen.current) setHeimwege(null)
       kinderMerken(KINDER_SCHLUESSEL, (r.body as Daten).kinder)
     } else if (keinNetz(r)) {
       /*
@@ -331,6 +367,11 @@ export function MeineKinder() {
     )
   }
 
+  /**
+   * §361 Das Formular der Erklärung schließen. Der Zeiger wird SOFORT gesetzt, nicht erst beim nächsten
+   * Zeichnen: Direkt danach wird neu geladen, und dieses Laden soll wieder gelten wie jedes andere.
+   */
+  const erklaerungZu = () => { formOffen.current = false; setErklaerenFuer(null) }
   const kindAbmelden = daten.kinder.find(k => k.id === abmeldenFuer) ?? null
   const kindAbholer = daten.kinder.find(k => k.id === abholerFuer) ?? null
 
@@ -362,6 +403,8 @@ export function MeineKinder() {
       {daten.kinder.map(kind => (
         <Kindkarte
           key={kind.id} kind={kind} arbeitet={arbeitet} tun={tun} melden={melden}
+          stand={heimwege?.find(x => x.kindId === kind.id) ?? null}
+          onErklaeren={() => { setMeldung(null); setErklaerenFuer(kind.id) }}
           onAbmelden={() => { setMeldung(null); setAbmeldenFuer(kind.id) }}
           onAbholer={() => { setMeldung(null); setAbholerFuer(kind.id) }}
         />
@@ -376,6 +419,12 @@ export function MeineKinder() {
         kind={kindAbholer} alle={daten.kinder} tag={daten.tag}
         onSchliessen={() => setAbholerFuer(null)}
         onFertig={async text => { setAbholerFuer(null); setMeldung({ text, gut: true }); await laden() }}
+      />
+      {/* §361 Schließen lädt neu: Solange das Formular offen war, blieb ein misslungenes Nachladen ohne Folgen (siehe `formOffen`). */}
+      <Erklaerformular
+        stand={erklaerenStand}
+        onSchliessen={() => { erklaerungZu(); void laden() }}
+        onFertig={async text => { erklaerungZu(); setMeldung({ text, gut: true }); await laden() }}
       />
     </div>
   )
@@ -422,11 +471,13 @@ function standtext(k: Kind): { text: string; farbe: string; icon: typeof Check }
   return { text: 'Noch nicht da', farbe: 'bg-gray-100 text-navy', icon: Clock }
 }
 
-function Kindkarte({ kind, arbeitet, tun, melden, onAbmelden, onAbholer }: {
+function Kindkarte({ kind, stand, arbeitet, tun, melden, onAbmelden, onAbholer, onErklaeren }: {
   kind: Kind; arbeitet: boolean
+  /** §361 Der feste Heimweg mit den Erklärungen — `null`: nicht geladen. */
+  stand: HeimwegFuerEltern | null
   tun: (pfad: string, methode: string, body: unknown, gut: string) => Promise<boolean>
   melden: (kindId: string, aktion: 'da' | 'weg', gut: string) => Promise<void>
-  onAbmelden: () => void; onAbholer: () => void
+  onAbmelden: () => void; onAbholer: () => void; onErklaeren: () => void
 }) {
   const h = kind.heute
   const s = standtext(kind)
@@ -575,30 +626,21 @@ function Kindkarte({ kind, arbeitet, tun, melden, onAbmelden, onAbholer }: {
       )}
 
       {/*
-        §351 Der feste Heimweg — so, wie die Einrichtung ihn führt. Nur zum
-        Lesen: Geändert wird er dort, nach dem unterschriebenen Formular.
-        Dass Eltern ihn SEHEN, ist der Sinn: Steht hier noch „Montag allein"
-        und stimmt das nicht mehr, soll das nicht erst auffallen, wenn das
-        Kind vor der Tür steht.
+        §351/§361 Der feste Heimweg — was in der Einrichtung gilt, und was die
+        Eltern dazu erklärt haben. Dass sie ihn SEHEN, ist der Sinn (§351):
+        Steht hier noch „Montag allein" und stimmt das nicht mehr, soll das
+        nicht erst auffallen, wenn das Kind vor der Tür steht.
+
+        Bis §361 stand hier nur die Liste, mit dem Satz „ändern kann es nur
+        die Einrichtung" — und für ein Kind OHNE festen Heimweg stand der
+        Abschnitt gar nicht da. Seit die Eltern erklären können (§356), wäre
+        beides falsch: Auch wer noch nichts vereinbart hat, soll es können.
       */}
-      {(kind.heimweg?.length ?? 0) > 0 && (
-        <div className="border-t border-gray-100 px-4 py-3 space-y-1.5" data-eltern="heimweg">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Fester Heimweg</p>
-          <ul className="text-sm text-navy space-y-0.5">
-            {kind.heimweg!.map(h => (
-              <li key={h.wochentag} data-heimweg-tag={h.wochentag}>
-                <span className="font-semibold">{WOCHENTAG_NAMEN[h.wochentag - 1]}:</span>{' '}
-                {h.art === 'allein' ? `geht um ${h.um} allein` : `wird um ${h.um} abgeholt`}
-                {h.hinweis && <span className="text-gray-500"> · {h.hinweis}</span>}
-              </li>
-            ))}
-          </ul>
-          <p className="text-xs text-gray-500">
-            So hat es die Einrichtung eingetragen. Stimmt etwas nicht mehr, sagen Sie dort bitte Bescheid —
-            ändern kann es nur die Einrichtung.
-          </p>
-        </div>
-      )}
+      <Heimwegblock vorname={kind.vorname} stand={stand} ohneStand={kind.heimweg ?? []} arbeitet={arbeitet}
+        onErklaeren={onErklaeren}
+        onZurueckziehen={e => void tun(`/api/eltern/heimweg/${e.id}`, 'PATCH', { aktion: 'zurueckziehen' },
+          'Die Erklärung ist zurückgezogen. Es gilt weiter, was eingetragen ist.'
+            + (e.sofortEntfallen.length > 0 ? ' Was mit dem Einreichen schon entfallen ist, bleibt entfallen.' : ''))} />
 
       {/* ── Wer abholen darf ── */}
       <div className="border-t border-gray-100 px-4 py-3 space-y-2" data-eltern="kontakte">

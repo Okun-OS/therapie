@@ -324,3 +324,143 @@ export function andereErklaerungDavor<T extends { status: string; zugang: number
   }
   return null
 }
+
+/**
+ * §361 Eine Erklärung, wie SORGEBERECHTIGTE sie im Elternbereich sehen: mit
+ * Inhalt und mit dem Namen, der darunter steht — auch bei der des anderen
+ * Elternteils (beide sind sorgeberechtigt für dasselbe Kind). Die Kennung des
+ * Kontos geht nicht hinaus; an ihrer Stelle steht, ob es das eigene war.
+ */
+export interface ErklaerungFuerEltern {
+  id: string
+  kindId: string
+  art: string
+  status: string
+  eingereichtAm: string
+  erledigtAm: string | null
+  name: string | null
+  unterschrift: string
+  wortlaut: string | null
+  /** `null`: nicht lesbar — nicht dasselbe wie eine leere Woche. */
+  woche: Heimweg[] | null
+  sofortEntfallen: number[]
+  /** Der Satz, mit dem die Einrichtung abgelehnt hat. */
+  grund: string | null
+  /** Vom eigenen Zugang eingereicht — nur dann lässt sie sich zurückziehen. */
+  vonMir: boolean
+}
+
+/** §361 Was `GET /api/eltern/heimweg` je Kind liefert — Route und Seite teilen sich diese Form. */
+export interface HeimwegFuerEltern {
+  kindId: string
+  vorname: string
+  /** Der Name, mit dem zu unterschreiben ist (§2) — `null`: Für den Zugang ist keiner eingetragen. */
+  meinName: string | null
+  /** Was in der Akte gilt. */
+  heimweg: { wochentag: number; um: string; art: string; hinweis: string | null }[]
+  /** Die EINE Erklärung, die wartet — gleich von wem. */
+  offen: ErklaerungFuerEltern | null
+  /** Alle anderen, die neueste zuerst. */
+  verlauf: ErklaerungFuerEltern[]
+}
+
+/** „Montag", „Montag und Mittwoch", „Montag, Mittwoch und Freitag". */
+function tageAufgezaehlt(tage: readonly number[]): string {
+  const namen = [...tage].sort((a, b) => a - b).map(w => WOCHENTAG_NAMEN[w - 1] ?? `Tag ${w}`)
+  return namen.length <= 1 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]}`
+}
+
+/**
+ * §361 „Am Montag und Mittwoch geht Mia nicht mehr allein." — der Satz für
+ * das, was mit dem Einreichen SOFORT gilt (§3). Er steht an drei Stellen der
+ * Elternseite (vor der Unterschrift, in der Bestätigung, bei der wartenden
+ * Erklärung) und soll an allen dreien derselbe sein.
+ */
+export function sofortInWorten(vorname: string, tage: readonly number[]): string {
+  return `Am ${tageAufgezaehlt(tage)} geht ${vorname} nicht mehr allein.`
+}
+
+/**
+ * §361 Von welcher Woche das Formular der Eltern ausgeht.
+ *
+ * Von der EIGENEN offenen Erklärung, wenn es eine gibt und sie sich lesen
+ * lässt: Wer berichtigen will, was er gestern eingereicht hat, soll nicht
+ * alles neu eintragen. Sonst von dem, was in der Akte gilt.
+ *
+ * NICHT von der offenen Erklärung des ANDEREN Zugangs: Was der andere erklärt
+ * hat, stünde dann schon in den Feldern, und ein eiliges „Weiter" setzte den
+ * eigenen Namen darunter. Wer sie übernehmen will, trägt sie ein.
+ */
+export function erklaerungAusgang(
+  akte: readonly { wochentag: number; um: string; art: string; hinweis?: string | null }[],
+  offen: { vonMir: boolean; woche: Heimweg[] | null } | null,
+): { von: 'eigene' | 'akte'; woche: Heimweg[] } {
+  if (offen?.vonMir && offen.woche !== null) {
+    return { von: 'eigene', woche: offen.woche.map(h => ({ ...h, hinweis: h.hinweis || null })) }
+  }
+  return {
+    von: 'akte',
+    woche: akte.map(h => ({
+      wochentag: h.wochentag, um: h.um, art: h.art === 'allein' ? 'allein' as const : 'abholung' as const,
+      hinweis: h.hinweis || null,
+    })),
+  }
+}
+
+/** §361 Eine Zeile des Vergleichs, wie die Eltern ihn vor der Unterschrift sehen. */
+export interface ElternAenderung {
+  wochentag: number
+  text: string
+  /** An diesem Tag entfällt ein „geht allein" schon mit dem Einreichen (§3). */
+  sofort: boolean
+}
+
+/**
+ * §361 Was sich mit der Erklärung gegenüber dem ändert, was JETZT gilt — für
+ * die Eltern, bevor sie unterschreiben. Nur die Tage, an denen sich etwas
+ * ändert.
+ *
+ * Derselbe Vergleich wie auf der Seite der Leitung (`heimwegAenderungen`),
+ * und für „sofort" dieselbe Regel wie beim Einreichen (`sofortEntfallend`):
+ * Die Vorschau soll nichts anderes versprechen, als der Server dann tut. Sie
+ * bleibt trotzdem eine Vorschau — gerechnet gegen die Akte, wie die Seite sie
+ * zuletzt geladen hat. Was wirklich sofort entfallen ist, sagt die Antwort
+ * auf das Einreichen (`eingereichtInWorten`).
+ */
+export function aenderungenFuerEltern(
+  akte: readonly { wochentag: number; um: string; art: string; hinweis?: string | null }[],
+  erklaert: readonly { wochentag: number; um: string; art: string; hinweis?: string | null }[],
+): ElternAenderung[] {
+  const sofort = sofortEntfallend([...akte], [...erklaert])
+  const wie = (h: Heimweg) => `${h.um} Uhr, ${h.art === 'allein' ? 'geht allein' : 'wird abgeholt'}`
+  return heimwegAenderungen(akte, erklaert).filter(a => a.was !== 'bleibt').map(a => ({
+    wochentag: a.wochentag,
+    sofort: sofort.includes(a.wochentag),
+    text: a.was === 'neu' ? `neu: ${wie(a.nachher!)}`
+      : a.was === 'entfaellt' ? `entfällt — bisher ${wie(a.vorher!)}`
+        : a.nurHinweis ? 'nur der Hinweis für die Gruppe ändert sich'
+          : `${wie(a.nachher!)} — bisher ${wie(a.vorher!)}`,
+  }))
+}
+
+/**
+ * §361 Was die Seite der Eltern nach dem Einreichen sagt — aus der ANTWORT
+ * des Servers, nicht aus dem, was das Formular vorher angekündigt hat.
+ *
+ * Die Ankündigung ist gegen die Akte gerechnet, wie die Seite sie geladen
+ * hatte. Trägt die Einrichtung in der Zwischenzeit ein „geht allein" ein (oder
+ * nimmt eines heraus), entfällt mit dem Einreichen etwas anderes als
+ * angekündigt — und die Eltern sollen lesen, was GESCHEHEN ist.
+ */
+export function eingereichtInWorten(vorname: string, antwort: { sofortEntfallen?: unknown; ersetzt?: unknown }): string {
+  const sofort = Array.isArray(antwort.sofortEntfallen)
+    ? antwort.sofortEntfallen.filter((w): w is number => typeof w === 'number' && Number.isInteger(w) && w >= 1 && w <= 7)
+    : []
+  const ersetzt = typeof antwort.ersetzt === 'number' && antwort.ersetzt > 0
+    ? ' Die Erklärung, die bisher wartete, ist damit ersetzt.' : ''
+  return sofort.length > 0
+    ? `Ihre Erklärung ist eingereicht. Schon jetzt gilt: ${sofortInWorten(vorname, sofort)} Alles andere gilt, sobald `
+      + `die Einrichtung die Erklärung übernommen hat.${ersetzt}`
+    : `Ihre Erklärung ist eingereicht. Sie gilt, sobald die Einrichtung sie übernommen hat — bis dahin gilt, was jetzt `
+      + `eingetragen ist.${ersetzt}`
+}

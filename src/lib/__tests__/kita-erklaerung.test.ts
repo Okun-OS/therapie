@@ -3,8 +3,9 @@ import { readFileSync, readdirSync, statSync } from 'fs'
 import { join } from 'path'
 import {
   ERKLAERUNG_GRUND_MAX, ERKLAERUNG_JE_TAG, ERKLAERUNG_NAME_MAX, ERKLAERUNG_STATUS,
-  aendertEtwas, andereErklaerungDavor, erklaerungInWorten, grundPruefen, heimwegAenderungen, heimwegWortlaut,
-  inhaltAusWoche, namePruefen, nameVergleichbar, sofortEntfallend, statusInWorten, wocheAusInhalt,
+  aendertEtwas, aenderungenFuerEltern, andereErklaerungDavor, eingereichtInWorten, erklaerungAusgang, erklaerungInWorten,
+  grundPruefen, heimwegAenderungen, heimwegWortlaut,
+  inhaltAusWoche, namePruefen, nameVergleichbar, sofortEntfallend, sofortInWorten, statusInWorten, wocheAusInhalt,
 } from '../kita/erklaerung'
 import {
   entscheidungAnEltern, erklaerungAnEltern, erklaerungAnLeitung, heimwegEntfaelltAnGruppe,
@@ -725,5 +726,224 @@ describe('§360 Wächter: die Seite der Leitung', () => {
     expect(uebersicht).toContain('{(daten.offeneErklaerungen?.length ?? 0) > 0 && (')
     expect(uebersicht).toContain('onClick={() => onKindOeffnen(e.kindId)} data-kita="erklaerung-oeffnen"')
     expect(uebersicht).not.toContain('/api/kita/erklaerungen')
+  })
+})
+
+describe('§361 Von welcher Woche das Formular der Eltern ausgeht', () => {
+  const akte = [{ wochentag: 1, um: '15:00', art: 'allein', hinweis: 'mit Lena' }, { wochentag: 3, um: '13:00', art: 'abholung', hinweis: null }]
+
+  it('wartet nichts: von dem, was in der Akte gilt', () => {
+    expect(erklaerungAusgang(akte, null)).toEqual({ von: 'akte', woche: [tag(1, '15:00', 'allein', 'mit Lena'), tag(3, '13:00', 'abholung')] })
+  })
+
+  it('wartet die EIGENE Erklärung: von ihr — wer berichtigt, trägt nicht alles neu ein', () => {
+    const eigene = { vonMir: true, woche: [tag(5, '12:00', 'abholung')] }
+    expect(erklaerungAusgang(akte, eigene)).toEqual({ von: 'eigene', woche: [tag(5, '12:00', 'abholung')] })
+  })
+
+  it('wartet die Erklärung des ANDEREN Zugangs: von der Akte — nicht von dem, was der andere erklärt hat', () => {
+    const andere = { vonMir: false, woche: [tag(1, '15:00', 'allein'), tag(2, '15:00', 'allein')] }
+    const a = erklaerungAusgang(akte, andere)
+    expect(a.von).toBe('akte')
+    expect(a.woche.map(h => h.wochentag)).toEqual([1, 3])
+  })
+
+  it('die eigene Erklärung „kein fester Heimweg" ist ein Ausgang: das leere Formular, nicht die Akte', () => {
+    expect(erklaerungAusgang(akte, { vonMir: true, woche: [] })).toEqual({ von: 'eigene', woche: [] })
+  })
+
+  it('lässt sich die eigene nicht lesen, geht es von der Akte aus — aus einem Lesefehler wird kein leeres Formular', () => {
+    expect(erklaerungAusgang(akte, { vonMir: true, woche: null }).von).toBe('akte')
+    expect(erklaerungAusgang(akte, { vonMir: true, woche: null }).woche).toHaveLength(2)
+  })
+
+  it('eine Art, die es nicht gibt, heißt im Formular „wird abgeholt" — und ein leerer Hinweis ist keiner', () => {
+    const a = erklaerungAusgang([{ wochentag: 2, um: '14:00', art: 'irgendwas', hinweis: '' }], null)
+    expect(a.woche).toEqual([tag(2, '14:00', 'abholung')])
+  })
+})
+
+describe('§361 Was die Eltern vor der Unterschrift als Vergleich sehen', () => {
+  const akte = [tag(1, '15:00', 'allein', 'mit Lena'), tag(3, '13:00', 'abholung'), tag(4, '12:00', 'abholung')]
+
+  it('nennt nur die Tage, an denen sich etwas ändert — neu, anders und entfällt, in Worten', () => {
+    const a = aenderungenFuerEltern(akte, [tag(1, '15:00', 'abholung', 'mit Lena'), tag(4, '12:00', 'abholung'), tag(5, '12:30', 'allein')])
+    expect(a).toEqual([
+      { wochentag: 1, sofort: true, text: '15:00 Uhr, wird abgeholt — bisher 15:00 Uhr, geht allein' },
+      { wochentag: 3, sofort: false, text: 'entfällt — bisher 13:00 Uhr, wird abgeholt' },
+      { wochentag: 5, sofort: false, text: 'neu: 12:30 Uhr, geht allein' },
+    ])
+  })
+
+  it('ändert sich nichts, ist die Liste leer', () => {
+    expect(aenderungenFuerEltern(akte, akte)).toEqual([])
+  })
+
+  it('ändert sich nur der Hinweis, steht genau das da — und sofort gilt davon nichts', () => {
+    expect(aenderungenFuerEltern(akte, [tag(1, '15:00', 'allein', 'mit Tom'), tag(3, '13:00', 'abholung'), tag(4, '12:00', 'abholung')]))
+      .toEqual([{ wochentag: 1, sofort: false, text: 'nur der Hinweis für die Gruppe ändert sich' }])
+  })
+
+  it('eine andere Uhrzeit für „allein" gilt NICHT sofort — das Kind geht weiter allein', () => {
+    const a = aenderungenFuerEltern([tag(1, '15:00', 'allein')], [tag(1, '16:00', 'allein')])
+    expect(a).toEqual([{ wochentag: 1, sofort: false, text: '16:00 Uhr, geht allein — bisher 15:00 Uhr, geht allein' }])
+  })
+
+  it('entfällt ein „allein" ganz, gilt das sofort; entfällt ein „wird abgeholt", wartet es', () => {
+    const a = aenderungenFuerEltern([tag(1, '15:00', 'allein'), tag(2, '15:00', 'abholung')], [])
+    expect(a.map(x => `${x.wochentag}:${x.sofort}`)).toEqual(['1:true', '2:false'])
+    expect(a[0].text).toBe('entfällt — bisher 15:00 Uhr, geht allein')
+  })
+
+  it('„sofort" trägt genau die Tage, die beim Einreichen wirklich entfallen — dieselbe Regel wie der Server', () => {
+    const wochen = [
+      [], [tag(1, '15:00', 'allein')], [tag(1, '15:00', 'abholung')], [tag(1, '16:00', 'allein'), tag(2, '12:00', 'allein')],
+      [tag(2, '12:00', 'abholung'), tag(3, '12:00', 'allein')], [tag(1, '15:00', 'allein'), tag(2, '12:00', 'allein'), tag(3, '12:00', 'allein')],
+    ]
+    for (const bisher of wochen) {
+      for (const erklaert of wochen) {
+        const vorschau = aenderungenFuerEltern(bisher, erklaert).filter(a => a.sofort).map(a => a.wochentag)
+        expect(vorschau).toEqual(sofortEntfallend(bisher, erklaert))
+      }
+    }
+  })
+})
+
+describe('§361 Die Sätze der Elternseite', () => {
+  it('was sofort gilt, in einem Satz — ein Tag, zwei, drei; in der Reihenfolge der Woche', () => {
+    expect(sofortInWorten('Mia', [1])).toBe('Am Montag geht Mia nicht mehr allein.')
+    expect(sofortInWorten('Mia', [3, 1])).toBe('Am Montag und Mittwoch geht Mia nicht mehr allein.')
+    expect(sofortInWorten('Mia', [5, 1, 3])).toBe('Am Montag, Mittwoch und Freitag geht Mia nicht mehr allein.')
+  })
+
+  it('die Bestätigung ohne etwas, das sofort gilt: Die Erklärung wartet, und bis dahin gilt, was eingetragen ist', () => {
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [], ersetzt: 0 }))
+      .toBe('Ihre Erklärung ist eingereicht. Sie gilt, sobald die Einrichtung sie übernommen hat — bis dahin gilt, was jetzt eingetragen ist.')
+  })
+
+  it('die Bestätigung nennt, was die ANTWORT des Servers als sofort entfallen meldet', () => {
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [1, 3], ersetzt: 0 }))
+      .toBe('Ihre Erklärung ist eingereicht. Schon jetzt gilt: Am Montag und Mittwoch geht Mia nicht mehr allein. '
+        + 'Alles andere gilt, sobald die Einrichtung die Erklärung übernommen hat.')
+  })
+
+  it('wurde eine wartende Erklärung ersetzt, steht das dabei — in beiden Fassungen', () => {
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [], ersetzt: 1 })).toMatch(/eingetragen ist\. Die Erklärung, die bisher wartete, ist damit ersetzt\.$/)
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [2], ersetzt: 1 })).toMatch(/übernommen hat\. Die Erklärung, die bisher wartete, ist damit ersetzt\.$/)
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [], ersetzt: 0 })).not.toContain('ersetzt')
+  })
+
+  it('aus einer Antwort, die sich nicht lesen lässt, wird kein Tag: Die Seite behauptet nichts, was der Server nicht gesagt hat', () => {
+    const ohne = eingereichtInWorten('Mia', {})
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: 'Montag', ersetzt: 'ja' })).toBe(ohne)
+    expect(eingereichtInWorten('Mia', { sofortEntfallen: [0, 8, 1.5, '1', null] })).toBe(ohne)
+    expect(ohne).not.toContain('Schon jetzt')
+  })
+})
+
+describe('§361 Wächter: die Seite der Eltern', () => {
+  const seite = lies('src/components/eltern/ElternHeimweg.tsx')
+  const kinder = lies('src/components/eltern/MeineKinder.tsx')
+
+  it('der Satz vor der Unterschrift und die Prüfung der Woche kommen aus denselben Funktionen wie beim Server', () => {
+    expect(seite).toContain('{p.ok ? heimwegWortlaut(vorname, p.woche) : \'\'}')
+    expect(lies('src/lib/kita/erklaerungsdaten.ts')).toContain('heimwegWortlaut(k.kind.vorname, e.woche)')
+    expect(seite).toContain('const p = heimwegPruefen(tage.filter(w => eingaben[w]?.an)')
+    expect(lies('src/app/api/eltern/heimweg/route.ts')).toContain('const p = heimwegPruefen(b.heimweg)')
+    // Gesendet wird die GEPRÜFTE Woche — dieselbe, aus der der Satz gebaut ist.
+    expect(seite).toContain('einreichen({ kindId: stand.kindId, heimweg: p.woche, name, passwort })')
+  })
+
+  it('ein neuer Tag heißt zuerst „wird abgeholt" — der Haken allein erklärt kein „geht allein"', () => {
+    expect(seite).toContain("const LEER: Eingabe = { an: false, um: '15:00', art: 'abholung', hinweis: '' }")
+    // … und in der Auswahl steht „wird abgeholt" oben.
+    expect(seite.indexOf('<option value="abholung">wird abgeholt</option>')).toBeGreaterThan(0)
+    expect(seite.indexOf('<option value="allein">geht allein</option>')).toBeGreaterThan(seite.indexOf('<option value="abholung">wird abgeholt</option>'))
+  })
+
+  it('in Schritt zwei gibt es kein Feld der Woche — und „Woche ändern" leert Namen und Kennwort', () => {
+    const zwei = seite.slice(seite.indexOf('data-eltern="erklaerformular" data-schritt="2"'))
+    expect(seite.indexOf('data-eltern="erklaerformular" data-schritt="2"')).toBeGreaterThan(0)
+    expect(zwei).not.toContain('setze(')
+    expect(zwei).toContain("onClick={() => { setSchritt(1); setName(''); setPasswort(''); setFehler('') }}")
+  })
+
+  it('gefüllt wird beim ÖFFNEN, nicht bei jedem Nachladen: Was getippt ist, bleibt', () => {
+    const ende = seite.indexOf('  }, [kindId])')
+    expect(ende).toBeGreaterThan(0)
+    const fuellen = seite.slice(seite.indexOf('  useEffect(() => {'), ende)
+    expect(seite.indexOf('  useEffect(() => {')).toBeGreaterThan(0)
+    expect(fuellen).toContain('const s = standJetzt.current')
+    expect(fuellen).toContain('erklaerungAusgang(s?.heimweg ?? [], s?.offen ?? null)')
+    expect(fuellen).toContain("setSchritt(1); setName(''); setPasswort(''); setFehler('')")
+    // Es gibt nur diese eine Stelle, an der die Zeilen als Ganzes gesetzt werden.
+    expect(seite.match(/setEingaben\(/g)).toHaveLength(2)
+  })
+
+  it('ein falsches Kennwort bleibt nicht im Feld; die Bestätigung kommt aus der Antwort des Servers', () => {
+    expect(seite).toContain("if (r.status === 401) setPasswort('')")
+    expect(seite).toContain('if (r.ok) { await onFertig(eingereichtInWorten(vorname, r.body)); return }')
+  })
+
+  it('„NICHT eingereicht" steht nur da, wo es feststeht — keine Antwort ist nicht „nicht eingereicht"', () => {
+    const senden = seite.slice(seite.indexOf('  const senden = async () => {'), seite.indexOf('  const ersetzt = offen && ('))
+    expect(seite.indexOf('  const senden = async () => {')).toBeGreaterThan(0)
+    // Vor dem Absenden: Der Browser meldet selbst „kein Netz".
+    const vorher = senden.indexOf('navigator.onLine === false) { setFehler(KEIN_NETZ); return }')
+    expect(vorher).toBeGreaterThan(0)
+    expect(senden.indexOf('await einreichen(')).toBeGreaterThan(vorher)
+    // Danach: Nur die Antwort „offline" (sie kommt vom Telefon selbst) heißt „nicht eingereicht".
+    expect(senden).toMatch(/r\.status === 503 && r\.body\.error === 'offline'\s+\? KEIN_NETZ\s+: r\.status === 0/)
+    expect(senden).toContain("'Keine Antwort — ob die Erklärung angekommen ist, steht nicht fest.")
+    expect(seite).toContain("const KEIN_NETZ = 'Kein Netz — die Erklärung ist NICHT eingereicht.")
+  })
+
+  it('ohne einen Namen, den die Einrichtung führt, lässt sich nicht unterschreiben — und das steht da', () => {
+    expect(seite).toContain('disabled={sendet || !p.ok || !stand.meinName || !name.trim() || !passwort}')
+    expect(seite).toContain('data-eltern="erklaerung-kein-name"')
+  })
+
+  it('zurückziehen lässt sich nur die EIGENE wartende Erklärung — bei der des anderen steht, warum nicht', () => {
+    const kasten = seite.slice(seite.indexOf('data-eltern="erklaerung-wartet"'), seite.indexOf('{letzte && ('))
+    expect(seite.indexOf('data-eltern="erklaerung-wartet"')).toBeGreaterThan(0)
+    const eigene = kasten.indexOf('{offen.vonMir\n            ? (')
+    expect(eigene).toBeGreaterThan(0)
+    expect(kasten.indexOf('data-eltern="erklaerung-zurueckziehen"')).toBeGreaterThan(eigene)
+    expect(kasten.indexOf('data-eltern="erklaerung-nicht-meine"')).toBeGreaterThan(kasten.indexOf('data-eltern="erklaerung-zurueckziehen"'))
+    expect(seite.match(/data-eltern="erklaerung-zurueckziehen"/g)).toHaveLength(1)
+  })
+
+  it('ein misslungenes Nachladen räumt ein offenes Formular nicht ab — und beim Schließen gilt das Laden wieder', () => {
+    const laden = kinder.slice(kinder.indexOf('  const laden = useCallback(async () => {'), kinder.indexOf('  useEffect(() => { void laden() }, [laden])'))
+    expect(kinder.indexOf('  const laden = useCallback(async () => {')).toBeGreaterThan(0)
+    const schutz = laden.indexOf('if (!r.ok && formOffen.current) { setLaedt(false); return }')
+    expect(schutz).toBeGreaterThan(0)
+    // VOR allem, was die Ansicht wechselt („kein Netz", „nicht erreichbar").
+    expect(laden.indexOf('setOhneNetz(true)')).toBeGreaterThan(schutz)
+    expect(laden.indexOf('setDaten(null)')).toBeGreaterThan(schutz)
+    // Kommt nur die zweite Antwort nicht, verliert das offene Formular sein Kind nicht.
+    expect(laden).toContain('else if (!formOffen.current) setHeimwege(null)')
+    expect(kinder).toContain('const erklaerungZu = () => { formOffen.current = false; setErklaerenFuer(null) }')
+    expect(kinder).toContain('onSchliessen={() => { erklaerungZu(); void laden() }}')
+    expect(kinder).toContain('onFertig={async text => { erklaerungZu(); setMeldung({ text, gut: true }); await laden() }}')
+  })
+
+  it('„offen" heißt: Das Formular STEHT da — verliert es sein Kind, ist es zu und geht nicht von selbst wieder auf', () => {
+    // Der Zeiger folgt dem, was gezeichnet wird, nicht dem, was jemand geöffnet hat.
+    expect(kinder).toContain('const erklaerenStand = erklaerenFuer ? heimwege?.find(x => x.kindId === erklaerenFuer) ?? null : null')
+    expect(kinder).toContain('formOffen.current = erklaerenStand !== null')
+    expect(kinder).not.toContain('formOffen.current = erklaerenFuer !== null')
+    // … und das Formular bekommt genau dieses Kind, kein zweites Mal gesucht.
+    expect(kinder).toContain('stand={erklaerenStand}')
+    // Ohne Kind wird das Öffnen zurückgenommen — sonst ginge das Formular wieder auf, sobald das Kind zurückkäme.
+    const stelle = kinder.indexOf('if (erklaerenFuer !== null && erklaerenStand === null) setErklaerenFuer(null)')
+    expect(stelle).toBeGreaterThan(0)
+    expect(kinder.slice(stelle, stelle + 200)).toContain('}, [erklaerenFuer, erklaerenStand])')
+  })
+
+  it('Route und Seite teilen sich die Form der Antwort (`HeimwegFuerEltern`)', () => {
+    expect(lies('src/app/api/eltern/heimweg/route.ts')).toContain('kinder: kinder.map((kind): HeimwegFuerEltern => {')
+    expect(kinder).toContain('useState<HeimwegFuerEltern[] | null>(null)')
+    expect(seite).toContain('stand: HeimwegFuerEltern | null')
   })
 })

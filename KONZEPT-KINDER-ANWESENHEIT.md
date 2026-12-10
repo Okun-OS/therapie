@@ -2203,7 +2203,7 @@ Familie mag am 28. feiern.
 |---|---|---|
 | Leitung, Träger | die ganze Woche, in der Akte — sie tragen ein | vierzehn Tage voraus, in der Übersicht ihrer Häuser |
 | Fachkräfte der Gruppe | den Eintrag von heute, in der Liste | heute und sieben Tage voraus, für die Kinder der Liste — mit dem Alter, ohne Datum |
-| Sorgeberechtigte | die Woche ihres Kindes, nur lesend — mit dem Satz, dass nur die Einrichtung es ändern kann | — |
+| Sorgeberechtigte | die Woche ihres Kindes — ändern können sie sie mit einer Erklärung, die die Einrichtung übernimmt (§12.1.12; bis §361 nur lesend) | — |
 
 In der Auskunft nach Art. 15 steht der Heimweg als eigener Abschnitt („Der
 feste Heimweg"), in Worten.
@@ -2409,8 +2409,8 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
 ### 12.1.12 Eltern erklären den Heimweg selbst — die Unterschrift, die Übernahme, und die eine Ausnahme
 
 *Gebaut mit §356 (der Serverteil), §357 (die Akte überschreibt nichts, was
-sie nicht gesehen hat) und §360 (die Seite der Leitung). Der erste Teil von
-Stufe 8; die Seite der Eltern folgt (§361).*
+sie nicht gesehen hat), §360 (die Seite der Leitung) und §361 (die Seite der
+Eltern). Der erste Teil von Stufe 8.*
 
 **Was es ist.** Bisher trägt die Leitung den festen Heimweg in die Akte ein —
 nach einem Zettel der Eltern. Jetzt können Sorgeberechtigte die Woche selbst
@@ -2605,12 +2605,56 @@ geändert?") und nicht gebaut. Die Fachkraft sieht von alledem nichts. Im
 Zugriffsprotokoll ist der Blick in die Übersicht eine „Übersicht" und das
 Öffnen der Akte EIN Eintrag; die Erklärungen darin zählen nicht noch einmal.
 
+**Die Seite der Eltern (§361).** In „Meine Kinder" steht in JEDER Karte der
+Abschnitt „Fester Heimweg" — auch bei einem Kind ohne Eintrag (davor stand er
+nur da, wenn etwas eingetragen war, mit dem Satz, ändern könne es nur die
+Einrichtung). Er zeigt, was in der Einrichtung gilt, oder dass nichts fest
+eingetragen ist und das Kind an die übergeben wird, die abholen dürfen. Wartet
+eine Erklärung, steht sie in einem eigenen Kasten: wer sie eingereicht hat,
+die erklärte Woche, was schon jetzt gilt, auf Wunsch der unterschriebene Satz.
+Sonst steht die zuletzt entschiedene da — die Ablehnung mit dem Satz der
+Einrichtung — und darunter die früheren. Die Reihenfolge der Schritte war
+Absicht: erst die Seite der Leitung, dann die der Eltern. Nichts sollte
+eingereicht werden können, was niemand bearbeiten kann.
+
+Erklärt wird in zwei Schritten. Im ersten steht die Woche: Montag bis Freitag
+(dazu jeder Tag, der schon eingetragen ist), je Tag ein Haken, die Uhrzeit,
+„wird abgeholt" oder „geht allein", ein Hinweis für die Gruppe. Ein neu
+angehakter Tag heißt zuerst „wird abgeholt" — der Haken allein erklärt kein
+„geht allein". Im zweiten steht der Satz, unter dem der Name stehen wird,
+BEVOR er getippt ist; dazu, was sich gegenüber dem ändert, was jetzt gilt, und
+was davon sofort gilt. Wer die Woche danach noch ändert, tippt Namen und
+Kennwort neu: Sie standen unter einem anderen Satz. Der Satz und die Prüfung
+der Woche kommen aus denselben Funktionen wie beim Server; die Seite schreibt
+keinen eigenen.
+
+Wovon das Formular ausgeht: von der EIGENEN Erklärung, die noch wartet (sie
+wird mit dem Einreichen ersetzt, und das steht da) — sonst von dem, was gilt.
+Nie von der Erklärung des anderen Zugangs: Wer unterschreibt, soll nicht mit
+zwei Tipps bestätigen, was jemand anderes vorgeschlagen hat.
+
+Was die Seite nach dem Einreichen sagt, kommt aus der ANTWORT des Servers,
+nicht aus dem, was das Formular vorher angekündigt hat: Hat die Einrichtung
+inzwischen etwas eingetragen, nennt die Bestätigung, was wirklich entfallen
+ist. Und „NICHT eingereicht" steht nur da, wo es feststeht (kein Netz, bevor
+etwas hinausging). Kommt keine Antwort, sagt die Seite, dass es nicht
+feststeht, und woran man es sieht: Nach dem Neuladen wartet die Erklärung in
+der Karte — oder nicht.
+
+Zurückziehen kann, wer eingereicht hat, ohne Kennwort. Was mit dem Einreichen
+schon entfallen ist, kommt damit nicht zurück; das steht am Knopf (nur dort,
+wo etwas entfallen ist) und in der Meldung danach.
+
+Was getippt ist, bleibt: Die Seite lädt neu, wenn die App wieder nach vorn
+kommt. Das offene Formular füllt sich dabei nicht neu, und ein misslungenes
+Laden räumt es nicht ab; der Vergleich vor der Unterschrift rechnet aber mit
+dem neuen Stand der Akte.
+
 **Was nicht gebaut ist.**
 
-- **Die Seite der Eltern** (§361). Bis dahin erklären Eltern nur über die
-  Schnittstelle — für sie ist noch nichts zu sehen. Die Reihenfolge war
-  Absicht: Nichts soll eingereicht werden können, was die Leitung nicht
-  bearbeiten kann.
+- **Dieselbe Sicherung für die anderen Formulare der Elternseite** (abmelden,
+  abholen lassen): Dort räumt ein misslungenes Nachladen das Getippte noch ab.
+  Steht für die große Durchsicht in `STAND.md`.
 - **Ein „gültig ab".** Eine Erklärung gilt, sobald sie übernommen ist.
 - **Eine Erklärung für einen einzelnen Tag** („heute ausnahmsweise"). Das ist
   die Meldung der Eltern für den Tag, nicht der feste Heimweg.

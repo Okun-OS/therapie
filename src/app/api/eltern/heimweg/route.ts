@@ -7,7 +7,7 @@ import { kennwortBestaetigen } from '@/lib/kita/elternkennwort'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { kitaEntschluesseln } from '@/lib/kita/kinderschluessel'
 import { heimwegPruefen } from '@/lib/kita/heimweg'
-import { namePruefen } from '@/lib/kita/erklaerung'
+import { namePruefen, type HeimwegFuerEltern } from '@/lib/kita/erklaerung'
 import { erklaerungEinreichen, erklaerungenVon, gefuehrterName } from '@/lib/kita/erklaerungsdaten'
 import { erklaerungMelden } from '@/lib/kita/elternpost'
 
@@ -53,7 +53,8 @@ export async function GET(req: NextRequest) {
   ])
 
   return NextResponse.json({
-    kinder: kinder.map(kind => {
+    // §361 Die Form teilt sich die Route mit der Seite (`HeimwegFuerEltern`).
+    kinder: kinder.map((kind): HeimwegFuerEltern => {
       const kontaktId = e.kinder.find(k => k.kindId === kind.id)?.kontaktId
       const eigene = erklaerungen.filter(x => x.kindId === kind.id)
         // Das Konto der anderen Seite geht die Seite nichts an — nur, ob es das eigene war.

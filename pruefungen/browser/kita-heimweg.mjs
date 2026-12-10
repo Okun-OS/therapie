@@ -788,11 +788,19 @@ t = await karteMia.locator('[data-eltern="heimweg"] li').evaluateAll(l => l.map(
 check('Die Mutter landet bei ihren Kindern — und bei Mia steht „Fester Heimweg" mit beiden Tagen, in Worten, mit dem Hinweis',
   pfad(mu.seite) === '/eltern' && t.join(' | ') === [[W, `${NAMEN[W - 1]}: geht um 15:00 allein · mit Lena aus der 4b`], [W3, `${NAMEN[W3 - 1]}: wird um 13:00 abgeholt`]].sort((a, b) => a[0] - b[0]).map(x => x[1]).join(' | '),
   t.join(' | '))
-check('Darunter steht, dass nur die Einrichtung es ändern kann — und im Abschnitt gibt es nichts zum Antippen oder Ausfüllen',
-  /ändern kann es nur die Einrichtung/.test(await textVon(karteMia.locator('[data-eltern="heimweg"]')))
-    && await karteMia.locator('[data-eltern="heimweg"]').locator('button, input, select, a').count() === 0)
-check('GEGENPROBE: Bei Max (kein Heimweg) steht der Abschnitt nicht',
-  await mu.seite.locator(`[data-eltern-kind="${max}"]`).count() === 1 && await mu.seite.locator(`[data-eltern-kind="${max}"] [data-eltern="heimweg"]`).count() === 0)
+/*
+ * §361 Bis dahin stand hier „ändern kann es nur die Einrichtung", und im Abschnitt gab es nichts zum Antippen; für
+ * ein Kind ohne Heimweg stand er gar nicht da. Seit die Eltern erklären können, steht er bei jedem Kind — mit genau
+ * EINEM Knopf. Was hinter dem Knopf geschieht, prüft `kita-eltern-erklaerung.mjs`.
+ */
+check('Darunter steht, dass es so in der Einrichtung gilt und sich mit einer Erklärung ändern lässt — im Abschnitt gibt es dafür genau einen Knopf und nichts zum Ausfüllen',
+  /So gilt es in der Einrichtung\. Ändern können Sie es mit einer Erklärung/.test(await textVon(karteMia.locator('[data-eltern="heimweg"]')))
+    && (await karteMia.locator('[data-eltern="heimweg"] button').evaluateAll(l => l.map(k => k.innerText.trim()))).join() === 'Heimweg erklären'
+    && await karteMia.locator('[data-eltern="heimweg"]').locator('input, select, a').count() === 0)
+check('GEGENPROBE: Bei Max (kein Heimweg) steht keine Liste — sondern, dass kein fester Heimweg eingetragen ist',
+  await mu.seite.locator(`[data-eltern-kind="${max}"] [data-eltern="heimweg"]`).count() === 1
+    && await mu.seite.locator(`[data-eltern-kind="${max}"] [data-eltern="heimweg"] li`).count() === 0
+    && /^Es ist kein fester Heimweg eingetragen\./.test(await textVon(mu.seite.locator(`[data-eltern-kind="${max}"] [data-eltern="heimweg-leer"]`))))
 t = await ueberbreit(mu.seite)
 check('Die Seite der Eltern ist am Telefon nicht breiter als der Bildschirm', t <= 0, `${t}px`)
 await bild(mu.seite, 'heimweg-7-eltern')
