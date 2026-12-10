@@ -73,7 +73,22 @@ export function ElternAbstimmungen() {
       const r = await fetch('/api/eltern/abstimmungen')
       const rumpf = await r.json().catch(() => ({}))
       if (r.ok) { setD(rumpf as Daten); setFehler('') }
-      else setFehler(fehlertext(rumpf, 'Die Abstimmungen konnten nicht geladen werden.'))
+      else {
+        /*
+         * §349 (Nachbesserung) WAS NACH EINEM GESCHEITERTEN AUFFRISCHEN STEHEN BLEIBT
+         * Lehnt der Server ab (nicht mehr angemeldet, kein Zugang mehr), ist der Stand
+         * von vorhin nicht mehr der dieses Menschen — er verschwindet. Bei allem anderen
+         * (kein Netz, eine Störung) bleibt er stehen, mit dem Hinweis darüber.
+         *
+         * VORHER verschwand er in jedem Fall: Die Karten hingen an `!fehler`. Wer gerade
+         * ankreuzte, während das Netz wiederkam und das Auffrischen noch einmal
+         * scheiterte, sah statt seines Formulars nur noch die Fehlermeldung — die Kreuze
+         * waren nicht verloren, aber weg, bis „Noch einmal versuchen" durchging.
+         * Aufgefallen ist es an einem Check, der in einem von zehn Läufen rot war.
+         */
+        if (r.status === 401 || r.status === 403) setD(null)
+        setFehler(fehlertext(rumpf, 'Die Abstimmungen konnten nicht geladen werden.'))
+      }
     } catch {
       // Das Kennwort, aus dem `fehlertext` den Satz für „keine Verbindung" macht.
       setFehler(fehlertext({ error: 'offline' }, ''))
@@ -163,6 +178,11 @@ export function ElternAbstimmungen() {
         <div className="bg-white rounded-2xl border border-gray-100 p-4 text-sm text-gray-700 space-y-2" role="alert"
           data-eltern="abstimmungen-fehler">
           <p>{fehler}</p>
+          {d && d.abstimmungen.length > 0 && (
+            <p className="text-gray-500" data-eltern="abstimmungen-von-vorhin">
+              Was hier steht, ist der Stand von vorhin. Ihre Kreuze bleiben stehen.
+            </p>
+          )}
           <button type="button" onClick={() => void laden()}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700">
             <RefreshCw size={14} /> Noch einmal versuchen
@@ -170,7 +190,6 @@ export function ElternAbstimmungen() {
         </div>
       )}
 
-      {/* Wie bei den Terminen: Der Stand von vorhin bleibt nur stehen, solange nichts schiefging. */}
       {!fehler && !d && laedt && (
         <div className="bg-white rounded-2xl border border-gray-100 p-4">
           <span className="inline-flex items-center gap-2 text-sm text-gray-500">
@@ -184,7 +203,8 @@ export function ElternAbstimmungen() {
         </div>
       )}
 
-      {!fehler && d?.abstimmungen.map(a => (
+      {/* Auch unter einer Fehlermeldung: siehe `laden`. Nur „es wird nichts gefragt" steht dort nicht — das wäre eine Auskunft, die gerade niemand bestätigt. */}
+      {d?.abstimmungen.map(a => (
         <section key={a.id} className="bg-white rounded-2xl border border-gray-100 p-4 space-y-3"
           data-eltern="abstimmung" data-abstimmung-id={a.id}>
           <div>

@@ -1577,7 +1577,11 @@ Zum Wissen:
   die Leitung eine Antwort der Eltern zurück, erfahren die Eltern davon
   nichts; das steht in der Rückfrage.
 - **Ohne Netz geht keine Antwort hinaus** und wird auch nicht nachgereicht —
-  anders als die Meldung an der Tür. Die Kreuze bleiben im Formular stehen.
+  anders als die Meldung an der Tür. Die Kreuze bleiben im Formular stehen —
+  auch dann, wenn die Seite sich nicht auffrischen kann: Dann steht darüber,
+  dass es der Stand von vorhin ist. Nur wenn der Server den Zugang ablehnt
+  (nicht mehr angemeldet, kein Kind mehr zugeordnet), verschwindet, was
+  dastand.
 
 ### 🟢 Kita-Edition: die Termine — fünf Dinge, die ich gesetzt habe
 

@@ -764,9 +764,38 @@ check('Ohne Netz: Es steht da, dass es nicht ging — das Kreuz bleibt im Formul
   /Verbindung|Netz|offline/i.test(await textVon(bBen2.locator('[data-eltern="antwort-fehler"]')))
     && await kreuz(bBen2, nein).isChecked().catch(() => false) && await antwortVon(sommer?.id, ben) === null,
   await textVon(bBen2.locator('[data-eltern="antwort-fehler"]')))
+/*
+ * §349 (Nachbesserung) DER BROWSER MELDET „WIEDER IM NETZ" — UND DAS AUFFRISCHEN SCHEITERT TROTZDEM
+ * Hier stand: Netz an, anderthalb Sekunden warten, „das Kreuz steht immer noch da". Das war in einem von zehn
+ * Läufen rot, und zu Recht: Scheiterte die Anfrage, die mit dem „online" des Browsers losgeht, verschwand das ganze
+ * Formular hinter der Fehlermeldung. Der Check hing am Zufall — und hat nur deshalb einen Fehler gefunden.
+ *
+ * Jetzt wird der Fall HERGESTELLT: Das Netz bleibt aus, und der Seite wird gemeldet, es sei wieder da. Die Anfrage
+ * abzufangen geht hier nicht — sie läuft über den Service Worker, an dem `route` vorbeigeht (so war der erste
+ * Versuch dieser Prüfung dreimal rot, ohne dass an der Seite etwas falsch war).
+ */
+const fehlerkasten = () => mu.seite.locator('[data-eltern="abstimmungen-fehler"]')
+const elternGelesen = seite => seite.waitForResponse(
+  r => new URL(r.url()).pathname === '/api/eltern/abstimmungen' && r.request().method() === 'GET' && r.ok(), { timeout: 15000 }).then(() => true, () => false)
+const meldeOnline = () => mu.seite.evaluate(() => { window.dispatchEvent(new Event('online')) })
+await meldeOnline()
+await fehlerkasten().waitFor({ timeout: 15000 }).catch(() => {})
+check('„Wieder im Netz", aber das Auffrischen scheitert: Es steht da, mit „Stand von vorhin" — und das Formular bleibt, mit dem Kreuz',
+  /Verbindung/.test(await textVon(fehlerkasten())) && /Stand von vorhin/.test(await textVon(mu.seite.locator('[data-eltern="abstimmungen-von-vorhin"]')))
+    && await kreuz(bBen2, nein).isChecked({ timeout: 3000 }).catch(() => false),
+  await textVon(fehlerkasten()))
 await mu.ctx.setOffline(false)
-await mu.seite.waitForTimeout(1500)
-check('Wieder im Netz lädt die Seite neu — das Kreuz steht immer noch da', await kreuz(bBen2, nein).isChecked().catch(() => false))
+// Erst weiter, wenn wirklich wieder etwas durchgeht — das „online" des Browsers sagt das nicht.
+for (let i = 0; i < 40; i++) {
+  if (await mu.seite.evaluate(() => fetch('/api/health', { cache: 'no-store' }).then(r => r.ok, () => false)).catch(() => false)) break
+  await mu.seite.waitForTimeout(250)
+}
+let gelesen = elternGelesen(mu.seite)
+await meldeOnline()
+const kamDurch = await gelesen
+await fehlerkasten().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+check('GEGENPROBE: Geht das Auffrischen durch, ist die Meldung weg — das Kreuz steht immer noch da',
+  kamDurch && await fehlerkasten().count() === 0 && await kreuz(bBen2, nein).isChecked({ timeout: 3000 }).catch(() => false))
 await bBen2.locator('[data-eltern="antwort-senden"]').click().catch(() => {})
 await bBen2.locator('[data-eltern="antwort-herkunft"]').waitFor({ timeout: 15000 }).catch(() => {})
 check('GEGENPROBE: Jetzt geht es durch — „Nein" für Ben',
@@ -774,6 +803,24 @@ check('GEGENPROBE: Jetzt geht es durch — „Nein" für Ben',
 await mu.seite.waitForFunction(() => !document.querySelector('[data-eltern="abstimmungen-punkt"]'), { timeout: 15000 }).catch(() => {})
 check('Damit wartet nichts mehr: Der Punkt ist weg, ohne dass die Seite gewechselt wurde — und der Eintrag heißt wieder nur „Abstimmungen"',
   await punkt(mu.seite) === 0 && await leistenname(mu.seite) === null && new URL(mu.seite.url()).pathname === '/eltern/abstimmungen')
+
+// Die andere Richtung: Der Server ANTWORTET — und lehnt ab. Dann ist der Stand von vorhin nicht mehr der dieses Menschen.
+// Echt hergestellt, nicht abgefangen: Die Edition wird dem Kunden für einen Augenblick genommen.
+const kartenVorher = await mu.seite.locator('[data-eltern="abstimmung"]').count()
+await prisma.customer.update({ where: { id: A }, data: { kitaEdition: false } })
+await meldeOnline()
+await fehlerkasten().waitFor({ timeout: 15000 }).catch(() => {})
+check('Lehnt der Server das Auffrischen ab, verschwindet der Stand von vorhin — keine Karte mehr, nur die Meldung',
+  kartenVorher > 0 && /nicht freigeschaltet/.test(await textVon(fehlerkasten()))
+    && await mu.seite.locator('[data-eltern="abstimmung"]').count() === 0 && await mu.seite.locator('[data-eltern="abstimmungen-von-vorhin"]').count() === 0,
+  `${kartenVorher} Karten vorher · ${await textVon(fehlerkasten())}`)
+await prisma.customer.update({ where: { id: A }, data: { kitaEdition: true } })
+gelesen = elternGelesen(mu.seite)
+await fehlerkasten().locator('button').click().catch(() => {})
+const wiederDa = await gelesen
+await mu.seite.locator('[data-eltern="abstimmung"]').first().waitFor({ timeout: 15000 }).catch(() => {})
+check('GEGENPROBE: „Noch einmal versuchen" lädt neu — die Karten stehen wieder da, so viele wie vorher, und die Meldung ist weg',
+  wiederDa && await mu.seite.locator('[data-eltern="abstimmung"]').count() === kartenVorher && await fehlerkasten().count() === 0)
 
 // ══ 9. Löschen ═════════════════════════════════════════════════════════════
 console.log('\n=== 9. Löschen ===')

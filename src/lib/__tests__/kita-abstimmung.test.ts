@@ -612,4 +612,14 @@ describe('Wächter am Quelltext der Oberfläche (§349)', () => {
     expect(leitung).toContain('const fest = !!maske && maske.antworten > 0')
     expect(leitung.split('<fieldset disabled={fest}').length - 1).toBe(2)
   })
+
+  // Nachbesserung: Die Karten hingen an `!fehler` — scheiterte das Auffrischen, verschwand das Formular, in dem
+  // jemand gerade ankreuzte. Im Browser ist beides geprüft; hier steht es fest, damit es auch auf GitHub auffällt.
+  it('scheitert das Auffrischen, bleiben die Karten der Eltern stehen — nur eine Ablehnung des Servers räumt sie weg', () => {
+    expect(eltern).toContain('{d?.abstimmungen.map(a => (')
+    expect(eltern).not.toContain('!fehler && d?.abstimmungen.map')
+    expect(eltern).toContain('if (r.status === 401 || r.status === 403) setD(null)')
+    // „Es wird nichts gefragt" steht NICHT unter einer Fehlermeldung: Das wäre eine Auskunft, die gerade niemand bestätigt.
+    expect(eltern).toContain('{!fehler && d && d.abstimmungen.length === 0 && (')
+  })
 })
