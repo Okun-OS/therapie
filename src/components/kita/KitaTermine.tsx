@@ -11,9 +11,10 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext } from '@/lib/kita/fehlertext'
 import {
-  TERMIN, TERMINARTEN, TERMINART_TEXT, WIEDERHOLUNGEN, WIEDERHOLUNG_TEXT, tagPlus,
+  TEILNAHMEN, TEILNAHME_TEXT, TERMIN, TERMINARTEN, TERMINART_TEXT, WIEDERHOLUNGEN, WIEDERHOLUNG_TEXT, tagPlus,
 } from '@/lib/kita/termine'
 import { Terminliste, type Terminanzeige } from './Terminliste'
+import { Teilnehmerliste } from './Teilnehmerliste'
 
 /**
  * §346 Die Termine der Einrichtung — für die Leitung zum Pflegen, für das
@@ -40,6 +41,9 @@ interface Zeile extends Terminanzeige {
   locationId: string
   unitIds: string[]
   gruppen: { id: string; name: string }[]
+  /** §353 `auswahl`: Der Termin führt eine Liste. */
+  teilnahme: string
+  teilnehmer: number | null
 }
 interface Daten {
   heute: string
@@ -66,6 +70,11 @@ interface Maske {
   serieBis: string
   fuerEltern: boolean
   unitIds: string[]
+  /** §353 alle | auswahl */
+  teilnahme: string
+  /** §353 Wie es war, als die Maske aufging: Führte der Termin schon eine Liste, und wie viele standen darauf? */
+  warAlle: boolean
+  aufListe: number
 }
 type Zeitraum = 'voraus' | 'jahr' | 'zurueck'
 
@@ -106,6 +115,8 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
   const [rueckfrage, setRueckfrage] = useState('')
   const [sendet, setSendet] = useState(false)
   const [loeschen, setLoeschen] = useState<Zeile | null>(null)
+  // §353 Der Termin, dessen Teilnehmerliste offen ist.
+  const [liste, setListe] = useState<string | null>(null)
   // Der Tag des Servers — nach ihm rechnen sich die Zeiträume, nicht nach der Uhr des Geräts.
   const heute = useRef<string | null>(null)
 
@@ -151,6 +162,7 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
     setMaske({
       id: null, locationId: haus || d.standorte[0]?.id || '', art: 'termin', titel: '', beschreibung: '', ort: '',
       datum: d.heute, bisDatum: '', von: '', bis: '', wiederholung: 'keine', serieBis: '', fuerEltern: true, unitIds: [],
+      teilnahme: 'alle', warAlle: true, aufListe: 0,
     })
   }
   const bearbeiten = (t: Zeile) => {
@@ -164,6 +176,7 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
       fuerEltern: t.fuerEltern,
       // Nur Gruppen, die es noch gibt — eine aufgelöste lässt sich nicht wieder ankreuzen.
       unitIds: t.gruppen.map(g => g.id),
+      teilnahme: t.teilnahme === 'alle' ? 'alle' : 'auswahl', warAlle: t.teilnahme === 'alle', aufListe: t.teilnehmer ?? 0,
     })
   }
   const speichern = async (trotzdem: boolean) => {
@@ -174,7 +187,7 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
       datum: maske.datum, bisDatum: maske.wiederholung === 'keine' ? maske.bisDatum : '',
       von: maske.von, bis: maske.bis, wiederholung: maske.wiederholung,
       serieBis: maske.wiederholung === 'keine' ? '' : maske.serieBis,
-      fuerEltern: maske.fuerEltern, unitIds: maske.unitIds,
+      fuerEltern: maske.fuerEltern, unitIds: maske.unitIds, teilnahme: maske.teilnahme,
       ...(trotzdem ? { trotzdem: true } : {}),
     }
     const r = maske.id
@@ -191,8 +204,18 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
       return
     }
     showToast(maske.id ? 'Termin geändert' : 'Termin angelegt', 'success')
+    /*
+     * §353 Ein Termin mit Liste ist erst fertig, wenn jemand daraufsteht.
+     * Nach dem Anlegen — und wenn er gerade erst einer mit Liste geworden
+     * ist — geht die Liste deshalb gleich auf. Sonst stünde die AG da, kein
+     * Kind nähme teil, und kein Elternteil sähe sie; dass danach noch ein
+     * zweiter Schritt kommt, müsste man wissen.
+     */
+    const id = maske.id ?? (typeof r.body.id === 'string' ? r.body.id : null)
+    const gleichZurListe = maske.teilnahme !== 'alle' && maske.warAlle && !!id
     setMaske(null); setRueckfrage('')
     await laden(zeitraum)
+    if (gleichZurListe) setListe(id)
   }
   const ausfall = async (t: Zeile, faelltAus: boolean) => {
     const r = await anfrage(`/api/kita/termine/${t.id}`, 'PATCH', { ausfall: t.tag, faelltAus })
@@ -271,6 +294,12 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
                 onClick={() => bearbeiten(z)}>
                 Bearbeiten
               </button>
+              {z.teilnahme !== 'alle' && (
+                <button type="button" className={`${knopf} text-violet-700`} data-kita="termin-teilnehmerliste"
+                  onClick={() => setListe(z.id)}>
+                  Teilnehmerliste
+                </button>
+              )}
               {z.wiederholung !== 'keine' && (
                 <button type="button" className={`${knopf} text-gray-600`} data-kita="termin-ausfall"
                   onClick={() => void ausfall(z, !z.faelltAus)}>
@@ -386,6 +415,32 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
                 )}
             </fieldset>
 
+            {/*
+              §353 Wen der Termin betrifft. Ein eigenes Feld und kein Haken an den Gruppen: Die Gruppen sagen, für
+              wen der Termin GEDACHT ist; mit der Liste sagt die Leitung, wer TEILNIMMT. Die Liste selbst wird nicht
+              hier angekreuzt — sie ist eine Angabe über Kinder und hat ihre eigene Tür.
+            */}
+            <div>
+              <Select id="termin-teilnahme" label="Wer teilnimmt" value={maske.teilnahme}
+                onChange={e => feld('teilnahme', e.target.value)}>
+                {TEILNAHMEN.map(a => <option key={a} value={a}>{TEILNAHME_TEXT[a]}</option>)}
+              </Select>
+              {maske.teilnahme !== 'alle' && (
+                <p className="text-xs text-gray-500 mt-1.5" data-kita="termin-teilnahme-hinweis">
+                  Welche Kinder teilnehmen, kreuzen Sie nach dem Speichern in der Teilnehmerliste an. Eltern sehen
+                  den Termin nur, wenn ihr Kind daraufsteht — und die Gruppe sieht an dem Tag, wen sie hinschickt.
+                </p>
+              )}
+              {maske.teilnahme === 'alle' && maske.aufListe > 0 && (
+                <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-1.5"
+                  role="alert" data-kita="termin-liste-geht">
+                  Beim Speichern wird die Teilnehmerliste gelöscht
+                  ({maske.aufListe === 1 ? '1 Kind steht' : `${maske.aufListe} Kinder stehen`} darauf) — der Termin
+                  betrifft dann wieder alle, für die er gilt.
+                </p>
+              )}
+            </div>
+
             <label className="flex items-start gap-2 text-sm text-gray-800">
               <input
                 type="checkbox" id="termin-fuer-eltern"
@@ -424,10 +479,17 @@ export function KitaTermine({ kompakt = false }: { kompakt?: boolean }) {
         open={!!loeschen} onClose={() => setLoeschen(null)} onConfirm={() => void entfernen()}
         title="Termin löschen?"
         message={loeschen
-          ? loeschen.wiederholung !== 'keine'
+          ? (loeschen.wiederholung !== 'keine'
             ? `„${loeschen.titel}" ist eine Serie — gelöscht werden ALLE ihre Tage, auch die vergangenen. Soll nur ein Tag ausfallen, geht das in der Liste.`
-            : `„${loeschen.titel}" verschwindet aus der Liste — auch bei den Eltern.`
+            : `„${loeschen.titel}" verschwindet aus der Liste — auch bei den Eltern.`)
+            // §353 Mit dem Termin geht seine Liste — das soll vor dem Ja gelesen sein.
+            + ((loeschen.teilnehmer ?? 0) > 0 ? ' Mit dem Termin wird auch seine Teilnehmerliste gelöscht.' : '')
           : ''}
+      />
+
+      <Teilnehmerliste
+        terminId={liste} onSchliessen={() => setListe(null)}
+        onGespeichert={() => { setListe(null); void laden(zeitraum) }}
       />
     </div>
   )

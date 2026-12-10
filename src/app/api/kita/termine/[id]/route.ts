@@ -6,6 +6,7 @@ import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { istTag } from '@/lib/kita/auswertung'
 import { istSerientag, letzterTagVon } from '@/lib/kita/termine'
 import { terminAnnehmen } from '@/lib/kita/terminedaten'
+import { abstimmungenSperren } from '@/lib/kita/abstimmungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,6 +44,17 @@ async function terminHolen(k: KitaSitzung, id: string) {
  * Nur ein Tag, an dem die Serie wirklich stattfindet. Er bleibt in der Liste
  * stehen, mit dem Wort dazu — die Eltern sollen lesen, DASS die AG ausfällt,
  * statt sie in der Liste zu vermissen.
+ *
+ * §353 WEN DER TERMIN BETRIFFT (`teilnahme`)
+ * Fehlt die Angabe in der Anfrage, bleibt sie, wie sie am Termin steht. Eine
+ * Maske, die das Feld noch nicht kennt (ein Fenster, das seit gestern offen
+ * ist), machte sonst aus der AG beim nächsten Speichern einen Termin für
+ * alle — und nähme ihre Liste mit.
+ * Wird aus einem Termin mit Liste AUSDRÜCKLICH einer für alle, geht die
+ * Liste mit: in derselben Transaktion, unter der Sperre, unter der sie auch
+ * geschrieben wird (`teilnahmeSetzen`). Bliebe sie liegen, stünden die
+ * Kinder auf der Liste eines Termins, der keine mehr führt — in ihrer
+ * Auskunft, ohne dass jemand sie je wieder sähe.
  */
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const k = await requireKita(req, KITA_LEITUNG)
@@ -71,22 +83,38 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const { tag: heute } = jetztImBetrieb()
-  const a = await terminAnnehmen({ customerId: k.customerId, locationId: termin.locationId, roh: b, heute })
+  const ohneAngabe = b.teilnahme === undefined || b.teilnahme === null || b.teilnahme === ''
+  const roh = ohneAngabe ? { ...b, teilnahme: termin.teilnahme } : b
+  const a = await terminAnnehmen({ customerId: k.customerId, locationId: termin.locationId, roh, heute })
   if (!a.ok) return fehler(a.text, a.status, a.mehr)
 
   // Ausfälle, die nach der Änderung auf keinen Tag der Serie mehr fallen, gehen mit — sie hingen an nichts mehr.
   const regel = { ...a.wert, ausfaelle: [] as string[] }
   const ausfaelle = termin.ausfaelle.filter(t => istSerientag(regel, t))
-  await prisma.kitaTermin.update({
-    where: { id },
-    data: { ...a.wert, ausfaelle, letzterTag: letzterTagVon(a.wert), geaendertVon: k.session.userId },
+  const erg = await prisma.$transaction(async db => {
+    await abstimmungenSperren(db, k.customerId)
+    // Unter der Sperre noch einmal: Der Termin kann inzwischen gelöscht sein.
+    if (!await db.kitaTermin.findFirst({ where: { id, customerId: k.customerId }, select: { id: true } })) return null
+    const listeGeloescht = a.wert.teilnahme === 'alle'
+      ? (await db.kindTerminTeilnahme.deleteMany({ where: { terminId: id } })).count
+      : 0
+    await db.kitaTermin.update({
+      where: { id },
+      data: { ...a.wert, ausfaelle, letzterTag: letzterTagVon(a.wert), geaendertVon: k.session.userId },
+    })
+    return { listeGeloescht }
   })
+  if (!erg) return fehler('Termin nicht gefunden', 404)
   await logAudit({
     userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
     action: 'update', entityType: 'KitaTermin', entityId: id,
-    customerId: k.customerId, details: { datum: a.wert.datum, wiederholung: a.wert.wiederholung },
+    customerId: k.customerId,
+    details: {
+      datum: a.wert.datum, wiederholung: a.wert.wiederholung, teilnahme: a.wert.teilnahme,
+      ...(erg.listeGeloescht > 0 ? { listeGeloescht: erg.listeGeloescht } : {}),
+    },
   })
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, listeGeloescht: erg.listeGeloescht })
 }
 
 /**
@@ -96,18 +124,31 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
  * jemand aufbewahren müsste. Wer den Eltern sagen will, dass etwas NICHT
  * stattfindet, lässt den Tag einer Serie ausfallen oder schreibt es in den
  * Titel.
+ *
+ * §353 MIT SEINER LISTE. Erst die Zeilen der Kinder, dann der Termin, unter
+ * der Sperre: Eine Liste, die in diesem Augenblick gespeichert wird, wartet —
+ * und findet danach keinen Termin mehr vor, statt ohne ihn liegen zu bleiben.
  */
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const k = await requireKita(req, KITA_LEITUNG)
   if (k instanceof NextResponse) return k
   const { id } = params
-  const termin = await terminHolen(k, id)
-  if (!termin) return fehler('Termin nicht gefunden', 404)
-  await prisma.kitaTermin.delete({ where: { id } })
+  const erg = await prisma.$transaction(async db => {
+    await abstimmungenSperren(db, k.customerId)
+    const termin = await db.kitaTermin.findFirst({
+      where: { id, customerId: k.customerId, locationId: { in: k.standortIds } },
+      select: { locationId: true, datum: true },
+    })
+    if (!termin) return null
+    const teilnahmen = (await db.kindTerminTeilnahme.deleteMany({ where: { terminId: id } })).count
+    await db.kitaTermin.delete({ where: { id } })
+    return { ...termin, teilnahmen }
+  })
+  if (!erg) return fehler('Termin nicht gefunden', 404)
   await logAudit({
     userId: k.session.userId, userEmail: k.session.email, userRole: k.session.role,
     action: 'delete', entityType: 'KitaTermin', entityId: id,
-    customerId: k.customerId, details: { locationId: termin.locationId, datum: termin.datum },
+    customerId: k.customerId, details: { locationId: erg.locationId, datum: erg.datum, teilnahmen: erg.teilnahmen },
   })
-  return NextResponse.json({ ok: true })
+  return NextResponse.json({ ok: true, teilnahmen: erg.teilnahmen })
 }

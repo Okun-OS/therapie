@@ -322,7 +322,10 @@ check('… an jeder Zeile steht, für welches Kind',
   kinderVon(r, tHaus) === '["Anna","Emil"]' && kinderVon(r, tG1) === '["Anna","Emil"]' && kinderVon(r, tBeide) === '["Anna","Emil"]')
 check('… nach dem Ende von Emils Betreuung nur noch für Anna — bei der Schließzeit und beim Basteln',
   kinderVon(r, SZ1) === '["Anna"]' && kinderVon(r, tSpaet) === '["Anna"]')
-const ELTERNFELDER = ['art', 'beschreibung', 'bis', 'bisTag', 'faelltAus', 'ganzesHaus', 'id', 'kinder', 'ort', 'quelle', 'tag', 'titel', 'von', 'wiederholung']
+// §353 `teilnahme` ist dazugekommen („alle" oder „auswahl"): Daran entscheidet die Seite der Eltern, ob an der Zeile
+// „für Mia" steht oder „Mia nimmt teil". Die ZAHL der Teilnehmer steht bewusst nicht in dieser Liste — sie gehört
+// der Leitung und dem Team (`an-kita-teilnahme.mjs`).
+const ELTERNFELDER = ['art', 'beschreibung', 'bis', 'bisTag', 'faelltAus', 'ganzesHaus', 'id', 'kinder', 'ort', 'quelle', 'tag', 'teilnahme', 'titel', 'von', 'wiederholung']
 check('Was Eltern bekommen, trägt keine Gruppe, kein Haus, kein „für Eltern" — genau diese Felder',
   r.body.termine.every(t => JSON.stringify(Object.keys(t).sort()) === JSON.stringify(ELTERNFELDER)),
   JSON.stringify(Object.keys(r.body.termine[0] ?? {}).sort()))

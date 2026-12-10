@@ -2,7 +2,7 @@ import { prisma } from '../prisma'
 import { gruppeAm } from './tagesliste'
 import { nachnameImText } from './gruppenbuch'
 import {
-  vorkommen, giltFuerGruppe, terminVergleich, terminPruefen, type Terminzeile, type Termineingabe,
+  vorkommen, terminBetrifftKind, terminVergleich, terminPruefen, type Terminzeile, type Termineingabe,
 } from './termine'
 import type { ElternSitzung } from './elternzugang'
 
@@ -57,6 +57,8 @@ export async function termineLesen(f: Terminfrage): Promise<Terminzeile[]> {
   const einheiten = unitIds.length
     ? await prisma.planningUnit.findMany({ where: { id: { in: unitIds } }, select: { id: true, name: true } })
     : []
+  // §353 Wie viele Kinder auf den Listen stehen — eine Zahl je Termin, kein Kind.
+  const zahlen = await teilnehmerzahlen(f.customerId, termine.filter(t => t.teilnahme !== 'alle').map(t => t.id))
 
   const zeilen: Terminzeile[] = []
   for (const t of termine) {
@@ -77,6 +79,8 @@ export async function termineLesen(f: Terminfrage): Promise<Terminzeile[]> {
           const u = einheiten.find(e => e.id === id)
           return u ? [{ id: u.id, name: u.name }] : []
         }),
+        teilnahme: t.teilnahme,
+        teilnehmer: t.teilnahme === 'alle' ? null : zahlen.get(t.id) ?? 0,
       })
     }
   }
@@ -87,9 +91,21 @@ export async function termineLesen(f: Terminfrage): Promise<Terminzeile[]> {
       tag: s.startDate, bisTag: s.endDate > s.startDate ? s.endDate : null, datum: s.startDate, von: null, bis: null,
       wiederholung: 'keine', serieBis: null, faelltAus: false,
       fuerEltern: true, locationId: s.locationId, ganzesHaus: true, unitIds: [], gruppen: [],
+      teilnahme: 'alle', teilnehmer: null,
     })
   }
   return zeilen.sort(terminVergleich)
+}
+
+/** §353 Wie viele Kinder auf den Listen dieser Termine stehen — eine Zahl je Termin, kein Kind. */
+export async function teilnehmerzahlen(customerId: string, terminIds: string[]): Promise<Map<string, number>> {
+  const zahlen = new Map<string, number>()
+  if (terminIds.length === 0) return zahlen
+  const gruppen = await prisma.kindTerminTeilnahme.groupBy({
+    by: ['terminId'], where: { customerId, terminId: { in: terminIds } }, _count: { _all: true },
+  })
+  for (const g of gruppen) zahlen.set(g.terminId, g._count._all)
+  return zahlen
 }
 
 export interface Elterntermin {
@@ -106,6 +122,12 @@ export interface Elterntermin {
   wiederholung: string
   faelltAus: boolean
   ganzesHaus: boolean
+  /**
+   * §353 `auswahl`: Der Termin führt eine Liste, und `kinder` sind die
+   * eigenen Kinder, die DARAUF stehen — die Seite sagt dann „nimmt teil"
+   * statt „für". Wie viele andere daraufstehen, geht nicht mit.
+   */
+  teilnahme: string
   /** Die Vornamen der EIGENEN Kinder, die der Termin betrifft. */
   kinder: string[]
 }
@@ -123,10 +145,16 @@ export interface Elterntermin {
  *
  * WAS NICHT MITGEHT: die Namen der Gruppen (die eigene steht ohnehin bei
  * „Meine Kinder") und alles, was nur das Team lesen soll.
+ *
+ * §353 EIN TERMIN MIT LISTE betrifft nur die eigenen Kinder, die auf ihr
+ * stehen (`terminBetrifftKind`). Die AG, an der das eigene Kind nicht
+ * teilnimmt, verlässt den Server nicht — auch nicht, wenn sie für seine
+ * Gruppe gedacht ist. Gefragt wird nach den Zeilen der EIGENEN Kinder; die
+ * Liste eines Termins liest diese Funktion nie.
  */
 export async function elterntermine(e: ElternSitzung, von: string, bis: string): Promise<Elterntermin[]> {
   const ids = e.kinder.map(k => k.kindId)
-  const [kinder, zugehoerig] = await Promise.all([
+  const [kinder, zugehoerig, listen] = await Promise.all([
     prisma.kind.findMany({
       where: { id: { in: ids }, customerId: e.customerId },
       select: { id: true, vorname: true, locationId: true, betreuungVon: true, betreuungBis: true },
@@ -134,6 +162,9 @@ export async function elterntermine(e: ElternSitzung, von: string, bis: string):
     }),
     prisma.kindGruppe.findMany({
       where: { kindId: { in: ids } }, select: { kindId: true, unitId: true, von: true, bis: true },
+    }),
+    prisma.kindTerminTeilnahme.findMany({
+      where: { customerId: e.customerId, kindId: { in: ids } }, select: { kindId: true, terminId: true },
     }),
   ])
   const zeilen = await termineLesen({
@@ -143,19 +174,17 @@ export async function elterntermine(e: ElternSitzung, von: string, bis: string):
 
   const ergebnis: Elterntermin[] = []
   for (const z of zeilen) {
-    const letzter = z.bisTag ?? z.tag
-    const betroffen = kinder.filter(k => {
-      if (k.locationId !== z.locationId) return false
-      // Betreut an wenigstens einem Tag des Termins.
-      if (k.betreuungVon > letzter || (k.betreuungBis !== null && k.betreuungBis < z.tag)) return false
-      if (z.ganzesHaus) return true
-      return giltFuerGruppe(z.unitIds, gruppeAm(zugehoerig.filter(g => g.kindId === k.id), z.tag))
-    })
+    const betroffen = kinder.filter(k => terminBetrifftKind(
+      z, k, gruppeAm(zugehoerig.filter(g => g.kindId === k.id), z.tag),
+      listen.some(l => l.kindId === k.id && l.terminId === z.id),
+    ))
     if (betroffen.length === 0) continue
     ergebnis.push({
       id: z.id, quelle: z.quelle, art: z.art, titel: z.titel, beschreibung: z.beschreibung, ort: z.ort,
       tag: z.tag, bisTag: z.bisTag, von: z.von, bis: z.bis, wiederholung: z.wiederholung,
-      faelltAus: z.faelltAus, ganzesHaus: z.ganzesHaus, kinder: betroffen.map(k => k.vorname),
+      faelltAus: z.faelltAus, ganzesHaus: z.ganzesHaus,
+      teilnahme: z.teilnahme === 'alle' ? 'alle' : 'auswahl',
+      kinder: betroffen.map(k => k.vorname),
     })
   }
   return ergebnis

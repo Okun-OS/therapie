@@ -38,6 +38,25 @@ export const WIEDERHOLUNG_TEXT: Record<Wiederholung, string> = {
   monatlich: 'jeden Monat', jaehrlich: 'jedes Jahr',
 }
 
+/**
+ * §353 Wen ein Termin betrifft.
+ *
+ *   alle     jedes Kind, für das er gilt — das ganze Haus oder die Gruppen
+ *   auswahl  nur die Kinder auf seiner Liste (die AG)
+ *
+ * AUSDRÜCKLICH, nicht aus „die Liste ist leer" geschlossen: Sonst gälte eine
+ * AG, von deren Liste das letzte Kind genommen wird, plötzlich dem ganzen
+ * Haus — und stünde bei allen Eltern (dieselbe Überlegung wie bei
+ * `ganzesHaus`, das auch nicht aus „keine Gruppen mehr da" folgt).
+ */
+export const TEILNAHMEN = ['alle', 'auswahl'] as const
+export type Teilnahmeart = typeof TEILNAHMEN[number]
+
+export const TEILNAHME_TEXT: Record<Teilnahmeart, string> = {
+  alle: 'Alle, für die der Termin gilt',
+  auswahl: 'Nur ausgewählte Kinder (zum Beispiel eine AG)',
+}
+
 export const TERMIN = {
   titel: { von: 3, bis: 120 },
   beschreibung: { bis: 2000 },
@@ -170,6 +189,8 @@ export interface Termineingabe {
   wiederholung: Wiederholung
   serieBis: string | null
   fuerEltern: boolean
+  /** §353 `auswahl`: Der Termin betrifft nur die Kinder auf seiner Liste. */
+  teilnahme: Teilnahmeart
   /** Leer heißt: das ganze Haus. Ob es die Gruppen gibt, prüft die Schnittstelle. */
   unitIds: string[]
 }
@@ -257,10 +278,21 @@ export function terminPruefen(
   }
   const unitIds = Array.from(new Set((roh.unitIds as string[] | null | undefined) ?? []))
 
+  /*
+   * §353 Fehlt die Angabe, gilt „alle" — das ist ein NEUER Termin ohne Liste.
+   * Beim ÄNDERN setzt die Schnittstelle vorher ein, was am Termin steht
+   * (`termine/[id]`): Sonst machte eine Maske, die das Feld noch nicht
+   * kennt, aus der AG einen Termin für alle und löschte ihre Liste.
+   */
+  const teilnahme = leer(roh.teilnahme) ? 'alle' : roh.teilnahme
+  if (!TEILNAHMEN.includes(teilnahme as Teilnahmeart)) {
+    return nein('Wen der Termin betrifft: alle oder ausgewählte Kinder — etwas anderes gibt es nicht.')
+  }
+
   const wert: Termineingabe = {
     art: art as Terminart, titel, beschreibung, ort, datum, bisDatum, von, bis,
     wiederholung: wiederholung as Wiederholung, serieBis,
-    fuerEltern: roh.fuerEltern !== false, unitIds,
+    fuerEltern: roh.fuerEltern !== false, teilnahme: teilnahme as Teilnahmeart, unitIds,
   }
   /*
    * Was der tägliche Lauf heute Nacht schon wieder löschen würde, wird gar
@@ -330,6 +362,146 @@ export interface Terminzeile {
   unitIds: string[]
   /** Die Gruppen, die es noch gibt, mit Namen. */
   gruppen: { id: string; name: string }[]
+  /** §353 `auswahl`: nur die Kinder auf der Liste. */
+  teilnahme: string
+  /**
+   * §353 Wie viele Kinder auf der Liste stehen — `null`, wenn der Termin
+   * keine führt. Eine ZAHL, kein Name: Die Liste der Termine lesen auch
+   * Fachkräfte außerhalb ihres Dienstes; wer teilnimmt, steht in der
+   * Tagesliste der Gruppe und bei der Leitung.
+   */
+  teilnehmer: number | null
+}
+
+/**
+ * §353 Betrifft dieses Vorkommen eines Termins dieses Kind? Die EINE Stelle,
+ * die das für die Eltern entscheidet.
+ *
+ * Das Haus und die Betreuung gelten immer: Ein Termin nach dem letzten Tag
+ * der Betreuung betrifft das Kind nicht mehr, auch wenn es noch auf einer
+ * Liste steht.
+ *
+ * MIT LISTE ZÄHLT DIE LISTE — und nur sie. Die Gruppen des Termins sagen
+ * dann, für wen er GEDACHT ist; ob das Kind teilnimmt, sagt die Liste. Eine
+ * AG „für die Bären und die Füchse" betrifft nicht jedes Bärenkind, und das
+ * Vorschulkind aus der dritten Gruppe, das die Leitung dazugenommen hat,
+ * betrifft sie doch.
+ *
+ * Alles, was nicht „alle" heißt, gilt als Liste: Stünde je ein Wort am
+ * Termin, das es nicht gibt, sähen ihn nur die Kinder auf der Liste — nicht
+ * das ganze Haus.
+ */
+export function terminBetrifftKind(
+  z: { locationId: string; tag: string; bisTag: string | null; ganzesHaus: boolean; unitIds: string[]; teilnahme: string },
+  kind: { locationId: string; betreuungVon: string; betreuungBis: string | null },
+  /** Die Gruppe des Kindes AM TAG DES TERMINS, nicht die von heute. */
+  gruppeAmTag: string | null,
+  aufDerListe: boolean,
+): boolean {
+  if (kind.locationId !== z.locationId) return false
+  // Betreut an wenigstens einem Tag des Termins.
+  const letzter = z.bisTag ?? z.tag
+  if (kind.betreuungVon > letzter || (kind.betreuungBis !== null && kind.betreuungBis < z.tag)) return false
+  if (z.teilnahme !== 'alle') return aufDerListe
+  if (z.ganzesHaus) return true
+  return giltFuerGruppe(z.unitIds, gruppeAmTag)
+}
+
+/**
+ * §353 Kann dieses Kind auf die Liste dieses Termins?
+ *
+ * Ein Kind des Hauses, das an wenigstens einem Tag betreut wird, an dem der
+ * Termin noch stattfindet — von heute an gerechnet, wenn er schon läuft. Wer
+ * im Juli gegangen ist, kommt im September nicht mehr auf die Liste einer AG,
+ * die seit dem Frühjahr läuft; der tägliche Lauf nähme die Zeile in der
+ * nächsten Nacht ohnehin wieder weg (`kitaAufraeumen`).
+ *
+ * Bei einem Termin, der schon vorbei ist: wer damals schon betreut wurde und
+ * es heute noch wird. Die Liste des Ausflugs von letzter Woche lässt sich so
+ * noch berichtigen — aber ein Kind, das erst danach gekommen ist, war nicht
+ * dabei.
+ */
+export function kannTeilnehmen(
+  t: { locationId: string; datum: string; letzterTag: string },
+  kind: { locationId: string; betreuungVon: string; betreuungBis: string | null },
+  heute: string,
+): boolean {
+  if (kind.locationId !== t.locationId) return false
+  const ab = t.datum > heute ? t.datum : heute
+  return kind.betreuungVon <= t.letzterTag && (kind.betreuungBis === null || kind.betreuungBis >= ab)
+}
+
+/**
+ * §353 Was sich an einer Liste ändert, wenn die neue sie ersetzt.
+ *
+ * Die Maske schickt die ganze Liste. Geschrieben wird nur der Unterschied:
+ * Wer schon daraufstand, behält seine Zeile — und damit den Tag, an dem er
+ * eingetragen wurde. Der steht in der Auskunft.
+ */
+export function teilnahmeAenderung(bisher: string[], neu: string[]): { dazu: string[]; weg: string[] } {
+  const alt = new Set(bisher)
+  const soll = new Set(neu)
+  return {
+    dazu: Array.from(soll).filter(id => !alt.has(id)),
+    weg: Array.from(alt).filter(id => !soll.has(id)),
+  }
+}
+
+/** §353 Findet der Termin an diesem Tag statt — also nicht nur „steht im Kalender", sondern: fällt nicht aus? */
+export function findetStattAm(t: Terminregel, tag: string): boolean {
+  return vorkommen(t, tag, tag).some(v => !v.faelltAus)
+}
+
+/** §353 Ein Termin mit Liste, wie er HEUTE an einem Kind steht — in der Tagesliste der Gruppe. */
+export interface Tagestermin {
+  id: string
+  art: string
+  titel: string
+  ort: string | null
+  /** Der Tag dieses Vorkommens und, bei einem mehrtägigen Termin, sein letzter. */
+  tag: string
+  bisTag: string | null
+  von: string | null
+  bis: string | null
+}
+
+export interface Tagesteilnahme extends Tagestermin {
+  /** Die Kinder dieser Gruppe, die hingehen — in der Reihenfolge der Liste. */
+  kinder: { id: string; vorname: string; nachname: string }[]
+  /** Wie viele auf der Liste stehen, heute aber abgemeldet oder schon gegangen sind. */
+  nichtDa: number
+}
+
+/**
+ * §353 „Wer geht heute wohin": die Termine mit Liste, die heute anstehen, je
+ * mit den Kindern DIESER Gruppe.
+ *
+ * WER ABGEMELDET ODER SCHON GEGANGEN IST, STEHT NICHT BEI DEN NAMEN. Die
+ * Zeile sagt der Gruppe, wen sie um zwei in die Turnhalle schickt — ein Kind,
+ * das heute krank ist, schickt sie nicht. Verschwiegen wird es aber auch
+ * nicht: Die Zahl steht dabei, damit niemand ein Kind sucht, das fehlt, oder
+ * meint, die Liste sei unvollständig.
+ *
+ * Ein Kind, das erwartet wird und noch nicht da ist, steht dabei: Es kann
+ * noch kommen.
+ */
+export function tagesteilnahmen(
+  kinder: { id: string; vorname: string; nachname: string; stand: string; termine?: Tagestermin[] }[],
+): Tagesteilnahme[] {
+  const liste: Tagesteilnahme[] = []
+  for (const kind of kinder) {
+    for (const t of kind.termine ?? []) {
+      let zeile = liste.find(x => x.id === t.id)
+      if (!zeile) {
+        zeile = { ...t, kinder: [], nichtDa: 0 }
+        liste.push(zeile)
+      }
+      if (kind.stand === 'abgemeldet' || kind.stand === 'gegangen') zeile.nichtDa++
+      else zeile.kinder.push({ id: kind.id, vorname: kind.vorname, nachname: kind.nachname })
+    }
+  }
+  return liste.sort((a, b) => (a.von ?? '').localeCompare(b.von ?? '') || a.titel.localeCompare(b.titel, 'de')
+    || a.id.localeCompare(b.id))
 }
 
 /** Die Reihenfolge der Liste: nach Tag, darin Ganztägiges zuerst, dann nach Beginn, dann nach Titel. */

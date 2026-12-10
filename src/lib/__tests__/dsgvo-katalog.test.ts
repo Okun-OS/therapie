@@ -160,7 +160,9 @@ describe('Vollständigkeit des Katalogs', () => {
       // wurde rot, bevor es im Katalog stand.
       // §351 `KindHeimweg`: was je Wochentag fest vereinbart ist. Auch hier
       // war diese Prüfung rot, solange das Modell nur im Schema stand.
-      'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung',
+      // §353 `KindTerminTeilnahme`: wer auf der Liste eines Termins steht —
+      // ebenso rot, bis es im Katalog der Kinder stand.
+      'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung', 'KindTerminTeilnahme',
     ])
   })
 

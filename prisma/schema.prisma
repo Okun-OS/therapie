@@ -3583,6 +3583,12 @@ model KitaTermin {
   ausfaelle    String[] @default([])
   /// Auch die Eltern sehen ihn — sonst nur das Team.
   fuerEltern   Boolean  @default(true)
+  /// §353 alle | auswahl. "alle": Der Termin betrifft jedes Kind, fuer das er
+  /// gilt (Haus oder Gruppen). "auswahl": nur die Kinder auf seiner Liste
+  /// (`KindTerminTeilnahme`) — die AG. Ausdruecklich und nicht aus "die Liste
+  /// ist leer" geschlossen: Sonst gaelte eine AG, von deren Liste das letzte
+  /// Kind genommen wird, ploetzlich allen.
+  teilnahme    String   @default("alle")
   /// Der letzte Tag, an dem der Termin stattfindet. Gerechnet beim Speichern;
   /// daran haengt, wann er geloescht wird (`kita/loeschkonzept.ts`).
   letzterTag   String
@@ -3594,6 +3600,34 @@ model KitaTermin {
 
   @@index([customerId, letzterTag])
   @@index([locationId, datum])
+}
+
+/// §353 Ein Kind nimmt an einem Termin teil — die Liste der Schach-AG, die
+/// Vorschulkinder beim Ausflug zur Feuerwehr.
+///
+/// Der TERMIN gehoert dem Haus und sagt nichts ueber ein einzelnes Kind
+/// (§346); WER teilnimmt, ist eine Angabe ueber das Kind und steht deshalb
+/// hier, in einer eigenen Tabelle, mit Loeschfrist und Auskunft je Kind.
+///
+/// Eine Zeile je Kind und Termin. Bei einer Serie gilt sie fuer alle ihre
+/// Tage — wer nur an einem Dienstag fehlt, ist an dem Tag abgemeldet, nicht
+/// von der Liste genommen.
+///
+/// Ohne Fremdschluessel, wie die anderen Tabellen am Kind: Was mit dem Kind,
+/// mit dem Termin und mit dem Traeger geht, loescht das Loeschkonzept
+/// ausdruecklich (`kita/loeschkonzept.ts`).
+model KindTerminTeilnahme {
+  id             String   @id @default(cuid())
+  customerId     String
+  kindId         String
+  terminId       String
+  /// Das Konto der Leitung, das das Kind auf die Liste gesetzt hat.
+  eingetragenVon String
+  createdAt      DateTime @default(now())
+
+  @@unique([terminId, kindId])
+  @@index([customerId])
+  @@index([kindId])
 }
 
 /// §348 Eine Abstimmung der Einrichtung: „Wer kommt zum Sommerfest?", „Welcher

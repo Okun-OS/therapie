@@ -7,6 +7,8 @@ import {
 } from './tagesliste'
 import type { Heimwegart } from './heimweg'
 import { geburtstagAm, geburtstageAb, type Geburtstagszeile } from './geburtstag'
+import { teilnahmenAm } from './teilnahmedaten'
+import type { Tagestermin } from './termine'
 import {
   faelligAb, istNichtErschienen, type NichtErschienenRegel,
 } from './nichterschienen'
@@ -136,6 +138,13 @@ export interface Listenkind {
    */
   heimweg: { um: string; art: Heimwegart; hinweis: string | null } | null
   /**
+   * §353 Woran das Kind HEUTE teilnimmt: die Termine mit Liste, auf der es
+   * steht und die heute stattfinden (die Schach-AG um 14 Uhr). Leer, wenn
+   * nichts ansteht. Nur der heutige Tag, und nur dieses Kind — die ganze
+   * Liste eines Termins führt die Leitung.
+   */
+  termine: Tagestermin[]
+  /**
    * §351 Hat das Kind heute Geburtstag? Nur DASS, und wie alt es wird. Das
    * Geburtsdatum selbst bleibt in der Akte: Die Gruppe braucht den Tag, nicht
    * das Jahr auf einem Bildschirm an der Tür.
@@ -227,6 +236,10 @@ export async function tageslisteLaden(
   for (const kt of kontakte) {
     namen.set(kt.id, kitaEntschluesseln(kt.nameVerschluesselt) ?? '—')
   }
+  // §353 Wer von diesen Kindern heute an einem Termin mit Liste teilnimmt.
+  const termineHeute = kinder.length
+    ? await teilnahmenAm(kinder[0].customerId, kinder, tag)
+    : new Map<string, Tagestermin[]>()
 
   const zahlen = {
     gesamt: 0, da: 0, gemeldet: 0, gegangen: 0, abgemeldet: 0, erwartet: 0, nichtErschienen: 0,
@@ -304,6 +317,7 @@ export async function tageslisteLaden(
         um: weg.um, art: weg.art === 'allein' ? 'allein' : 'abholung',
         hinweis: kitaEntschluesseln(weg.hinweisVerschluesselt),
       } : null,
+      termine: termineHeute.get(kind.id) ?? [],
       geburtstag: geburtstagAm(kind.geburtsdatum, tag),
     }
   })

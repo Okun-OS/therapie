@@ -263,6 +263,30 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'aufzubewahren, gibt es nicht — die Frist ist gesetzt, nicht aus einem Gesetz hergeleitet.',
   },
   {
+    id: 'teilnahmen',
+    bezeichnung: 'Teilnahme an Terminen',
+    beschreibung: 'Dass Ihr Kind auf der Liste eines Termins der Einrichtung steht — einer AG zum Beispiel oder '
+      + 'eines Ausflugs für einen Teil der Kinder — und seit wann.',
+    /*
+     * §353 Der TERMIN selbst (`KitaTermin`) gehört dem Haus und steht in
+     * keiner Auskunft; WER teilnimmt, ist ein Datum des Kindes und steht
+     * hier. Die Zeile geht auf fünf Wegen: Die Leitung nimmt das Kind von
+     * der Liste; sie macht aus dem Termin einen für alle; der Termin geht
+     * (von der Leitung gelöscht oder nach seiner Frist vom täglichen Lauf);
+     * die Betreuung endet; der Träger geht.
+     */
+    modelle: ['KindTerminTeilnahme'],
+    behandlung: 'loeschen',
+    wann: 'Mit dem Ende der Betreuung — und vorher, sobald die Einrichtung Ihr Kind von der Liste nimmt oder '
+      + `den Termin löscht. Spätestens ${TERMIN.aufbewahrungTage} Tage nach dem letzten Tag des Termins, zusammen mit ihm.`,
+    begruendung:
+      'Die Liste sagt der Gruppe, welches Kind sie wohin schickt, und den Eltern, dass ihr Kind teilnimmt. '
+      + 'Nach dem letzten Tag der Betreuung schickt die Gruppe niemanden mehr — der Zweck entfällt am selben '
+      + 'Tag, wie beim festen Heimweg. Solange der Termin steht, steht auch seine Liste, damit sich noch '
+      + 'nachsehen lässt, wer dabei war; eine Pflicht, sie aufzubewahren, gibt es nicht — die Frist ist die '
+      + 'des Termins und gesetzt, nicht aus einem Gesetz hergeleitet.',
+  },
+  {
     id: 'elternzugang',
     bezeichnung: 'Eltern-Zugänge',
     beschreibung: 'Ihr eigener Zugang zur App: Name, E-Mail-Adresse und das Kennwort '
@@ -356,6 +380,8 @@ export interface Aufraeumbericht {
   meldungenGeloescht: number
   /** §346 Termine, deren letzter Tag länger als die Frist zurückliegt. */
   termineGeloescht: number
+  /** §353 Zeilen auf den Listen von Terminen: von Kindern, deren Betreuung geendet hat, und von Terminen, die gehen. */
+  teilnahmenGeloescht: number
   /** §348 Abstimmungen, deren letzter Tag länger als die Frist zurückliegt — und die Antworten, die mit ihnen gingen. */
   abstimmungenGeloescht: number
   abstimmungsantwortenGeloescht: number
@@ -429,7 +455,7 @@ export async function kitaAufraeumen(
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
       aktenwerteGeloescht: 0, heimwegeGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
-      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0,
+      elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0,
     }
 
@@ -561,6 +587,10 @@ export async function kitaAufraeumen(
       bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({
         where: { kindId: { in: beendetIds } },
       })).count
+      // §353 Und die Listen der Termine: Wer nicht mehr betreut wird, nimmt an keiner AG mehr teil.
+      bericht.teilnahmenGeloescht = (await db.kindTerminTeilnahme.deleteMany({
+        where: { kindId: { in: beendetIds } },
+      })).count
 
       const mitNachlauf = beendet
         .filter(k => (k.betreuungBis ?? '') < nachlaufGrenze).map(k => k.id)
@@ -595,6 +625,8 @@ export async function kitaAufraeumen(
         await db.kindMeldung.deleteMany({ where: { kindId: kind.id } })
         // §348 Was für das Kind auf Abstimmungen geantwortet wurde, geht spätestens mit ihm.
         await db.kindAbstimmungsantwort.deleteMany({ where: { kindId: kind.id } })
+        // §353 Auf einer Liste steht es hier schon nicht mehr (oben, mit dem Ende der Betreuung) — die Zeile hier hält es auch dann, wenn dort je etwas liegen bliebe.
+        await db.kindTerminTeilnahme.deleteMany({ where: { kindId: kind.id } })
         await db.kind.delete({ where: { id: kind.id } })
         bericht.kinderGeloescht++
       }
@@ -618,9 +650,22 @@ export async function kitaAufraeumen(
      * Dieselbe Grenze wie beim Anlegen (`terminPruefen`) — was die
      * Schnittstelle annimmt, löscht dieser Lauf nicht in derselben Nacht.
      */
-    bericht.termineGeloescht = (await db.kitaTermin.deleteMany({
-      where: { customerId, letzterTag: { lt: terminGrenze } },
-    })).count
+    const alteTermine = (await db.kitaTermin.findMany({
+      where: { customerId, letzterTag: { lt: terminGrenze } }, select: { id: true },
+    })).map(t => t.id)
+    if (alteTermine.length > 0) {
+      /*
+       * §353 Erst die Listen, dann die Termine: An der Zeile hängt das Kind.
+       * Bliebe sie liegen, stünde in seiner Auskunft „Termin entfernt" — und
+       * kein Lauf fände sie je wieder, solange das Kind betreut wird.
+       */
+      bericht.teilnahmenGeloescht += (await db.kindTerminTeilnahme.deleteMany({
+        where: { customerId, terminId: { in: alteTermine } },
+      })).count
+      bericht.termineGeloescht = (await db.kitaTermin.deleteMany({
+        where: { customerId, id: { in: alteTermine } },
+      })).count
+    }
 
     /*
      * 7c ── §348 Die Abstimmungen, deren letzter Tag länger als die Frist her
@@ -751,6 +796,7 @@ export async function kindRestlosEntfernen(
     await db.kindAktenwert.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindAbstimmungsantwort.deleteMany({ where: { kindId } })
+    await db.kindTerminTeilnahme.deleteMany({ where: { kindId } })
     await db.kitaZugriff.deleteMany({ where: { kindId } })
     await db.kind.delete({ where: { id: kindId } })
     return { ok: true }
@@ -953,6 +999,31 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
    * angekreuzt ist. Wer geantwortet hat, steht nicht da (wie bei der Meldung
    * „nicht erschienen", §307) — nur, ob es Eltern waren oder die Einrichtung.
    */
+  /*
+   * §353 Auf welchen Listen das Kind steht — mit dem Titel des Termins und
+   * seinen Tagen. Wer es eingetragen hat, steht nicht da (wie überall in der
+   * Auskunft) — nur, wann.
+   */
+  KindTerminTeilnahme: async id => {
+    const zeilen = await prisma.kindTerminTeilnahme.findMany({
+      where: { kindId: id }, orderBy: { createdAt: 'asc' },
+    })
+    if (zeilen.length === 0) return []
+    const termine = await prisma.kitaTermin.findMany({
+      where: { id: { in: zeilen.map(z => z.terminId) } },
+      select: { id: true, titel: true, datum: true, letzterTag: true, wiederholung: true },
+    })
+    return zeilen.map(z => {
+      const t = termine.find(x => x.id === z.terminId)
+      return {
+        termin: t?.titel ?? 'Termin entfernt',
+        ersterTag: t?.datum ?? null,
+        letzterTag: t?.letzterTag ?? null,
+        wiederholung: t?.wiederholung ?? null,
+        eingetragenAm: z.createdAt,
+      }
+    })
+  },
   KindAbstimmungsantwort: async id => {
     const zeilen = await prisma.kindAbstimmungsantwort.findMany({
       where: { kindId: id }, orderBy: { createdAt: 'asc' },
@@ -1149,6 +1220,8 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
       where: { customerId },
     })).count
     // §346 Die Termine der Häuser — Mitteilungen des Trägers, mit den Konten, die sie angelegt haben.
+    // §353 Davor ihre Listen: An denen hängen die Kinder.
+    entfernt.KindTerminTeilnahme = (await db.kindTerminTeilnahme.deleteMany({ where: { customerId } })).count
     entfernt.KitaTermin = (await db.kitaTermin.deleteMany({ where: { customerId } })).count
     // §348 Die Abstimmungen — erst die Antworten (an ihnen hängen die Kinder), dann die Fragen.
     entfernt.KindAbstimmungsantwort = (await db.kindAbstimmungsantwort.deleteMany({ where: { customerId } })).count
@@ -1202,5 +1275,5 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  */
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
-  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort',
+  'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
 ] as const

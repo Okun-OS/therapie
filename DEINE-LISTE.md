@@ -1529,6 +1529,51 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: wer an einem Termin teilnimmt (die AG) — sechs Dinge, die ich gesetzt habe, und eine Frage
+
+Der fünfte Teil von Stufe 7 ist gebaut (§353):
+
+- **Die Leitung** stellt an einem Termin ein: „Wer teilnimmt — alle, für die
+  der Termin gilt" (wie bisher) oder „nur ausgewählte Kinder (zum Beispiel
+  eine AG)". Dann kreuzt sie in der **Teilnehmerliste** an, wer dabei ist —
+  die Kinder des Hauses, nach Gruppen. Nach dem Anlegen geht die Liste von
+  selbst auf.
+- **Die Gruppe** sieht in ihrer Tagesliste, wer heute wohin geht: oben
+  („Schach-AG, 14:00–15:00 Uhr, Turnhalle — Ben, Mia"), an der Zeile des
+  Kindes und auf seinem Blatt. Wer abgemeldet ist, steht nicht bei den Namen;
+  fällt der Tag aus, steht nichts da.
+- **Eltern** sehen die AG nur, wenn ihr Kind daraufsteht — mit „Mia nimmt
+  teil".
+
+Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
+
+- **Auf die Liste kann jedes Kind des Hauses** — auch eines aus einer Gruppe,
+  die am Termin nicht angekreuzt ist. Die Gruppen sagen, für wen der Termin
+  gedacht ist; die Liste sagt, wer teilnimmt.
+- **Die Liste gilt für alle Tage einer Serie.** Wer in der Schach-AG ist, ist
+  es jeden Dienstag; eine Liste „nur für den 12." gibt es nicht.
+- **Die ganze Liste sieht nur die Leitung.** Das Team liest in der Liste der
+  Termine die Zahl („3 Kinder nehmen teil"); Namen stehen nur in der
+  Tagesliste der eigenen Gruppe, am Tag selbst. (Dazu die Frage unten.)
+- **Zurück auf „alle" löscht die Liste** — nach einer Warnung in der Maske,
+  ohne zweite Nachfrage. Mit dem Termin wird auch seine Liste gelöscht.
+- **Eltern melden nicht selbst an.** Wer wissen will, wer in die AG möchte,
+  fragt mit einer Abstimmung und kreuzt danach an — von Hand. Keine
+  Warteliste, keine Höchstzahl.
+- **Gelöscht wird** mit dem Ende der Betreuung des Kindes und mit dem Termin
+  (365 Tage nach seinem letzten Tag, wie die Termine selbst).
+
+**Eine Frage an dich (oder an den ersten Träger):**
+
+1. **Soll die Fachkraft, die eine AG leitet, deren ganze Liste sehen?** Heute
+   nicht — sie sieht die Kinder ihrer eigenen Gruppe, nicht die aus den
+   anderen. Wer in der Turnhalle steht und wissen will, wen er erwartet,
+   braucht die Liste von der Leitung. Dafür müsste am Termin stehen, wer ihn
+   leitet; das ist nicht gebaut.
+
+Nicht gebaut: ob ein Kind in der AG ankam (keine Anwesenheit dort); eine
+Nachricht an die Eltern — das ist der Rest von Stufe 7 (§354).
+
 ### 🟢 Kita-Edition: der feste Heimweg und die Geburtstage — sechs Dinge, die ich gesetzt habe, und zwei Fragen
 
 Der vierte Teil von Stufe 7 ist gebaut (§351):
@@ -1581,8 +1626,9 @@ Sechs Dinge habe ich dabei festgelegt, ohne dass du sie entschieden hättest:
    lange?** Dieselbe Sorge von der anderen Seite. Die unterschriebene
    Erklärung liegt beim Träger; ob das reicht, weiß ein Träger besser als ich.
 
-Nicht gebaut: wer an einem Termin teilnimmt (die AG am Dienstag) und eine
-Nachricht an die Eltern — das ist der Rest von Stufe 7.
+Nicht gebaut: eine Nachricht an die Eltern — das ist der Rest von Stufe 7
+(§354). Wer an einem Termin teilnimmt (die AG am Dienstag), ist seit §353
+gebaut — der Eintrag darüber.
 
 ### 🟢 Kita-Edition: die Abstimmungen — sechs Dinge, die ich gesetzt habe
 

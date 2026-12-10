@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Offen aus dieser Stufe: wer an einem Termin teilnimmt (die AG) und eine Nachricht an die Eltern.* |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Offen aus dieser Stufe: eine Nachricht an die Eltern (§354).* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -2024,7 +2024,8 @@ Sommerfest war; kurz genug, dass keine Sammlung alter Mitteilungen entsteht.
 wer allein gehen darf, wer zu- oder absagt: Das sind Angaben über ein Kind.
 Sie gehören in die Akte (§12.1.6) oder in die Abstimmungen (der zweite Teil
 dieser Stufe), mit Löschfrist und Auskunft je Kind — nicht in einen Text,
-den alle Eltern der Gruppe lesen.
+den alle Eltern der Gruppe lesen. Für die Teilnahme gibt es seit §353 eine
+eigene Stelle: die Teilnehmerliste eines Termins (§12.1.10).
 
 **Schließzeiten** stehen mit in der Liste, werden hier aber nicht gepflegt.
 Dabei ist aufgefallen, dass sie sich derzeit in keiner Maske eintragen
@@ -2227,8 +2228,89 @@ unterschriebene Erklärung liegt beim Träger und folgt dessen Fristen.
   gar keine Betreuung vereinbart ist.
 - **Keine Erinnerung** (Ton, Mitteilung aufs Telefon), wenn ein Heimweg fällig
   wird. Die Zeile leuchtet, wenn jemand auf die Liste sieht.
-- Wer an einem Termin teilnimmt (die AG am Dienstag) und eine Nachricht an
-  die Eltern — beides steht aus Stufe 7 noch aus.
+- Eine Nachricht an die Eltern — sie steht aus Stufe 7 noch aus (§354). Wer
+  an einem Termin teilnimmt (die AG am Dienstag), ist seit §353 gebaut:
+  §12.1.10.
+
+### 12.1.10 Wer an einem Termin teilnimmt — die AG, ihre Liste, und wer sie sieht
+
+Gebaut in §353, als fünfter Teil von Stufe 7.
+
+**Was es ist.** Ein Termin betrifft entweder alle, für die er gilt (das ganze
+Haus oder die angekreuzten Gruppen) — so war es bisher —, oder nur
+ausgewählte Kinder: die Schach-AG am Dienstag, der Ausflug der
+Vorschulkinder. Dann führt er eine Teilnehmerliste. Das steht am Termin
+AUSDRÜCKLICH („Wer teilnimmt: alle / nur ausgewählte Kinder") und folgt nicht
+daraus, ob eine Liste Zeilen hat: Eine AG, deren Liste gerade leer ist,
+betrifft niemanden — nicht plötzlich wieder alle.
+
+**Gruppen und Liste sagen Verschiedenes.** Die Gruppen sagen, für wen der
+Termin GEDACHT ist; die Liste sagt, wer TEILNIMMT. Auf die Liste kann jedes
+Kind des Hauses — auch eines aus einer Gruppe, die am Termin nicht angekreuzt
+ist (die AG der Bären, zu der ein Igel dazukommt). Für Eltern zählt bei einem
+Termin mit Liste nur die Liste.
+
+**Die Liste gilt für die ganze Serie.** Eine Zeile je Kind und Termin, nicht
+je Tag: Wer in der Schach-AG ist, ist es jeden Dienstag. Fehlt ein Kind an
+einem Tag, ist das eine Abmeldung (sie steht in der Tagesliste), keine
+Änderung der Liste.
+
+**Wer sie führt, wer sie sieht.**
+
+- **Leitung und Träger** kreuzen an — in einem eigenen Dialog, nicht in der
+  Maske des Termins: Die Liste ist eine Angabe über Kinder und hat ihre
+  eigene Tür. Das Öffnen steht im Zugriffsprotokoll. Nach dem Anlegen einer
+  AG geht der Dialog von selbst auf; sonst stünde sie da, und niemand nähme
+  teil.
+- **Das Team** liest in der Liste der Termine die ZAHL („3 Kinder nehmen
+  teil"), keinen Namen. Die Namen stehen dort, wo die Gruppe sie braucht: in
+  der Tagesliste, am Tag selbst, für die eigenen Kinder — „wer geht heute
+  wohin" über der Liste, an der Zeile des Kindes und auf seinem Blatt. Wer
+  abgemeldet oder schon gegangen ist, steht nicht bei den Namen; die Zahl
+  steht dabei. Fällt der Tag aus, steht nichts da.
+- **Eltern** sehen den Termin nur, wenn ihr Kind daraufsteht — mit „Mia nimmt
+  teil". Keine Zahl, kein anderes Kind.
+
+**Wer daraufgesetzt werden kann.** Ein Kind des Hauses, das an wenigstens
+einem Tag betreut wird, an dem der Termin noch stattfindet. Geprüft wird, wer
+NEU dazukommt. Wer daraufsteht und es inzwischen nicht mehr könnte (das Haus
+gewechselt), bleibt in der Liste sichtbar, mit einem Satz dazu — verschwände
+die Zeile einfach, bliebe das Kind für immer auf einer Liste, die niemand
+mehr sieht.
+
+**Gespeichert wird die ganze Liste** auf einmal, unter der Sperre des Trägers
+(dieselbe wie bei den Abstimmungen und beim täglichen Aufräumen): Zwei, die
+gleichzeitig speichern, ergeben EINE der beiden Listen, keine Mischung. Im
+Protokoll steht, wie viele dazukamen und heruntergenommen wurden — keine
+Namen.
+
+**Zurück auf „alle" löscht die Liste.** Die Maske warnt davor, bevor
+gespeichert wird; der Server fragt kein zweites Mal nach (derselbe Maßstab
+wie beim Löschen eines Termins). Wird der Termin gelöscht, geht seine Liste
+mit — der Dialog sagt es vorher.
+
+**Die Frist.** Gelöscht wird eine Zeile mit dem Ende der Betreuung des Kindes
+(täglicher Lauf), mit dem Termin (gelöscht, oder 365 Tage nach seinem letzten
+Tag — die Liste VOR dem Termin), mit einem irrtümlich angelegten Kind und mit
+dem Träger. In der Auskunft je Kind steht ein Abschnitt „Teilnahme an
+Terminen": der Termin, sein erster und letzter Tag, die Wiederholung, und
+wann das Kind eingetragen wurde. Rechtsgrundlage ist der Betreuungsvertrag
+(Art. 6 Abs. 1 lit. b DSGVO): Die AG ist Teil der Betreuung.
+
+**Was nicht dazugehört.**
+
+- **Keine Anwesenheit IN der AG.** Ob das Kind in der Turnhalle ankam, hält
+  niemand fest.
+- **Keine Warteliste, keine Höchstzahl, keine Anmeldung durch die Eltern.**
+  Wer wissen will, wer in die AG möchte, fragt mit einer Abstimmung
+  (§12.1.8) und kreuzt danach an — von Hand.
+- **Keine Liste je Tag einer Serie.**
+- **Die ganze Liste sieht nur die Leitung** — auch die Fachkraft nicht, die
+  die AG leitet. Dafür müsste am Termin stehen, wer ihn leitet (offen,
+  `DEINE-LISTE.md`).
+- **Die Akte des Kindes zeigt die Listen nicht** (die Auskunft schon).
+- **Keine Nachricht an die Eltern**, wenn ihr Kind auf eine Liste gesetzt
+  wird — das ist der Rest von Stufe 7 (§354).
 
 ### 12.2 Offen geblieben
 

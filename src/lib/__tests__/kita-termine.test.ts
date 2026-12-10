@@ -115,7 +115,7 @@ describe('Was eine Eingabe sein darf', () => {
   it('das Wenigste genügt — und bekommt die Voreinstellungen', () => {
     expect(ok(gut)).toEqual({
       art: 'termin', titel: 'Elternabend', beschreibung: null, ort: null, datum: '2026-12-15', bisDatum: null,
-      von: null, bis: null, wiederholung: 'keine', serieBis: null, fuerEltern: true, unitIds: [],
+      von: null, bis: null, wiederholung: 'keine', serieBis: null, fuerEltern: true, teilnahme: 'alle', unitIds: [],
     })
   })
   it('Text wird getrimmt, Leeres wird leer, zu Langes wird abgewiesen statt gekürzt', () => {
@@ -276,15 +276,25 @@ describe('Termine im Löschkonzept', () => {
     expect(d.begruendung).toMatch(/gesetzt, nicht aus einem Gesetz hergeleitet/)
   })
 
-  const muster = /bericht\.termineGeloescht = \(await db\.kitaTermin\.deleteMany\(\{\s*where: \{ customerId, letzterTag: \{ lt: terminGrenze \} \},?\s*\}\)\)\.count/
+  /*
+   * §353 Bis dahin stand hier EINE Anweisung: `deleteMany` mit der Grenze am
+   * letzten Tag. Seit an einem Termin eine Liste von Kindern hängen kann,
+   * werden erst die alten Termine GESUCHT (mit derselben Grenze), dann ihre
+   * Listen gelöscht, dann sie selbst — nach ihren Kennungen. Die Grenze steht
+   * weiter an genau einer Stelle; stünde sie an zweien, liefe eine davon
+   * irgendwann anders, und es blieben Listen ohne Termin liegen.
+   */
+  const muster = /const alteTermine = \(await db\.kitaTermin\.findMany\(\{\s*where: \{ customerId, letzterTag: \{ lt: terminGrenze \} \}, select: \{ id: true \},\s*\}\)\)\.map\(t => t\.id\)/
   it('das tägliche Aufräumen löscht, was länger als die Frist vorbei ist — in der Transaktion, am LETZTEN Tag gemessen', () => {
     expect(aufraeumen).toMatch(muster)
+    expect(aufraeumen).toMatch(
+      /bericht\.termineGeloescht = \(await db\.kitaTermin\.deleteMany\(\{\s*where: \{ customerId, id: \{ in: alteTermine \} \},?\s*\}\)\)\.count/)
     expect(aufraeumen).toContain('const terminGrenze = tagVor(heute, TERMIN.aufbewahrungTage)')
     expect(aufraeumen.indexOf('db.kitaTermin.deleteMany(')).toBeGreaterThan(aufraeumen.indexOf('prisma.$transaction('))
     expect(aufraeumen.indexOf('db.kitaTermin.deleteMany(')).toBeLessThan(aufraeumen.indexOf('return bericht'))
   })
   it('GEGENPROBE: am ersten Tag gemessen, mit „bis einschließlich" oder ohne den Träger fiele es auf', () => {
-    const zeile = 'where: { customerId, letzterTag: { lt: terminGrenze } },'
+    const zeile = 'where: { customerId, letzterTag: { lt: terminGrenze } }, select: { id: true },'
     expect(aufraeumen.split(zeile).length).toBe(2)
     expect(muster.test(aufraeumen.replace(zeile, zeile.replace('letzterTag', 'datum')))).toBe(false)
     expect(muster.test(aufraeumen.replace(zeile, zeile.replace('lt:', 'lte:')))).toBe(false)

@@ -570,6 +570,24 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
       + 'Abstimmung, ist die Antwort sofort weg, ebenso mit dem Kind.',
   },
   {
+    /*
+     * §353 Wer an einem Termin teilnimmt. Die Frist folgt dem Zweck — dem
+     * Ende der Betreuung —, spätestens der des Termins, an dem die Zeile
+     * hängt.
+     */
+    id: 'kind_teilnahmen',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Dass ein Kind auf der Liste eines '
+      + 'Termins steht (einer AG, eines Ausflugs für einen Teil der Kinder), '
+      + 'sagt der Gruppe, wen sie wohin schickt, und den Sorgeberechtigten, dass '
+      + 'ihr Kind teilnimmt. Mit dem Ende der Betreuung entfällt dieser Zweck '
+      + '(Art. 5 Abs. 1 lit. e DSGVO), und der Eintrag wird gelöscht. Vorher '
+      + 'geht er, sobald die Einrichtung das Kind von der Liste nimmt oder den '
+      + 'Termin löscht — und spätestens mit dem Termin, 365 Tage nach dessen '
+      + 'letztem Tag. Diese Frist ist gesetzt, nicht hergeleitet.',
+  },
+  {
     id: 'kind_elternzugang',
     sicherheit: 'auslegung',
     herleitung:

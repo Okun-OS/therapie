@@ -27,6 +27,7 @@
 
 import { tagIn, uhrzeitIn } from '@/lib/zeitzone'
 import { zugriffFuerEltern } from './zugriffsarten'
+import { WIEDERHOLUNG_TEXT } from './termine'
 
 const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 
@@ -54,6 +55,8 @@ const FELDNAMEN: Record<string, string> = {
   abstimmung: 'Abstimmung', antworten: 'Antwort',
   // §351 Der feste Heimweg.
   um: 'Uhrzeit',
+  // §353 Die Teilnahme an Terminen.
+  termin: 'Termin', ersterTag: 'Erster Tag', letzterTag: 'Letzter Tag', wiederholung: 'Wiederholung',
   beantwortetDurch: 'Eingetragen durch', beantwortetAm: 'Zuletzt geändert am',
 }
 
@@ -89,6 +92,8 @@ const WERTE: Record<string, Record<string, string>> = {
   },
   beantwortetDurch: { eltern: 'Eltern', einrichtung: 'die Einrichtung' },
   'heimweg.art': { allein: 'geht allein', abholung: 'wird abgeholt' },
+  // §353 Dieselben Worte wie in der Liste der Termine — „einmalig", „jede Woche".
+  'teilnahmen.wiederholung': WIEDERHOLUNG_TEXT,
   'meldungen.art': { nicht_erschienen: 'Das Kind war zur erwarteten Zeit nicht da' },
   'meldungen.antwort': { spaeter: 'Das Kind kommt später', abgemeldet: 'Für den Tag abgemeldet' },
 }

@@ -59,6 +59,11 @@ export const ZUGRIFFSARTEN = {
     leitung: 'Antworten einer Abstimmung geöffnet',
     eltern: 'Die Antworten einer Abstimmung wurden geöffnet',
   },
+  // §353 Wer an einem Termin teilnimmt — die Liste der AG, mit den Kindern des Hauses zum Ankreuzen.
+  teilnahme: {
+    leitung: 'Teilnehmerliste eines Termins geöffnet',
+    eltern: 'Die Teilnehmerliste eines Termins wurde geöffnet',
+  },
 } as const satisfies Record<string, { leitung: string; eltern: string }>
 
 export type Zugriffsart = keyof typeof ZUGRIFFSARTEN

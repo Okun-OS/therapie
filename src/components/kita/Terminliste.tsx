@@ -1,6 +1,6 @@
 'use client'
 
-import { EyeOff, MapPin, Repeat } from 'lucide-react'
+import { EyeOff, MapPin, Repeat, Users } from 'lucide-react'
 import { TERMINART_TEXT, WIEDERHOLUNG_TEXT, type Terminart, type Wiederholung } from '@/lib/kita/termine'
 
 /**
@@ -38,6 +38,10 @@ export interface Terminanzeige {
   gruppen?: { id: string; name: string }[]
   /** Nur bei den Eltern: die Vornamen der eigenen Kinder, die der Termin betrifft. */
   kinder?: string[]
+  /** §353 `auswahl`: Der Termin führt eine Liste — er betrifft nur, wer daraufsteht. */
+  teilnahme?: string
+  /** §353 Nur bei Leitung und Team: wie viele Kinder auf der Liste stehen. `null` ohne Liste. */
+  teilnehmer?: number | null
   /** Der Name des Hauses — gesetzt, wenn die Liste mehrere Häuser zeigt. */
   haus?: string
 }
@@ -77,6 +81,10 @@ const artText = (art: string) =>
 
 const und = (namen: string[]) =>
   namen.length <= 1 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]}`
+
+/** §353 Wie viele auf der Liste stehen — in Worten. Null ist ein Satz, keine Lücke: Der Termin betrifft dann noch niemanden. */
+export const teilnehmerText = (n: number) =>
+  n === 0 ? 'noch niemand auf der Liste' : n === 1 ? '1 Kind nimmt teil' : `${n} Kinder nehmen teil`
 
 const marke = 'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold'
 
@@ -143,8 +151,21 @@ export function Terminliste({ termine, heute, leer, aktionen }: {
                           : t.gruppen.length ? t.gruppen.map(g => g.name).join(', ') : 'Gruppe aufgelöst'}
                       </span>
                     )}
+                    {/*
+                      §353 Mit Liste heißt es „nimmt teil" statt „für": Bei der AG steht das eigene
+                      Kind nicht da, weil seine Gruppe gemeint ist, sondern weil es angemeldet ist.
+                    */}
                     {t.kinder && t.kinder.length > 0 && (
-                      <span className={`${marke} bg-teal-50 text-teal-800`}>für {und(t.kinder)}</span>
+                      <span className={`${marke} bg-teal-50 text-teal-800`} data-kita="termin-kinder">
+                        {t.teilnahme && t.teilnahme !== 'alle'
+                          ? `${und(t.kinder)} ${t.kinder.length === 1 ? 'nimmt' : 'nehmen'} teil`
+                          : `für ${und(t.kinder)}`}
+                      </span>
+                    )}
+                    {typeof t.teilnehmer === 'number' && (
+                      <span className={`${marke} bg-violet-50 text-violet-800`} data-kita="termin-teilnehmer">
+                        <Users size={11} /> {teilnehmerText(t.teilnehmer)}
+                      </span>
                     )}
                     {t.fuerEltern === false && (
                       <span className={`${marke} bg-slate-200 text-slate-800`}><EyeOff size={11} /> nur Team</span>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Lock, RefreshCw, LogIn, LogOut, Phone, AlertTriangle, Check, Undo2,
-  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone, Footprints, Cake,
+  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone, Footprints, Cake, CalendarDays,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -12,6 +12,8 @@ import {
   heimwegInWorten, heimweglage, heimwegliste, heimwegeZuerst, uhrzeitNach, type Heimwegart,
 } from '@/lib/kita/heimweg'
 import { geburtstagWann } from '@/lib/kita/geburtstag'
+import { tagesteilnahmen, type Tagestermin } from '@/lib/kita/termine'
+import { terminzeit } from './Terminliste'
 
 /**
  * §302 Die Tagesliste einer Gruppe — für die Fachkraft am Telefon und für
@@ -65,7 +67,16 @@ interface Listenkind {
   heimweg: { um: string; art: Heimwegart; hinweis: string | null } | null
   /** §351 Hat heute Geburtstag — und wird so alt. */
   geburtstag: { wird: number } | null
+  /** §353 Woran das Kind HEUTE teilnimmt — die Termine mit Liste, auf der es steht. */
+  termine?: Tagestermin[]
 }
+
+/** §353 Ein Termin von heute an einem Kind, in einer Zeile: „Schach-AG, 14:00–15:00 Uhr, Turnhalle". */
+const terminInWorten = (t: Tagestermin) => `${t.titel}, ${terminzeit(t)}${t.ort ? `, ${t.ort}` : ''}`
+
+/** §353 Steht das Kind heute für einen Termin an? Wer abgemeldet oder schon gegangen ist, geht nirgends mehr hin. */
+const hatTerminHeute = (k: Listenkind) =>
+  (k.termine?.length ?? 0) > 0 && k.stand !== 'abgemeldet' && k.stand !== 'gegangen'
 
 interface Liste {
   gruppe: { id: string; name: string }
@@ -308,6 +319,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
    */
   const faellige = wege.filter(w => w.lage === 'jetzt')
   const wegeGezeigt = alleWege ? wege : heimwegeZuerst(wege, HEIMWEGE_ZUERST)
+  // §353 Wer von dieser Gruppe heute an einem Termin mit Liste teilnimmt — je Termin eine Zeile.
+  const teilnahmen = tagesteilnahmen(liste.kinder)
   const kommen = (kindId: string) => buche(kindId, 'kommen')
   const ablehnen = (kindId: string) => buche(kindId, 'ablehnen')
 
@@ -346,6 +359,34 @@ export function Gruppenliste({ unitId, onAenderung }: {
               {liste.geburtstage!.map(g => `${geburtstagWann(g)}: ${g.vorname} ${g.nachname} (wird ${g.wird})`).join(' · ')}
             </span>
           </p>
+        )}
+
+        {/*
+          §353 „Wer geht heute wohin": die Termine mit Liste, die heute stattfinden, je mit den Kindern DIESER
+          Gruppe. Oben, bei dem, was den Tag betrifft — die Gruppe soll um zwei nicht erst zwölf Zeilen
+          durchsehen, um zu wissen, wen sie in die Turnhalle schickt. Wer abgemeldet oder schon gegangen ist,
+          steht nicht bei den Namen, aber die Zahl steht dabei (`tagesteilnahmen`).
+        */}
+        {teilnahmen.length > 0 && (
+          <div className="text-xs text-violet-900 bg-violet-50 border border-violet-100 rounded-xl px-3 py-2 flex items-start gap-2"
+            data-kita="teilnahmen">
+            <CalendarDays size={14} className="shrink-0 mt-0.5" />
+            <ul className="min-w-0 space-y-1">
+              {teilnahmen.map(t => (
+                <li key={t.id} className="break-words" data-teilnahme-termin={t.id}>
+                  <span className="font-semibold">{terminInWorten(t)}</span>{' — '}
+                  {t.kinder.length > 0
+                    ? t.kinder.map(k => `${k.vorname} ${k.nachname}`).join(', ')
+                    : 'heute niemand aus dieser Gruppe'}
+                  {t.nichtDa > 0 && (
+                    <span className="text-violet-700" data-kita="teilnahme-nicht-da">
+                      {' '}({t.nichtDa === 1 ? '1 Kind von der Liste ist' : `${t.nichtDa} Kinder von der Liste sind`} heute nicht da)
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <div className="grid grid-cols-4 gap-2 text-center">
@@ -620,6 +661,18 @@ function Zeile({ kind, arbeitet, jetzt, onOeffnen, onKommen, onAblehnen, onAbgeh
             <span>{heimwegInWorten(kind.heimweg!)}{lage === 'jetzt' ? ' — jetzt' : ''}</span>
           </p>
         )}
+        {/*
+          §353 Wohin das Kind heute geht. Die Zeile BRICHT UM, wie der Heimweg darüber — sie wird nicht mit drei
+          Punkten abgeschnitten wie Name und Unterzeile. Vorher stand hier `truncate`: Am Telefon wäre aus
+          „Schach-AG, 14:00–15:00 Uhr, Turnhalle" ein „Schach-AG, 14:00–15…" geworden, und gerade Zeit und Ort
+          sind das, was die Gruppe von dieser Zeile braucht.
+        */}
+        {hatTerminHeute(kind) && (
+          <p className="text-xs text-violet-800 mt-0.5 flex items-start gap-1" data-kita="teilnahme">
+            <CalendarDays size={12} className="shrink-0 mt-0.5" />
+            <span className="min-w-0 break-words">{kind.termine!.map(terminInWorten).join(' · ')}</span>
+          </p>
+        )}
         {kind.geburtstag && (
           <p className="text-xs font-semibold text-teal-800 mt-0.5 flex items-center gap-1" data-kita="geburtstag">
             <Cake size={12} className="shrink-0" />
@@ -819,6 +872,18 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
             <Cake size={15} className="shrink-0 mt-0.5" />
             <span>{kind.vorname} hat heute Geburtstag und wird {kind.geburtstag.wird}.</span>
           </p>
+        )}
+
+        {/* §353 Woran das Kind heute teilnimmt — solange es dafür noch in Frage kommt (nicht abgemeldet, nicht gegangen). */}
+        {hatTerminHeute(kind) && (
+          <div className="rounded-xl border border-violet-100 bg-violet-50 text-violet-900 px-3 py-2.5 text-sm flex items-start gap-2"
+            data-kita="blatt-teilnahme">
+            <CalendarDays size={15} className="shrink-0 mt-0.5" />
+            <span>
+              <span className="font-semibold">Heute:</span>{' '}
+              {kind.termine!.map(terminInWorten).join(' · ')}
+            </span>
+          </div>
         )}
 
         {/*

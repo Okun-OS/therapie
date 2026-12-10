@@ -763,6 +763,32 @@ const KINDER_ZWECKE: Record<string, {
         + 'nichts über andere Kinder',
     ],
   },
+  /*
+   * §353 Wer an einem Termin teilnimmt. Anders als der Termin selbst ist das
+   * ein Datum des Kindes. Grundlage des einzelnen Eintrags ist, was die
+   * Sorgeberechtigten der Einrichtung erklärt haben (die Anmeldung zur AG) —
+   * die Leitung trägt es ein. Ob diese Erklärung vorliegt, prüft das Programm
+   * nicht.
+   */
+  teilnahmen: {
+    zweck:
+      'Die Einrichtung führt zu einem Termin, der nicht alle betrifft (eine '
+      + 'AG, ein Ausflug für einen Teil der Kinder), welche Kinder teilnehmen — '
+      + 'damit die Gruppe weiß, wen sie wohin schickt, und die '
+      + 'Sorgeberechtigten sehen, dass ihr Kind dabei ist.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag: Angebote der '
+      + 'Einrichtung während der Betreuungszeit). Der einzelne Eintrag beruht '
+      + 'auf der Erklärung der Sorgeberechtigten gegenüber der Einrichtung',
+    betroffene: 'Betreute Kinder; mittelbar ihre Sorgeberechtigten',
+    empfaenger: [
+      'Die Leitung der Einrichtung — die ganze Liste eines Termins',
+      'Die Fachkräfte der Gruppe während ihres Dienstes — nur die Kinder '
+        + 'ihrer Gruppe, und nur für den heutigen Tag',
+      'Die Sorgeberechtigten des Kindes in ihrer App — dass ihr eigenes Kind '
+        + 'teilnimmt, nichts über andere Kinder',
+    ],
+  },
   elternzugang: {
     zweck:
       'Sorgeberechtigte melden die Anwesenheit ihres Kindes selbst, tragen '
