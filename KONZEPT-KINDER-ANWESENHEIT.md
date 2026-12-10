@@ -1019,7 +1019,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | | | Warum hier |
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
-| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7). Von den Abstimmungen stehen Regeln, Schnittstellen und Löschkonzept (§348, §12.1.8); die Oberfläche folgt.* |
+| **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Offen aus dieser Stufe: was je Kind an einem Termin hängt (AG-Teilnahme, Gehzeiten, Geburtstage) und eine Nachricht an die Eltern.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
@@ -2033,16 +2033,19 @@ hängt: Ist eine Schließzeit immer Urlaub für das Team?
 
 ### 12.1.8 Die Abstimmungen — was sie sind, wem die Antwort gehört, wer sie sieht
 
-Gebaut in §348: die Regeln, die Schnittstellen und das Löschkonzept. Die
-Oberfläche — die Maske der Leitung und die Seite der Eltern — folgt als
-eigener Schritt.
+Gebaut in §348 (die Regeln, die Schnittstellen und das Löschkonzept) und
+§349 (die Seite der Leitung und die der Eltern).
 
 **Was eine Abstimmung ist.** Eine Frage der Einrichtung an die Eltern eines
 Hauses oder einzelner Gruppen — „Wer kommt zum Sommerfest?", „Wer backt einen
 Kuchen?" — mit einem letzten Tag zum Antworten. Bis zu zehn Fragen, jede zum
 Ankreuzen (eine Möglichkeit oder mehrere), auf Wunsch als Pflicht. Eine Frage
-kann an einer früheren hängen („Was soll es essen?" nur bei „Ja") — eine
-Stufe tief. **Es gibt keinen Freitext.** Was Eltern frei schreiben wollen,
+kann an einer früheren hängen („Was soll es essen?" nur bei „Ja") — auch an
+einer, die selbst eine Folgefrage ist. (Hier stand bis §349 „eine Stufe
+tief". Das war falsch beschrieben: Die Regeln haben die Tiefe nie begrenzt,
+nur die Richtung — nach vorn, auf eine frühere Frage. Seit §349 ist die
+Kette geprüft: Formular und Server rechnen dieselbe Frage als gestellt.)
+**Es gibt keinen Freitext.** Was Eltern frei schreiben wollen,
 gehört in die Nachricht an die Einrichtung; in einem Textfeld unter „Kommt
 Ihr Kind mit?" stünden nach einer Woche Allergien und Familienverhältnisse —
 an einer Stelle, an der sie niemand erwartet und die eine eigene Frist hat.
@@ -2085,6 +2088,26 @@ niemand mehr braucht. Vorher gehen die Antworten eines Kindes mit dem Kind
 (Ende seiner Aufbewahrung, restloses Entfernen) und alle mit dem Träger. In
 der Auskunft über ein Kind stehen sie in Worten: wonach gefragt war, was
 angekreuzt ist, wer es eingetragen hat (Eltern oder Einrichtung) und wann.
+
+**Wo sie steht (§349).** Bei der Leitung als Reiter „Abstimmungen" gleich
+hinter den Terminen: die Liste mit „x von y Kindern beantwortet", die Maske
+zum Zusammenstellen der Fragen, und „Antworten ansehen" mit der Auszählung
+und einer Zeile je Kind. Dort trägt sie für ein Kind ein und nimmt zurück —
+das Zurücknehmen fragt erst nach und sagt bei einer Antwort der Eltern, dass
+diese nicht benachrichtigt werden. Die Antworten werden einmal je Öffnen
+geladen; was die Leitung danach einträgt, rechnet die Seite selbst nach, mit
+derselben Auszählung wie der Server. So steht im Zugriffsprotokoll ein
+Eintrag je Öffnen und nicht einer je Handgriff.
+
+Bei den Eltern als vierter Eintrag ihrer Leiste. Je Abstimmung eine Karte,
+darin je Kind ein Formular oder die gegebene Antwort in Worten — mit dem
+Hinweis, von wem sie stammt (selbst, andere sorgeberechtigte Person,
+Einrichtung). Die Folgefrage erscheint erst mit der Antwort, an der sie
+hängt. **An dem Eintrag steht ein Punkt, solange eine Abstimmung läuft, zu
+der für eines der eigenen Kinder die Antwort fehlt** — das ist alles, was
+Eltern auf eine neue Abstimmung hinweist. Ohne Netz wird eine Antwort nicht
+gemerkt und nachgereicht (anders als die Meldung an der Tür): Sie gilt den
+Fragen, wie sie in dem Augenblick dastehen.
 
 **Was nicht dazugehört.** Eine Nachricht an die Eltern, wenn eine Abstimmung
 neu ist; eine Erinnerung vor dem letzten Tag; Ergebnisse für Eltern;

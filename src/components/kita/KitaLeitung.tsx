@@ -13,6 +13,7 @@ import { KitaNachweise } from './KitaNachweise'
 import { KitaBedarf } from './KitaBedarf'
 import { KitaGruppenbuch } from './KitaGruppenbuch'
 import { KitaTermine } from './KitaTermine'
+import { KitaAbstimmungen } from './KitaAbstimmungen'
 import { fehlertext } from '@/lib/kita/fehlertext'
 
 /**
@@ -51,7 +52,7 @@ interface Uebersicht {
   aufgeraeumtAm: string | null
 }
 
-type Reiter = 'heute' | 'gruppenbuch' | 'termine' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
+type Reiter = 'heute' | 'gruppenbuch' | 'termine' | 'abstimmungen' | 'kinder' | 'bedarf' | 'nachweise' | 'einstellungen' | 'fristen'
 
 const datumLang = (iso: string) => {
   const [j, m, t] = iso.split('-').map(Number)
@@ -75,13 +76,16 @@ export function KitaLeitung() {
         </p>
       </div>
 
-      {/* Acht Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
+      {/* Neun Reiter passen auf ein Telefon nicht nebeneinander — die Leiste
           lässt sich dann wischen, statt die Seite breiter zu machen. */}
       <div className="flex gap-1 bg-gray-100 rounded-xl p-1 w-fit max-w-full overflow-x-auto" role="tablist">
         {([
           // „Gruppenbuch" gleich nach „Heute": Es ist dieselbe Frage für einen anderen Tag.
           // §346 „Termine" vor den Kindern: Was ansteht, gehört zum Tag und nicht in die Akte.
-          ['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['kinder', 'Kinder'], ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
+          // §349 „Abstimmungen" gleich hinter den Terminen: Beides ist, was die Einrichtung den Eltern mitteilt —
+          // das eine zum Lesen, das andere zum Antworten.
+          ['heute', 'Heute'], ['gruppenbuch', 'Gruppenbuch'], ['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'], ['kinder', 'Kinder'],
+          ['bedarf', 'Personalbedarf'], ['nachweise', 'Nachweise'],
           ['einstellungen', 'Einstellungen'], ['fristen', 'Datenschutz & Fristen'],
         ] as const).map(([id, text]) => (
           <button
@@ -100,6 +104,7 @@ export function KitaLeitung() {
       )}
       {reiter === 'gruppenbuch' && <KitaGruppenbuch />}
       {reiter === 'termine' && <KitaTermine />}
+      {reiter === 'abstimmungen' && <KitaAbstimmungen />}
       {reiter === 'kinder' && (
         <Kinderverwaltung oeffneKind={oeffneKind} onGeoeffnet={() => setOeffneKind(null)} />
       )}

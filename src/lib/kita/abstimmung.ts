@@ -229,6 +229,31 @@ export function istGestellt(frage: Frage, antwort: Antwort): boolean {
 }
 
 /**
+ * §349 Welche Fragen sind gestellt — und was von dem, was angekreuzt ist, zählt?
+ *
+ * Für das Formular. In der Reihenfolge der Fragen gerechnet, genau wie
+ * `antwortPruefen` es tut: Ob eine Folgefrage gestellt ist, hängt an dem, was
+ * bei der früheren WIRKSAM angekreuzt ist — nicht an einem Kreuz von vorhin
+ * bei einer Frage, die inzwischen selbst nicht mehr gestellt ist. Fragte das
+ * Formular nur `istGestellt` mit allem, was je angekreuzt wurde, bliebe bei
+ * einer Kette (C hängt an B, B an A) die Frage C stehen, nachdem A umgestellt
+ * ist und B verschwunden — und der Server nähme sie nicht an.
+ *
+ * `wirksam` ist, was das Formular schickt: nur Kreuze bei gestellten Fragen.
+ */
+export function gestellteFragen(fragen: Frage[], antwort: Antwort): { fragen: Frage[]; wirksam: Antwort } {
+  const wirksam: Antwort = {}
+  const gestellt: Frage[] = []
+  for (const f of fragen) {
+    if (!istGestellt(f, wirksam)) continue
+    gestellt.push(f)
+    const gewaehlt = f.optionen.filter(o => (antwort[f.id] ?? []).includes(o.id)).map(o => o.id)
+    if (gewaehlt.length > 0) wirksam[f.id] = gewaehlt
+  }
+  return { fragen: gestellt, wirksam }
+}
+
+/**
  * Eine Antwort prüfen und in die gespeicherte Form bringen.
  *
  * In der Reihenfolge der Fragen: Ob eine Folgefrage gestellt ist, hängt an

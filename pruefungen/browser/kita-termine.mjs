@@ -284,9 +284,10 @@ console.log('=== 1. Die Leitung legt einen Termin an ===')
 const lt = await sitzung(MAIL.leitung)
 const seite = lt.seite
 await zuDenTerminen(seite)
-check('Der Reiter „Termine" steht zwischen Gruppenbuch und Kindern',
-  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(0, 4)))
-    === JSON.stringify(['heute', 'gruppenbuch', 'termine', 'kinder']))
+// §349 Hinter den Terminen stehen seitdem die Abstimmungen; bis dahin folgten gleich die Kinder.
+check('Der Reiter „Termine" steht hinter dem Gruppenbuch — danach die Abstimmungen, dann die Kinder',
+  JSON.stringify(await seite.locator('[data-kita-reiter]').evaluateAll(l => l.map(b => b.getAttribute('data-kita-reiter')).slice(0, 5)))
+    === JSON.stringify(['heute', 'gruppenbuch', 'termine', 'abstimmungen', 'kinder']))
 const karte = seite.locator('[data-kita="termine"]')
 check('Die Liste zeigt die Schließzeit des Hauses — und sagt, dass sie hier nur zu lesen ist',
   await zeilen(seite, 'Brückentag (Browser)').count() === 1
@@ -497,11 +498,12 @@ console.log('\n=== 6. Die Eltern ===')
 const el = await sitzung(MAIL.eltern, TELEFON)
 await el.seite.waitForSelector('nav[aria-label="Eltern-Bereich"]', { timeout: 30000 }).catch(() => {})
 const leiste = el.seite.locator('nav[aria-label="Eltern-Bereich"] a')
-check('In der Leiste der Eltern stehen drei Dinge: Meine Kinder, Termine, Konto',
-  JSON.stringify((await leiste.allInnerTexts()).map(x => x.trim())) === JSON.stringify(['Meine Kinder', 'Termine', 'Konto']))
+// §349 Mit den Abstimmungen sind es vier; bis dahin standen hier drei.
+check('In der Leiste der Eltern stehen vier Dinge: Meine Kinder, Termine, Abstimmungen, Konto',
+  JSON.stringify((await leiste.allInnerTexts()).map(x => x.trim())) === JSON.stringify(['Meine Kinder', 'Termine', 'Abstimmungen', 'Konto']))
 const masse = await leiste.evaluateAll(l => l.map(a => { const r = a.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)] }))
 check('… in EINER Reihe, gleich hoch und gleich breit — nichts bricht um, nichts rutscht in eine zweite Zeile',
-  masse.length === 3 && masse.every(m => m[0] === masse[0][0] && m[1] === masse[0][1] && Math.abs(m[2] - masse[0][2]) <= 1), JSON.stringify(masse))
+  masse.length === 4 && masse.every(m => m[0] === masse[0][0] && m[1] === masse[0][1] && Math.abs(m[2] - masse[0][2]) <= 1), JSON.stringify(masse))
 await leiste.nth(1).click().catch(() => {})
 await el.seite.waitForSelector('[data-kita="terminliste"]', { timeout: 30000 }).catch(() => {})
 check('Ein Tipp auf „Termine" führt auf die Seite — und die Leiste zeigt, wo man ist',

@@ -1531,9 +1531,13 @@ hängt, die deine ist:
 
 ### 🟢 Kita-Edition: die Abstimmungen — sechs Dinge, die ich gesetzt habe
 
-Der zweite Teil von Stufe 7 ist zur Hälfte gebaut: Die Regeln und der Server
-stehen und sind geprüft. **Zu sehen ist davon noch nichts** — die Maske der
-Leitung und die Seite der Eltern sind der nächste Schritt.
+Der zweite Teil von Stufe 7 ist gebaut — Regeln, Server und Oberfläche:
+
+- **Die Leitung** (*Kinder → Abstimmungen*) stellt die Fragen zusammen, sieht
+  „x von y Kindern beantwortet", und unter „Antworten ansehen" die Auszählung
+  und je Kind die Antwort.
+- **Eltern** haben in ihrer Leiste jetzt „Abstimmungen" — mit einem roten
+  Punkt, solange eine Antwort fehlt. Sie antworten je Kind.
 
 Gemeint ist: Die Leitung fragt die Eltern eines Hauses oder einzelner Gruppen
 etwas zum Ankreuzen — „Wer kommt zum Sommerfest?", „Wer backt einen Kuchen?"
@@ -1554,9 +1558,9 @@ ohne dass du sie entschieden hättest:
 - [ ] **90 Tage nach dem letzten Tag wird gelöscht**, die Abstimmung mit
       ihren Antworten. Die Zahl steht in keinem Gesetz — ich habe sie gesetzt.
 - [ ] **Es geht keine Nachricht hinaus**, wenn eine Abstimmung neu ist, und
-      keine Erinnerung vor dem letzten Tag. Eltern erfahren davon, wenn sie
-      nachsehen. Eine E-Mail „Neue Abstimmung" wäre das Erste, was ich
-      nachbauen würde.
+      keine Erinnerung vor dem letzten Tag. Eltern sehen einen roten Punkt an
+      „Abstimmungen", sobald sie die App öffnen — mehr nicht. Eine E-Mail
+      „Neue Abstimmung" wäre das Erste, was ich nachbauen würde.
 
 Zum Wissen:
 
@@ -1566,7 +1570,14 @@ Zum Wissen:
 - **Ab der ersten Antwort stehen die Fragen fest.** Titel, Beschreibung und
   der letzte Tag lassen sich weiter ändern.
 - **Eine Frage kann an einer früheren hängen** („Was soll es essen?" nur bei
-  „Ja") — eine Stufe tief, nicht tiefer.
+  „Ja") — auch an einer, die selbst schon eine Folgefrage ist. (Hier stand
+  zuerst „eine Stufe tief, nicht tiefer". Das war von mir falsch
+  beschrieben; begrenzt war die Tiefe nie.)
+- **Zurücknehmen fragt erst nach** — bei Eltern und bei der Leitung. Nimmt
+  die Leitung eine Antwort der Eltern zurück, erfahren die Eltern davon
+  nichts; das steht in der Rückfrage.
+- **Ohne Netz geht keine Antwort hinaus** und wird auch nicht nachgereicht —
+  anders als die Meldung an der Tür. Die Kreuze bleiben im Formular stehen.
 
 ### 🟢 Kita-Edition: die Termine — fünf Dinge, die ich gesetzt habe
 

@@ -337,10 +337,11 @@ describe('Wächter an den Oberflächen', () => {
     expect(leitung).toContain('{d.darfSchreiben && !kompakt && (')
   })
 
-  it('Eltern haben „Termine" in ihrer Leiste — drei Einträge in drei Spalten', () => {
+  // §349 Bis dahin drei Einträge in drei Spalten; mit den Abstimmungen sind es vier.
+  it('Eltern haben „Termine" in ihrer Leiste — vier Einträge in vier Spalten', () => {
     expect(rahmen).toContain("{ href: '/eltern/termine', text: 'Termine', icon: CalendarDays, aktiv: pfad.startsWith('/eltern/termine') }")
-    expect(rahmen).toContain('grid grid-cols-3')
-    expect(rahmen).not.toContain('grid grid-cols-2')
+    expect(rahmen).toContain('grid grid-cols-4')
+    expect(rahmen).not.toContain('grid grid-cols-3')
   })
 
   it('die Seite der Eltern fragt ohne jede Angabe — kein Haus, keine Gruppe, kein Kind in der Adresse', () => {

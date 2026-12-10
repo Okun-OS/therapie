@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   ABSTIMMUNG, abstimmungPruefen, antwortAus, antwortInWorten, antwortPruefen, auszaehlen, fragenGleich,
-  fragenPruefen, istGestellt, neueKennung, stichtagVon, type Frage,
+  fragenPruefen, gestellteFragen, istGestellt, neueKennung, stichtagVon, type Frage,
 } from '../kita/abstimmung'
 import { KINDER_DATENARTEN, AUFGERAEUMTE_MODELLE } from '../kita/loeschkonzept'
 import { auskunftsfeldBekannt, auskunftswert } from '../kita/auskunftsworte'
@@ -256,6 +256,74 @@ describe('Wann eine Folgefrage gestellt ist, und was als Antwort gilt', () => {
   })
 })
 
+/*
+ * §349 Eine Kette: C hängt an B, B hängt an A. In §348 stand an vier Stellen
+ * der Doku „eine Stufe tief" — die Regeln haben das nie verlangt, und geprüft
+ * war weder die eine noch die andere Aussage. Jetzt steht fest, was gilt: Eine
+ * Folgefrage darf an einer Folgefrage hängen, und Formular und Server rechnen
+ * dabei dasselbe.
+ */
+describe('Eine Kette von Folgefragen — Formular und Server rechnen dasselbe', () => {
+  const KETTE = (() => {
+    const p = fragenPruefen([
+      { id: 'kommt', text: 'Kommt Ihr Kind mit?', art: 'eine', pflicht: true, optionen: [o('ja00', 'Ja'), o('nein', 'Nein')] },
+      { id: 'isst', text: 'Isst es mit?', art: 'eine', pflicht: true, optionen: [o('ja01', 'Ja'), o('nei1', 'Nein')], wenn: { frage: 'kommt', option: 'ja00' } },
+      { id: 'was0', text: 'Was isst es?', art: 'mehrere', pflicht: true, optionen: [o('brot', 'Brot'), o('obst', 'Obst')], wenn: { frage: 'isst', option: 'ja01' } },
+      { id: 'hilfe', text: 'Können Sie helfen?', art: 'eine', pflicht: false, optionen: [o('auf0', 'Aufbau'), o('ab00', 'Abbau')] },
+    ])
+    if (!p.ok) throw new Error(p.text)
+    return p.wert
+  })()
+  const ids = (a: Record<string, string[]>) => gestellteFragen(KETTE, a).fragen.map(f => f.id)
+
+  it('die Regeln nehmen eine Folgefrage an, die an einer Folgefrage hängt', () => {
+    expect(KETTE[2].wenn).toEqual({ frage: 'isst', option: 'ja01' })
+  })
+
+  it('gestellt ist Schritt für Schritt: erst A, mit „Ja" auch B, mit „Ja" bei B auch C', () => {
+    expect(ids({})).toEqual(['kommt', 'hilfe'])
+    expect(ids({ kommt: ['ja00'] })).toEqual(['kommt', 'isst', 'hilfe'])
+    expect(ids({ kommt: ['ja00'], isst: ['ja01'] })).toEqual(['kommt', 'isst', 'was0', 'hilfe'])
+    expect(ids({ kommt: ['ja00'], isst: ['nei1'] })).toEqual(['kommt', 'isst', 'hilfe'])
+  })
+
+  it('wird A umgestellt, verschwinden B UND C — auch wenn bei B noch das Kreuz von vorhin steht', () => {
+    const vorhin = { kommt: ['nein'], isst: ['ja01'], was0: ['brot'] }
+    // Mit `istGestellt` allein und allem, was je angekreuzt wurde, bliebe C stehen:
+    expect(istGestellt(KETTE[2], vorhin)).toBe(true)
+    // … gerechnet in der Reihenfolge der Fragen nicht:
+    expect(ids(vorhin)).toEqual(['kommt', 'hilfe'])
+    expect(gestellteFragen(KETTE, vorhin).wirksam).toEqual({ kommt: ['nein'] })
+  })
+
+  it('was das Formular schickt, nimmt der Server genau so an — für jede Belegung der Kette', () => {
+    const moeglich: Record<string, string[][]> = {
+      kommt: [[], ['ja00'], ['nein']], isst: [[], ['ja01'], ['nei1']], was0: [[], ['brot'], ['brot', 'obst']], hilfe: [[], ['auf0']],
+    }
+    let geprueft = 0
+    for (const k of moeglich.kommt) for (const i of moeglich.isst) for (const w of moeglich.was0) for (const h of moeglich.hilfe) {
+      const angekreuzt = { kommt: k, isst: i, was0: w, hilfe: h }
+      const { fragen, wirksam } = gestellteFragen(KETTE, angekreuzt)
+      const p = antwortPruefen(KETTE, wirksam)
+      // Vollständig ist die Belegung, wenn jede gestellte Pflichtfrage ein Kreuz hat.
+      const vollstaendig = fragen.every(f => !f.pflicht || (wirksam[f.id] ?? []).length > 0)
+      expect(p.ok, JSON.stringify(angekreuzt)).toBe(vollstaendig)
+      // Und gespeichert wird genau, was das Formular für wirksam hält — nicht mehr, nicht weniger.
+      if (p.ok) expect(p.wert).toEqual(wirksam)
+      // Der Server lässt dieselben Kreuze fallen, wenn ALLES mitkommt, was je angekreuzt wurde.
+      const roh = antwortPruefen(KETTE, Object.fromEntries(Object.entries(angekreuzt).filter(([, v]) => v.length > 0)))
+      expect(roh.ok, JSON.stringify(angekreuzt)).toBe(vollstaendig)
+      if (roh.ok) expect(roh.wert).toEqual(wirksam)
+      geprueft++
+    }
+    expect(geprueft).toBe(54)
+  })
+
+  it('ein Kreuz bei einer Möglichkeit, die es nicht gibt, schickt das Formular nicht mit', () => {
+    expect(gestellteFragen(KETTE, { kommt: ['ja00', 'weg0'], hilfe: ['x000'] }).wirksam).toEqual({ kommt: ['ja00'] })
+  })
+})
+
 describe('Die Auszählung und der Stichtag', () => {
   it('zählt je Möglichkeit — und bei der Folgefrage nur die, denen sie gestellt war', () => {
     const z = auszaehlen(FRAGEN, [
@@ -469,5 +537,79 @@ describe('Antworten im Löschkonzept — sie gehen auf jedem Weg', () => {
     expect(leser).toContain('abstimmung: a?.titel')
     // Wer geantwortet hat, steht nicht da — nur, ob Eltern oder die Einrichtung.
     expect(leser).not.toContain('beantwortetVon')
+  })
+})
+
+// ── §349 Die Oberfläche ─────────────────────────────────────────────────────
+// Was ein Mensch sieht, prüft `pruefungen/browser/kita-abstimmungen.mjs` mit
+// einem echten Browser. Hier steht fest, was sich am Bildschirm NICHT ablesen
+// lässt: dass Formular und Server dieselbe Rechnung benutzen, was genau über
+// die Leitung geht, und dass die Seite der Eltern nichts auswählen kann.
+describe('Wächter am Quelltext der Oberfläche (§349)', () => {
+  const felder = lies('src/components/kita/Abstimmungsantwort.tsx')
+  const leitung = lies('src/components/kita/KitaAbstimmungen.tsx')
+  const eltern = lies('src/components/eltern/ElternAbstimmungen.tsx')
+  const rahmen = lies('src/components/eltern/ElternRahmen.tsx')
+  const reiter = lies('src/components/kita/KitaLeitung.tsx')
+
+  it('EIN Formular für Eltern und Leitung — und welche Frage gestellt ist, rechnet die Regel, nicht das Formular', () => {
+    expect(felder).toContain("import { antwortInWorten, gestellteFragen, type Antwort, type Frage } from '@/lib/kita/abstimmung'")
+    expect(felder).toContain('const { fragen: gestellt } = gestellteFragen(fragen, antwort)')
+    // Kein zweites `istGestellt` und keine eigene Bedingung im Formular.
+    expect(felder).not.toContain('f.wenn')
+    expect(leitung).toContain("import { Antwortfelder, AntwortInWorten, tagInWorten } from './Abstimmungsantwort'")
+    expect(eltern).toContain("import { Antwortfelder, AntwortInWorten, tagInWorten } from '@/components/kita/Abstimmungsantwort'")
+  })
+
+  it('gesendet wird an beiden Stellen nur, was zu einer GESTELLTEN Frage angekreuzt ist', () => {
+    expect(eltern).toContain('void senden(a, k, gestellteFragen(a.fragen, kreuze).wirksam)')
+    expect(leitung).toContain('kindId: eintrag.kindId, antworten: gestellteFragen(detail.abstimmung.fragen, eintrag.antwort).wirksam,')
+  })
+
+  it('die Seite der Eltern fragt ohne jede Angabe — kein Haus, keine Gruppe, kein Kind in der Adresse', () => {
+    expect(eltern).toContain("fetch('/api/eltern/abstimmungen')")
+    expect(eltern).not.toMatch(/api\/eltern\/abstimmungen\?/)
+    expect(rahmen).toContain("fetch('/api/eltern/abstimmungen')")
+    expect(rahmen).not.toMatch(/api\/eltern\/abstimmungen\?/)
+  })
+
+  it('Eltern haben „Abstimmungen" in ihrer Leiste — mit einem Punkt nur für LAUFENDE, zu denen eine Antwort fehlt', () => {
+    expect(rahmen).toContain("{ href: '/eltern/abstimmungen', text: 'Abstimmungen', icon: ListChecks, aktiv: pfad.startsWith('/eltern/abstimmungen'), offen },")
+    expect(rahmen).toContain('setOffen((b.abstimmungen ?? []).filter(a => a.offen && a.kinder.some(k => !k.antwort)).length)')
+    // Die Seite meldet dem Rahmen, wenn geantwortet wurde — sonst stünde der Punkt bis zum nächsten Seitenwechsel.
+    expect(rahmen).toContain("window.addEventListener('eltern:abstimmungen', fragen)")
+    expect(eltern).toContain("window.dispatchEvent(new Event('eltern:abstimmungen'))")
+  })
+
+  it('der Reiter der Leitung steht gleich hinter den Terminen', () => {
+    expect(reiter).toContain("['termine', 'Termine'], ['abstimmungen', 'Abstimmungen'], ['kinder', 'Kinder'],")
+    expect(reiter).toContain("{reiter === 'abstimmungen' && <KitaAbstimmungen />}")
+  })
+
+  it('die Antworten werden EINMAL je Öffnen geladen — danach rechnet die Seite selbst, mit der Auszählung des Servers', () => {
+    // Jedes Laden der Antworten schreibt einen Eintrag ins Zugriffsprotokoll; zehn Zettel von der Tür wären sonst elf.
+    // Gezählt wird JEDES Lesen einer einzelnen Abstimmung, wie auch immer die Kennung dort heißt — die erste Fassung
+    // dieses Wächters zählte nur die Schreibweise mit `a.id` und hätte ein zweites Laden mit `detail.abstimmung.id` übersehen.
+    expect(leitung.match(/`\/api\/kita\/abstimmungen\/\$\{[^}]+\}`, 'GET'/g)?.length).toBe(1)
+    const oeffnen = leitung.slice(leitung.indexOf('const oeffnen = async'), leitung.indexOf('const schliessen = '))
+    expect(oeffnen).toContain("`/api/kita/abstimmungen/${a.id}`, 'GET'")
+    const uebernehmen = leitung.slice(leitung.indexOf('const uebernehmen = '), leitung.indexOf('const eintragen = async'))
+    expect(uebernehmen).not.toContain('anfrage(')
+    expect(uebernehmen).toContain('.filter(z => z.betroffen || z.antwort)')
+    expect(uebernehmen).toContain('const gezaehlt = neueZeilen.filter(z => z.betroffen && z.antwort).map(z => z.antwort as Antwort)')
+    expect(uebernehmen).toContain('auszaehlung: auszaehlen(dt.abstimmung.fragen, gezaehlt)')
+  })
+
+  it('beim Ändern gehen ALLE Gruppen zurück an den Server, auch eine aufgelöste — sonst würde aus einer Gruppe das ganze Haus', () => {
+    const bearbeiten = leitung.slice(leitung.indexOf('const bearbeiten = '), leitung.indexOf('const feld = '))
+    expect(bearbeiten).toContain('unitIds: a.unitIds, fragen: a.fragen, antworten: a.antworten, beendet: !a.offen,')
+    // Nicht `a.gruppen.map(g => g.id)`: In `gruppen` stehen nur die, die es noch gibt.
+    expect(bearbeiten).not.toContain('a.gruppen')
+    expect(leitung).toContain('titel: maske.titel, beschreibung: maske.beschreibung, bisTag: maske.bisTag, unitIds: maske.unitIds,')
+  })
+
+  it('liegt eine Antwort vor, sind Fragen und Gruppen in der Maske gesperrt — beide Feldgruppen', () => {
+    expect(leitung).toContain('const fest = !!maske && maske.antworten > 0')
+    expect(leitung.split('<fieldset disabled={fest}').length - 1).toBe(2)
   })
 })
