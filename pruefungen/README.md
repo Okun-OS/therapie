@@ -270,7 +270,12 @@ gefunden — und beide Male war am Programm nichts falsch:**
   „Aufräumen" heißt nicht „zurückstellen" — ein Endzustand darf dem Nachfolger
   keine Arbeit hinterlassen, die im Hintergrund losläuft. Wer Daten anlegt,
   die ein Hintergrundlauf anfassen würde, wartet vorher, bis der Lauf durch
-  ist (`tageslaufAbwarten` in `helfer.mjs`). Und aufgeräumt wird auch über
+  ist (`tageslaufAbwarten` in `helfer.mjs`). **Das gilt auch für
+  Elternkonten** — der Lauf entfernt jedes, an dem kein Kind hängt: Die
+  Browser-Prüfung der Abstimmungen legte ihre Konten VOR dem ersten Aufruf
+  der Übersicht an und verlor auf einer frischen Datenbank den Vater (§349,
+  nachgezogen dort, bei den Terminen und an der Tür; sieben
+  Schnittstellen-Prüfungen stehen noch aus, §352). Und aufgeräumt wird auch über
   das Haus und die Gruppe, nicht nur über das Kind — sonst bleibt liegen, was
   sein Kind verloren hat.
 

@@ -173,14 +173,6 @@ const konto = {}
 // Wie nach einer angenommenen Einladung: Am Konto steht der Name der
 // Einrichtung — er erscheint im Kopf des Eltern-Bereichs.
 const EINRICHTUNG = (await prisma.customer.findUnique({ where: { id: A } })).name
-for (const [wer, name] of [['vater', VATER], ['mutter', 'Aylin Browsermutter']]) {
-  konto[wer] = await prisma.user.create({
-    data: {
-      email: MAIL[wer], name, role: 'sorgeberechtigt', passwordHash: hash, customerId: A,
-      customerName: EINRICHTUNG,
-    },
-  })
-}
 
 const okun = await anmelden('okun@okun.de')
 await sende(okun, '/api/okun/kita-edition', 'PATCH', { customerId: A, aktiv: true })
@@ -195,6 +187,27 @@ while (min(jetzt) < 15 || min(jetzt) >= 23 * 60 + 50) {
   ;({ tag, jetzt } = await serverzeit())
 }
 const j = min(jetzt)
+/*
+ * ERST DER TÄGLICHE LAUF, DANN DIE ELTERNKONTEN (nachgezogen mit der Nachbesserung zu §349)
+ * Der erste Aufruf der Übersicht stößt an einem Tag das Aufräumen an — und das entfernt jedes Konto mit der Rolle
+ * „sorgeberechtigt", an dem (noch) kein Kind hängt. Die Konten wurden hier VOR diesem Aufruf angelegt: Auf einer
+ * frischen Datenbank lief das Aufräumen los, während die Prüfung noch einrichtete, und konnte ein Konto mitnehmen.
+ * Aufgefallen bei den Abstimmungen (die Anmeldung des Vaters scheiterte dreimal); auf jeder Datenbank, auf der an
+ * dem Tag schon aufgeräumt war, fiel es nie auf. Dieselbe Wartezeit wie `tageslaufAbwarten` in `helfer.mjs`.
+ */
+for (let n = 0; n < 120; n++) {
+  const stand = await prisma.orgSettings.findUnique({ where: { customerId: A }, select: { kitaAufgeraeumtAm: true } })
+  if (stand?.kitaAufgeraeumtAm && stand.kitaAufgeraeumtAm >= tag) break
+  await new Promise(f => setTimeout(f, 250))
+}
+for (const [wer, name] of [['vater', VATER], ['mutter', 'Aylin Browsermutter']]) {
+  konto[wer] = await prisma.user.create({
+    data: {
+      email: MAIL[wer], name, role: 'sorgeberechtigt', passwordHash: hash, customerId: A,
+      customerName: EINRICHTUNG,
+    },
+  })
+}
 
 // „Nicht erschienen" ist in diesem Haus AUS — sonst hinge die Liste der
 // Fachkraft an der Tageszeit.

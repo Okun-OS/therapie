@@ -125,8 +125,6 @@ await prisma.planningUnit.create({ data: { id: G1, locationId: H1, name: 'Bären
 await prisma.planningUnit.create({ data: { id: G2, locationId: H1, name: 'Igelgruppe', type: 'gruppe', sortOrder: 2 } })
 await prisma.planningUnit.create({ data: { id: G3, locationId: H1, name: 'Spatzengruppe', type: 'gruppe', sortOrder: 3 } })
 const uLeitung = await prisma.user.create({ data: { email: MAIL.leitung, name: 'Abstimmung Browser Leitung', role: 'admin', passwordHash: hash, customerId: A, locationId: H1 } })
-const uMutter = await prisma.user.create({ data: { email: MAIL.mutter, name: 'Abstimmung Browser Mutter', role: 'sorgeberechtigt', passwordHash: hash, customerId: A } })
-const uVater = await prisma.user.create({ data: { email: MAIL.vater, name: 'Abstimmung Browser Vater', role: 'sorgeberechtigt', passwordHash: hash, customerId: A } })
 
 const okun = await anmelden('okun@okun.de')
 await sende(okun, '/api/okun/kita-edition', 'PATCH', { customerId: A, aktiv: true })
@@ -136,6 +134,21 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(heute ?? '')) {
   console.log('✗ Der Server nennt keinen Tag — nichts gemessen.')
   await endzustand(); await prisma.$disconnect(); process.exit(1)
 }
+/*
+ * ERST DER TÄGLICHE LAUF, DANN DIE ELTERNKONTEN (nachgezogen mit der Nachbesserung zu §349)
+ * Der erste Aufruf der Übersicht stößt an einem Tag das Aufräumen an — und das entfernt jedes Konto mit der Rolle
+ * „sorgeberechtigt", an dem (noch) kein Kind hängt. Die Konten wurden hier VOR diesem Aufruf angelegt: Auf einer
+ * frischen Datenbank lief das Aufräumen los, während die Prüfung noch einrichtete, und konnte ein Konto mitnehmen.
+ * Aufgefallen bei den Abstimmungen (die Anmeldung des Vaters scheiterte dreimal); auf jeder Datenbank, auf der an
+ * dem Tag schon aufgeräumt war, fiel es nie auf. Dieselbe Wartezeit wie `tageslaufAbwarten` in `helfer.mjs`.
+ */
+for (let n = 0; n < 120; n++) {
+  const stand = await prisma.orgSettings.findUnique({ where: { customerId: A }, select: { kitaAufgeraeumtAm: true } })
+  if (stand?.kitaAufgeraeumtAm && stand.kitaAufgeraeumtAm >= heute) break
+  await new Promise(f => setTimeout(f, 250))
+}
+const uMutter = await prisma.user.create({ data: { email: MAIL.mutter, name: 'Abstimmung Browser Mutter', role: 'sorgeberechtigt', passwordHash: hash, customerId: A } })
+const uVater = await prisma.user.create({ data: { email: MAIL.vater, name: 'Abstimmung Browser Vater', role: 'sorgeberechtigt', passwordHash: hash, customerId: A } })
 const tagPlus = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const T = n => tagPlus(heute, n)
 const kurz = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
