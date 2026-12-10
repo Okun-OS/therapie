@@ -575,6 +575,8 @@ check('Im Fenster ist jeder Knopf lesbar, „Schließen" und „neu laden" sind 
   (await unlesbar(tel, '[role="dialog"]')).length === 0 && await hoehe(stand(tel).locator('button', { hasText: 'Schließen' })) >= 44
     && await hoehe(stand(tel).locator('[data-kita="einwilligungsstand-neu"]')) >= 44,
   `${(await unlesbar(tel, '[role="dialog"]')).join()} · ${await hoehe(stand(tel).locator('button', { hasText: 'Schließen' }))} · ${await hoehe(stand(tel).locator('[data-kita="einwilligungsstand-neu"]'))}`)
+// §371 In §369 war diese Zeile 24 Punkte hoch (`py-1`) — gemessen wurden damals nur die beiden Knöpfe.
+check('Die Zeile zum Aufklappen des Textes ist mindestens 44 Punkte hoch', await hoehe(stand(tel).locator('summary')) >= 44, `${await hoehe(stand(tel).locator('summary'))}`)
 await bild(tel, '06-fenster-der-gruppe')
 check('Dieses Öffnen war genau EINE Anfrage — und steht genau einmal im Zugriffsprotokoll, mit der Gruppe',
   standAnfragen.fachkraft.join() === '200' && await geoeffnet(uF1.id) === 1

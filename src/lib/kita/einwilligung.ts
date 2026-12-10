@@ -218,3 +218,28 @@ export function widerrufe<T extends { id: string; userId: string; antwort: strin
   }
   return ids
 }
+
+/**
+ * §371 Für die Akte des Kindes: ALLE Antworten zu einem Kind und einem
+ * Thema, in der Reihenfolge, in der sie kamen — und zu jeder, was sie HEUTE
+ * bedeutet.
+ *
+ *   widerruf  ein Nein desselben Kontos nach seinem Ja (`widerrufe`)
+ *   zaehlt    sie ist die neueste ihres Kontos, das Konto ist heute als
+ *             sorgeberechtigt eingetragen, und es wird noch geführt
+ *             (`gefuehrt`: das Thema ist offen, die Betreuung nicht beendet)
+ *
+ * Aus genau den Antworten mit `zaehlt` ergibt sich der Stand
+ * (`einwilligungsstand`) — die Akte zeigt damit nicht nur, WAS gilt, sondern
+ * auch, WORAUS. Alle anderen sind überholt oder stammen von jemandem, der
+ * nicht mehr eingetragen ist; sie bleiben als Nachweis stehen.
+ */
+export function antwortenImVerlauf<T extends Antwortzeile & { id: string }>(
+  antworten: readonly T[], sorgeberechtigt: readonly string[], gefuehrt: boolean,
+): (T & { widerruf: boolean; zaehlt: boolean })[] {
+  const widerrufen = widerrufe(antworten)
+  const zaehlen = new Set(gefuehrt
+    ? neuesteJeKonto(antworten).filter(a => sorgeberechtigt.includes(a.userId)).map(a => a.id)
+    : [])
+  return antworten.map(a => ({ ...a, widerruf: widerrufen.has(a.id), zaehlt: zaehlen.has(a.id) }))
+}

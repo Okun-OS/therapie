@@ -172,7 +172,9 @@ function Einwilligungsstand({ unitId }: { unitId?: string }) {
                     data-kita="einwilligungsstand-thema" data-thema={t.themaId}>
                     <h3 className="font-semibold text-navy break-words">{t.titel}</h3>
                     <details className="text-sm">
-                      <summary className="cursor-pointer text-xs font-semibold text-gray-600 py-1">Wozu genau? — den Text lesen</summary>
+                      {/* §371 44 Punkte hoch. In §369 stand hier `py-1` — eine Zeile von 24 Punkten, die am
+                          Telefon angetippt wird; geprüft war die Höhe nur für „Schließen" und „neu laden". */}
+                      <summary className="cursor-pointer text-xs font-semibold text-gray-600 py-3.5">Wozu genau? — den Text lesen</summary>
                       <p className="mt-1 text-sm text-navy whitespace-pre-line break-words rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5"
                         data-kita="einwilligungsstand-text">
                         {t.text}

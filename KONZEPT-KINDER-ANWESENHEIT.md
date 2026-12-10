@@ -2884,6 +2884,35 @@ dem, was beim Öffnen dastand — er gehört nicht zu dem, was unterschrieben
 wird. Im Verzeichnis der Verarbeitungen stehen die Fachkräfte der Gruppe
 jetzt als Empfänger, mit genau dieser Einschränkung.
 
+**Die Einwilligungen in der Akte des Kindes (§371).** Die Seite der Leitung
+geht vom Thema aus („Kinder ansehen"). Wer vor der Akte sitzt — im
+Elterngespräch, bei einer Nachfrage —, fragt andersherum: Wozu ist für DIESES
+Kind eingewilligt? Die Akte hat dafür einen Abschnitt, nur zum Lesen. Er kommt
+mit der Akte, in derselben Anfrage; das Öffnen steht wie bisher einmal im
+Zugriffsprotokoll.
+
+*Was dasteht.* Je Thema des Hauses: der Stand; die Antworten, die zählen (je
+sorgeberechtigtem Menschen seine neueste), mit Namen und Zeitpunkt; wer noch
+nicht geantwortet hat — und wer es nicht kann, weil er keinen Zugang für
+Eltern hat. Darunter, zugeklappt, was davor war: das Ja vor dem Widerruf, die
+Antwort von jemandem, der nicht mehr als sorgeberechtigt eingetragen ist.
+Welche Antwort zählt, sagt der Server zu jeder einzelnen; die Seite rechnet
+nichts nach. Kein Konto und keine Kennung einer Antwort verlässt den Server.
+
+*Wonach nicht mehr gefragt wird.* Ein beendetes Thema steht nur da, wenn es
+für dieses Kind eine Antwort dazu gibt — zuletzt, mit „beendet am" und ohne
+Stand; die Antworten stehen dann offen da, sie sind, was als Nachweis bleibt
+(Art. 7 Abs. 1 DSGVO). Ist die Betreuung beendet, gilt das für jedes Thema;
+der letzte Tag zählt noch.
+
+*Kein Knopf.* Niemand in der Einrichtung trägt eine Antwort ein — auch hier
+nicht. Der Abschnitt hat nichts zum Antippen außer dem Aufklappen.
+
+*Von wann der Stand ist.* Die Akte lädt, wenn sie geöffnet wird und nachdem
+in ihr etwas gespeichert wurde — nicht von selbst. Über den Themen steht
+deshalb: „Stand vom … Uhr. Was Eltern danach antworten, steht hier, wenn die
+Akte neu geöffnet wird." Die Uhr ist die des Geräts.
+
 **Was nicht gebaut ist.**
 
 - **Eine Mitteilung an die Eltern, wenn ein Thema NACHTRÄGLICH für die Gruppe
@@ -2892,8 +2921,13 @@ jetzt als Empfänger, mit genau dieser Einschränkung.
   aber wer es sieht.
 - **Eine Nachricht an die Eltern**, wenn ein Thema neu ist, und eine
   Erinnerung an die, die nicht geantwortet haben.
-- **Der Verlauf in der Akte** des Kindes. Alle Antworten stehen in der
-  Auskunft; die Akte zeigt sie noch nicht.
+- **Die offene Akte lädt nicht von selbst neu** (§373). Widerruft jemand,
+  während die Akte offen ist, steht dort bis zum nächsten Öffnen der alte
+  Stand — mit seiner Uhrzeit darüber. Die Tagesliste der Gruppe lädt bei der
+  Rückkehr in die App; die Akte hat fünf Abschnitte mit Eingabefeldern, die
+  ein Nachladen überstehen müssten, und jedes Laden stünde im
+  Zugriffsprotokoll — und damit in der Auskunft, in der die Eltern lesen,
+  dass und wann die Daten ihres Kindes geöffnet wurden. Nicht entschieden.
 - **„Beide müssen einwilligen"** als Einstellung je Thema.
 - **Eine Einwilligung vom Papier nachtragen.** Bewusst nicht: Niemand in der
   Einrichtung trägt ein Ja ein.

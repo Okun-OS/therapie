@@ -16,6 +16,7 @@ import { Kinderverlauf } from './Kinderverlauf'
 import { Kinderangaben, type Angabe } from './Kinderangaben'
 import { Kinderheimweg, type Heimwegzeile } from './Kinderheimweg'
 import { Kindererklaerungen } from './Kindererklaerungen'
+import { Kindereinwilligungen, type EinwilligungInAkte } from './Kindereinwilligungen'
 import type { ErklaerungFuerLeitung } from '@/lib/kita/erklaerung'
 import { KitaAbgleich } from './KitaAbgleich'
 
@@ -59,6 +60,8 @@ interface Akte {
   heimwegFassung: string
   /** §360 Die Erklärungen der Eltern zum Heimweg, die neueste zuerst. */
   erklaerungen: ErklaerungFuerLeitung[]
+  /** §371 Die Einwilligungen des Kindes, je Thema — nur zum Lesen. */
+  einwilligungen: EinwilligungInAkte[]
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -332,6 +335,8 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
   const [zeitenAb, setZeitenAb] = useState('')
   const [meldung, setMeldung] = useState('')
   const [auskunft, setAuskunft] = useState<Record<string, any> | null>(null)
+  /** §371 Wann die Akte zuletzt geladen wurde: Die Einwilligungen sagen dazu, von wann ihr Stand ist. */
+  const [geladenUm, setGeladenUm] = useState<string | null>(null)
   /** §360 Zählt die übernommenen Erklärungen: Danach liest der Abschnitt „Fester Heimweg" neu ein. */
   const [heimwegEinlesen, setHeimwegEinlesen] = useState(0)
 
@@ -352,7 +357,8 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
     const r = await anfrage(`/api/kita/kinder/${kindId}`, 'GET').catch(() => null)
     if (!r?.ok) { setFehler(fehlertext(r?.body, 'Die Akte konnte nicht geladen werden.')); return }
     const d = r.body as Akte
-    setA(d); setFehler('')
+    // §371 Im selben Zug wie die Daten: Die Uhrzeit gehört zu DIESEM Stand, nicht zu einem früheren.
+    setA(d); setFehler(''); setGeladenUm(new Date().toISOString())
     const erstesMal = gefuelltFuer.current !== kindId
     gefuelltFuer.current = kindId
     if (erstesMal || neu.includes('stamm')) {
@@ -622,6 +628,10 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
           <Kindererklaerungen vorname={a.kind.vorname} erklaerungen={a.erklaerungen ?? []} heimweg={a.heimweg ?? []}
             fassung={a.heimwegFassung ?? ''} beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute}
             onEntschieden={geaendert => laden(geaendert ? ['heimweg'] : [])} />
+
+          {/* ── §371 Wozu die Eltern eingewilligt haben — nur zum Lesen ── */}
+          <Kindereinwilligungen vorname={a.kind.vorname} einwilligungen={a.einwilligungen ?? []}
+            beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} geladenUm={geladenUm} />
 
           {/* ── §327 Anwesenheit ── */}
           <Kinderverlauf kindId={a.kind.id} startMonat={verlaufMonat} />

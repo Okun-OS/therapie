@@ -1529,7 +1529,7 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Einwilligungen — zehn Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: Einwilligungen — elf Dinge, die ich gesetzt habe, und vier Fragen
 
 Der zweite Teil von Stufe 8 ist im Server gebaut (§366): Die Leitung legt
 Themen an („Fotos im Gruppenraum", mit dem Text, worin eingewilligt wird),
@@ -1541,7 +1541,9 @@ jedes Kindes, wonach die Einrichtung fragt — lesen, einwilligen, nicht
 einwilligen, widerrufen). **Damit kann zum ersten Mal wirklich geantwortet
 werden. Und die Gruppe sieht jetzt, wozu eingewilligt ist** (§369: Gibt die
 Leitung ein Thema dafür frei, steht in der Tagesliste der Fachkraft der Knopf
-„Einwilligungen" — je Kind Ja oder Nein). Konzept: §12.1.13.
+„Einwilligungen" — je Kind Ja oder Nein). **Und in der Akte jedes Kindes
+steht, wozu für dieses Kind eingewilligt ist** (§371: je Thema, was gilt, wer
+was geantwortet hat und was davor war — nur zum Lesen). Konzept: §12.1.13.
 
 - [ ] **Bevor eine Kita es nutzt: einmal selbst antworten.** Lege als Leitung
       ein Thema an, melde dich mit einem Zugang für Eltern an, willige ein
@@ -1555,7 +1557,7 @@ Leitung ein Thema dafür frei, steht in der Tagesliste der Fachkraft der Knopf
       das habe ich auf der echten Anlage nicht gesehen — dort gibt es keine
       Kita mit Kindern und Eltern.
 
-**Zehn Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
+**Elf Dinge, die ich gesetzt habe — sag, wenn du es anders willst:**
 
 1. **Das Ja ist eine Unterschrift, das Nein nicht.** Eingewilligt wird mit
    getipptem Namen und Kennwort, wie beim Heimweg; den Satz darüber schreibt
@@ -1597,6 +1599,14 @@ Leitung ein Thema dafür frei, steht in der Tagesliste der Fachkraft der Knopf
     dass die Gruppe es sieht — wer schon geantwortet hat, aber erst, wenn er
     es wieder öffnet. Soll eine nachträgliche Freigabe den Eltern eigens
     mitgeteilt werden, sag es.
+11. **In der Akte steht der Stand vom Öffnen** (§371). Die Akte lädt nicht von
+    selbst neu: Widerruft eine Mutter, während die Akte offen ist, steht dort
+    weiter „eingewilligt", bis die Akte neu geöffnet wird. Deshalb steht über
+    den Themen „Stand vom … Uhr". Die Tagesliste der Gruppe lädt dagegen bei
+    jedem Öffnen und bei der Rückkehr in die App. Soll die offene Akte das
+    auch tun, sag es (§373) — jedes Nachladen stünde dann als weiteres Öffnen
+    der Akte im Zugriffsprotokoll, und damit in der Auskunft, in der die
+    Eltern lesen, dass und wann die Daten ihres Kindes geöffnet wurden.
 
 **Vier Fragen:**
 
@@ -1629,7 +1639,9 @@ noch einmal gelesen werden; dass zwei Leitungen einander beim Ändern nichts
 zurückdrehen. Beide Seiten gibt es jetzt (§367, §368) — benutzt hat sie auf
 der echten Anlage noch niemand. Zur Ansicht der Gruppe (§369) ist nur am
 Quelltext festgehalten, dass eine Antwort des Servers, die nach dem Schließen
-des Fensters ankommt, nichts mehr hineinschreibt.
+des Fensters ankommt, nichts mehr hineinschreibt. Den Abschnitt in der Akte
+(§371) habe ich auf der echten Anlage nicht gesehen — dort gibt es keine Kita
+mit Kindern und Eltern.
 
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 

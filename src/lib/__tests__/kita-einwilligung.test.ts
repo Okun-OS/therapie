@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   EINWILLIGUNG_JA_JE_TAG, EINWILLIGUNG_TEXT_MAX, EINWILLIGUNG_THEMEN_JE_HAUS, EINWILLIGUNG_TITEL_MAX, UNTERSCHRIFT_OHNE,
-  antwortPruefen, einwilligungInWorten, einwilligungWortlaut, einwilligungsstand, gespeichertInWorten, neuesteJeKonto,
+  antwortPruefen, antwortenImVerlauf, einwilligungInWorten, einwilligungWortlaut, einwilligungsstand, gespeichertInWorten, neuesteJeKonto,
   standInWorten, themaPruefen, widerrufe, type Antwort,
 } from '@/lib/kita/einwilligung'
 import { TEXT_GEAENDERT, staendeZaehlen } from '@/lib/kita/einwilligungsdaten'
@@ -857,5 +857,179 @@ describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
     expect(seite).toContain('{frisch.fuerGruppe && (')
     // Einmal im Typ, einmal an dieser Stelle — nicht aus `gelesen`: Das hält fest, was beim Öffnen dastand.
     expect(seite.match(/fuerGruppe/g)).toHaveLength(2)
+  })
+})
+
+describe('§371 Die Akte des Kindes: jede Antwort — und welche zählt', () => {
+  const z = (id: string, userId: string, antwort: Antwort, minute: number) => ({ id, ...zeile(userId, antwort, minute) })
+  const beide = ['mutter', 'vater']
+  /** „1 2! 3!w": die Antworten in ihrer Reihenfolge; `!` zählt, `w` ist ein Widerruf. */
+  const bild = (v: readonly { id: string; zaehlt: boolean; widerruf: boolean }[]) =>
+    v.map(a => `${a.id}${a.zaehlt ? '!' : ''}${a.widerruf ? 'w' : ''}`).join(' ')
+
+  // Die Reihenfolge der Tests ist gewollt: Jeder hält nur fest, was sein Name sagt — die Folgen davor sind so
+  // gewählt, dass ein Fehler an der Reihenfolge, am Zählen oder am Widerruf zuerst an SEINEM Test auffällt.
+  it('nichts geht verloren und nichts wird umgestellt: so viele Antworten hinaus wie hinein, in derselben Reihenfolge, mit ihren Feldern', () => {
+    const rein = [z('c', 'vater', 'nein', 1), z('a', 'mutter', 'ja', 2), z('b', 'vater', 'ja', 3), z('d', 'mutter', 'ja', 4)]
+    const v = antwortenImVerlauf(rein, beide, true)
+    expect(v.map(a => a.id)).toEqual(['c', 'a', 'b', 'd'])
+    expect(v.map(a => `${a.userId}:${a.antwort}:${a.am.toISOString()}`)).toEqual(rein.map(a => `${a.userId}:${a.antwort}:${a.am.toISOString()}`))
+  })
+
+  it('je sorgeberechtigtem Konto zählt die neueste Antwort — die anderen stehen da und zählen nicht', () => {
+    // Erst Nein, dann Ja: kein Widerruf dabei — der hat seinen eigenen Test.
+    const v = antwortenImVerlauf([z('1', 'mutter', 'nein', 1), z('2', 'vater', 'ja', 2), z('3', 'mutter', 'ja', 3)], beide, true)
+    expect(bild(v)).toBe('1 2! 3!')
+  })
+
+  it('wer nicht (mehr) sorgeberechtigt ist: Die Antwort steht da, zählt aber nicht', () => {
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'ja', 1), z('2', 'tante', 'nein', 2)], ['mutter'], true))).toBe('1! 2')
+  })
+
+  it('GEGENPROBE: dieselbe Antwort zählt, sobald das Konto als sorgeberechtigt gilt', () => {
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'ja', 1), z('2', 'tante', 'nein', 2)], ['mutter', 'tante'], true))).toBe('1! 2!')
+  })
+
+  it('ein Nein nach dem eigenen Ja ist als Widerruf gekennzeichnet — ob es zählt oder nicht', () => {
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'ja', 1), z('2', 'mutter', 'nein', 2)], beide, true))).toBe('1 2!w')
+    // Danach wieder Ja: Der Widerruf zählt nicht mehr, bleibt aber als Widerruf zu lesen.
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'ja', 1), z('2', 'mutter', 'nein', 2), z('3', 'mutter', 'ja', 3)], beide, true))).toBe('1 2w 3!')
+    // GEGENPROBE: Ein erstes Nein ist keiner.
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'nein', 1)], beide, true))).toBe('1!')
+  })
+
+  it('wird nichts mehr geführt, zählt keine', () => {
+    const rein = [z('1', 'mutter', 'nein', 1), z('2', 'vater', 'ja', 2), z('3', 'mutter', 'ja', 3)]
+    expect(bild(antwortenImVerlauf(rein, beide, false))).toBe('1 2 3')
+    // GEGENPROBE: dieselben Antworten, geführt.
+    expect(bild(antwortenImVerlauf(rein, beide, true))).toBe('1 2! 3!')
+  })
+
+  it('ohne Antworten: leer — und ohne Sorgeberechtigte zählt keine', () => {
+    expect(antwortenImVerlauf([], beide, true)).toEqual([])
+    expect(bild(antwortenImVerlauf([z('1', 'mutter', 'ja', 1)], [], true))).toBe('1')
+  })
+
+  it('EIGENSCHAFT: Aus den Antworten, die zählen, ergibt sich derselbe Stand wie aus allen — und je Konto zählt höchstens eine', () => {
+    const konten = ['mutter', 'vater', 'tante']
+    const wahl: [string, Antwort][] = konten.flatMap(k => [[k, 'ja'], [k, 'nein']] as [string, Antwort][])
+    const sorgen = [[], ['mutter'], ['mutter', 'vater'], ['vater', 'tante'], konten]
+    let folgen = 0, mitNein = 0, mitJa = 0, offen = 0
+    // Jede Folge aus bis zu vier Antworten: 6 + 36 + 216 + 1296.
+    const gehe = (bisher: { id: string; userId: string; antwort: Antwort; am: Date }[]) => {
+      if (bisher.length > 0) {
+        for (const sorge of sorgen) {
+          const v = antwortenImVerlauf(bisher, sorge, true)
+          const zaehlen = v.filter(a => a.zaehlt)
+          const soll = einwilligungsstand(bisher, sorge)
+          expect(einwilligungsstand(zaehlen, sorge), `${bild(v)} · ${sorge.join('+')}`).toBe(soll)
+          expect(new Set(zaehlen.map(a => a.userId)).size, bild(v)).toBe(zaehlen.length)
+          expect(zaehlen.every(a => sorge.includes(a.userId)), bild(v)).toBe(true)
+          // Wer sorgeberechtigt ist und geantwortet hat, von dem zählt GENAU eine.
+          expect(zaehlen.length, bild(v)).toBe(sorge.filter(k => bisher.some(a => a.userId === k)).length)
+          folgen++
+          if (soll === 'nein') mitNein++; else if (soll === 'ja') mitJa++; else offen++
+        }
+      }
+      if (bisher.length === 4) return
+      for (const [userId, antwort] of wahl) gehe([...bisher, z(String(bisher.length + 1), userId, antwort, bisher.length + 1)])
+    }
+    gehe([])
+    expect(folgen).toBe((6 + 36 + 216 + 1296) * sorgen.length)
+    // Die Eigenschaft ist nicht leer bewiesen: Alle drei Stände kommen vor.
+    expect(mitNein).toBeGreaterThan(100)
+    expect(mitJa).toBeGreaterThan(100)
+    expect(offen).toBeGreaterThan(100)
+  })
+})
+
+describe('§371 Die Einwilligungen in der Akte (Quelltext)', () => {
+  const ohneKommentare = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  const daten = lies('src/lib/kita/einwilligungsdaten.ts')
+  const akte = ohneKommentare(lies('src/app/api/kita/kinder/[id]/route.ts'))
+  const abschnitt = ohneKommentare(lies('src/components/kita/Kindereinwilligungen.tsx'))
+
+  it('die Akte liest sie in IHRER Anfrage — nach der Leitung und dem Kind, mit dem Tag des Betriebs — und hält das Öffnen einmal fest', () => {
+    const lesen = zwischen(akte, 'export async function GET(', '\nconst tagNach = ')
+    const leitung = lesen.indexOf('const k = await requireKita(req, KITA_LEITUNG)')
+    const kind = lesen.indexOf('const kind = await kindHolen(k, params.id)')
+    const zu = lesen.indexOf('if (kind instanceof NextResponse) return kind')
+    const holen = lesen.indexOf('    einwilligungenZumKind(kind, tag),\n')
+    expect(leitung).toBeGreaterThan(0)
+    expect(kind).toBeGreaterThan(leitung)
+    expect(zu).toBeGreaterThan(kind)
+    expect(holen).toBeGreaterThan(zu)
+    expect(lesen).toContain('\n    einwilligungen,\n')
+    expect(lesen.match(/zugriffFesthalten\(/g)).toHaveLength(1)
+    expect(lesen).toContain("await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })")
+    // Der Tag, mit dem der Server „beendet" entscheidet, ist der, den die Seite als `heute` bekommt.
+    expect(lesen).toContain('const { tag } = jetztImBetrieb()')
+    expect(lesen).toContain('\n    heute: tag,\n')
+  })
+
+  it('die Datenschicht: Themen des Hauses, Antworten DIESES Kindes — beides mit dem Träger', () => {
+    const f = zwischen(daten, 'export async function einwilligungenZumKind(', '\n  const konten = kontenVon(sorge, kind.id)')
+    expect(f).toContain('where: { customerId: kind.customerId, locationId: kind.locationId },')
+    expect(f).toContain('where: { customerId: kind.customerId, kindId: kind.id },')
+    expect(f).toContain('sorgeberechtigte(prisma, kind.customerId, [kind.id]),')
+  })
+
+  it('die Datenschicht: Geführt wird nur, solange das Kind betreut wird UND das Thema offen ist — sonst kein Stand, niemand „ohne Antwort"', () => {
+    const f = zwischen(daten, 'export async function einwilligungenZumKind(', '\nexport async function zahlenJeThema(')
+    // Der letzte Tag zählt noch — wie in den Listen (`kinderZumThema`).
+    expect(f).toContain('const betreut = !kind.betreuungBis || kind.betreuungBis >= heute')
+    expect(f).toContain('const gefuehrt = betreut && !t.beendetAm')
+    expect(f).toContain('stand: gefuehrt ? einwilligungsstand(verlauf, konten) : null,')
+    expect(f).toContain('ohneAntwort: gefuehrt\n')
+  })
+
+  it('die Datenschicht: Was nicht mehr geführt wird, steht nur da, wo es eine Antwort gibt — und zuletzt', () => {
+    const f = zwischen(daten, 'export async function einwilligungenZumKind(', '\nexport async function zahlenJeThema(')
+    expect(f).toContain('}).filter(z => z.gefuehrt || z.zeile.antworten.length > 0)')
+    expect(f).toContain('return [...zeilen.filter(z => z.gefuehrt), ...zeilen.filter(z => !z.gefuehrt)].map(z => z.zeile)')
+  })
+
+  it('der Abschnitt hat nichts zum Antippen außer dem Aufklappen — und lädt nichts selbst', () => {
+    expect(abschnitt).not.toMatch(/<button|<input|<textarea|<select|<form|<a /)
+    expect(abschnitt).not.toMatch(/onClick|onChange|onSubmit|fetch\(|useState|useEffect/)
+    // Zwei Zeilen zum Aufklappen, beide mit derselben Klasse.
+    expect(abschnitt.match(/<summary /g)).toHaveLength(2)
+    expect(abschnitt.match(/<summary className=\{AUFKLAPPEN\}>/g)).toHaveLength(2)
+  })
+
+  it('der Abschnitt rechnet nichts nach: „geführt" ist, was der Server mit einem Stand schickt', () => {
+    expect(abschnitt).toContain('const gefuehrt = e.stand !== null')
+    expect(abschnitt).toContain('const zaehlen = e.antworten.filter(a => a.zaehlt)')
+    expect(abschnitt).toContain('const frueher = e.antworten.filter(a => !a.zaehlt)')
+    expect(abschnitt).not.toMatch(/einwilligungsstand\(|neuesteJeKonto\(|widerrufe\(/)
+  })
+
+  it('die Zeilen zum Aufklappen sind 44 Punkte hoch — hier und im Fenster der Gruppe', () => {
+    // 0,875 rem oben und unten (py-3.5) + eine Zeile von 1 rem (text-xs) = 44 Punkte.
+    expect(abschnitt).toContain("const AUFKLAPPEN = 'cursor-pointer text-xs font-semibold text-gray-600 py-3.5'")
+    // In §369 stand im Fenster der Gruppe `py-1`: 24 Punkte.
+    const fenster = lies('src/components/kita/Gruppeneinwilligungen.tsx')
+    expect(fenster).toContain('<summary className="cursor-pointer text-xs font-semibold text-gray-600 py-3.5">Wozu genau? — den Text lesen</summary>')
+    expect(fenster.match(/<summary /g)).toHaveLength(1)
+  })
+
+  it('in der Akte steht der Abschnitt nach den Erklärungen — und „beendet" kommt vom Tag des Servers', () => {
+    const seite = lies('src/components/kita/Kinderverwaltung.tsx')
+    const erkl = seite.indexOf('<Kindererklaerungen ')
+    const einw = seite.indexOf('<Kindereinwilligungen vorname={a.kind.vorname} einwilligungen={a.einwilligungen ?? []}\n')
+    expect(erkl).toBeGreaterThan(0)
+    expect(einw).toBeGreaterThan(erkl)
+    expect(seite).toContain('beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} geladenUm={geladenUm} />')
+    expect(seite.match(/<Kindereinwilligungen /g)).toHaveLength(1)
+  })
+
+  it('von wann der Stand ist: Die Uhrzeit wird im selben Zug gesetzt wie die Daten der Akte — und nur dort', () => {
+    const seite = lies('src/components/kita/Kinderverwaltung.tsx')
+    // Mit dem Zeilenanfang: Ein vorangestelltes `if (…)` enthielte die Anweisung auch.
+    expect(seite).toContain("\n    setA(d); setFehler(''); setGeladenUm(new Date().toISOString())\n")
+    expect(seite.match(/setGeladenUm\(/g)).toHaveLength(1)
+    // Der Abschnitt zeigt sie nur, solange noch jemand antworten kann.
+    expect(abschnitt).toContain('{!beendet && geladenUm && (')
+    expect(abschnitt).toContain('Stand vom {zeitpunkt(geladenUm)} Uhr. Was Eltern danach antworten, steht hier, wenn die Akte neu geöffnet wird.')
   })
 })

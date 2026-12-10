@@ -10,7 +10,7 @@ import { UNTERSCHRIFT_NAME_KENNWORT } from './erklaerung'
 import { themaFassung } from './einwilligungsfassung'
 import {
   EINWILLIGUNG_JA_JE_TAG, EINWILLIGUNG_THEMEN_JE_HAUS, UNTERSCHRIFT_OHNE,
-  einwilligungWortlaut, einwilligungsstand, neuesteJeKonto, themaPruefen, widerrufe,
+  antwortenImVerlauf, einwilligungWortlaut, einwilligungsstand, neuesteJeKonto, themaPruefen, widerrufe,
   type Antwort, type Stand,
 } from './einwilligung'
 
@@ -639,6 +639,94 @@ export async function kinderZumThema(
         .map(s => ({ name: s.name, zugang: s.userId !== null })),
     }
   })
+}
+
+// ── Lesen: für die Akte eines Kindes ────────────────────────────────────────
+
+export interface EinwilligungInAkte {
+  themaId: string
+  titel: string
+  text: string
+  fuerGruppe: boolean
+  /** Seit wann gefragt wird. */
+  seit: Date
+  beendetAm: Date | null
+  /**
+   * Was für das Kind gilt — `null`, wenn dazu nichts mehr geführt wird: Das
+   * Thema ist beendet, oder die Betreuung des Kindes ist es.
+   */
+  stand: Stand | null
+  /** ALLE Antworten zu diesem Kind und Thema, die älteste zuerst — siehe `antwortenImVerlauf`. */
+  antworten: { name: string | null; antwort: Antwort; widerruf: boolean; zaehlt: boolean; am: Date }[]
+  /** Nur solange geführt wird: Sorgeberechtigte ohne Antwort — mit Zugang (könnten antworten) und ohne. */
+  ohneAntwort: { name: string | null; zugang: boolean }[]
+}
+
+/**
+ * §371 Die Einwilligungen EINES Kindes — für seine Akte.
+ *
+ * WELCHE THEMEN
+ * Die offenen Themen seines Hauses (auch die ohne Antwort: Dort steht, wer
+ * noch antworten könnte) — und von allem, wonach nicht mehr gefragt wird, nur
+ * das, wozu es für dieses Kind eine Antwort gibt. Ein beendetes Thema ohne
+ * Antwort sagt über das Kind nichts. Ist die BETREUUNG beendet (der letzte
+ * Tag zählt noch), wird für das Kind nichts mehr geführt — wie in
+ * `kinderZumThema`: Dann stehen nur noch die Antworten da, kein Stand.
+ * Die Themen kommen nach dem Haus, in dem das Kind IST. Ein Kind wechselt in
+ * diesem Programm das Haus nicht (keine Schnittstelle bietet es an); käme das
+ * je dazu, stünden die Antworten aus dem alten Haus nur noch in der Auskunft.
+ *
+ * WARUM ALLE ANTWORTEN, AUCH DIE ÜBERHOLTEN
+ * Der Träger muss nachweisen können, dass eingewilligt war (Art. 7 Abs. 1
+ * DSGVO) — auch für die Zeit vor einem Widerruf. Bis §371 standen sie nur in
+ * der Auskunft.
+ *
+ * WAS NICHT IN DER ANTWORT STEHT
+ * Kein Konto. Wer geantwortet hat, steht als der Name da, der zur Antwort
+ * gelegt wurde (beim Ja der getippte) — wie in der Ansicht je Thema.
+ */
+export async function einwilligungenZumKind(
+  kind: { id: string; customerId: string; locationId: string; betreuungBis: string | null }, heute: string,
+): Promise<EinwilligungInAkte[]> {
+  const [themen, antworten, sorge] = await Promise.all([
+    prisma.kitaEinwilligungsthema.findMany({
+      where: { customerId: kind.customerId, locationId: kind.locationId },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, titel: true, text: true, fuerGruppe: true, beendetAm: true, createdAt: true },
+    }),
+    prisma.kindEinwilligung.findMany({
+      where: { customerId: kind.customerId, kindId: kind.id },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, themaId: true, userId: true, antwort: true, createdAt: true, nameVerschluesselt: true },
+    }),
+    sorgeberechtigte(prisma, kind.customerId, [kind.id]),
+  ])
+  const konten = kontenVon(sorge, kind.id)
+  const betreut = !kind.betreuungBis || kind.betreuungBis >= heute
+
+  const zeilen = themen.map(t => {
+    const eigene = antworten.filter(a => a.themaId === t.id)
+    const gefuehrt = betreut && !t.beendetAm
+    const verlauf = antwortenImVerlauf(
+      eigene.map(a => ({ id: a.id, userId: a.userId, antwort: a.antwort as Antwort, am: a.createdAt })), konten, gefuehrt)
+    return {
+      gefuehrt,
+      zeile: {
+        themaId: t.id, titel: t.titel, text: t.text, fuerGruppe: t.fuerGruppe, seit: t.createdAt, beendetAm: t.beendetAm,
+        stand: gefuehrt ? einwilligungsstand(verlauf, konten) : null,
+        antworten: verlauf.map(v => ({
+          name: kitaEntschluesseln(eigene.find(a => a.id === v.id)?.nameVerschluesselt),
+          antwort: v.antwort, widerruf: v.widerruf, zaehlt: v.zaehlt, am: v.am,
+        })),
+        ohneAntwort: gefuehrt
+          ? sorge.filter(s => !(s.userId && verlauf.some(v => v.zaehlt && v.userId === s.userId)))
+            .map(s => ({ name: s.name, zugang: s.userId !== null }))
+          : [],
+      },
+    }
+  }).filter(z => z.gefuehrt || z.zeile.antworten.length > 0)
+  // Erst, wonach gefragt wird; dann, was war — jeweils in der Reihenfolge, in der gefragt wurde.
+  return [...zeilen.filter(z => z.gefuehrt), ...zeilen.filter(z => !z.gefuehrt)].map(z => z.zeile)
 }
 
 /**

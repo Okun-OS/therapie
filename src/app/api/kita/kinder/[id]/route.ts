@@ -14,6 +14,7 @@ import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/ki
 import { angabenVon } from '@/lib/kita/aktenfelderdaten'
 import { heimwegFassung } from '@/lib/kita/heimwegfassung'
 import { erklaerungenFuerLeitung } from '@/lib/kita/erklaerungsdaten'
+import { einwilligungenZumKind } from '@/lib/kita/einwilligungsdaten'
 
 export const dynamic = 'force-dynamic'
 
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   if (kind instanceof NextResponse) return kind
 
   const { tag } = jetztImBetrieb()
-  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben, heimweg, erklaerungen] = await Promise.all([
+  const [gruppen, zeiten, staende, kontakte, einheiten, aufenthalte, angaben, heimweg, erklaerungen, einwilligungen] = await Promise.all([
     prisma.kindGruppe.findMany({ where: { kindId: kind.id }, orderBy: { von: 'asc' } }),
     prisma.kindBetreuungszeit.findMany({
       where: { kindId: kind.id }, orderBy: { wochentag: 'asc' },
@@ -58,6 +59,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     prisma.kindHeimweg.findMany({ where: { kindId: kind.id }, orderBy: { wochentag: 'asc' } }),
     // §360 Was die Eltern zum Heimweg erklärt haben — alles, die neueste zuerst.
     erklaerungenFuerLeitung(k.customerId, kind.id),
+    // §371 Wozu für dieses Kind eingewilligt ist — je Thema, mit allen Antworten.
+    einwilligungenZumKind(kind, tag),
   ])
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
@@ -103,6 +106,14 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
      * Dieselben Zeilen gibt `GET /api/kita/erklaerungen?kindId=`.
      */
     erklaerungen,
+    /*
+     * §371 Die Einwilligungen des Kindes, je Thema: was gilt, woraus, und was
+     * davor war. Wie die Erklärungen in DIESER Antwort und nicht hinter einer
+     * zweiten Anfrage — das Öffnen der Akte steht einmal im Protokoll, und
+     * hier steht nichts, was die Akte nicht ohnehin zeigt (die Namen der
+     * Sorgeberechtigten stehen bei den Kontakten).
+     */
+    einwilligungen,
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),
