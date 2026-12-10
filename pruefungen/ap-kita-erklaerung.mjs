@@ -111,8 +111,32 @@ for (const ereignis of ['uncaughtException', 'unhandledRejection']) {
   })
 }
 
+/*
+ * Erklärungen OHNE Kind — nur beim START weggeräumt.
+ *
+ * Ein richtiges Programm hinterlässt keine. Eines, das beim restlosen
+ * Entfernen eines Kindes die Erklärungen vergisst, schon — der Abschnitt zum
+ * täglichen Lauf fängt genau das, und der Endzustand sieht die Zeile. Nur blieb
+ * sie danach liegen: `wegraeumen` sucht nach den Kindern der eigenen Häuser,
+ * und dieses Kind gibt es dann nicht mehr. Nach den Gegenproben, die das
+ * Löschen verstümmeln, standen drei solche Zeilen in der Datenbank, und der
+ * nächste UNVERÄNDERTE Lauf war am Endzustand rot. `am-kita-heimweg` kennt die
+ * Lehre seit §351 (`verwaisteWeg`); hier war sie nicht übernommen.
+ *
+ * NICHT am Ende: Dort soll der Endzustand eine solche Zeile sehen.
+ */
+async function verwaisteWeg() {
+  const da = new Set((await prisma.kind.findMany({ where: { customerId: { in: [A, C] } }, select: { id: true } })).map(k => k.id))
+  const ohneKind = (await prisma.kindErklaerung.findMany({ where: { customerId: { in: [A, C] } }, select: { id: true, kindId: true } }))
+    .filter(z => !da.has(z.kindId)).map(z => z.id)
+  if (ohneKind.length === 0) return
+  await prisma.kindErklaerung.deleteMany({ where: { id: { in: ohneKind } } })
+  console.log(`(Vor dem Start weggeräumt: ${ohneKind.length} Erklärung(en) ohne Kind — von einem früheren, roten Lauf.)`)
+}
+
 // ── Eigene Ausgangslage ─────────────────────────────────────────────────────
 await wegraeumen()
+await verwaisteWeg()
 await prisma.customer.updateMany({ where: { id: { in: [A, C] } }, data: { kitaEdition: false } })
 /*
  * Keine Fehlversuche von dieser Adresse — auch nicht die eines früheren Laufs,
@@ -223,6 +247,15 @@ const reiche = (wer, kindId, woche, name, passwort = KENNWORT) =>
   sende(wer, '/api/eltern/heimweg', 'POST', { kindId, heimweg: woche, name, passwort })
 const entscheide = (wer, id, daten) => sende(wer, `/api/kita/erklaerungen/${id}`, 'PATCH', daten)
 const zieheZurueck = (wer, id) => sende(wer, `/api/eltern/heimweg/${id}`, 'PATCH', { aktion: 'zurueckziehen' })
+/*
+ * §357 Wer den Heimweg in der AKTE speichert, sagt, von welchem Stand aus:
+ * erst lesen, dann mit der gelesenen Fassung schreiben — wie die Seite. Vorher
+ * schickten die zwei Stellen unten nur die Woche; das nimmt die Schnittstelle
+ * nicht mehr an.
+ */
+const akteVon = async kindId => (await hole(leitung, `/api/kita/kinder/${kindId}`)).body
+const inAkteSpeichern = (kindId, woche, fassung) => sende(leitung, `/api/kita/kinder/${kindId}/heimweg`, 'PUT', { heimweg: woche, fassung })
+const trageEin = async (kindId, woche) => inAkteSpeichern(kindId, woche, (await akteVon(kindId)).heimwegFassung)
 const versuche = email => prisma.anmeldeversuch.count({ where: { kennung: email } })
 const protokoll = (userId, entityType = 'KindErklaerung') => prisma.auditLog.findMany({
   where: { userId, entityType }, orderBy: { createdAt: 'asc' },
@@ -393,6 +426,8 @@ await prisma.scheduleEntry.create({
 await prisma.timeLog.create({ data: { employeeId: F1, date: heute, clockIn: jetzt, clockInAt: new Date(), locationId: H1 } })
 check('(Ausgangslage) Die Fachkraft ist im Dienst und sieht die Liste ihrer Gruppe', (await hole(f1, '/api/kita/gruppe')).status === 200)
 const mittwochVorher = zeilenAnna[1]
+// §357 Die Leitung hat Annas Akte gerade offen — in ihren Zeilen stehen der Montag („allein") und der Mittwoch.
+const akteVorher = await akteVon(anna)
 r = await reiche(e2, anna, [{ wochentag: 3, um: '12:30', art: 'abholung' }], VATER)
 const a2 = r.body.id
 check('Der Vater erklärt die Woche OHNE den Montag: 201 — und der Server sagt, dass der Montag sofort entfallen ist',
@@ -409,8 +444,20 @@ r = await hole(leitung, '/api/kita/erklaerungen')
 check('Die Leitung sieht an der wartenden Erklärung, dass damit schon etwas entfallen ist',
   r.body.offen.length === 1 && r.body.offen[0].id === a2 && r.body.offen[0].sofortEntfallen === true, zeig(r))
 
+// §357 Die Akte, die die Leitung VOR der Erklärung geöffnet hatte: Sie ändert den Hinweis am Mittwoch und speichert —
+// die ganze Woche, wie immer, und in ihren Zeilen steht der Montag noch.
+r = await inAkteSpeichern(anna, akteVorher.heimweg.map(h => h.wochentag === 3 ? { ...h, hinweis: 'holt die Oma' } : h), akteVorher.heimwegFassung)
+check('KERN: Die Leitung hatte Annas Akte schon vorher offen und speichert von dort aus — mit dem Montag in ihren Zeilen: abgewiesen (409, inzwischen_geaendert), der Montag kommt NICHT zurück',
+  akteVorher.heimweg.some(h => h.wochentag === 1 && h.art === 'allein')
+    && r.status === 409 && r.body.grund === 'inzwischen_geaendert' && await heimweg(anna) === '3 12:30 abholung', `${zeig(r)} · ${await heimweg(anna)}`)
+const akteNeu = await akteVon(anna)
+r = await inAkteSpeichern(anna, akteNeu.heimweg, akteNeu.heimwegFassung)
+check('GEGENPROBE: Neu gelesen und von dort aus gespeichert: 200 — in dem, was sie jetzt liest, steht der Montag nicht mehr, und die Fassung ist eine andere',
+  r.status === 200 && r.body.geaendert === 0 && !akteNeu.heimweg.some(h => h.wochentag === 1)
+    && akteNeu.heimwegFassung !== akteVorher.heimwegFassung && await heimweg(anna) === '3 12:30 abholung', zeig(r))
+
 // Bodo: Die Leitung hat Dienstag 14:00 allein und Donnerstag 12:00 „wird abgeholt" eingetragen.
-r = await sende(leitung, `/api/kita/kinder/${bodo}/heimweg`, 'PUT', { heimweg: [{ wochentag: 2, um: '14:00', art: 'allein' }, { wochentag: 4, um: '12:00', art: 'abholung' }] })
+r = await trageEin(bodo, [{ wochentag: 2, um: '14:00', art: 'allein' }, { wochentag: 4, um: '12:00', art: 'abholung' }])
 check('(Ausgangslage) Die Leitung trägt Bodos Woche in der Akte ein — über dieselbe Stelle, die auch das Übernehmen schreibt',
   r.status === 200 && await heimweg(bodo) === '2 14:00 allein | 4 12:00 abholung', zeig(r))
 r = await reiche(e3, bodo, [{ wochentag: 2, um: '16:00', art: 'allein' }], MUTTER3)
@@ -477,7 +524,7 @@ check('Von den fünf wartet EINE — die letzte; die vier davor sind ersetzt',
 r = await reiche(e1, anna, [{ wochentag: 3, um: '12:30', art: 'abholung' }], MUTTER)
 check('GEGENPROBE: Die Grenze zählt je Kind — für Anna (heute ihre fünfte) geht es weiter', r.status === 201, zeig(r))
 // Die sichere Richtung scheitert an keiner Zählung: Die Leitung trägt für Dora „Freitag allein" ein, die Grenze ist erreicht.
-await sende(leitung, `/api/kita/kinder/${dora}/heimweg`, 'PUT', { heimweg: [{ wochentag: 5, um: '15:00', art: 'allein' }] })
+await trageEin(dora, [{ wochentag: 5, um: '15:00', art: 'allein' }])
 r = await reiche(e1, dora, [{ wochentag: 5, um: '15:00', art: 'allein' }], MUTTER)
 check('(Ausgangslage) Dora geht freitags allein; eine Erklärung, mit der nichts entfällt, wird weiter abgewiesen (429)',
   r.status === 429 && await heimweg(dora) === '5 15:00 allein' && await anzahl(dora) === 5, `${zeig(r)} ${await heimweg(dora)}`)
@@ -645,5 +692,14 @@ check('Endzustand: Edition aus, keine Erklärung, kein Heimweg, kein Haus, kein 
     && await prisma.scheduleEntry.count({ where: { employeeId: F1 } }) === 0 && await prisma.shift.count({ where: { id: SCHICHT } }) === 0
     && await prisma.anmeldeversuch.count({ where: { OR: [{ kennung: { in: Object.values(MAIL) } }, { createdAt: { gte: START } }] } }) === 0)
 
+/*
+ * Mit Fehlercode enden. Hier stand nur `bilanz()` — die Prüfung zählte also
+ * richtig und endete trotzdem mit 0, auch wenn ein Check rot war. Im
+ * Gesamtlauf fiel das nicht auf, weil `lauf.mjs` (§303) zusätzlich die
+ * Zahlen liest, und der Läufer der Gegenproben liest die roten Zeilen. Wer
+ * die Prüfung EINZELN fährt und auf den Code sieht, bekam aber „in Ordnung"
+ * gesagt, wo keines war. Alle anderen Prüfungen enden so wie jetzt diese.
+ */
+const fails = bilanz()
 await prisma.$disconnect()
-bilanz()
+process.exit(fails ? 1 : 0)

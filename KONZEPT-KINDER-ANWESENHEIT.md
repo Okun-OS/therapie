@@ -2408,8 +2408,9 @@ einer Liste stand, nachdem die Liste längst gelöscht ist.
 
 ### 12.1.12 Eltern erklären den Heimweg selbst — die Unterschrift, die Übernahme, und die eine Ausnahme
 
-*Gebaut mit §356 (der Serverteil). Der erste Teil von Stufe 8; die Seiten für
-Eltern und Leitung folgen mit §357.*
+*Gebaut mit §356 (der Serverteil) und §357 (die Akte überschreibt nichts, was
+sie nicht gesehen hat). Der erste Teil von Stufe 8; die Seiten folgen — erst
+die der Leitung (§360), dann die der Eltern (§361).*
 
 **Was es ist.** Bisher trägt die Leitung den festen Heimweg in die Akte ein —
 nach einem Zettel der Eltern. Jetzt können Sorgeberechtigte die Woche selbst
@@ -2517,9 +2518,42 @@ fragen könnte, ob das Kind an dem Tag allein gehen durfte. Nie Übernommenes
 es erledigt war. Offenes geht mit dem Ende der Betreuung. In der Auskunft zu
 einem Kind steht jede Erklärung in Worten.
 
+**Die Akte überschreibt nichts, was sie nicht gesehen hat (§357).** Der
+Abschnitt „Fester Heimweg" in der Akte speichert die GANZE Woche. Seit ein
+„geht allein" mit der Erklärung der Eltern sofort entfällt, kann sich die Akte
+ändern, während sie bei der Leitung offen ist — und ein Speichern von der
+alten Abschrift aus hätte den zurückgenommenen Tag stillschweigend wieder
+eingetragen. Aufgefallen ist das beim Planen der Seiten, nicht in einer
+Prüfung.
+
+Deshalb gehört zu jedem Stand des Heimwegs ein Abdruck, die **Fassung**:
+sechzehn Zeichen, gerechnet aus Wochentag, Uhrzeit, Art und Hinweis jeder
+Zeile (`heimwegfassung.ts`). Die Akte gibt sie beim Lesen mit; wer speichert,
+schickt sie zurück; der Server vergleicht unter der Sperre des Trägers und
+schreibt nichts, wenn inzwischen etwas anderes dasteht (409). Die Angabe ist
+Pflicht — eine Sicherung, die ein Aufrufer weglassen kann, ist keine.
+
+In der Akte steht dann, was jetzt gilt; „Speichern" ist gesperrt, und „Neu
+einlesen" holt den Stand. Was die Leitung getippt hatte, bleibt bis dahin
+stehen und muss danach noch einmal eingetragen werden. Der Hinweis erscheint
+auch, wenn die Akte aus einem anderen Grund nachlädt (etwa nach dem Speichern
+der Stammdaten) — also bevor jemand den Heimweg speichert. Der Abschnitt
+schickt die Fassung, mit der seine Zeilen GEFÜLLT wurden, nicht die jüngste,
+die die Akte nachgeladen hat: Die gehört zu Zeilen, die dort gar nicht stehen.
+
+Was das NICHT ist: kein Zusammenführen (wer zuerst speichert, gewinnt; der
+andere liest neu) — und kein Schutz für die anderen Abschnitte der Akte.
+Stammdaten, Betreuungszeiten und Gruppe speichern weiter, was auf dem
+Bildschirm steht; dort ändert nur die Einrichtung selbst, zwei ihrer Geräte
+können einander aber überschreiben (§12.2, Punkt 9). Die Übernahme einer
+Erklärung braucht die Fassung nicht: Sie setzt die Woche, die die Eltern
+erklärt haben, was auch immer vorher dastand.
+
 **Was nicht gebaut ist.**
 
-- **Die Seiten** (§357). Dorthin gehört: dass die Leitung vor dem Übernehmen
+- **Die Seiten** (§360 für die Leitung, §361 für die Eltern — in dieser
+  Reihenfolge, damit nichts eingereicht werden kann, was die Leitung nicht
+  bearbeiten kann). Dorthin gehört: dass die Leitung vor dem Übernehmen
   sieht, was sich gegenüber der Akte von heute ändert — und dass sichtbar
   wird, wenn zwei Sorgeberechtigte kurz nacheinander Verschiedenes erklärt
   haben.
@@ -2568,6 +2602,13 @@ einem Kind steht jede Erklärung in Worten.
 8. **Namen Dritter in den Hinweisen zu einem Tag** („mit der großen
    Schwester"). Sie bleiben so lange wie die Erklärung. Soll das Programm
    vor dem Einreichen darauf hinweisen?
+9. **Zwei Geräte der Einrichtung an derselben Akte** (§12.1.12, §362). Beim
+   festen Heimweg wird seit §357 abgewiesen, wer von einem überholten Stand
+   aus speichert. Stammdaten, Betreuungszeiten und Gruppe haben das nicht:
+   Speichern zwei Menschen nacheinander denselben Abschnitt, gilt die zweite
+   Eingabe, ohne dass die erste jemand gesehen haben muss. Bisher ändert dort
+   niemand außer der Einrichtung selbst, und nichts davon entscheidet, ob ein
+   Kind allein gehen darf. Soll dieselbe Sicherung dorthin?
 
 ### 12.3 Aufgaben, die vor dem ersten Modell erledigt sein müssen
 

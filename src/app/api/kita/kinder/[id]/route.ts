@@ -12,6 +12,7 @@ import { istUhrzeit, gruppeAm, darfAbholen } from '@/lib/kita/tagesliste'
 import { kindRestlosEntfernen, tagVor } from '@/lib/kita/loeschkonzept'
 import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/kita/betreuungszeit'
 import { angabenVon } from '@/lib/kita/aktenfelderdaten'
+import { heimwegFassung } from '@/lib/kita/heimwegfassung'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,6 +59,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
 
+  const heimwegzeilen = heimweg.map(h => ({
+    wochentag: h.wochentag, um: h.um, art: h.art, hinweis: kitaEntschluesseln(h.hinweisVerschluesselt),
+  }))
+
   return NextResponse.json({
     heute: tag,
     kind: {
@@ -84,9 +89,10 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     zeitenFrueher: staende.map(st => ({ id: st.id, gueltigBis: st.gueltigBis, zeiten: zeitenAus(st.zeiten) })),
     angaben,
     // §351 Geschrieben wird er eigens: `PUT /api/kita/kinder/[id]/heimweg`.
-    heimweg: heimweg.map(h => ({
-      wochentag: h.wochentag, um: h.um, art: h.art, hinweis: kitaEntschluesseln(h.hinweisVerschluesselt),
-    })),
+    heimweg: heimwegzeilen,
+    // §357 Der Fingerabdruck dieser Zeilen: Wer den Heimweg speichert, schickt
+    // ihn mit — und der Server lehnt ab, wenn inzwischen etwas anderes dasteht.
+    heimwegFassung: heimwegFassung(heimwegzeilen),
     kontakte: kontakte.map(c => ({
       id: c.id,
       name: kitaEntschluesseln(c.nameVerschluesselt),

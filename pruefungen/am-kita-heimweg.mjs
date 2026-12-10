@@ -215,8 +215,19 @@ const eingerichtet = [await elternteil(anna, 'Heimwegmutter Eins', uE1.id), awai
 check('Anna und Bodo haben je einen bestätigten Elternteil mit Konto', eingerichtet.every(s => s === 201 || s === 200), eingerichtet.join(' '))
 const e1 = await login(MAIL.e1), e2 = await login(MAIL.e2)
 
-const speichere = (cookie, kindId, heimweg) => sende(cookie, `/api/kita/kinder/${kindId}/heimweg`, 'PUT', { heimweg })
 const akte = (cookie, kindId) => hole(cookie, `/api/kita/kinder/${kindId}`)
+/*
+ * §357 Gespeichert wird von dem Stand aus, den der Aufrufer gesehen hat: erst
+ * die Akte lesen, dann mit ihrer Fassung schreiben — so, wie die Seite es
+ * tut. Wer die Akte nicht lesen darf (Fachkraft, Eltern, anderes Haus),
+ * schickt eine Fassung, die es nicht gibt: Abgewiesen wird er schon vorher,
+ * an seiner Rolle. Vorher schickte `speichere` nur die Woche; die
+ * Schnittstelle verlangt die Fassung jetzt (Abschnitt 5b prüft sie selbst).
+ */
+const speichereVon = (cookie, kindId, heimweg, fassung) => sende(cookie, `/api/kita/kinder/${kindId}/heimweg`, 'PUT',
+  fassung === undefined ? { heimweg } : { heimweg, fassung })
+const speichere = async (cookie, kindId, heimweg) =>
+  speichereVon(cookie, kindId, heimweg, (await akte(cookie, kindId)).body?.heimwegFassung ?? '0000000000000000')
 const liste = (cookie, unitId) => hole(cookie, `/api/kita/gruppe?unitId=${unitId}`)
 const zeilen = kindId => prisma.kindHeimweg.findMany({ where: { kindId }, orderBy: { wochentag: 'asc' } })
 const anzahl = kindId => prisma.kindHeimweg.count({ where: { kindId } })
@@ -323,10 +334,23 @@ await speichere(leitung, anna, [{ wochentag: W, um: '00:00', art: 'allein', hinw
 // Zwei Fenster zugleich.
 const WOCHE_X = [{ wochentag: 1, um: '10:00', art: 'allein' }, { wochentag: 2, um: '10:00', art: 'allein' }, { wochentag: 3, um: '10:00', art: 'allein' }]
 const WOCHE_Y = [{ wochentag: 2, um: '11:00', art: 'abholung' }, { wochentag: 3, um: '11:00', art: 'abholung' }, { wochentag: 4, um: '11:00', art: 'abholung' }]
-const zugleich = await Promise.all([0, 1, 2, 3, 4, 5].map(i => speichere(i % 2 ? leitung : traeger, kurt, i % 2 ? WOCHE_Y : WOCHE_X)))
+/*
+ * §357 Bis hierher hieß dieser Check „alle gehen durch (kein 500)": Sechs
+ * Fenster schrieben nacheinander übereinander, und es zählte nur, dass keine
+ * Mischung entsteht. Seit die Schnittstelle fragt, von welchem Stand aus
+ * gespeichert wird, ist das Übereinanderschreiben selbst der Fehler: Alle
+ * sechs haben DENSELBEN Stand gesehen (einmal gelesen, dann zugleich
+ * abgeschickt) — wer als Erster die Sperre bekommt, ändert ihn, und die
+ * anderen fünf speichern von einem Stand aus, den es nicht mehr gibt.
+ */
+await speichere(leitung, kurt, [{ wochentag: 5, um: '09:00', art: 'abholung' }])
+const gesehen = (await akte(leitung, kurt)).body.heimwegFassung
+const zugleich = await Promise.all([0, 1, 2, 3, 4, 5].map(i => speichereVon(i % 2 ? leitung : traeger, kurt, i % 2 ? WOCHE_Y : WOCHE_X, gesehen)))
 const kurtWoche = await woche(kurt)
-check('Sechs Speichervorgänge im selben Augenblick, abwechselnd zwei verschiedene Wochen: alle gehen durch (kein 500) — und am Ende steht EINE der beiden Wochen da, keine Mischung',
-  zugleich.every(a => a.status === 200)
+const durch = zugleich.filter(a => a.status === 200)
+check('Sechs Speichervorgänge im selben Augenblick vom SELBEN Stand aus, abwechselnd zwei verschiedene Wochen: genau EINER geht durch, die anderen fünf werden abgewiesen (409, kein 500) — und am Ende steht die Woche dessen da, der durchkam, keine Mischung',
+  durch.length === 1 && zugleich.filter(a => a.status === 409 && a.body.grund === 'inzwischen_geaendert').length === 5
+    && kurtWoche === durch[0].body.heimweg.map(h => `${h.wochentag} ${h.um} ${h.art}`).join(' | ')
     && [WOCHE_X, WOCHE_Y].some(w => kurtWoche === w.map(h => `${h.wochentag} ${h.um} ${h.art}`).join(' | ')),
   `${zugleich.map(a => a.status).join(' ')} · ${kurtWoche}`)
 await speichere(leitung, kurt, [{ wochentag: W, um: '15:00', art: 'allein' }])
@@ -435,6 +459,54 @@ check('In Worten: der Wochentag als Name, die Uhrzeit, „geht allein" und der H
 r = await hole(traeger, `/api/kita/kinder/${cleo}/auskunft`)
 check('GEGENPROBE: Bei Cleo steht der Abschnitt unter „dazu ist nichts gespeichert"',
   r.status === 200 && !r.body.bloecke.some(b => b.id === 'heimweg') && r.body.ohneDaten.includes('Der feste Heimweg'))
+
+// ══ 5b. Von welchem Stand aus gespeichert wird ════════════════════════════
+// §357 Die Akte speichert die GANZE Woche. Wer von einem Stand aus speichert,
+// den es nicht mehr gibt, trüge wieder ein, was inzwischen zurückgenommen
+// wurde — seit §356 können Eltern ein „geht allein" selbst zurücknehmen.
+console.log('\n=== 5b. Gespeichert wird von dem Stand aus, den man gesehen hat ===')
+{ // ein eigener Block: Die Namen hier (`vorher`, `leer` …) gibt es weiter oben zum Teil schon
+const DI = { wochentag: 2, um: '14:00', art: 'allein' }, DO = { wochentag: 4, um: '12:00', art: 'abholung' }
+const aenderungen = () => prisma.auditLog.count({ where: { userId: uLeitung.id, entityId: cleo, action: 'update' } })
+const leer = (await akte(leitung, cleo)).body.heimwegFassung
+check('Die Akte nennt die Fassung ihrer Woche — sechzehn Stellen, auch wenn nichts eingetragen ist; zweimal gelesen ist es dieselbe',
+  /^[0-9a-f]{16}$/.test(leer ?? '') && (await akte(traeger, cleo)).body.heimwegFassung === leer, String(leer))
+r = await speichereVon(leitung, cleo, [DI])
+const unsinn = []
+for (const f of ['', 'abc', 12, null, String(leer).toUpperCase(), `${leer}0`]) unsinn.push((await speichereVon(leitung, cleo, [DI], f)).status)
+check('Ohne die Angabe, von welchem Stand aus: 400, fassung_fehlt — ebenso mit etwas, das keine Fassung ist; geschrieben ist nichts',
+  r.status === 400 && r.body.grund === 'fassung_fehlt' && unsinn.every(s => s === 400) && await anzahl(cleo) === 0,
+  `HTTP ${r.status} ${r.body.grund} · ${unsinn.join(' ')} · Zeilen ${await anzahl(cleo)}`)
+r = await speichereVon(leitung, cleo, [DI], leer)
+const eins = r.body.fassung
+check('Mit der Fassung der leeren Akte: 200 — die Antwort nennt die neue, und es ist die, die die Akte danach nennt',
+  r.status === 200 && /^[0-9a-f]{16}$/.test(eins ?? '') && eins !== leer && (await akte(leitung, cleo)).body.heimwegFassung === eins,
+  `HTTP ${r.status} ${eins}`)
+const vorher = await aenderungen()
+r = await speichereVon(leitung, cleo, [DI, DO], leer)
+check('KERN: Wer noch von der LEEREN Akte aus speichert, wird abgewiesen (409, inzwischen_geaendert) — der Dienstag steht, der Donnerstag ist nicht dazugekommen, im Protokoll steht keine Änderung',
+  r.status === 409 && r.body.grund === 'inzwischen_geaendert' && await woche(cleo) === '2 14:00 allein' && await aenderungen() === vorher,
+  `HTTP ${r.status} ${r.body.grund} · ${await woche(cleo)} · Protokoll ${vorher} → ${await aenderungen()}`)
+r = await speichereVon(leitung, cleo, [], leer)
+check('KERN: Auch die LEERE Woche geht vom alten Stand aus nicht durch — sonst nähme ein überholter Bildschirm einen Tag weg, den er nie gesehen hat',
+  r.status === 409 && await woche(cleo) === '2 14:00 allein', `HTTP ${r.status} · ${await woche(cleo)}`)
+r = await speichereVon(leitung, cleo, [DI, DO], eins)
+const zwei = r.body.fassung
+check('GEGENPROBE: Dieselbe Woche vom NEUEN Stand aus: 200, beide Tage stehen',
+  r.status === 200 && await woche(cleo) === '2 14:00 allein | 4 12:00 abholung' && zwei !== eins, `HTTP ${r.status} · ${await woche(cleo)}`)
+r = await speichereVon(leitung, cleo, [{ ...DI, hinweis: HINWEIS }, DO], zwei)
+const drei = r.body.fassung
+r = await speichereVon(leitung, cleo, [DI], zwei)
+check('Auch ein geänderter HINWEIS ist eine andere Fassung — wer ihn nicht gesehen hat, überschreibt ihn nicht (409), er steht noch',
+  drei !== zwei && r.status === 409
+    && (await akte(leitung, cleo)).body.heimweg.find(h => h.wochentag === 2)?.hinweis === HINWEIS, `HTTP ${r.status} · ${drei}`)
+r = await speichereVon(leitung, cleo, [DO, { ...DI, hinweis: `  ${HINWEIS} ` }], drei)
+check('Dieselbe Woche noch einmal — in anderer Reihenfolge, mit Leerzeichen am Rand: 200, nichts geändert, die Fassung bleibt',
+  r.status === 200 && r.body.geaendert === 0 && r.body.fassung === drei, `HTTP ${r.status} geaendert=${r.body.geaendert} ${r.body.fassung}`)
+r = await speichereVon(leitung, cleo, [], drei)
+check('Die leere Woche hat wieder die Fassung vom Anfang — „nichts" ist ein Stand wie jeder andere (und Cleo hat wieder keinen Heimweg)',
+  r.status === 200 && r.body.fassung === leer && await anzahl(cleo) === 0, `HTTP ${r.status} ${r.body.fassung} · Zeilen ${await anzahl(cleo)}`)
+}
 
 // ══ 6. Was geht, wenn es Zeit ist ══════════════════════════════════════════
 console.log('\n=== 6. Was geht, wenn es Zeit ist ===')

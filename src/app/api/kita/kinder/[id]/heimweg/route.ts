@@ -4,8 +4,9 @@ import { logAudit } from '@/lib/audit'
 import { requireKita, kindHolen, KITA_LEITUNG } from '@/lib/kita/zugang'
 import { jetztImBetrieb } from '@/lib/kita/kinderdaten'
 import { aktenfelderSperren } from '@/lib/kita/aktenfelderdaten'
-import { heimwegSchreiben } from '@/lib/kita/erklaerungsdaten'
+import { heimwegFassungLesen, heimwegSchreiben } from '@/lib/kita/erklaerungsdaten'
 import { heimwegPruefen } from '@/lib/kita/heimweg'
+import { heimwegFassung, istFassung } from '@/lib/kita/heimwegfassung'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,6 +48,20 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   const roh = await req.json().catch(() => ({})) as Record<string, unknown>
   const p = heimwegPruefen(roh.heimweg)
   if (!p.ok) return NextResponse.json({ error: p.text }, { status: 400 })
+  /*
+   * §357 Wer speichert, sagt, welchen Stand er gesehen hat (`heimwegfassung.ts`).
+   * Die Angabe ist PFLICHT: Eine Sicherung, die ein Aufrufer weglassen kann,
+   * ist keine — der nächste Bildschirm, der diese Schnittstelle ruft, hätte
+   * sie nicht. Vorher gab es sie nicht, und gespeichert wurde, was kam.
+   */
+  if (!istFassung(roh.fassung)) {
+    return NextResponse.json({
+      error: 'Es fehlt die Angabe, von welchem Stand der Akte aus gespeichert wird. Bitte die Seite neu laden und die '
+        + 'Änderung noch einmal eintragen.',
+      grund: 'fassung_fehlt',
+    }, { status: 400 })
+  }
+  const gesehen = roh.fassung
   const { tag: heute } = jetztImBetrieb()
 
   const ergebnis = await prisma.$transaction(async db => {
@@ -60,6 +75,24 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
           error: 'Die Betreuung dieses Kindes ist beendet. Ein Heimweg wird dann nicht mehr geführt — er wird mit dem '
             + 'Ende der Betreuung gelöscht.',
           grund: 'betreuung_beendet',
+        },
+      }
+    }
+
+    // §357 Unter der Sperre, nach dem Kind, VOR dem Schreiben: Steht inzwischen
+    // etwas anderes da, als der Aufrufer gesehen hat, wird nichts geschrieben.
+    //
+    // Der Satz sagt zuerst, WAS geschehen ist (nichts gespeichert). Die erste
+    // Fassung begann mit dem Warum, in fast denselben Worten wie der Hinweis,
+    // den die Akte gleich darunter zeigt — auf dem Bildschirmfoto standen zwei
+    // Kästen mit demselben Satz untereinander.
+    if (gesehen !== await heimwegFassungLesen(db, kind.id)) {
+      return {
+        ok: false as const, status: 409,
+        rumpf: {
+          error: 'Gespeichert ist nichts: In der Akte steht inzwischen ein anderer fester Heimweg als der, von dem '
+            + 'aus gespeichert werden sollte. Bitte den Stand neu einlesen und die Änderung dann noch einmal eintragen.',
+          grund: 'inzwischen_geaendert',
         },
       }
     }
@@ -84,5 +117,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
   }
   return NextResponse.json({
     ok: true, geaendert: ergebnis.geaendert.length + ergebnis.entfernt.length, heimweg: p.woche,
+    // §357 Die Fassung NACH dem Speichern — wer gleich weiterspeichert, braucht sie.
+    fassung: heimwegFassung(p.woche),
   })
 }

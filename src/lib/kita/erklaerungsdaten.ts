@@ -3,6 +3,7 @@ import { prisma } from '../prisma'
 import { kitaEntschluesseln, kitaVerschluesseln, kitaVerschluesselnOderNull } from './kinderschluessel'
 import { aktenfelderSperren } from './aktenfelderdaten'
 import { heimwegPruefen, type Heimweg } from './heimweg'
+import { heimwegFassung } from './heimwegfassung'
 import {
   ERKLAERUNG_JE_TAG, UNTERSCHRIFT_NAME_KENNWORT,
   heimwegWortlaut, inhaltAusWoche, sofortEntfallend, wocheAusInhalt,
@@ -68,6 +69,19 @@ export async function heimwegSchreiben(db: DB, e: {
     geaendert.push(neu.wochentag)
   }
   return { geaendert, entfernt }
+}
+
+/**
+ * §357 Die Fassung dessen, was gerade in der Tabelle steht (`heimwegfassung.ts`).
+ * Gelesen wird in DERSELBEN Transaktion, die danach schreibt, und unter der
+ * Sperre des Trägers — sonst läge zwischen Vergleichen und Schreiben wieder
+ * die Lücke, die der Vergleich schließen soll.
+ */
+export async function heimwegFassungLesen(db: DB, kindId: string): Promise<string> {
+  const zeilen = await db.kindHeimweg.findMany({ where: { kindId } })
+  return heimwegFassung(zeilen.map(z => ({
+    wochentag: z.wochentag, um: z.um, art: z.art, hinweis: kitaEntschluesseln(z.hinweisVerschluesselt),
+  })))
 }
 
 /** Die Antwort, wenn die Betreuung beendet ist — dieselbe wie beim Heimweg in der Akte. */

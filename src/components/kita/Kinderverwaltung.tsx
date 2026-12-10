@@ -53,6 +53,8 @@ interface Akte {
   angaben: Angabe[]
   /** §351 Der feste Heimweg, je Wochentag höchstens eine Zeile. */
   heimweg: Heimwegzeile[]
+  /** §357 Der Fingerabdruck dieser Zeilen — wer den Heimweg speichert, schickt ihn mit. */
+  heimwegFassung: string
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -581,7 +583,7 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
           </section>
 
           {/* ── §351 Der feste Heimweg ── */}
-          <Kinderheimweg kindId={a.kind.id} vorname={a.kind.vorname} heimweg={a.heimweg ?? []}
+          <Kinderheimweg kindId={a.kind.id} vorname={a.kind.vorname} heimweg={a.heimweg ?? []} fassung={a.heimwegFassung ?? ''}
             betreuungstage={a.zeiten.map(z => z.wochentag)}
             beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
 

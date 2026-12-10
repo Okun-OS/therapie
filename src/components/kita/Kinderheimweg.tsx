@@ -36,6 +36,18 @@ import {
  * Bildschirmfoto, nicht in der Prüfung: Die las den Wert der Auswahl, und
  * der stimmt auch dann, wenn die Darstellung ihn abschneidet. Sie misst das
  * seither (`browser/kita-heimweg.mjs`).
+ *
+ * §5 GESPEICHERT WIRD VON DEM STAND AUS, DER EINGELESEN WURDE (§357)
+ * Die Zeilen hier sind eine Abschrift der Akte vom Augenblick des Öffnens.
+ * Seit Eltern ein „geht allein" selbst zurücknehmen können (§356), kann die
+ * Akte sich darunter ändern — und weil die GANZE Woche gespeichert wird,
+ * trüge ein Speichern von der alten Abschrift aus den zurückgenommenen Tag
+ * wieder ein. Deshalb merkt sich der Abschnitt die Fassung, MIT DER ER
+ * GEFÜLLT WURDE (nicht die jüngste, die die Akte nachgeladen hat — die gehört
+ * zu Zeilen, die hier gar nicht stehen), und schickt sie mit. Der Server
+ * lehnt ab, wenn inzwischen etwas anderes dasteht. Lädt die Akte aus einem
+ * anderen Grund nach und bringt eine andere Fassung mit, steht das hier,
+ * bevor jemand speichert: mit dem Knopf „Neu einlesen".
  */
 
 export interface Heimwegzeile { wochentag: number; um: string; art: string; hinweis: string | null }
@@ -45,10 +57,12 @@ interface Eingabe { an: boolean; um: string; art: Heimwegart; hinweis: string }
 const LEER: Eingabe = { an: false, um: '15:00', art: 'allein', hinweis: '' }
 const FELD = 'h-9 px-2 rounded-lg border border-gray-200 text-sm text-navy bg-white'
 
-export function Kinderheimweg({ kindId, vorname, heimweg, betreuungstage, beendet, onGespeichert }: {
+export function Kinderheimweg({ kindId, vorname, heimweg, fassung, betreuungstage, beendet, onGespeichert }: {
   kindId: string
   vorname: string
   heimweg: Heimwegzeile[]
+  /** §357 Der Fingerabdruck von `heimweg`, wie die Akte ihn zuletzt geladen hat. */
+  fassung: string
   /** Die Wochentage mit einer vereinbarten Betreuungszeit — leer: Es gilt jeder Tag. */
   betreuungstage: number[]
   /** Die Betreuung ist beendet: Ein Heimweg wird nicht mehr geführt. */
@@ -63,6 +77,10 @@ export function Kinderheimweg({ kindId, vorname, heimweg, betreuungstage, beende
   const [stand, setStand] = useState(0)
   const aktuell = useRef(heimweg)
   aktuell.current = heimweg
+  const fassungAktuell = useRef(fassung)
+  fassungAktuell.current = fassung
+  /** §357 Die Fassung, mit der die Zeilen GEFÜLLT wurden — von ihr aus wird gespeichert (§5). */
+  const [gelesen, setGelesen] = useState(fassung)
 
   useEffect(() => {
     const e: Record<number, Eingabe> = {}
@@ -70,8 +88,12 @@ export function Kinderheimweg({ kindId, vorname, heimweg, betreuungstage, beende
       e[h.wochentag] = { an: true, um: h.um, art: h.art === 'allein' ? 'allein' : 'abholung', hinweis: h.hinweis ?? '' }
     }
     setEingaben(e)
+    setGelesen(fassungAktuell.current)
     setMeldung('')
   }, [kindId, stand])
+
+  /** §357 Die Akte hat inzwischen einen anderen Heimweg geladen, als hier in den Zeilen steht. */
+  const veraltet = fassung !== gelesen
 
   const tage = Array.from(new Set([
     ...(betreuungstage.length > 0 ? betreuungstage : [1, 2, 3, 4, 5]),
@@ -91,14 +113,22 @@ export function Kinderheimweg({ kindId, vorname, heimweg, betreuungstage, beende
     try {
       const antwort = await fetch(`/api/kita/kinder/${kindId}/heimweg`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ heimweg: woche }),
+        body: JSON.stringify({ heimweg: woche, fassung: gelesen }),
       })
       r = { ok: antwort.ok, body: await antwort.json().catch(() => ({})) as Record<string, unknown> }
     } catch {
       r = { ok: false, body: { error: KEINE_VERBINDUNG } }
     }
     setSendet(false)
-    if (!r.ok) { setMeldung(fehlertext(r.body, 'Der Heimweg konnte nicht gespeichert werden.')); return }
+    if (!r.ok) {
+      setMeldung(fehlertext(r.body, 'Der Heimweg konnte nicht gespeichert werden.'))
+      // §357 Abgelehnt, weil die Akte inzwischen anders aussieht: Die Akte lädt
+      // nach, damit der neue Stand hier ankommt — die Zeilen bleiben, wie sie
+      // sind, bis jemand „Neu einlesen" wählt. Was getippt wurde, verschwindet
+      // nicht von selbst.
+      if (r.body.grund === 'inzwischen_geaendert') await onGespeichert()
+      return
+    }
     showToast('Heimweg gespeichert', 'success')
     await onGespeichert()
     setStand(n => n + 1)
@@ -178,7 +208,24 @@ export function Kinderheimweg({ kindId, vorname, heimweg, betreuungstage, beende
           {meldung && (
             <p className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2" data-kita="heimweg-fehler" role="alert">{meldung}</p>
           )}
-          <Button size="sm" loading={sendet} onClick={() => void speichern()} data-kita="heimweg-speichern">Heimweg speichern</Button>
+          {veraltet && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 space-y-2" data-kita="heimweg-veraltet" role="status">
+              <p className="text-sm text-amber-900">
+                <strong>Der feste Heimweg in der Akte ist geändert worden, seit diese Zeilen eingelesen wurden</strong>{' '}
+                — zum Beispiel durch eine Erklärung der Eltern oder von einem anderen Gerät aus. In der Akte steht
+                jetzt: <span className="font-semibold">{heimweg.length > 0
+                  ? heimwegwocheInWorten(heimweg.map(h => ({ ...h, art: h.art === 'allein' ? 'allein' as const : 'abholung' as const })))
+                  : 'kein fester Heimweg'}</span>.
+              </p>
+              <p className="text-xs text-amber-900">
+                Speichern geht erst wieder vom neuen Stand aus. &bdquo;Neu einlesen&ldquo; ersetzt die Zeilen oben durch das, was
+                in der Akte steht — was du hier geändert hast, trägst du danach noch einmal ein.
+              </p>
+              <Button size="sm" variant="ghost" className="border border-amber-300 bg-white" data-kita="heimweg-neu-einlesen"
+                onClick={() => setStand(n => n + 1)}>Neu einlesen</Button>
+            </div>
+          )}
+          <Button size="sm" loading={sendet} disabled={veraltet} onClick={() => void speichern()} data-kita="heimweg-speichern">Heimweg speichern</Button>
         </>
       )}
     </section>

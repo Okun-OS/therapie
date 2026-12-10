@@ -11,6 +11,12 @@
 //     Betreuungstage des Kindes; unter den Zeilen steht in Worten, was nach
 //     dem Speichern gilt; ein Tag ohne Haken gilt nicht mehr; eine Eingabe,
 //     die nicht geht, bleibt mit ihrem Grund stehen.
+//   • §357 Ändert sich der Heimweg, WÄHREND die Akte offen ist (so, wie es
+//     eine Erklärung der Eltern tut), wird das Speichern von der alten
+//     Abschrift aus abgewiesen, und was zurückgenommen wurde, steht nicht
+//     wieder da. Der Abschnitt sagt, was die Akte jetzt hält, sperrt
+//     „Speichern" und bietet „Neu einlesen" an — auch dann, wenn die Akte aus
+//     einem ganz anderen Grund nachlädt, also BEVOR jemand speichert.
 //   • Die Gruppenliste zeigt „Wer geht wann" nach Uhrzeit — erst fünf, auf
 //     Wunsch alle — und hebt hervor, wer JETZT fällig ist.
 //   • DIE UHR: Die Zeile wird fällig, wenn ihre Uhrzeit erreicht ist, OHNE
@@ -208,7 +214,19 @@ const verbinde = async (kindId, userId) => {
 }
 await verbinde(mia, uMutter.id); await verbinde(max, uMutter.id)
 const leitungApi = await anmelden(MAIL.leitung)
-const heimweg = (kindId, woche) => sende(leitungApi, `/api/kita/kinder/${kindId}/heimweg`, 'PUT', { heimweg: woche })
+/*
+ * §357 Gespeichert wird von dem Stand aus, den die Akte gerade hat — wie es
+ * ein zweites Gerät täte: erst lesen, dann speichern. Vorher schickte diese
+ * Zeile nur die Woche; ohne Fassung nimmt der Server nichts mehr an. Und sie
+ * sah nicht nach, ob es geklappt hat: Ein abgewiesenes Speichern wäre erst
+ * viele Checks später aufgefallen, an einer Stelle, um die es nicht geht.
+ */
+const heimweg = async (kindId, woche) => {
+  const fassung = (await sende(leitungApi, `/api/kita/kinder/${kindId}`, 'GET')).body?.heimwegFassung
+  const r = await sende(leitungApi, `/api/kita/kinder/${kindId}/heimweg`, 'PUT', { heimweg: woche, fassung })
+  if (r.status !== 200) throw new Error(`Heimweg über die Schnittstelle: HTTP ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`)
+  return r
+}
 const buche = (kindId, aktion) => sende(leitungApi, '/api/kita/aufenthalt', 'POST', { kindId, aktion })
 const zeilenVon = kindId => prisma.kindHeimweg.findMany({ where: { kindId }, orderBy: { wochentag: 'asc' } })
 const wocheVon = async kindId => (await zeilenVon(kindId)).map(z => `${z.wochentag} ${z.um} ${z.art}`).join(' | ')
@@ -466,6 +484,77 @@ t = await speichern(seite)
 check('Gespeichert: Der Tag ohne Haken gilt nicht mehr — und die Meldung von eben ist weg',
   t === 200 && await wocheVon(mia) === `${W} 15:00 allein` && await abschnitt(seite).locator('[data-kita="heimweg-fehler"]').count() === 0,
   await wocheVon(mia))
+// ── §357 Die Akte ändert sich, während sie offen ist ───────────────────────
+// So, wie es die Erklärung der Eltern tut, die ein „geht allein" zurücknimmt (§356): Der Eintrag ist sofort weg.
+await heimweg(mia, [])
+check('(Ausgangslage: Im Hintergrund ist Mias „geht allein" zurückgenommen — in der offenen Akte steht es noch angehakt, ohne jeden Hinweis)',
+  (await zeilenVon(mia)).length === 0 && await abschnitt(seite).locator(`[name="heimweg-an-${W}"]`).isChecked()
+    && await abschnitt(seite).locator('[data-kita="heimweg-veraltet"]').count() === 0)
+await abschnitt(seite).locator(`[name="heimweg-an-${W2}"]`).check().catch(() => {})
+await abschnitt(seite).locator(`[name="heimweg-um-${W2}"]`).fill('12:30').catch(() => {})
+await abschnitt(seite).locator(`[name="heimweg-art-${W2}"]`).selectOption('abholung').catch(() => {})
+t = await speichern(seite)
+check('KERN: Die Leitung speichert von der alten Abschrift aus — abgewiesen (409): Das zurückgenommene „allein" steht NICHT wieder in der Akte, und der Grund steht da',
+  t === 409 && (await zeilenVon(mia)).length === 0
+    && /^Gespeichert ist nichts: In der Akte steht inzwischen ein anderer fester Heimweg/.test(await textVon(abschnitt(seite).locator('[data-kita="heimweg-fehler"]'))),
+  `HTTP ${t} · „${await wocheVon(mia)}" · ${await textVon(abschnitt(seite).locator('[data-kita="heimweg-fehler"]'))}`)
+const veraltet = abschnitt(seite).locator('[data-kita="heimweg-veraltet"]')
+const knopf = abschnitt(seite).locator('[data-kita="heimweg-speichern"]')
+await veraltet.waitFor({ timeout: 10000 }).catch(() => {})
+check('Darunter steht, was die Akte JETZT hält („kein fester Heimweg") — „Speichern" ist gesperrt, und was eingetippt war, steht noch da',
+  /In der Akte steht\s+jetzt:\s+kein fester Heimweg/.test(await textVon(veraltet)) && await knopf.isDisabled()
+    && await abschnitt(seite).locator(`[name="heimweg-an-${W}"]`).isChecked()
+    && await abschnitt(seite).locator(`[name="heimweg-um-${W2}"]`).inputValue() === '12:30',
+  await textVon(veraltet))
+await veraltet.scrollIntoViewIfNeeded().catch(() => {})
+t = await dialogLage(seite)
+check('Mit Meldung und Hinweis steht die Akte noch ganz im Fenster, und in ihr ragt nichts über den Rand', lageGut(t), JSON.stringify(t))
+await bild(seite, 'heimweg-1b-veraltet')
+await abschnitt(seite).locator('[data-kita="heimweg-neu-einlesen"]').click().catch(() => {})
+await seite.waitForTimeout(400)
+check('„Neu einlesen" ersetzt die Zeilen durch den Stand der Akte: kein Haken mehr; Hinweis und Meldung sind weg, und „Speichern" geht wieder',
+  await veraltet.count() === 0 && await abschnitt(seite).locator('[data-kita="heimweg-fehler"]').count() === 0
+    && await abschnitt(seite).locator('input[type="checkbox"]:checked').count() === 0 && !(await knopf.isDisabled())
+    && /Nach dem Speichern gilt: kein fester Heimweg/.test(await textVon(abschnitt(seite).locator('[data-kita="heimweg-gilt"]'))),
+  await textVon(abschnitt(seite).locator('[data-kita="heimweg-gilt"]')))
+await abschnitt(seite).locator(`[name="heimweg-an-${W}"]`).check().catch(() => {})
+await abschnitt(seite).locator(`[name="heimweg-um-${W}"]`).fill('15:00').catch(() => {})
+await abschnitt(seite).locator(`[name="heimweg-hinweis-${W}"]`).fill('mit Lena aus der 4b').catch(() => {})
+t = await speichern(seite)
+check('GEGENPROBE: Vom neu eingelesenen Stand aus geht das Speichern durch (200) — heute 15:00 allein steht in der Akte',
+  t === 200 && await wocheVon(mia) === `${W} 15:00 allein`, `HTTP ${t} · ${await wocheVon(mia)}`)
+// Die Akte lädt aus einem ANDEREN Grund nach — der Hinweis steht da, bevor jemand den Heimweg speichert.
+await heimweg(mia, [{ wochentag: W, um: '14:00', art: 'abholung' }])   // von einem anderen Gerät aus
+{
+  const nachgeladen = seite.waitForResponse(a => new URL(a.url()).pathname === `/api/kita/kinder/${mia}` && a.request().method() === 'GET', { timeout: 20000 }).catch(() => null)
+  await seite.getByRole('button', { name: 'Stammdaten speichern' }).click().catch(() => {})
+  await nachgeladen
+}
+await veraltet.waitFor({ timeout: 10000 }).catch(() => {})
+check('Lädt die Akte aus einem anderen Grund nach (hier: Stammdaten gespeichert), steht der Hinweis da, BEVOR jemand den Heimweg speichert — mit dem, was jetzt gilt; „Speichern" ist gesperrt, und die Zeilen sind nicht stillschweigend ersetzt',
+  new RegExp(`jetzt:\\s+${KURZ[W - 1]} 14:00 wird abgeholt`).test(await textVon(veraltet)) && await knopf.isDisabled()
+    && await abschnitt(seite).locator(`[name="heimweg-um-${W}"]`).inputValue() === '15:00'
+    && await abschnitt(seite).locator(`[name="heimweg-art-${W}"]`).inputValue() === 'allein'
+    && await abschnitt(seite).locator('[data-kita="heimweg-fehler"]').count() === 0,
+  await textVon(veraltet))
+/*
+ * WAS HIER NICHT GEZEIGT WIRD — und warum es sich nicht zeigen lässt:
+ * Hinter dem gesperrten Knopf liegt ein zweiter Riegel: Der Abschnitt schickt
+ * die Fassung, mit der seine Zeilen GEFÜLLT wurden, nicht die jüngste der
+ * Akte. Ein Check, der den Knopf im Dokument von Hand entsperrt und drückt,
+ * stand hier und war rot, ohne dass etwas falsch war: React verwirft den Klick
+ * auf einen Knopf, den ES für gesperrt hält, gleich was im Dokument steht —
+ * die Anfrage ging nie hinaus. Solange der Knopf sperrt, sind beide Fassungen
+ * in jedem Augenblick gleich, in dem sich speichern lässt. Den zweiten Riegel
+ * hält deshalb nur der Wächter in `kita-heimweg.test.ts`.
+ */
+await abschnitt(seite).locator('[data-kita="heimweg-neu-einlesen"]').click().catch(() => {})
+await seite.waitForTimeout(400)
+check('… und „Neu einlesen" zeigt, was jetzt gilt: heute 14:00, wird abgeholt',
+  await veraltet.count() === 0 && !(await knopf.isDisabled())
+    && await abschnitt(seite).locator(`[name="heimweg-um-${W}"]`).inputValue() === '14:00'
+    && await abschnitt(seite).locator(`[name="heimweg-art-${W}"]`).inputValue() === 'abholung',
+  await textVon(abschnitt(seite).locator('[data-kita="heimweg-gilt"]')))
 // Ein Eintrag an einem Tag, der kein Betreuungstag ist.
 await heimweg(mia, [{ wochentag: W, um: '15:00', art: 'allein', hinweis: 'mit Lena aus der 4b' }, { wochentag: W3, um: '13:00', art: 'abholung' }])
 await akteZu(seite); await akteAuf(seite, mia)

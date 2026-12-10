@@ -1532,8 +1532,9 @@ hängt, die deine ist:
 ### 🟢 Kita-Edition: Eltern erklären den Heimweg selbst — sieben Dinge, die ich gesetzt habe, und drei Fragen
 
 Der erste Teil von Stufe 8 ist gebaut (§356) — **bisher nur der Serverteil;
-die Seiten für Eltern und Leitung kommen als Nächstes (§357), zu sehen ist
-also noch nichts.** Sorgeberechtigte können den festen Heimweg ihres Kindes
+die Seiten kommen als Nächstes: erst die der Leitung (§360), dann die der
+Eltern (§361). Für Eltern ist also noch nichts zu sehen; in der Akte der
+Leitung gibt es eine Neuerung (§357, unten).** Sorgeberechtigte können den festen Heimweg ihres Kindes
 selbst erklären, mit ihrem Namen und ihrem Kennwort; die Einrichtung übernimmt
 die Erklärung oder lehnt sie ab. Konzept: §12.1.12.
 
@@ -1591,6 +1592,22 @@ Aufwecken des Telefons, nach einer Buchung, über „Liste neu laden") — desha
 geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
 den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
 Abfrage (§359); vorher gibt es so ein Gerät im Programm nicht.
+
+**Neu in der Akte (§357) — das wirst du sehen:** Der Abschnitt „Fester
+Heimweg" speichert immer die ganze Woche. Hat sich der Heimweg geändert,
+während die Akte bei dir offen war — weil Eltern ein „geht allein"
+zurückgenommen haben oder weil jemand an einem zweiten Gerät gespeichert hat
+—, dann speichert die Akte NICHT mehr über den neuen Stand hinweg. Stattdessen
+steht da, was jetzt gilt, „Heimweg speichern" ist gesperrt, und der Knopf „Neu
+einlesen" holt den neuen Stand in die Zeilen. Was du gerade getippt hattest,
+trägst du danach noch einmal ein. Das ist Absicht: Sonst käme ein
+zurückgenommenes „allein" unbemerkt wieder in die Akte — das Programm
+speicherte bis hierher einfach, was auf dem Bildschirm stand.
+
+Für die anderen Abschnitte der Akte (Stammdaten, Betreuungszeiten, Gruppe)
+gibt es diese Sicherung nicht: Dort können zwei Geräte der Einrichtung
+einander weiter überschreiben, die zweite Eingabe gilt. Eltern können dort
+nichts ändern. **Sag, wenn du es dort auch willst (§362).**
 
 **Was ich nicht prüfen konnte:** dass die E-Mails und der Hinweis aufs Telefon
 wirklich ankommen (hier gibt es keinen Versanddienst — gezählt ist, an wie

@@ -5,6 +5,7 @@ import {
 } from '../kita/heimweg'
 import { geburtstagAm, geburtstageAb, geburtstagIm, geburtstagWann } from '../kita/geburtstag'
 import { uhrzeitNach } from '../kita/heimweg'
+import { heimwegFassung, istFassung } from '../kita/heimwegfassung'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { alterAm } from '../kita/auswertung'
@@ -346,5 +347,135 @@ describe('Wächter: Heimweg und Geburtstage', () => {
     const takt = quelle.slice(quelle.indexOf('const takt = setInterval('), quelle.indexOf('return () => clearInterval(takt)'))
     expect(takt).toMatch(/setTakt\(n => n \+ 1\)/)
     expect(takt).not.toMatch(/laden\(|fetch\(/)
+  })
+})
+
+/**
+ * §357 Die Fassung des Heimwegs — der Abdruck, von dem aus gespeichert wird.
+ *
+ * Die Akte speichert die GANZE Woche. Seit Eltern ein „geht allein" selbst
+ * zurücknehmen können (§356), trüge ein Speichern von einer älteren Abschrift
+ * aus den zurückgenommenen Tag wieder ein. Die Fassung sagt dem Server, WAS
+ * der Speichernde gesehen hat. Hier steht, was sich davon rechnen lässt, und
+ * die Stellen im Quelltext, an denen die Regel hängt; dass der Server wirklich
+ * abweist, zeigen `am-kita-heimweg` und `ap-kita-erklaerung`, was die Leitung
+ * dann sieht, `browser/kita-heimweg`.
+ */
+describe('§357 Die Fassung des Heimwegs', () => {
+  const lies = (pfad: string) => readFileSync(join(process.cwd(), pfad), 'utf-8')
+  const MO = { wochentag: 1, um: '15:00', art: 'allein', hinweis: null }
+  const MI = { wochentag: 3, um: '12:30', art: 'abholung', hinweis: 'mit Lena aus der 4b' }
+
+  it('ist sechzehn Zeichen aus 0–9 und a–f — auch für „nichts"', () => {
+    expect(heimwegFassung([MO, MI])).toMatch(/^[0-9a-f]{16}$/)
+    expect(heimwegFassung([])).toMatch(/^[0-9a-f]{16}$/)
+  })
+
+  it('dieselbe Woche hat denselben Abdruck — gleich, in welcher Reihenfolge die Zeilen kommen', () => {
+    expect(heimwegFassung([MI, MO])).toBe(heimwegFassung([MO, MI]))
+    expect(heimwegFassung([{ ...MO }, { ...MI }])).toBe(heimwegFassung([MO, MI]))
+  })
+
+  it('die Zeilen, die hineingegeben werden, bleiben in ihrer Reihenfolge — sortiert wird eine Abschrift', () => {
+    const zeilen = [MI, MO]
+    heimwegFassung(zeilen)
+    expect(zeilen.map(z => z.wochentag)).toEqual([3, 1])
+  })
+
+  it('JEDES Feld zählt: Tag, Uhrzeit, Art und Hinweis — auch der Hinweis, weil die Gruppe ihn liest', () => {
+    const grund = heimwegFassung([MO, MI])
+    const andere = [
+      [{ ...MO, wochentag: 2 }, MI],
+      [{ ...MO, um: '15:01' }, MI],
+      [{ ...MO, art: 'abholung' }, MI],
+      [{ ...MO, hinweis: 'bis zur Ecke' }, MI],
+      [MO, { ...MI, hinweis: 'mit Lena aus der 4a' }],
+      [MO, { ...MI, hinweis: null }],
+      [MO],
+      [MI],
+      [],
+    ].map(w => heimwegFassung(w))
+    for (const a of andere) expect(a).not.toBe(grund)
+    expect(new Set(andere).size).toBe(andere.length)
+  })
+
+  it('kein Hinweis ist kein Hinweis — ob null, gar nicht angegeben oder leer', () => {
+    const ohne = heimwegFassung([{ wochentag: 1, um: '15:00', art: 'allein' }])
+    expect(heimwegFassung([{ wochentag: 1, um: '15:00', art: 'allein', hinweis: null }])).toBe(ohne)
+    expect(heimwegFassung([{ wochentag: 1, um: '15:00', art: 'allein', hinweis: '' }])).toBe(ohne)
+  })
+
+  it('ein Hinweis kann sich nicht als zweite Zeile ausgeben — was in ihm steht, bleibt in ihm', () => {
+    // Stünden die Felder nur mit einem Trennzeichen hintereinander, ergäbe der
+    // Hinweis unten dieselbe Zeichenkette wie zwei echte Zeilen.
+    const zwei = heimwegFassung([{ wochentag: 1, um: '15:00', art: 'allein', hinweis: 'a' }, { wochentag: 3, um: '12:30', art: 'abholung', hinweis: null }])
+    for (const hinweis of ['a"]\n[3,"12:30","abholung",null', 'a\n3|12:30|abholung|', 'a\n3,12:30,abholung,']) {
+      expect(heimwegFassung([{ wochentag: 1, um: '15:00', art: 'allein', hinweis }])).not.toBe(zwei)
+    }
+  })
+
+  it('istFassung nimmt genau sechzehn kleine Hex-Zeichen — und sonst nichts', () => {
+    expect(istFassung(heimwegFassung([]))).toBe(true)
+    expect(istFassung('0123456789abcdef')).toBe(true)
+    for (const falsch of ['', '0123456789abcde', '0123456789abcdef0', '0123456789ABCDEF', '0123456789abcdeg', ' 0123456789abcdef', '0123456789abcdef\n', null, undefined, 1234567890123456, ['0123456789abcdef'], { fassung: '0123456789abcdef' }]) {
+      expect(istFassung(falsch)).toBe(false)
+    }
+  })
+
+  it('die Route verlangt die Fassung, bevor sie die Sperre nimmt — und vergleicht sie UNTER der Sperre, nach dem Kind und vor dem Schreiben', () => {
+    const quelle = lies('src/app/api/kita/kinder/[id]/heimweg/route.ts')
+    const verlangt = quelle.indexOf('if (!istFassung(roh.fassung))')
+    const sperre = quelle.indexOf('await aktenfelderSperren(db, k.customerId)')
+    const kind = quelle.indexOf('await db.kind.findUnique(')
+    const vergleich = quelle.indexOf('if (gesehen !== await heimwegFassungLesen(db, kind.id))')
+    const schreiben = quelle.indexOf('await heimwegSchreiben(db, {')
+    expect(verlangt).toBeGreaterThan(0)
+    expect(sperre).toBeGreaterThan(verlangt)
+    expect(kind).toBeGreaterThan(sperre)
+    expect(vergleich).toBeGreaterThan(kind)
+    expect(schreiben).toBeGreaterThan(vergleich)
+    // Abgewiesen wird mit einem Grund, an dem die Maske es erkennt.
+    expect(quelle).toContain("grund: 'inzwischen_geaendert'")
+    expect(quelle).toContain("grund: 'fassung_fehlt'")
+    // Und die Antwort nennt die neue Fassung — die der Woche, die jetzt dasteht.
+    expect(quelle).toMatch(/fassung: heimwegFassung\(p\.woche\)/)
+  })
+
+  it('gelesen wird die Fassung aus den gespeicherten Zeilen, mit dem ENTSCHLÜSSELTEN Hinweis — sonst hätte dieselbe Woche bei jedem Lesen einen anderen Abdruck', () => {
+    const quelle = lies('src/lib/kita/erklaerungsdaten.ts')
+    const lesen = quelle.slice(quelle.indexOf('export async function heimwegFassungLesen('), quelle.indexOf('const BEENDET'))
+    expect(lesen).toContain('db.kindHeimweg.findMany(')
+    expect(lesen).toMatch(/hinweis: kitaEntschluesseln\(\w+\.hinweisVerschluesselt\)/)
+    expect(lesen).toContain('return heimwegFassung(')
+  })
+
+  it('die Akte gibt die Fassung GENAU der Zeilen heraus, die sie zeigt', () => {
+    const quelle = lies('src/app/api/kita/kinder/[id]/route.ts')
+    expect(quelle).toMatch(/const heimwegzeilen = heimweg\.map\(/)
+    expect(quelle).toMatch(/\n    heimweg: heimwegzeilen,\n/)
+    expect(quelle).toMatch(/\n    heimwegFassung: heimwegFassung\(heimwegzeilen\),\n/)
+    // Nur an dieser einen Stelle — eine zweite Rechnung aus anderen Zeilen wäre eine zweite Wahrheit.
+    expect(quelle.match(/heimwegFassung\(/g)).toHaveLength(1)
+  })
+
+  it('der Abschnitt der Akte schickt die Fassung, mit der er GEFÜLLT wurde — nicht die jüngste, die die Akte nachgeladen hat', () => {
+    const quelle = lies('src/components/kita/Kinderheimweg.tsx')
+    expect(quelle).toContain('body: JSON.stringify({ heimweg: woche, fassung: gelesen })')
+    // Die gemerkte Fassung wechselt nur dort, wo auch die Zeilen neu gefüllt werden.
+    const fuellen = quelle.slice(quelle.indexOf('useEffect(() => {'), quelle.indexOf('}, [kindId, stand])'))
+    expect(fuellen).toContain('setEingaben(e)')
+    expect(fuellen).toContain('setGelesen(fassungAktuell.current)')
+    expect(quelle.match(/setGelesen\(/g)).toHaveLength(1)
+  })
+
+  it('… und sperrt „Speichern", solange Akte und Zeilen auseinanderliegen; „Neu einlesen" füllt neu', () => {
+    const quelle = lies('src/components/kita/Kinderheimweg.tsx')
+    expect(quelle).toContain('const veraltet = fassung !== gelesen')
+    expect(quelle).toContain('disabled={veraltet} onClick={() => void speichern()} data-kita="heimweg-speichern"')
+    expect(quelle).toMatch(/data-kita="heimweg-neu-einlesen"\s+onClick=\{\(\) => setStand\(n => n \+ 1\)\}/)
+    // Nach einer Ablehnung lädt die Akte nach — die Zeilen bleiben stehen (kein `setStand`).
+    const abgelehnt = quelle.slice(quelle.indexOf('if (!r.ok) {'), quelle.indexOf("showToast('Heimweg gespeichert'"))
+    expect(abgelehnt).toContain("if (r.body.grund === 'inzwischen_geaendert') await onGespeichert()")
+    expect(abgelehnt).not.toContain('setStand')
   })
 })
