@@ -1135,11 +1135,11 @@ soll deine Entscheidung sein und nicht still meine.
       an dem Morgen nicht gebracht hat. **Willst du sie von Haus aus an,
       sag es — es ist eine Voreinstellung im Programm.**
 - [ ] **Die Nachricht kommt per E-Mail — und seit §378 mit einem Hinweis
-      aufs Telefon, sobald Eltern ihn einschalten können.** Hier stand, dafür
+      aufs Telefon, wenn Eltern ihn eingeschaltet haben.** Hier stand, dafür
       brauche es Firebase und einen Umbau bei mir. Der Umbau ist gemacht
       (§375: die Geräte hängen am Konto statt am Mitarbeiter), und Firebase
-      braucht es für die Web-App nicht — nur für eine verpackte App. Was noch
-      fehlt, ist die Seite, auf der Eltern einschalten. Näheres weiter unten
+      braucht es für die Web-App nicht — nur für eine verpackte App. Eltern
+      schalten ihn auf „Meine Kinder" selbst ein (§379). Näheres weiter unten
       bei „Mitteilungen aufs Telefon der Eltern"; dort steht auch die Frage,
       was bei „nicht erschienen" auf dem Sperrbildschirm stehen soll.
 
@@ -1531,12 +1531,23 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — acht Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — zwölf Dinge, die ich gesetzt habe, und vier Fragen
 
-**Stand:** Gebaut sind der Teil auf dem Server (§375) und der Anschluss der
-Ereignisse (§378): Zu jeder E-Mail an Eltern geht ein Hinweis an die Geräte
-derselben Konten. Eltern sehen davon noch nichts — die Seite zum Einschalten
-kommt als Nächstes, und bis dahin ist kein Gerät eingetragen.
+**Stand:** Gebaut sind der Teil auf dem Server (§375), der Anschluss der
+Ereignisse (§378) und die Seite der Eltern (§379): Zu jeder E-Mail an Eltern
+geht ein Hinweis an die Geräte derselben Konten, und Eltern schalten ihr
+Gerät auf „Meine Kinder" selbst ein — oben steht eine Einladung, unten die
+Karte „Mitteilungen aufs Telefon". Damit ist der Teil fertig gebaut. **Auf
+einem echten Telefon gesehen hat ihn noch niemand** — siehe unten, „Was nur
+du prüfen kannst".
+
+- [ ] **Einmal auf einem echten Telefon einschalten.** Mit einem Zugang für
+      Eltern anmelden, auf „Meine Kinder" „Einschalten" tippen, die Frage des
+      Browsers erlauben, dann unten „Probe schicken". Kommt die Mitteilung
+      an: gut. Kommt sie nicht: Sag mir, was auf der Karte steht — sie sagt,
+      woran es liegt, so weit das Programm es wissen kann. Auf dem iPhone
+      geht es nur, wenn die Seite vorher zum Home-Bildschirm hinzugefügt
+      wurde; die Karte sagt das.
 
 **Gesetzt — sag, wenn du es anders willst:**
 
@@ -1571,6 +1582,18 @@ kommt als Nächstes, und bis dahin ist kein Gerät eingetragen.
 8. **„Nicht erschienen" wartet zwei Stunden auf ein Telefon, das aus ist, und
    gilt als dringend; alles andere wartet einen Tag.** Danach verfällt der
    Hinweis — die E-Mail bleibt.
+9. **Die Seite zum Einschalten steht auf „Meine Kinder", nicht unter
+   „Konto"** (§379). Eine Mitarbeiterin mit Kind hat statt „Konto" „Zur
+   Arbeit" stehen und käme dort nie hin.
+10. **Wer „Nicht jetzt" tippt oder selbst wieder ausschaltet, wird auf diesem
+    Gerät nicht noch einmal eingeladen.** Die Karte unten auf der Seite
+    bietet „Einschalten" weiter an.
+11. **Abmelden schaltet das Gerät aus** — wie bei den Mitteilungen an
+    Beschäftigte. Läuft die Sitzung dagegen von selbst ab, bleibt es
+    eingeschaltet; auch deshalb steht in keinem Hinweis ein Name.
+12. **Ein Gerät gehört dem Zugang, der es zuletzt eingeschaltet hat.** Meldet
+    sich am Telefon der Mutter der Vater an und schaltet ein, bekommt dieses
+    Telefon ab dann seine Hinweise, nicht mehr ihre.
 
 **Fragen:**
 
@@ -1592,16 +1615,23 @@ kommt als Nächstes, und bis dahin ist kein Gerät eingetragen.
   ihrem Gerät selbst ein und wieder aus). Wenn dein Datenschutzberater das
   anders einordnet, ändere ich den Eintrag im Verzeichnis.
 - **iPhone:** Dort zeigt eine Web-App Mitteilungen nur, wenn sie zum
-  Home-Bildschirm hinzugefügt ist. Die Seite der Eltern wird das sagen. Ob
+  Home-Bildschirm hinzugefügt ist. Die Seite der Eltern sagt das (§379). Ob
   das für eure Eltern genügt oder ob auch Eltern die verpackte App bekommen
   sollen (dafür bräuchte es Firebase, das noch nicht eingerichtet ist),
   entscheidest du.
 
 **Was nur du prüfen kannst:** ob auf einem echten Telefon etwas ankommt. Ich
 habe keinen echten Mitteilungsdienst angerufen — in keiner meiner Umgebungen
-hat der Server die Schlüssel dafür, und die Prüfungen dürfen es nicht. Sobald
-die Seite der Eltern steht: mit einem Eltern-Zugang einschalten und „Probe
+hat der Server die Schlüssel dafür, und die Prüfungen dürfen es nicht. Im
+Browser der Prüfung ist der Mitteilungsdienst nachgestellt; die Frage eines
+echten Browsers nach der Erlaubnis und ein echtes iPhone habe ich nie
+gesehen. Deshalb der Punkt oben: einmal selbst einschalten und „Probe
 schicken" tippen.
+
+**Wenn du das Schlüsselpaar des Servers je tauschst** (`VAPID_PUBLIC_KEY`,
+`VAPID_PRIVATE_KEY` in Railway): Alle eingeschalteten Geräte bekommen dann
+nichts mehr, bis ihre Besitzer aus- und wieder einschalten. Das Programm
+warnt davor nicht; nur die Probe sagt es.
 
 ### 🟢 Kita-Edition: Einwilligungen — elf Dinge, die ich gesetzt habe, und vier Fragen
 

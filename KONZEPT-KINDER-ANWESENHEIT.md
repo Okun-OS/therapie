@@ -1020,7 +1020,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 |---|---|---|
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
-| **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. |
+| **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
@@ -2942,8 +2942,8 @@ Akte neu geöffnet wird." Die Uhr ist die des Geräts.
 Eltern bekommen ihre Nachrichten als E-Mail (§12.1.11). Eine Mitteilung aufs
 Telefon ist ein HINWEIS daneben, nie ein Ersatz: Wer sie nicht einschaltet
 oder wessen Telefon sie verschluckt, verliert nichts. Gebaut sind der Teil
-auf dem Server (§375) und der Anschluss der Ereignisse (§378, Abschnitt
-12.1.15) — die Seite, auf der Eltern einschalten, kommt danach.
+auf dem Server (§375), der Anschluss der Ereignisse (§378, Abschnitt 12.1.15)
+und die Seite, auf der Eltern einschalten (§379, Abschnitt 12.1.16).
 
 **Was gespeichert wird.** Je Gerät eine Zeile (`KitaElterngeraet`): das Konto,
 der Träger, die Adresse beim Mitteilungsdienst des Browsers und zwei
@@ -2988,9 +2988,6 @@ Kind steht je Gerät seiner Sorgeberechtigten, seit wann es eingeschaltet ist
 
 **Was es NICHT gibt.**
 
-- **Die Seite der Eltern.** Bis dahin kann niemand ein Gerät eintragen, außer
-  über die Schnittstelle direkt — und solange geht auch kein Hinweis aus
-  12.1.15 an irgendein Telefon.
 - **Mitteilungen in der verpackten App** (über Firebase). Der Weg ist für
   Beschäftigte gebaut und auf der echten Anlage nicht eingerichtet
   (`/api/health` meldet dort unter `push.geraete` „fehlt").
@@ -3055,6 +3052,102 @@ Schnittstellen sind dieselben wie vor §378.
 - **Einen Beleg an einer Schnittstelle, dass ein Hinweis hinausging.** Das
   folgt aus „was niemand erfährt". Geprüft ist der Weg mit Wegen aus Pappe und
   am Quelltext — nicht an einem Telefon.
+
+### 12.1.16 Mitteilungen aufs Telefon — die Seite, auf der Eltern sie einschalten
+
+Seit §379 können Eltern die Mitteilungen selbst einschalten. Vorher gab es
+dafür nur die Schnittstelle (12.1.14) — an kein Telefon ging etwas.
+
+**Wo sie steht.** Auf „Meine Kinder", um die Seite herum: oben eine Einladung
+(„Soll sich dieses Gerät melden?" — „Einschalten", „Nicht jetzt"), unten die
+Karte „Mitteilungen aufs Telefon" mit allem. Nicht unter „Konto": Eine
+Mitarbeiterin mit Kind hat dort „Zur Arbeit" stehen und käme nie hin; „Meine
+Kinder" sieht jedes Konto mit Elternrechten.
+
+**Fünf Zustände.** Was die Seite zeigt, entscheidet eine Regel (`sicht()` in
+`elternmitteilung.ts`) aus zwei Auskünften — der des Servers und der des
+Geräts in der Hand:
+
+| Zustand | Wann | Was dasteht |
+|---|---|---|
+| an | dieses Gerät steht beim Server | „Auf diesem Gerät eingeschaltet seit 11.12.2026." — „Probe schicken", „Ausschalten" |
+| nicht eingerichtet | dem Server fehlt das Schlüsselpaar | nichts — es sei denn, ein Gerät steht da: dann die Karte, damit es sich ausschalten lässt |
+| kann nicht | der Browser kann es nicht | ein Satz, kein Knopf: auf dem iPhone im Browser der Weg über „Teilen" und „Zum Home-Bildschirm"; in der verpackten App, dass es dort noch nicht geht; sonst, dass dieser Browser es nicht kann |
+| gesperrt | Mitteilungen sind dem Browser für diese Seite verboten | wo sich das ändern lässt (in den Einstellungen des Browsers) — kein „Einschalten", es bliebe ohne Wirkung |
+| aus | es ginge, eingeschaltet ist es nicht | „Einschalten" — und oben die Einladung |
+
+„An" steht vorn: Ein Gerät, das beim Server steht, muss sich ausschalten
+lassen, was immer sonst gilt. Kann der Server gerade nichts verschicken, sagt
+die Karte das dazu und bietet keine Probe an.
+
+**Die Einladung** steht nur im Zustand „aus" — bis jemand „Nicht jetzt" tippt
+oder die Mitteilungen selbst wieder ausschaltet. Gemerkt wird das im Browser,
+je Konto: Am selben Telefon kann sich auch der Vater anmelden. Die Karte
+unten bietet „Einschalten" weiter an.
+
+**Einschalten, in dieser Reihenfolge.** (1) Der Browser fragt nach der
+Erlaubnis — aus dem Antippen heraus, ohne ein Warten davor; sonst stellen
+manche Browser die Frage gar nicht. (2) Der Browser meldet sich beim
+Mitteilungsdienst an, mit dem Schlüssel des Servers. Ist er schon angemeldet
+(bei einer Mitarbeiterin mit Kind: von den Mitteilungen aus dem Dienst), wird
+diese Anmeldung benutzt — ein Browser hat nur eine. Gehört sie zu einem
+anderen Schlüssel, meldet die Seite ihn ab und neu an. (3) Der Server trägt
+das Gerät ein. Lehnt er ab (schon fünf Geräte, ein Dienst, den er nicht
+kennt), steht sein Satz da, und die Seite räumt weg, was sie in Schritt 2
+selbst angelegt hat — eine Anmeldung, die schon da war, fasst sie nicht an.
+
+**Ausschalten heißt: beim Server austragen.** Der Browser bleibt beim
+Mitteilungsdienst angemeldet; an seiner einen Anmeldung können auch die
+Mitteilungen aus dem Dienst hängen, und was beim Server nicht steht, bekommt
+ohnehin nichts. **Andere Geräte** desselben Zugangs stehen in der Karte —
+ohne Namen (das Programm kennt keinen), mit dem Tag, an dem sie eingeschaltet
+wurden — und lassen sich von hier ausschalten. Ein Gerät gehört dem Zugang,
+der es zuletzt eingeschaltet hat.
+
+**Die Probe** schickt eine Mitteilung an die eigenen Geräte. Danach steht da,
+was der Server weiß — „unterwegs", „an 2 von 3 Geräten unterwegs", „nicht
+angenommen" — und wo man nachsieht, wenn sie nicht erscheint: Ob das Telefon
+sie zeigt, erfährt niemand.
+
+**Abmelden schaltet das Gerät aus.** Wer sich abmeldet, gibt das Gerät aus
+der Hand. Der Browser merkt sich dafür die Kennung seines Geräts (16 Zeichen,
+nicht die Adresse) und trägt es vor dem Ende der Sitzung aus — wie seit §139
+bei den Mitteilungen an Beschäftigte.
+
+**Ein Service Worker, der noch lädt.** Beim allerersten Besuch ist er an
+einem langsamen Netz nach vier Sekunden noch nicht da; bis dahin sagt die
+Karte „kann nicht". Sobald er da ist, sieht die Seite von selbst noch einmal
+nach.
+
+**Lesen und Handeln überlappen sich nicht.** Solange die Seite den Stand
+liest, sind ihre Knöpfe gesperrt, und das Nachsehen nach dem Service Worker
+wartet, bis eine laufende Handlung fertig ist. Sonst könnte eine Auskunft,
+die vor dem Antippen angefragt war, nach ihm ankommen und überschreiben, was
+es eben geändert hat — ein ausgeschaltetes Gerät stünde wieder da, bis jemand
+neu lädt. Nicht geschlossen ist der eine Augenblick zwischen „der Service
+Worker wird fertig" und „die Knöpfe sind gesperrt".
+
+**Was es NICHT gibt.**
+
+- **Die Gewissheit, dass etwas ankommt.** Siehe „Die Probe".
+- **Ein Austragen, wenn die Sitzung von selbst abläuft.** Dann bleibt das
+  Gerät eingeschaltet, bis jemand es ausschaltet, sich dort ein anderer
+  Zugang einschaltet oder der Dienst es abmeldet. Auch deshalb steht in
+  keinem Hinweis ein Name.
+- **Eine Warnung nach einem Schlüsselwechsel.** Tauscht der Betreiber das
+  Schlüsselpaar des Servers, bekommen eingeschaltete Geräte nichts mehr, und
+  die Karte kann sie weiter als „an" zeigen. Die Probe sagt es („nicht
+  angenommen — bitte aus- und wieder einschalten"); beim Wiedereinschalten
+  meldet die Seite den Browser neu an.
+- **Die Mitteilungen in der verpackten App** und **eine Wahl je Anlass** —
+  wie in 12.1.14.
+
+**Geprüft** ist die Regel an Tests (jeder Zustand, auch iPhone und App) und
+die Seite im Browser, mit nachgestelltem Mitteilungsdienst: In keiner
+Umgebung, in der geprüft wird, hat der Server Schlüssel, und die Prüfung
+bricht ab, wenn doch. **Nicht geprüft** ist, dass auf einem Telefon etwas
+ankommt, ein echtes iPhone und die Frage eines echten Browsers nach der
+Erlaubnis.
 
 ### 12.2 Offen geblieben
 

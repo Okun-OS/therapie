@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
 import type { User } from './types'
 import { pushAbmelden } from './nativ'
+import { elternGeraetAbmelden } from './eltern-geraet'
 import { gemerkteKinderVergessen } from './kita/elternmeldung'
 import { verworfeneLeeren } from './warteschlange'
 
@@ -267,7 +268,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // §139 Zuerst das Gerät austragen, dann abmelden — danach fehlt die
     // Sitzung, und der Eintrag bliebe für immer stehen. Auf einem geteilten
     // Diensttelefon bekäme der Nachfolger sonst die Meldungen des Vorgängers.
-    pushAbmelden().finally(() => {
+    // §379 Dasselbe für die Mitteilungen an Eltern: Wer sich abmeldet, gibt
+    // das Gerät aus der Hand. Beide scheitern nie nach außen; hier stand nur
+    // `pushAbmelden()`.
+    Promise.all([pushAbmelden(), elternGeraetAbmelden()]).finally(() => {
       fetch('/api/auth/logout', { method: 'POST' }).catch(() => {})
     })
     setUser(null)
