@@ -1531,15 +1531,27 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — zehn Dinge, die ich gesetzt habe, und drei Fragen
+### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — sechzehn Dinge, die ich gesetzt habe, und vier Fragen
 
-**Stand:** Gebaut ist der Teil auf dem Server (§382): Die Leitung kann ein
-Gerät für eine Gruppe anlegen und koppeln, jede Beschäftigte eine PIN
-festlegen, und ein entsperrtes Gerät darf genau sieben Dinge. **Zu sehen ist
-davon noch nichts** — die Seiten (für die Leitung, für die PIN im Profil und
-für das Tablet selbst) sind der nächste Schritt (§383). Ich schreibe es jetzt
-schon auf, weil die Regeln hier entschieden sind und sich später nur mit
-Aufwand ändern.
+**Stand:** Gebaut sind der Teil auf dem Server (§382) und die Seite des
+Tablets (§383): Unter `/geraet` zeigt ein Tablet das Feld für den Code, den
+gesperrten Bildschirm mit den Namen, das Ziffernfeld und — entsperrt — die
+Liste seiner Gruppe. **Benutzen kann es noch niemand:** Ein Gerät anlegen und
+die eigene PIN festlegen geht bisher nur über die Schnittstelle. Die Seite der
+Leitung („Gruppengeräte") und die Karte für die eigene PIN sind der nächste
+Schritt (§385). Wer `/geraet` heute öffnet, sieht das Feld für den Code — und
+kommt nicht weiter.
+
+- [ ] **Sobald §385 da ist: einmal an einem echten Tablet.** Drei Dinge kann
+      nur ein Gerät zeigen, und ich kann sie hier nicht prüfen: (1) Sperrt
+      das Tablet auch, wenn nur sein Bildschirm dunkel wird? Die Seite deckt
+      die Liste ab, sobald der Browser ihr sagt, dass sie nicht mehr zu sehen
+      ist — ob ein Tablet das beim Abdunkeln tut, hängt vom Gerät ab. (2)
+      Verdeckt die Bildschirmtastatur etwas? Das Ziffernfeld hat eigene
+      Tasten; eine Tastatur sollte gar nicht aufgehen. (3) Läuft die Seite in
+      einem Kiosk-Browser, der regelmäßig neu lädt: Bleibt sie dabei nicht
+      länger offen als fünf Minuten nach der letzten Berührung? (So ist es
+      gebaut und im Browser geprüft — nur eben nicht in deinem.)
 
 - [ ] **Vor dem ersten echten Tablet: `KITA_SCHLUESSEL` in Railway steht — und
       bleibt.** An ihm hängen jetzt auch die PINs. Wird er geändert, gelten
@@ -1576,7 +1588,26 @@ Aufwand ändern.
     den Daten der Person geht sie. Der tägliche Lauf löscht PINs, hinter denen
     niemand mehr im Haus arbeitet.
 
-**Drei Fragen:**
+Dazu an der Seite des Tablets (§383):
+
+11. **Auch Lesen und Blättern hält das Tablet offen** — jede Berührung zählt,
+    nicht nur eine Buchung. Gesperrt wird nie früher als fünf Minuten und nie
+    später als fünfeinhalb nach der letzten Berührung.
+12. **In der letzten halben Minute sagt das Tablet an, wann es sperrt**
+    („Sperrt in 25 s"). Ein Tipp irgendwohin, und es bleibt offen.
+13. **Aufwecken und Neuladen sind keine Berührung.** Wer das Tablet nur
+    aufweckt, verlängert nichts; ist die Zeit um, steht der gesperrte
+    Bildschirm da, ohne dass vorher ein Name eines Kindes zu sehen war.
+14. **Wird die Seite neu geladen, während sie offen ist, steht die Liste
+    wieder da — ohne neue PIN,** bis die fünf Minuten um sind. (Frage 4.)
+15. **„Fertig" gilt sofort, auch ohne Netz.** Der Bildschirm ist zu und bleibt
+    zu, auch nach einem Neuladen; dem Server sagt es das Tablet, sobald es ihn
+    wieder erreicht.
+16. **Auf dem Tablet bleibt nichts von den Kindern liegen** — keine Liste,
+    kein Name, auch nicht für „ohne Netz". Ohne Netz zeigt das Tablet deshalb
+    nichts als „Keine Verbindung" und versucht es von selbst wieder.
+
+**Vier Fragen:**
 
 1. **Soll nur entsperren dürfen, wer heute Dienst hat oder eingestempelt
    ist?** Ich habe „nein" gesetzt (Punkt 4): Sonst steht die Vertretung vor
@@ -1587,6 +1618,9 @@ Aufwand ändern.
 3. **Namen auf dem gesperrten Bildschirm — in Ordnung?** Ohne sie müsste jede:r
    erst eine Kennung tippen, dann die PIN. Mit ihnen liest, wer das Tablet in
    die Hand nimmt, die abgekürzten Namen des Teams.
+4. **Neu laden ohne neue PIN — in Ordnung?** (Punkt 14.) Bequem, wenn die
+   Seite einmal hängt. Strenger wäre: Nach jedem Neuladen die PIN. Dann
+   sperrt aber auch ein Browser, der die Seite von selbst neu lädt, jedes Mal.
 
 **Was du wissen solltest:** Wer eine vierstellige PIN rät, hat bis zur
 Löschung fünfzehn Versuche — etwa 1 zu 665, und wegen der Pausen mindestens
@@ -1872,9 +1906,9 @@ offen auf einem Telefon steht, zeigt es erst nach dem nächsten Laden (beim
 Aufwecken des Telefons, nach einer Buchung, über „Liste neu laden") — deshalb
 geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
 den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
-Abfrage (§359) — zusammen mit der Seite des Tablets (§383). Auf dem Server
-gibt es das Gerät seit §382; eine Seite, die eine Liste den ganzen Tag
-zeigt, noch nicht.
+Abfrage (§359). Die Seite des Tablets gibt es seit §383; sie zeigt die Liste
+höchstens fünf Minuten am Stück und lädt sie bei jedem Entsperren und
+Aufwecken neu. Die Abfrage kommt nach der Seite der Leitung (§385).
 
 **Neu in der Akte (§357) — das wirst du sehen:** Der Abschnitt „Fester
 Heimweg" speichert immer die ganze Woche. Hat sich der Heimweg geändert,

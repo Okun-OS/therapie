@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN, der Teil auf dem Server (§382, §12.1.17). Seine Seiten (§383), die Chips, die Lesegeräte und der Kiosk stehen aus.* |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382) und die Seite des Tablets (§383), beides §12.1.17. Die Seite der Leitung dazu und die Karte für die eigene PIN (§385), die Chips, die Lesegeräte und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -3152,9 +3152,10 @@ Erlaubnis.
 
 ### 12.1.17 Das Gruppengerät — wie sich ein Tablet ausweist, wer daran bestätigt, und was es darf
 
-**Gebaut ist der Teil auf dem Server (§382).** Eine Seite für das Tablet gibt
-es noch nicht (§383) — was hier steht, ist an der Schnittstelle geprüft, nicht
-an einem Bildschirm.
+**Gebaut sind der Teil auf dem Server (§382) und die Seite des Tablets (§383,
+unten „Die Seite des Tablets").** Was die Leitung braucht, um ein Gerät
+anzulegen, und die Karte für die eigene PIN gibt es bisher nur als
+Schnittstelle (§385) — solange steht in keinem Haus ein Gerät.
 
 §5.2 nennt die zwei Dinge, an denen ein Tablet scheitern kann: Es darf nicht
 als Person angemeldet sein, und es darf im Ruhezustand nichts zeigen. Daraus
@@ -3218,6 +3219,8 @@ wer abholen darf, und nachsehen, wozu eingewilligt ist. Alles andere antwortet
 eines Eintrags, die Verwaltung der Geräte, auch das Ändern der eigenen PIN.
 Die Liste steht im Programm an EINER Stelle (`GERAETEWEGE`), und ein Weg der
 Leitung ginge auch dann nicht auf, wenn er versehentlich darauf geriete.
+Seit §383 steht dort ein achter Eintrag, der nichts öffnet: das Lebenszeichen
+der Seite (unten).
 
 **Gerät oder Mensch — nie beides.** Die Seite des Tablets schickt bei jedem
 Aufruf einen eigenen Kopf mit. Mit ihm zählt NUR das Gerät: Liegt die
@@ -3248,7 +3251,8 @@ sie für die letzte Zeile ab, geht das Gerät im selben Lauf).
   bei 9.976 möglichen etwa 1 zu 665. Die Viertelstunde nach je fünf macht
   daraus eine halbe Stunde Arbeit am Tablet, im Gruppenraum.
 - **Die Liste auf dem Tablet zeigt den Stand vom letzten Laden.** Die Abfrage
-  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie gehört zur Seite.
+  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie kommt nach der Seite
+  der Leitung (§385).
 - **Höchstens dreißig eingeschaltete Geräte je Haus.**
 
 **Geprüft** sind die Regeln und Siegel an Tests und die Schnittstellen gegen
@@ -3256,7 +3260,91 @@ einen laufenden Server (`au-kita-gruppengeraet`), mit Gegenproben `D001`–`D193
 **Nicht bewiesen**, nur am Quelltext festgehalten: dass beim Entsperren noch
 dasselbe Tablet am Gerät hängt, dass das Verlängern gegen ein gleichzeitiges
 Sperren verliert, und dass mit den Daten einer Beschäftigten ihre PIN geht und
-in ihrer Auskunft steht. Und nichts von dem, was ein Mensch am Tablet sieht.
+in ihrer Auskunft steht.
+
+#### Die Seite des Tablets (§383) — `/geraet`
+
+Eine Adresse, ohne Anmeldung, mit vier Bildschirmen: **koppeln** (ein Feld für
+den Code der Leitung), **gesperrt** (die Gruppe und die Namen derer, die
+entsperren können — kein Kind, keine Zahl), **offen** (die Liste der Gruppe,
+dieselbe wie am Telefon der Fachkraft) und **Störung**.
+
+**Wer entscheidet:** der Server. Die Seite zeigt, was er sagt, und sperrt den
+Bildschirm von selbst — eher einen Augenblick zu früh als zu spät.
+
+**Die Seite macht nie von selbst auf.** Vom gesperrten Bildschirm führt nur
+eine PIN zur Liste, die in DIESER Seite eingegeben wurde. Eine Ausnahme: Wer
+mitten im Arbeiten die Seite neu lädt, soll nicht noch einmal tippen müssen —
+die ERSTE Auskunft „das Gerät ist offen" nach dem Laden öffnet die Liste
+wieder. Auch das nicht, wenn an diesem Tablet seit der letzten PIN jemand
+gesperrt hat: Tippt jemand „Fertig", während das Tablet kein Netz hat, ist der
+Bildschirm sofort zu, aber der Server hält das Gerät bis zum Ende seiner Frist
+für offen. Der Browser merkt sich deshalb, dass gesperrt wurde (ein „ja" in
+seinem Speicher — kein Kind, kein Name), bis wieder jemand eine PIN eingibt;
+das Sperren holt die Seite nach, sobald der Server antwortet.
+
+**Fünf Minuten nach der letzten Berührung.** Der Server verlängert mit jeder
+Anfrage, die jemand ausgelöst hat. Wer nur liest und blättert, löst keine aus
+— dafür schickt die Seite ein Lebenszeichen: höchstens alle dreißig Sekunden,
+und nur, wenn seit der letzten Verlängerung jemand den Bildschirm berührt hat.
+Gesperrt wird damit nie früher als fünf Minuten und nie später als fünfeinhalb
+nach der letzten Berührung. In der letzten halben Minute steht oben „Sperrt in
+25 s". Das Lebenszeichen verlängert nur: Es öffnet nichts und schreibt nichts ins
+Protokoll; ein abgelaufenes Gerät weckt es nicht.
+
+**Was KEINE Berührung ist** — und deshalb nichts verlängert, weder am Server
+noch in der Rechnung der Seite:
+
+- das Aufwecken des Tablets (die Liste lädt dabei neu, aber „still"),
+- das Neuladen der Seite (bis zur ersten Berührung danach geht alles still
+  hinaus — sonst hielte ein Kiosk-Browser, der die Seite alle paar Minuten von
+  selbst neu lädt, das Gerät für immer offen),
+- das Nachsehen der Seite selbst (jede Minute auf dem gesperrten Bildschirm,
+  alle fünfzehn Sekunden bei einer Störung).
+
+**Die Frist kommt aus der Uhr des Servers.** Die Auskunft und das Lebenszeichen
+nennen „bis wann" und „jetzt"; die Seite rechnet mit der Dauer dazwischen, vom
+Augenblick ihrer Frage an. Die Uhr eines Tablets kann um Minuten falsch gehen.
+
+**Im Hintergrund** (Bildschirm aus, andere App) läuft der Takt der Seite
+langsamer oder gar nicht. Deshalb deckt sie die Liste ab, sobald sie
+verschwindet — auch ein offenes Kinderblatt —, und nimmt die Abdeckung erst
+weg, wenn feststeht, dass die Zeit nicht um ist.
+
+**Zwei Fenster auf einem Tablet** teilen sich Kekse und Merker. Sperrt eines,
+ist das andere beim nächsten Tippen zu. Entsperrt eines, bleibt das andere
+gesperrt, bis dort jemand seine PIN eingibt.
+
+**Wenn der Server nicht antwortet:** Ist er einen Augenblick nicht da (eine
+neue Fassung läuft an, das WLAN setzt aus), bleiben die Namen stehen, und eine
+offene Liste bleibt offen, bis ihre Frist um ist. Eine Störung, die bleibt
+(die Kita-Edition ist abgeschaltet), steht mit dem Satz des Servers da. In
+beiden Fällen versucht die Seite es von selbst wieder.
+
+**Ein doppelter Tipp ist ein Versuch** — bei einer falschen PIN sonst zwei
+gezählte von fünf. Und was die Seite liest, während jemand tippt, gilt nicht
+mehr, wenn die Antwort nach dem Tippen ankommt: Sonst könnte die Auskunft von
+eben den gesperrten Bildschirm über eine frisch entsperrte Liste legen.
+
+**Was im Browser liegen bleibt:** der Keks des Geräts, die Marke des
+Entsperrens und der Merker „hier wurde gesperrt". Keine Antwort der
+Kita-Edition: Der Dienst, der die App ohne Netz benutzbar macht, hebt genau
+fünf Antworten für Beschäftigte auf und keine der Kinder — ein Wächter hält
+das fest. Die Adresse steht in keiner Suchmaschine und gibt sich an keine
+andere Seite weiter.
+
+**Geprüft** sind die Regeln der Seite und Wächter über ihren Quelltext
+(`kita-geraeteseite.test.ts`), das Lebenszeichen und die Uhrzeit des Servers
+an der Schnittstelle (`au-kita-gruppengeraet`) und die Seite selbst in einem
+Browser mit Tablet-Maßen (`browser/kita-gruppengeraet`, mit acht Bildern) —
+mit Gegenproben `X001`–`X303`. **Nicht bewiesen**, nur am Quelltext
+festgehalten: dass eine Antwort nicht mehr gilt, wenn inzwischen getippt
+wurde, und dass eine alte Auskunft die Frist nicht zurückstellt — den
+Augenblick kann keine Prüfung herstellen. **Nicht geprüft**, weil es nur an
+einem Gerät zu sehen ist: ob ein Tablet beim Abdunkeln des Bildschirms der
+Seite überhaupt Bescheid gibt, wie die Bildschirmtastatur das Ziffernfeld
+verdeckt, was ein Kiosk-Browser tut — und die Seite zusammen mit dem Dienst
+im Browser (die Prüfung schaltet ihn ab).
 
 ### 12.2 Offen geblieben
 

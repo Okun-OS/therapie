@@ -19,6 +19,8 @@
 //     wer aktiv in DIESEM Haus arbeitet.
 //   - Entsperrt gehen genau sieben Wege, für genau eine Gruppe — die des
 //     Geräts, nicht die des Dienstplans. Alles andere ist zu.
+//   - Dazu kommt (§383) das Lebenszeichen der Seite: Es verlängert, öffnet
+//     nichts und steht in keinem Protokoll.
 //   - Offen ist nur der Browser, an dem die PIN eingetippt wurde.
 //   - Fünf Minuten, verlängert durch Benutzen, nicht durch stilles Nachsehen.
 //   - Falsche PINs: fünf, dann Pause; fünfzehn in Folge, dann ist sie weg —
@@ -310,8 +312,10 @@ console.log('\n=== 3. Das gekoppelte Gerät ist gesperrt ===')
     r.status === 200 && r.body.bezeichnung === `${MARKE} Tablet Igel` && r.body.gruppe === 'Tabletgruppe Igel' && r.body.haus === 'Prüfhaus Tablet'
     && r.body.entsperrt === false && r.body.entsperrtVon === null && r.body.entsperrtBis === null, zeig(r))
   check('Noch hat niemand eine PIN — die Liste der Namen ist leer', Array.isArray(r.body.fachkraefte) && r.body.fachkraefte.length === 0, JSON.stringify(r.body.fachkraefte))
+  // §383: Die Seite rechnet die Frist aus der Uhr des SERVERS — die eines Tablets kann um Minuten falsch gehen.
+  check('Die Auskunft nennt die Uhrzeit des Servers (`jetzt`)', typeof r.body.jetzt === 'string' && ungefaehr(r.body.jetzt, 0), String(r.body.jetzt))
   check('Mehr steht nicht drin: kein Kind, keine Zahl von Kindern',
-    felder(r.body) === 'bezeichnung,entsperrt,entsperrtBis,entsperrtVon,fachkraefte,gruppe,haus,minuten,pin'
+    felder(r.body) === 'bezeichnung,entsperrt,entsperrtBis,entsperrtVon,fachkraefte,gruppe,haus,jetzt,minuten,pin'
     && !JSON.stringify(r.body).includes(NACHNAME) && !JSON.stringify(r.body).includes(anni), felder(r.body))
 
   r = await tablet('/api/geraet', { kekse: [t1.keks], kopf: null })
@@ -519,10 +523,39 @@ console.log('\n=== 7. Fünf Minuten — und wie sie enden ===')
   r = await tablet('/api/kita/gruppe', { kekse: [t.keks, marke] })
   check('GEGENPROBE: Ein Aufruf, den ein Mensch ausgelöst hat, stellt wieder auf fünf Minuten', r.status === 200 && await rest() > 4 * 60_000, `${await rest()} ms`)
 
+  console.log('  — das Lebenszeichen der Seite (§383): Wer liest und blättert, fragt nichts —')
+  const zeichen = (mehr = {}) => tablet('/api/kita/gruppe/lebenszeichen', { kekse: [t.keks, marke], methode: 'POST', ...mehr })
+  await bisIn(60_000)
+  const vorZeichen = (await zugriffe(t.id)).length
+  r = await zeichen()
+  check('Das Lebenszeichen (200) stellt wieder auf fünf Minuten', r.status === 200 && r.body.ok === true && await rest() > 4 * 60_000, `${zeig(r)} · ${await rest()} ms`)
+  check('Es sagt, bis wann das Gerät jetzt offen ist — dieselbe Zeit, die an der Zeile steht — und die Uhrzeit des Servers dazu',
+    r.body.bis === (await zeile(t.id)).entsperrtBis.toISOString() && ungefaehr(r.body.bis, 5) && ungefaehr(r.body.jetzt, 0), zeig(r))
+  check('Mehr steht in der Antwort des Lebenszeichens nicht', felder(r.body) === 'bis,jetzt,ok', felder(r.body))
+  check('Im Zugriffsprotokoll steht dazu nichts: Es wurde nichts geöffnet', (await zugriffe(t.id)).length === vorZeichen, `${(await zugriffe(t.id)).length} statt ${vorZeichen}`)
+  await bisIn(60_000)
+  r = await zeichen({ kopf: 'still' })
+  check('GEGENPROBE: Still geschickt verlängert es nichts — es bleibt bei der einen Minute, und das sagt es auch',
+    r.status === 200 && await rest() < 61_000 && ungefaehr(r.body.bis, 1), `${zeig(r)} · ${await rest()} ms`)
+  r = await tablet('/api/geraet', { kekse: [t.keks, marke] })
+  check('Die Auskunft des Geräts nennt denselben Rest: `entsperrtBis` minus `jetzt` ist höchstens eine Minute',
+    r.body.entsperrt === true && Date.parse(r.body.entsperrtBis) - Date.parse(r.body.jetzt) > 50_000 && Date.parse(r.body.entsperrtBis) - Date.parse(r.body.jetzt) <= 60_000, zeig(r))
+  r = await zeichen({ kekse: [t.keks] })
+  check('Ohne die Marke des Entsperrens: gesperrt (423) — und nichts ist verlängert', r.status === 423 && r.body.code === 'GERAET_GESPERRT' && await rest() < 61_000, `${zeig(r)} · ${await rest()} ms`)
+  r = await zeichen({ methode: 'GET' })
+  // Die Datei kennt nur POST: Auf GET antwortet schon das Gerüst (405), bevor eine Zeile von uns läuft — also auch keine, die verlängert.
+  check('Mit GET gibt es den Weg nicht (405) — und nichts ist verlängert', r.status === 405 && await rest() < 61_000, `${zeig(r)} · ${await rest()} ms`)
+  r = await sende(f1, '/api/kita/gruppe/lebenszeichen', 'POST')
+  check('Mit der eigenen Anmeldung einer Fachkraft gibt es nichts zu verlängern (400)', r.status === 400 && typeof r.body.error === 'string', zeig(r))
+  r = await sende(null, '/api/kita/gruppe/lebenszeichen', 'POST')
+  check('Ganz ohne Anmeldung und ohne Gerät: 401', r.status === 401, zeig(r))
+
   await bisIn(-1000)
   r = await tablet('/api/kita/gruppe', { kekse: [t.keks, marke] })
   check('Seit einer Sekunde abgelaufen: gesperrt (423)', r.status === 423 && r.body.code === 'GERAET_GESPERRT', zeig(r))
   check('… und der Aufruf hat das Gerät nicht wieder geöffnet', await rest() < 0, `${await rest()} ms`)
+  r = await zeichen()
+  check('Auch das Lebenszeichen weckt ein abgelaufenes Gerät nicht (423)', r.status === 423 && r.body.code === 'GERAET_GESPERRT' && await rest() < 0, `${zeig(r)} · ${await rest()} ms`)
   r = await tablet('/api/geraet', { kekse: [t.keks, marke] })
   check('Das Gerät sagt: gesperrt', r.body.entsperrt === false && r.body.entsperrtVon === null, zeig(r))
 

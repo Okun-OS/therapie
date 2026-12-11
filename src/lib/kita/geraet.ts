@@ -230,7 +230,8 @@ export interface Geraeteweg {
 /**
  * ALLES, was am Gruppengerät geht. Es sind genau die Wege, die die
  * Gruppenliste der Fachkraft braucht (`components/kita/Gruppenliste.tsx`) —
- * ohne die Korrektur eines Eintrags, die der Leitung vorbehalten ist.
+ * ohne die Korrektur eines Eintrags, die der Leitung vorbehalten ist — und
+ * seit §383 das Lebenszeichen der Seite (der letzte Eintrag).
  *
  * Was hier NICHT steht, beantwortet `requireKita` einem Gerät mit 403: die
  * Akte, die Übersicht, das Gruppenbuch, die Kontakte zum Bearbeiten, jede
@@ -245,6 +246,15 @@ export const GERAETEWEGE: readonly Geraeteweg[] = [
   { methode: 'POST', pfad: '/api/kita/abwesenheit', wozu: 'ein Kind abwesend melden' },
   { methode: 'DELETE', pfad: '/api/kita/abwesenheit/[id]', wozu: 'eine Abwesenheit zurücknehmen' },
   { methode: 'GET', pfad: '/api/kita/kinder/[id]/kontakte', wozu: 'nachsehen, wer abholen darf' },
+  /*
+   * §383 Der achte Eintrag ist kein Weg zu einem Kind. Die Seite des Tablets
+   * meldet damit, dass noch jemand darauf tippt — auch, wer nur liest oder
+   * blättert, soll nicht nach fünf Minuten vor einem gesperrten Bildschirm
+   * stehen. Er geht durch dieselbe Tür wie die sieben darüber (`requireKita`):
+   * Verlängert wird dort, an EINER Stelle, und nur für ein Gerät, das in
+   * diesem Augenblick offen ist. Die Schnittstelle dahinter tut selbst nichts.
+   */
+  { methode: 'POST', pfad: '/api/kita/gruppe/lebenszeichen', wozu: 'melden, dass noch jemand am Gerät ist' },
 ]
 
 /** Steht dieser Aufruf in der Liste? Verglichen wird Stück für Stück, nie „beginnt mit". */

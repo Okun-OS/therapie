@@ -8,6 +8,7 @@ import {
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { fehlertext } from '@/lib/kita/fehlertext'
+import { useKitaAbruf } from '@/lib/kita/abruf'
 import {
   heimwegInWorten, heimweglage, heimwegliste, heimwegeZuerst, uhrzeitNach, type Heimwegart,
 } from '@/lib/kita/heimweg'
@@ -81,7 +82,8 @@ const hatTerminHeute = (k: Listenkind) =>
 
 interface Liste {
   gruppe: { id: string; name: string }
-  weg: 'dienst' | 'notausgang' | 'leitung'
+  /** §383 `geraet`: am Gruppengerät — die Gruppe hat das Gerät gesagt, nicht der Dienstplan. */
+  weg: 'dienst' | 'notausgang' | 'leitung' | 'geraet'
   tag: string
   jetzt: string
   kinder: Listenkind[]
@@ -153,6 +155,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
   /** Die Übersicht der Leitung zählt mit und will wissen, wenn sich etwas ändert. */
   onAenderung?: () => void
 }) {
+  // §383 Am Gruppengerät fragt die Liste über das Gerät, überall sonst wie bisher (`lib/kita/abruf.ts`).
+  const abruf = useKitaAbruf()
   const [liste, setListe] = useState<Liste | null>(null)
   const [zu, setZu] = useState<Zu | null>(null)
   const [fehler, setFehler] = useState('')
@@ -182,14 +186,19 @@ export function Gruppenliste({ unitId, onAenderung }: {
   const notausgangRef = useRef(false)
   notausgangRef.current = notausgang
 
-  const laden = useCallback(async (mitNotausgang = notausgangRef.current) => {
+  /*
+   * §383 `vonSelbst`: Niemand hat getippt — die Seite ist nur wieder sichtbar
+   * geworden. Am Gruppengerät verlängert so ein Abruf das Entsperren nicht
+   * (`lib/kita/abruf.ts`); überall sonst ist er wie jeder andere.
+   */
+  const laden = useCallback(async (mitNotausgang = notausgangRef.current, vonSelbst = false) => {
     setLaedt(true)
     setFehler('')
     try {
       const frage = new URLSearchParams()
       if (unitId) frage.set('unitId', unitId)
       if (mitNotausgang) frage.set('notausgang', '1')
-      const r = await fetch(`/api/kita/gruppe?${frage}`)
+      const r = await abruf(`/api/kita/gruppe?${frage}`, undefined, { vonSelbst })
       const d = await r.json().catch(() => ({}))
       if (r.ok) {
         setListe(d)
@@ -208,13 +217,13 @@ export function Gruppenliste({ unitId, onAenderung }: {
     } finally {
       setLaedt(false)
     }
-  }, [unitId])
+  }, [unitId, abruf])
 
   useEffect(() => { void laden() }, [laden])
 
   // Zurück in der App: Der Stand von vorhin gilt nicht mehr.
   useEffect(() => {
-    const sichtbar = () => { if (document.visibilityState === 'visible') void laden() }
+    const sichtbar = () => { if (document.visibilityState === 'visible') void laden(undefined, true) }
     document.addEventListener('visibilitychange', sichtbar)
     return () => document.removeEventListener('visibilitychange', sichtbar)
   }, [laden])
@@ -225,7 +234,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
     setArbeitet(true)
     setMeldung('')
     try {
-      const r = await fetch(pfad, {
+      const r = await abruf(pfad, {
         method: methode,
         headers: { 'Content-Type': 'application/json' },
         body: daten ? JSON.stringify({ ...daten, ...(notausgang ? { notausgang: true } : {}) }) : undefined,
@@ -802,6 +811,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
   /** Die Liste neu holen, ohne etwas zu buchen — nach einer Berichtigung. */
   neuLaden: () => Promise<void>
 }) {
+  const abruf = useKitaAbruf()
   const [kontakte, setKontakte] = useState<Kontakt[] | null>(null)
   /** §328 Was der Träger für die Gruppe freigegeben hat — kommt mit den Kontakten. */
   const [angaben, setAngaben] = useState<{ name: string; wert: string }[]>([])
@@ -835,7 +845,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
 
   const kontakteHolen = async () => {
     setKontaktFehler('')
-    const r = await fetch(`/api/kita/kinder/${kind.id}/kontakte${notausgang ? '?notausgang=1' : ''}`)
+    const r = await abruf(`/api/kita/kinder/${kind.id}/kontakte${notausgang ? '?notausgang=1' : ''}`)
     const d = await r.json().catch(() => ({}))
     if (r.ok) { setKontakte(d.kontakte ?? []); setAngaben(d.angaben ?? []) }
     else setKontaktFehler(fehlertext(d, 'Die Kontakte konnten nicht geladen werden.'))
@@ -843,7 +853,7 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
 
   const berichtigungSenden = async (aufenthaltId: string, entfernen: boolean) => {
     setBerichtigungFehler('')
-    const r = await fetch(`/api/kita/aufenthalt/${aufenthaltId}`, {
+    const r = await abruf(`/api/kita/aufenthalt/${aufenthaltId}`, {
       method: entfernen ? 'DELETE' : 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entfernen

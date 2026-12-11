@@ -18,7 +18,7 @@ import { kinderModelle } from '../kita/loeschkonzept'
  * §382 Das Gruppengerät — die Regeln, die Siegel und die Stellen im Quelltext,
  * an denen die Reihenfolge zählt.
  *
- * Was an der Schnittstelle steht (koppeln, entsperren, die sieben Wege, das
+ * Was an der Schnittstelle steht (koppeln, entsperren, die Wege, das
  * Zählen der Fehlversuche unter Last), prüft
  * `pruefungen/au-kita-gruppengeraet.mjs` gegen einen laufenden Server.
  */
@@ -193,7 +193,7 @@ describe('§382 Entsperrt — und für wen', () => {
 describe('§382 Die Wege, die ein entsperrtes Gerät gehen darf', () => {
   const ein = (pfad: string) => pfad.replace('[id]', 'cm4abc123')
 
-  it('es sind genau sieben', () => {
+  it('es sind genau sieben — und als achter das Lebenszeichen der Seite, das nichts öffnet (§383)', () => {
     expect(GERAETEWEGE.map(w => `${w.methode} ${w.pfad}`)).toEqual([
       'GET /api/kita/gruppe',
       'POST /api/kita/gruppe/bestaetigen',
@@ -202,6 +202,7 @@ describe('§382 Die Wege, die ein entsperrtes Gerät gehen darf', () => {
       'POST /api/kita/abwesenheit',
       'DELETE /api/kita/abwesenheit/[id]',
       'GET /api/kita/kinder/[id]/kontakte',
+      'POST /api/kita/gruppe/lebenszeichen',
     ])
   })
 
@@ -218,11 +219,13 @@ describe('§382 Die Wege, die ein entsperrtes Gerät gehen darf', () => {
     expect(geraetewegOffen('POST', '/api/kita/kinder/cm4abc123/kontakte')).toBe(false)  // Kontakte ANLEGEN
     expect(geraetewegOffen('GET', '/api/kita/aufenthalt')).toBe(false)
     expect(geraetewegOffen('GET', '/api/kita/abwesenheit/cm4abc123')).toBe(false)
+    expect(geraetewegOffen('GET', '/api/kita/gruppe/lebenszeichen')).toBe(false)
   })
 
   it('GEGENPROBE: was nur so ähnlich heißt oder tiefer liegt, ist zu', () => {
     for (const pfad of [
       '/api/kita/gruppenbuch', '/api/kita/gruppe/bestaetigen/mehr', '/api/kita/gruppe/einwilligungen/x',
+      '/api/kita/gruppe/lebenszeichen/x', '/api/kita/lebenszeichen',
       '/api/kita/kinder', '/api/kita/kinder/cm4abc123', '/api/kita/kinder/cm4abc123/kontakte/x',
       '/api/kita/kinder//kontakte', '/api/kita', '/api/kita/uebersicht', '/api/kita/pin', '/api/kita/geraete',
       '/api/kita/geraete/cm4abc123/code', '/api/eltern/kinder', '/api/geraet',

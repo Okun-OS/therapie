@@ -816,8 +816,9 @@ describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
   })
 
   it('das Fenster: Was dasteht, verschwindet, BEVOR neu geladen wird — und nur die Antwort auf die letzte Anfrage zählt', () => {
-    const l = zwischen(fenster, 'const laden = useCallback(async () => {', '\n  }, [unitId])')
-    const leeren = l.indexOf('setStand(null)'), holen = l.indexOf('await fetch(')
+    // §383: Gefragt wird über `abruf` (am Gruppengerät trägt er den Kopf des Geräts, `lib/kita/abruf.ts`) — vorher stand hier `fetch`.
+    const l = zwischen(fenster, 'const laden = useCallback(async (vonSelbst = false) => {', '\n  }, [unitId, abruf])')
+    const leeren = l.indexOf('setStand(null)'), holen = l.indexOf('await abruf(')
     expect(leeren).toBeGreaterThan(0)
     expect(leeren).toBeLessThan(holen)
     expect(l).toContain('const meiner = ++lauf.current')
@@ -829,13 +830,13 @@ describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
     expect(setzen).toBeGreaterThan(letzter)
     // Ein Stand kommt nur aus einer Antwort, die in Ordnung war — nach einem Fehler bleibt `neu` leer.
     expect(l).toContain('if (r.ok && Array.isArray(d.themen)) neu = { themen: d.themen as Thema[], um: uhrzeit(new Date()) }')
-    expect(fensterProgramm.match(/\bfetch\(/g)).toHaveLength(1)
+    expect(fensterProgramm.match(/\babruf\(/g)).toHaveLength(1)
   })
 
   it('jedes Öffnen lädt neu, das Schließen hebt nichts auf — und zurück in der App wird neu geladen', () => {
     expect(fensterProgramm).toContain('const oeffnen = () => { setOffen(true); void laden() }')
     expect(fensterProgramm).toContain("const schliessen = () => { lauf.current++; setOffen(false); setStand(null); setFehler(''); setLaedt(false) }")
-    expect(fensterProgramm).toContain("const sichtbar = () => { if (document.visibilityState === 'visible') void laden() }")
+    expect(fensterProgramm).toContain("const sichtbar = () => { if (document.visibilityState === 'visible') void laden(true) }")
     expect(fensterProgramm).toContain('<Modal open={offen} onClose={schliessen} title="Einwilligungen" size="lg">')
   })
 

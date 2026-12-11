@@ -102,7 +102,8 @@ _NACH_FEHLER_BLEIBT = [("    setStand(neu); setFehler(grund); setLaedt(false)", 
 _OEFFNEN_LAEDT_NICHT = [("const oeffnen = () => { setOffen(true); void laden() }", "const oeffnen = () => { setOffen(true); if (!stand) void laden() }")]
 _SCHLIESSEN_BEHAELT = [("const schliessen = () => { lauf.current++; setOffen(false); setStand(null); setFehler(''); setLaedt(false) }",
                         "const schliessen = () => { lauf.current++; setOffen(false); setFehler(''); setLaedt(false) }")]
-_OHNE_RUECKKEHR = [("const sichtbar = () => { if (document.visibilityState === 'visible') void laden() }", "const sichtbar = () => {}")]
+# §383: Der Aufruf heißt seitdem `laden(true)` — „von selbst", am Gruppengerät verlängert er nichts.
+_OHNE_RUECKKEHR = [("const sichtbar = () => { if (document.visibilityState === 'visible') void laden(true) }", "const sichtbar = () => {}")]
 _KNOPF_IM_NOTAUSGANG = [("  if (weg === 'notausgang') {", "  if (weg === 'nie') {")]
 _OHNE_SCHLUESSEL = [("return <Einwilligungsstand key={unitId ?? ''} unitId={unitId} />", "return <Einwilligungsstand unitId={unitId} />")]
 _LAEDT_MIT = [("  const oeffnen = () => {", "  useEffect(() => { void laden() }, [laden])\n  const oeffnen = () => {")]

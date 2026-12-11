@@ -42,6 +42,8 @@ export async function GET(req: NextRequest) {
     entsperrt: offen,
     entsperrtVon: wer ? sperrname(wer.name) : null,
     entsperrtBis: offen ? geraet.entsperrtBis!.toISOString() : null,
+    // §383 Die Uhr des Servers dazu: Die Seite rechnet mit der DAUER bis dahin — die Uhr eines Tablets kann falsch gehen.
+    jetzt: jetzt.toISOString(),
     fachkraefte,
     minuten: ENTSPERRT_MINUTEN,
     pin: { min: PIN_MIN, max: PIN_MAX },

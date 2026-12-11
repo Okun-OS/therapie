@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FileSignature, RefreshCw } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
+import { useKitaAbruf } from '@/lib/kita/abruf'
 
 /**
  * §369 Wozu für die Kinder der Gruppe eingewilligt ist — ein Knopf in der
@@ -80,6 +81,8 @@ export function Gruppeneinwilligungen({ unitId, weg }: {
 }
 
 function Einwilligungsstand({ unitId }: { unitId?: string }) {
+  // §383 Am Gruppengerät über das Gerät, sonst wie bisher (`lib/kita/abruf.ts`).
+  const abruf = useKitaAbruf()
   const [offen, setOffen] = useState(false)
   const [laedt, setLaedt] = useState(false)
   const [stand, setStand] = useState<{ themen: Thema[]; um: string } | null>(null)
@@ -87,7 +90,8 @@ function Einwilligungsstand({ unitId }: { unitId?: string }) {
   /** Nur die Antwort auf die LETZTE Anfrage zählt — und keine, wenn das Fenster inzwischen zu ist. */
   const lauf = useRef(0)
 
-  const laden = useCallback(async () => {
+  // §383 `vonSelbst`: Die Seite ist nur wieder sichtbar geworden — am Gruppengerät verlängert das nichts (`lib/kita/abruf.ts`).
+  const laden = useCallback(async (vonSelbst = false) => {
     const meiner = ++lauf.current
     setLaedt(true); setFehler('')
     // §2 Was dasteht, ist ab jetzt überholt — es verschwindet, bis der neue Stand da ist.
@@ -95,7 +99,9 @@ function Einwilligungsstand({ unitId }: { unitId?: string }) {
     let neu: { themen: Thema[]; um: string } | null = null
     let grund = ''
     try {
-      const r = await fetch(`/api/kita/gruppe/einwilligungen${unitId ? `?unitId=${encodeURIComponent(unitId)}` : ''}`)
+      const r = await abruf(
+        `/api/kita/gruppe/einwilligungen${unitId ? `?unitId=${encodeURIComponent(unitId)}` : ''}`, undefined, { vonSelbst },
+      )
       const d = await r.json().catch(() => ({})) as Record<string, unknown>
       if (r.ok && Array.isArray(d.themen)) neu = { themen: d.themen as Thema[], um: uhrzeit(new Date()) }
       else {
@@ -108,7 +114,7 @@ function Einwilligungsstand({ unitId }: { unitId?: string }) {
     }
     if (meiner !== lauf.current) return
     setStand(neu); setFehler(grund); setLaedt(false)
-  }, [unitId])
+  }, [unitId, abruf])
 
   const oeffnen = () => { setOffen(true); void laden() }
   const schliessen = () => { lauf.current++; setOffen(false); setStand(null); setFehler(''); setLaedt(false) }
@@ -116,7 +122,7 @@ function Einwilligungsstand({ unitId }: { unitId?: string }) {
   // §2 Zurück in der App, während das Fenster offen ist: neu laden.
   useEffect(() => {
     if (!offen) return
-    const sichtbar = () => { if (document.visibilityState === 'visible') void laden() }
+    const sichtbar = () => { if (document.visibilityState === 'visible') void laden(true) }
     document.addEventListener('visibilitychange', sichtbar)
     return () => document.removeEventListener('visibilitychange', sichtbar)
   }, [offen, laden])
