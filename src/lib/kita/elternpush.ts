@@ -41,6 +41,11 @@
  * Kennung: den Anfang ihrer Prüfsumme.
  */
 
+import {
+  abholpersonenAufsTelefon, abstimmungAufsTelefon, heimwegAufsTelefon, nichtErschienenAufsTelefon,
+  teilnahmeAufsTelefon, terminAufsTelefon, type Nachricht,
+} from './elterntexte'
+
 /** So viele Geräte kann ein Konto zugleich eingeschaltet haben. */
 export const ELTERN_GERAETE_HOECHSTENS = 5
 
@@ -143,4 +148,49 @@ export const GERAETEKENNUNG = /^[0-9a-f]{16}$/
 export async function geraetekennung(endpoint: string): Promise<string> {
   const summe = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint))
   return Array.from(new Uint8Array(summe).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+// ── §378 Die Anlässe ────────────────────────────────────────────────────────
+
+/**
+ * Zu diesen Anlässen bekommen Eltern einen Hinweis aufs Telefon. Es sind
+ * dieselben, zu denen sie eine E-Mail bekommen — und dieselben Konten
+ * (`elternversand.ts`).
+ */
+export type Hinweisart = 'nicht_erschienen' | 'abholpersonen' | 'heimweg' | 'termin' | 'abstimmung' | 'teilnahme'
+
+export interface Hinweis {
+  nachricht: Nachricht
+  /** Wohin das Antippen führt — dieselbe Seite wie der Knopf in der E-Mail. */
+  url: string
+  /** So lange hebt der Push-Dienst den Hinweis für ein Telefon auf, das gerade nicht erreichbar ist. */
+  ttlSekunden: number
+  /** Der Push-Dienst darf ein schlafendes Telefon dafür wecken. */
+  dringend: boolean
+}
+
+/**
+ * Zwei Haltbarkeiten. Was HEUTE zu beantworten ist, hat am Nachmittag auf
+ * einem Telefon nichts mehr zu suchen, das den Vormittag über aus war: Dann
+ * ist das Kind längst da oder die Einrichtung hat angerufen. Alles andere
+ * darf einen Tag warten — danach sagt es die E-Mail.
+ */
+export const HINWEIS_HEUTE_SEKUNDEN = 2 * 60 * 60
+export const HINWEIS_SONST_SEKUNDEN = 24 * 60 * 60
+
+/**
+ * Je Anlass EIN Eintrag: Text, Ziel, Haltbarkeit, Dringlichkeit. Kein
+ * Aufrufer schreibt sich einen eigenen Text aufs Telefon — was dort steht,
+ * steht hier, und was hier steht, nimmt keinen Namen entgegen
+ * (`elterntexte.ts`).
+ *
+ * Dringend ist nur die Frage nach einem Kind, das nicht da ist.
+ */
+export const HINWEISE: Record<Hinweisart, Hinweis> = {
+  nicht_erschienen: { nachricht: nichtErschienenAufsTelefon(), url: '/eltern', ttlSekunden: HINWEIS_HEUTE_SEKUNDEN, dringend: true },
+  abholpersonen: { nachricht: abholpersonenAufsTelefon(), url: '/eltern', ttlSekunden: HINWEIS_SONST_SEKUNDEN, dringend: false },
+  heimweg: { nachricht: heimwegAufsTelefon(), url: '/eltern', ttlSekunden: HINWEIS_SONST_SEKUNDEN, dringend: false },
+  termin: { nachricht: terminAufsTelefon(), url: '/eltern/termine', ttlSekunden: HINWEIS_SONST_SEKUNDEN, dringend: false },
+  abstimmung: { nachricht: abstimmungAufsTelefon(), url: '/eltern/abstimmungen', ttlSekunden: HINWEIS_SONST_SEKUNDEN, dringend: false },
+  teilnahme: { nachricht: teilnahmeAufsTelefon(), url: '/eltern/termine', ttlSekunden: HINWEIS_SONST_SEKUNDEN, dringend: false },
 }

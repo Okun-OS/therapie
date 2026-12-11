@@ -1,5 +1,4 @@
 import { prisma } from '../prisma'
-import { sendEmail } from '../email'
 import { sendPushToEmployee } from '../push'
 import { tagIn, uhrzeitIn } from '../zeitzone'
 import { tagesstand, gruppeAm } from './tagesliste'
@@ -9,6 +8,7 @@ import {
 } from './nichterschienen'
 import { fachkraefteImDienst } from './zugang'
 import { nichtErschienenAnGruppe } from './elterntexte'
+import { postAnEltern } from './elternversand'
 
 /**
  * §307 „Nicht erschienen" — der Lauf, der aus der Regel eine Meldung macht.
@@ -34,7 +34,8 @@ import { nichtErschienenAnGruppe } from './elterntexte'
  *   • Die Fachkräfte im Dienst bekommen einen Hinweis aufs Telefon, OHNE
  *     Namen: Er erscheint auf einem Sperrbildschirm.
  *   • Die Eltern bekommen eine Nachricht NUR, wenn die Einrichtung das
- *     eingeschaltet hat — und dann die mit einem Eltern-Zugang.
+ *     eingeschaltet hat — und dann die mit einem Eltern-Zugang: die E-Mail
+ *     mit dem Vornamen und, seit §378, einen Hinweis aufs Telefon ohne ihn.
  *
  * WANN ER GAR NICHTS TUT
  * An einem Standort, an dem heute niemand im Dienstplan steht. Ohne das
@@ -208,15 +209,14 @@ export async function nichtErschienenPruefen(
       select: { userId: true },
     })
     const konten = await prisma.user.findMany({
-      where: { id: { in: eltern.map(e => e.userId!) } }, select: { email: true },
+      where: { id: { in: eltern.map(e => e.userId!) } }, select: { id: true, email: true },
     })
     if (konten.length === 0) continue
 
     const nachricht = nachrichtAnEltern(kind.vorname)
-    await Promise.all(konten.map(konto => sendEmail(
-      konto.email, nachricht.titel, nachricht.text,
-      { ctaUrl: `${basis}/eltern`, ctaLabel: 'Antworten' },
-    ).catch(() => undefined)))
+    await postAnEltern(konten, 'nicht_erschienen', () => ({
+      subject: nachricht.titel, text: nachricht.text, options: { ctaUrl: `${basis}/eltern`, ctaLabel: 'Antworten' },
+    }))
     await prisma.kindMeldung.update({
       where: { id: meldungId }, data: { elternBenachrichtigtAm: new Date() },
     })

@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   einladungstext, eintragungAnEltern, eintragungAnLeitung, bestaetigungAnEltern,
   ruecknahmeAnEltern, ruecknahmeAnLeitung, ruecknahmeAnGruppe, meldungAnGruppe,
-  nichtErschienenAnGruppe, abholungAnGruppe, probeAufsTelefon, type Nachricht,
+  nichtErschienenAnGruppe, abholungAnGruppe, probeAufsTelefon,
+  nichtErschienenAufsTelefon, abholpersonenAufsTelefon, heimwegAufsTelefon,
+  terminAufsTelefon, abstimmungAufsTelefon, teilnahmeAufsTelefon, type Nachricht,
 } from '../kita/elterntexte'
 import { nachrichtAnEltern } from '../kita/nichterschienen'
 
@@ -29,6 +31,13 @@ const AN_ELTERN: [string, Nachricht][] = [
   ['Nicht erschienen', nachrichtAnEltern(KIND)],
   // §375 Was aufs Telefon der Eltern geht, spricht wie jede andere Nachricht an sie.
   ['Probe aufs Telefon', probeAufsTelefon()],
+  // §378 — die sechs Hinweise zu den Anlässen.
+  ['Telefon: nicht erschienen', nichtErschienenAufsTelefon()],
+  ['Telefon: Abholpersonen', abholpersonenAufsTelefon()],
+  ['Telefon: Heimweg', heimwegAufsTelefon()],
+  ['Telefon: Termin', terminAufsTelefon()],
+  ['Telefon: Abstimmung', abstimmungAufsTelefon()],
+  ['Telefon: Teilnehmerliste', teilnahmeAufsTelefon()],
 ]
 
 /** Jede Nachricht, die aufs Telefon einer Fachkraft oder an die Leitung geht. */
@@ -118,8 +127,11 @@ describe('Was NICHT darin steht', () => {
 
   it('was aufs Telefon oder an die Leitung geht, nimmt gar keinen Namen entgegen', () => {
     // §375 Dazu die Probe aufs Telefon der ELTERN: Auch ein Sperrbildschirm nennt niemanden.
+    // §378 Und die sechs Hinweise zu den Anlässen: Sie bekommen weder Kind noch Einrichtung noch Termin.
     for (const f of [eintragungAnLeitung, ruecknahmeAnLeitung, ruecknahmeAnGruppe,
-      meldungAnGruppe, abholungAnGruppe, nichtErschienenAnGruppe, probeAufsTelefon]) {
+      meldungAnGruppe, abholungAnGruppe, nichtErschienenAnGruppe, probeAufsTelefon,
+      nichtErschienenAufsTelefon, abholpersonenAufsTelefon, heimwegAufsTelefon,
+      terminAufsTelefon, abstimmungAufsTelefon, teilnahmeAufsTelefon]) {
       expect(f.length, f.name).toBe(0)
     }
     // … und nennt „ein Kind", nicht dieses.

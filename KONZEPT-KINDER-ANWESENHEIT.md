@@ -61,9 +61,9 @@
 >   selbst ein — von Haus aus ist sie AUS (Art. 25 Abs. 2 DSGVO:
 >   datenschutzfreundliche Voreinstellung; und bei getrennt lebenden Eltern
 >   erfährt sonst auch der davon, der an dem Morgen nicht gebracht hat). Sie
->   geht per E-Mail, nicht aufs Telefon: Hinweise aufs Telefon hängen heute
->   am Mitarbeiter, nicht am Konto. Die Regel selbst gilt JE HAUS, nicht je
->   Träger.
+>   geht per E-Mail; seit §378 kommt ein Hinweis aufs Telefon dazu, ohne
+>   Namen (§12.1.15). Bis §375 hingen Hinweise aufs Telefon am Mitarbeiter,
+>   nicht am Konto. Die Regel selbst gilt JE HAUS, nicht je Träger.
 > - **Eine Meldung der Eltern, die nie bestätigt wird**, kam im Konzept nicht
 >   vor. Sie ist keine Anwesenheit: Sie zählt nicht mit, die Gruppe kann
 >   nicht durchzählen, solange sie offen ist, und sie wird nach der
@@ -2941,9 +2941,9 @@ Akte neu geöffnet wird." Die Uhr ist die des Geräts.
 
 Eltern bekommen ihre Nachrichten als E-Mail (§12.1.11). Eine Mitteilung aufs
 Telefon ist ein HINWEIS daneben, nie ein Ersatz: Wer sie nicht einschaltet
-oder wessen Telefon sie verschluckt, verliert nichts. Gebaut ist bisher der
-Teil auf dem Server (§375) — die Seite, auf der Eltern einschalten, und der
-Anschluss der Ereignisse („nicht erschienen", ein neuer Termin) kommen danach.
+oder wessen Telefon sie verschluckt, verliert nichts. Gebaut sind der Teil
+auf dem Server (§375) und der Anschluss der Ereignisse (§378, Abschnitt
+12.1.15) — die Seite, auf der Eltern einschalten, kommt danach.
 
 **Was gespeichert wird.** Je Gerät eine Zeile (`KitaElterngeraet`): das Konto,
 der Träger, die Adresse beim Mitteilungsdienst des Browsers und zwei
@@ -2974,9 +2974,9 @@ Zeile — was für das erste Konto bestimmt ist, leuchtet nicht beim zweiten
 auf.
 
 **Was in einer Mitteilung steht.** Ein Titel, ein Satz, ein Ziel in der App.
-Kein Name — sie liegt auf dem Sperrbildschirm. Bisher gibt es genau eine: die
-Probe („Mitteilungen sind eingeschaltet"). Beim Dienst wartet sie höchstens
-zwei Minuten auf ein Gerät, das gerade nicht erreichbar ist.
+Kein Name — sie liegt auf dem Sperrbildschirm. Die Probe („Mitteilungen sind
+eingeschaltet") wartet beim Dienst höchstens zwei Minuten auf ein Gerät, das
+gerade nicht erreichbar ist; die Hinweise zu den Anlässen stehen in 12.1.15.
 
 **Wann eine Zeile geht.** Sofort beim Ausschalten; sobald der Dienst meldet,
 dass es das Gerät nicht mehr gibt (404 oder 410 — bei jedem anderen Fehler
@@ -2988,8 +2988,9 @@ Kind steht je Gerät seiner Sorgeberechtigten, seit wann es eingeschaltet ist
 
 **Was es NICHT gibt.**
 
-- **Die Seite der Eltern und den Anschluss der Ereignisse.** Bis dahin kann
-  niemand ein Gerät eintragen, außer über die Schnittstelle direkt.
+- **Die Seite der Eltern.** Bis dahin kann niemand ein Gerät eintragen, außer
+  über die Schnittstelle direkt — und solange geht auch kein Hinweis aus
+  12.1.15 an irgendein Telefon.
 - **Mitteilungen in der verpackten App** (über Firebase). Der Weg ist für
   Beschäftigte gebaut und auf der echten Anlage nicht eingerichtet
   (`/api/health` meldet dort unter `push.geraete` „fehlt").
@@ -2997,6 +2998,63 @@ Kind steht je Gerät seiner Sorgeberechtigten, seit wann es eingeschaltet ist
 - **Ein Verfallsdatum** für ein Gerät, das lange nicht benutzt wurde.
 - **Einen Nachweis, dass eine Mitteilung angekommen ist.** Der Dienst sagt
   nur, dass er sie angenommen hat.
+
+### 12.1.15 Der Hinweis aufs Telefon — bei jedem Anlass, zu dem Eltern eine E-Mail bekommen
+
+Seit §378 geht zu jeder E-Mail, die das Programm Eltern wegen eines Kindes
+schreibt, ein Hinweis an die Geräte GENAU derselben Konten. Die E-Mail bleibt,
+wie sie war; der Hinweis kommt dazu.
+
+| Anlass | Wann | Auf dem Sperrbildschirm | Antippen führt zu | Hält beim Dienst |
+|---|---|---|---|---|
+| nicht erschienen | ein Kind ist zur gesetzten Uhrzeit weder da noch abgemeldet, und die Einrichtung hat die Nachricht an Eltern eingeschaltet | „Eine Frage zu heute" | `/eltern` | zwei Stunden, dringend |
+| Abholpersonen | eine Eintragung kommt dazu, wird bestätigt, nicht bestätigt oder zurückgenommen | „Abholpersonen" | `/eltern` | einen Tag |
+| Heimweg | Eltern erklären den Heimweg neu, oder die Einrichtung entscheidet darüber | „Heimweg" | `/eltern` | einen Tag |
+| Termin | ein neuer Termin — nur mit dem Haken der Leitung | „Neuer Termin" | `/eltern/termine` | einen Tag |
+| Abstimmung | eine neue Abstimmung — nur mit dem Haken | „Neue Abstimmung" | `/eltern/abstimmungen` | einen Tag |
+| Teilnehmerliste | Kinder stehen neu auf der Liste eines Termins — nur mit dem Haken | „Teilnehmerliste" | `/eltern/termine` | einen Tag |
+
+**Ein Weg, eine Liste.** Wer eine E-Mail bekommt, ist an neun Stellen
+ausgerechnet (bestätigte Sorgeberechtigte mit Zugang, ohne den, der gerade
+selbst gehandelt hat, nur die, deren Kind es betrifft). Der Hinweis hat keine
+eigene Liste: `elternversand.ts` nimmt die Konten EINMAL, schreibt jedem und
+schickt den Hinweis an dieselben. Ein Wächter am Quelltext hält fest, dass an
+den neun Stellen nichts mehr an diesem Weg vorbei an Eltern schreibt.
+
+**Was im Hinweis steht.** Ein Titel und ein Satz, der mit „lesen Sie nach dem
+Anmelden" endet. Kein Kind, keine Einrichtung, keine Abholperson, kein Termin
+— die Funktionen, die die Texte liefern, nehmen gar keine Angabe entgegen.
+„Nicht erschienen" heißt auf dem Sperrbildschirm bewusst nicht so: Dort steht
+eine Frage, kein Befund. Wer es anders will, findet die Frage in
+`DEINE-LISTE.md`.
+
+**Wie lange und wie dringend.** Die Frage nach einem Kind, das nicht da ist,
+gilt heute: Sie wartet beim Dienst höchstens zwei Stunden auf ein Telefon, das
+gerade nicht erreichbar ist, und geht als dringend hinaus (das Telefon soll
+dafür aufwachen). Alles andere wartet einen Tag und ist nicht dringend.
+
+**Worauf niemand wartet.** Auf den Hinweis. Er geht los, und die Anfrage geht
+weiter, sobald die E-Mails übergeben sind. „Nicht erschienen" wird geprüft,
+während eine Fachkraft ihre Gruppenliste öffnet — ein Mitteilungsdienst, der
+schweigt, hielte sonst ihre Liste auf. Scheitert der Hinweis, geht die E-Mail
+trotzdem hinaus, und umgekehrt.
+
+**Was niemand erfährt.** Auf wie vielen Geräten ein Hinweis angekommen ist —
+und damit, ob der andere Elternteil Mitteilungen eingeschaltet hat. Die Zahl
+steht in keiner Antwort und in keinem Protokoll; die Antworten der
+Schnittstellen sind dieselben wie vor §378.
+
+**Was es NICHT gibt.**
+
+- **Einen Hinweis ohne E-Mail** — und keinen zur Einladung (wer sie bekommt,
+  hat noch kein Gerät), keinen an die Leitung, keinen an die Gruppe auf diesem
+  Weg (die Gruppe hat ihren eigenen).
+- **Das Ziel bei offener App.** Ist die App schon offen, holt das Antippen sie
+  nur nach vorn; zur genannten Seite führt es nur, wenn sie geschlossen war.
+- **Eine Erinnerung,** wenn niemand antwortet.
+- **Einen Beleg an einer Schnittstelle, dass ein Hinweis hinausging.** Das
+  folgt aus „was niemand erfährt". Geprüft ist der Weg mit Wegen aus Pappe und
+  am Quelltext — nicht an einem Telefon.
 
 ### 12.2 Offen geblieben
 

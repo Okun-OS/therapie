@@ -345,3 +345,69 @@ export function probeAufsTelefon(): Nachricht {
     text: 'So meldet sich der Eltern-Zugang auf diesem Gerät. Worum es geht, lesen Sie nach dem Anmelden.',
   }
 }
+
+// ─── §378 Hinweise aufs Telefon der Eltern ──────────────────────────────────
+
+/*
+ * WAS AUF EINEM SPERRBILDSCHIRM STEHEN DARF
+ *
+ * Die E-Mail zu einem Ereignis nennt das Kind beim Vornamen — sie liegt in
+ * einem Postfach hinter einem Kennwort. Der Hinweis aufs Telefon liegt auf
+ * dem Schreibtisch und im Bus. Deshalb nimmt keine dieser Funktionen eine
+ * Angabe entgegen: kein Kind, keine Einrichtung, keine Abholperson, kein
+ * Termin. Der Hinweis sagt, DASS es etwas gibt und aus welcher Ecke; was es
+ * ist, steht hinter der Anmeldung — und in der E-Mail, die weiter hinausgeht.
+ *
+ * „Nicht erschienen" heißt hier bewusst nicht so: „Ihr Kind ist nicht
+ * angekommen" auf einem Sperrbildschirm erschreckt, wen es nichts angeht,
+ * und sagt einem Fremden, dass es ein Kind gibt, von dem gerade niemand
+ * weiß, wo es ist.
+ */
+
+/** Ein Kind ist weder da noch abgemeldet — die Einrichtung fragt nach. */
+export function nichtErschienenAufsTelefon(): Nachricht {
+  return {
+    titel: 'Eine Frage zu heute',
+    text: 'Ihre Einrichtung bittet um eine kurze Antwort. Worum es geht, lesen Sie nach dem Anmelden.',
+  }
+}
+
+/** Eine Abholperson ist eingetragen, bestätigt, abgelehnt oder zurückgenommen. */
+export function abholpersonenAufsTelefon(): Nachricht {
+  return {
+    titel: 'Abholpersonen',
+    text: 'Bei den Abholpersonen hat sich etwas geändert. Was, lesen Sie nach dem Anmelden.',
+  }
+}
+
+/** Der Heimweg ist neu erklärt — oder die Einrichtung hat über eine Erklärung entschieden. */
+export function heimwegAufsTelefon(): Nachricht {
+  return {
+    titel: 'Heimweg',
+    text: 'Zum Heimweg gibt es etwas Neues. Was, lesen Sie nach dem Anmelden.',
+  }
+}
+
+/** Die Einrichtung hat einen Termin eingetragen und den Haken „Eltern benachrichtigen" gesetzt. */
+export function terminAufsTelefon(): Nachricht {
+  return {
+    titel: 'Neuer Termin',
+    text: 'Ihre Einrichtung hat einen Termin eingetragen. Welchen, lesen Sie nach dem Anmelden.',
+  }
+}
+
+/** Ebenso eine Abstimmung. */
+export function abstimmungAufsTelefon(): Nachricht {
+  return {
+    titel: 'Neue Abstimmung',
+    text: 'Ihre Einrichtung bittet um Ihre Stimme. Worum es geht, lesen Sie nach dem Anmelden.',
+  }
+}
+
+/** Ein Kind steht neu auf der Teilnehmerliste eines Termins. */
+export function teilnahmeAufsTelefon(): Nachricht {
+  return {
+    titel: 'Teilnehmerliste',
+    text: 'Auf einer Teilnehmerliste steht etwas Neues für Sie. Was, lesen Sie nach dem Anmelden.',
+  }
+}

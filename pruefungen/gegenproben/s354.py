@@ -39,7 +39,7 @@ _WER = "      sorgeberechtigt: true, status: 'bestaetigt', userId: { not: null }
 _TYP = "  if (b.benachrichtigen !== undefined && typeof b.benachrichtigen !== 'boolean') {\n    return fehler('„Eltern eine E-Mail schicken\" ist ja oder nein.')\n  }\n"
 _FENSTER = "    customerId, locationIds: [termin.locationId], von: heute, bis: tagPlus(heute, TERMIN_VORAUS_TAGE),\n"
 _TERMIN_SENDEN = "  if (b.benachrichtigen === true) {\n    nachricht = await terminMelden({"
-_STAPEL_TERMIN = "  const angenommen = await sendEmails(empfaenger.map(x => ({\n    to: x.email, subject: n.titel, text: n.text,\n    options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },\n  })))\n"
+_STAPEL_TERMIN = "  const angenommen = await sammelpostAnEltern(empfaenger, 'termin', () => ({\n    subject: n.titel, text: n.text,\n    options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },\n  }))\n"  # §378: der Stapel geht über sammelpostAnEltern
 _MELDUNG_KT = "showToast(`${maske.id ? 'Termin geändert' : 'Termin angelegt'}${post.text ? `. ${post.text}` : ''}`, post.gut ? 'success' : 'error', post.text ? POST_MELDUNG_MS : undefined)"
 _MOEGLICH = "const postMoeglich = (m: Maske) => !m.id && m.fuerEltern && m.teilnahme === 'alle'"
 _RUMPF_KT = "...(postMoeglich(maske) && maske.benachrichtigen ? { benachrichtigen: true } : {}),"

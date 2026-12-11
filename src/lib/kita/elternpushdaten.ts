@@ -2,7 +2,7 @@ import webpush, { type PushSubscription as PushAdresse, type RequestOptions } fr
 import { Prisma } from '@prisma/client'
 import { prisma } from '../prisma'
 import {
-  ELTERN_GERAETE_HOECHSTENS, PROBE_ABSTAND_MS, endpunktPruefen, geraetekennung, type Abo,
+  ELTERN_GERAETE_HOECHSTENS, HINWEISE, PROBE_ABSTAND_MS, endpunktPruefen, geraetekennung, type Abo, type Hinweisart,
 } from './elternpush'
 
 /**
@@ -213,6 +213,28 @@ export async function sendeAnEltern(
   } catch {
     return { geraete: 0, angenommen: 0 }
   }
+}
+
+// ── §378 Der Hinweis zu einem Anlass ────────────────────────────────────────
+
+/**
+ * Der Hinweis zu einem Anlass an die Geräte dieser Konten. Text, Ziel,
+ * Haltbarkeit und Dringlichkeit kommen aus der einen Tabelle (`HINWEISE`).
+ *
+ * Gibt zurück, wie viele Geräte die Konten eingeschaltet haben — für den
+ * Aufrufer im Server. In eine Antwort gehört die Zahl nicht: Wer eine
+ * Nachricht auslöst, die Leitung mit einem Termin oder ein Elternteil mit
+ * einer Erklärung, erfährt nicht, ob der andere Mitteilungen eingeschaltet
+ * hat (`elternversand.ts` gibt sie deshalb nicht weiter).
+ */
+export async function hinweisAnEltern(
+  userIds: readonly string[], art: Hinweisart, mit: Parameters<typeof sendeAnEltern>[3] = {},
+): Promise<number> {
+  const h = HINWEISE[art]
+  const versand = await sendeAnEltern(
+    userIds, { titel: h.nachricht.titel, text: h.nachricht.text, url: h.url },
+    { ttlSekunden: h.ttlSekunden, dringend: h.dringend }, mit)
+  return versand.geraete
 }
 
 // ── Die Probe ───────────────────────────────────────────────────────────────

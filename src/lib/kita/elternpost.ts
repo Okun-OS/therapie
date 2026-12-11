@@ -1,5 +1,5 @@
 import { prisma } from '../prisma'
-import { sendEmail, sendEmails } from '../email'
+import { sendEmail } from '../email'
 import { sendPushToEmployee } from '../push'
 import { gruppeAm } from './tagesliste'
 import { fachkraefteImDienst } from './zugang'
@@ -10,6 +10,7 @@ import {
   erklaerungAnEltern, erklaerungAnLeitung, heimwegEntfaelltAnGruppe, entscheidungAnEltern,
 } from './elterntexte'
 import { empfaengerliste, type Empfaenger, type Postergebnis } from './elternnachricht'
+import { postAnEltern, sammelpostAnEltern } from './elternversand'
 import { terminFuerEltern } from './terminedaten'
 import { betrifft } from './abstimmungsdaten'
 
@@ -115,10 +116,9 @@ export async function eintragungMelden(
   const anEltern = eintragungAnEltern(kind.vorname)
   const anLeitung = eintragungAnLeitung()
   await Promise.all([
-    ...eltern.map(k => sendEmail(
-      k.email, anEltern.titel, anEltern.text,
-      { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
-    ).catch(() => undefined)),
+    postAnEltern(eltern, 'abholpersonen', () => ({
+      subject: anEltern.titel, text: anEltern.text, options: { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
+    })),
     ...leitung.map(k => sendEmail(
       k.email, anLeitung.titel, anLeitung.text,
       { ctaUrl: `${basis}${leitungsseite(k.role)}`, ctaLabel: 'Zur Kinderakte' },
@@ -135,9 +135,9 @@ export async function eintragungMelden(
 export async function bestaetigungMelden(kind: Kindangabe, basis: string): Promise<number> {
   const eltern = await sorgeberechtigteKonten(kind.id)
   const n = bestaetigungAnEltern(kind.vorname)
-  await Promise.all(eltern.map(k => sendEmail(
-    k.email, n.titel, n.text, { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
-  ).catch(() => undefined)))
+  await postAnEltern(eltern, 'abholpersonen', () => ({
+    subject: n.titel, text: n.text, options: { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
+  }))
   return eltern.length
 }
 
@@ -203,10 +203,9 @@ export async function ruecknahmeMelden(
     ...gruppe.map(employeeId => sendPushToEmployee(employeeId, {
       title: anGruppe.titel, body: anGruppe.text, url: '/employee/gruppe',
     }).catch(() => undefined)),
-    ...eltern.map(k => sendEmail(
-      k.email, anEltern.titel, anEltern.text,
-      { ctaUrl: `${r.basis}/eltern`, ctaLabel: 'Ansehen' },
-    ).catch(() => undefined)),
+    postAnEltern(eltern, 'abholpersonen', () => ({
+      subject: anEltern.titel, text: anEltern.text, options: { ctaUrl: `${r.basis}/eltern`, ctaLabel: 'Ansehen' },
+    })),
     ...leitung.map(k => sendEmail(
       k.email, anLeitung.titel, anLeitung.text,
       { ctaUrl: `${r.basis}${leitungsseite(k.role)}`, ctaLabel: 'Zur Kinderakte' },
@@ -249,9 +248,9 @@ export async function erklaerungMelden(
     ...gruppe.map(employeeId => sendPushToEmployee(employeeId, {
       title: anGruppe.titel, body: anGruppe.text, url: '/employee/gruppe',
     }).catch(() => undefined)),
-    ...eltern.map(k => sendEmail(
-      k.email, anEltern.titel, anEltern.text, { ctaUrl: `${e.basis}/eltern`, ctaLabel: 'Ansehen' },
-    ).catch(() => undefined)),
+    postAnEltern(eltern, 'heimweg', () => ({
+      subject: anEltern.titel, text: anEltern.text, options: { ctaUrl: `${e.basis}/eltern`, ctaLabel: 'Ansehen' },
+    })),
     ...leitung.map(k => sendEmail(
       k.email, anLeitung.titel, anLeitung.text,
       { ctaUrl: `${e.basis}${leitungsseite(k.role)}`, ctaLabel: 'Zur Kinderakte' },
@@ -270,9 +269,9 @@ export async function entscheidungMelden(
 ): Promise<number> {
   const eltern = await sorgeberechtigteKonten(kind.id)
   const n = entscheidungAnEltern(kind.vorname, aktion, sofort)
-  await Promise.all(eltern.map(k => sendEmail(
-    k.email, n.titel, n.text, { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
-  ).catch(() => undefined)))
+  await postAnEltern(eltern, 'heimweg', () => ({
+    subject: n.titel, text: n.text, options: { ctaUrl: `${basis}/eltern`, ctaLabel: 'Ansehen' },
+  }))
   return eltern.length
 }
 
@@ -294,9 +293,10 @@ export async function entscheidungMelden(
  * rechnet dieselbe Regel wie auf der Seite der Eltern — sonst schriebe das
  * Programm jemandem von etwas, das er dann nicht findet.
  *
- * Aufs Telefon geht hier nichts: Mitteilungen aufs Telefon gibt es bisher nur
- * für Beschäftigte (die Anmeldung eines Geräts hängt an der Person im
- * Dienstplan). Für Eltern kommt das mit ihrem eigenen Bereich.
+ * §378 Aufs Telefon geht dasselbe wie bei allem anderen an Eltern: ein
+ * Hinweis ohne Namen an die Geräte derselben Konten (`elternversand.ts`).
+ * Davor stand hier, aufs Telefon gehe nichts — Mitteilungen gab es bis §375
+ * nur für Beschäftigte.
  */
 
 const NIEMAND: Postergebnis = { konten: 0, angenommen: 0 }
@@ -344,10 +344,10 @@ export async function terminMelden(e: {
   const n = neuerTerminAnEltern(await einrichtungsname(e.customerId), {
     titel: sicht.zeile.titel, wann: wannInWorten(sicht.zeile), ort: sicht.zeile.ort,
   })
-  const angenommen = await sendEmails(empfaenger.map(x => ({
-    to: x.email, subject: n.titel, text: n.text,
+  const angenommen = await sammelpostAnEltern(empfaenger, 'termin', () => ({
+    subject: n.titel, text: n.text,
     options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },
-  })))
+  }))
   return { konten: empfaenger.length, angenommen }
 }
 
@@ -373,10 +373,10 @@ export async function abstimmungMelden(e: {
   const empfaenger = await empfaengerFuer(e.customerId, kinder.filter(k => betrifft(a, k, zugehoerig, e.heute)))
   if (empfaenger.length === 0) return NIEMAND
   const n = neueAbstimmungAnEltern(await einrichtungsname(e.customerId), { titel: a.titel, bisTag: a.bisTag })
-  const angenommen = await sendEmails(empfaenger.map(x => ({
-    to: x.email, subject: n.titel, text: n.text,
+  const angenommen = await sammelpostAnEltern(empfaenger, 'abstimmung', () => ({
+    subject: n.titel, text: n.text,
     options: { ctaUrl: `${e.basis}/eltern/abstimmungen`, ctaLabel: 'Zur Abstimmung' },
-  })))
+  }))
   return { konten: empfaenger.length, angenommen }
 }
 
@@ -396,14 +396,14 @@ export async function teilnahmeMelden(e: {
   if (empfaenger.length === 0) return NIEMAND
   const einrichtung = await einrichtungsname(e.customerId)
   const serie = sicht.zeile.wiederholung !== 'keine'
-  const angenommen = await sendEmails(empfaenger.map(x => {
+  const angenommen = await sammelpostAnEltern(empfaenger, 'teilnahme', x => {
     // Der früheste Tag unter den EIGENEN Kindern dieses Kontos.
     const tage = sicht.kinder.filter(k => x.kindIds.includes(k.id)).map(k => k.naechsterTag).sort()
     const n = teilnahmeAnEltern(einrichtung, x.vornamen, tage[0], serie)
     return {
-      to: x.email, subject: n.titel, text: n.text,
+      subject: n.titel, text: n.text,
       options: { ctaUrl: `${e.basis}/eltern/termine`, ctaLabel: 'Termine ansehen' },
     }
-  }))
+  })
   return { konten: empfaenger.length, angenommen }
 }

@@ -307,10 +307,23 @@ describe('§354 Wächter am Quelltext', () => {
     }
   })
   it('die Nachricht geht über den Stapelversand — nicht in einer Schleife einzelner Aufrufe', () => {
+    /*
+     * §378 Der Stapel geht seither über `sammelpostAnEltern` (`elternversand.ts`) hinaus: derselbe
+     * Stapelversand — und an dieselben Konten der Hinweis aufs Telefon. Davor stand hier
+     * `expect(neu).toContain('sendEmails(')`; das hielt den Aufruf an seinem alten Ort fest.
+     */
     const text = quelle('src/lib/kita/elternpost.ts')
-    const neu = text.slice(text.indexOf('§354 Termine, Abstimmungen, Teilnehmerlisten'))
-    expect(neu).toContain('sendEmails(')
+    const ab = text.indexOf('§354 Termine, Abstimmungen, Teilnehmerlisten')
+    expect(ab).toBeGreaterThan(0)
+    const neu = text.slice(ab)
+    expect(neu.match(/await sammelpostAnEltern\(/g) ?? []).toHaveLength(3)
     expect(neu).not.toMatch(/\bsendEmail\(/)
+    expect(neu).not.toMatch(/\bpostAnEltern\(/)
+    const weg = quelle('src/lib/kita/elternversand.ts')
+    const stapelAb = weg.indexOf('export async function sammelpostAnEltern')
+    expect(stapelAb).toBeGreaterThan(0)
+    expect(weg.slice(stapelAb)).toContain('mit.gesammelt ?? sendEmails')
+    expect(weg.slice(stapelAb)).not.toContain('einzeln')
   })
   it('die Empfänger sind bestätigte Sorgeberechtigte mit Zugang beim SELBEN Träger', () => {
     const text = quelle('src/lib/kita/elternpost.ts')

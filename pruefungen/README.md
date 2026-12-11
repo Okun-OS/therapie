@@ -39,7 +39,8 @@ die Zeile zurück. Die Runden stehen in `pruefungen/gegenproben/` (bisher
 `fb` — `s360.py`: `lm`, `la`, `lb` — `s361.py`: `elm`, `elb` —
 `s366.py`: `ewm`, `aq` — `s367.py`: `esm`, `esb` — `s368.py`: `eem`,
 `eeb` — `s369.py`: `egm`, `ar`, `egb` — `s371.py`: `eam`, `as`,
-`eab`, `egh` — und `s375.py`: `etm`, `etk`, `at`);
+`eab`, `egh` — `s375.py`: `etm`, `etk`, `at` — und `s378.py`: `evm`,
+`aov`);
 `laeufer.py muster`
 prüft, ob jedes Muster noch genau eine Stelle trifft. Die Runden an der
 Schnittstelle und im Browser brauchen den Entwicklungsserver (`npm run dev`),
@@ -1170,3 +1171,30 @@ wartet auf eine von drei Antworten; §377 in `STAND.md`). Was so rot wird,
 läuft nach 00:04 noch einmal gegen DENSELBEN Bau, und im Stand steht, dass es
 eine Wiederholung war und warum. Eine rote Prüfung wird nicht wiederholt, bis
 sie grün ist: erst die erste rote Zeile lesen, dann sagen können, warum.
+
+**Ein Test prüft nur, was sein Name sagt — auch nebenbei nichts anderes
+(§378).** Vier Tests zum Weg an Eltern hießen „nichts wird geworfen" und
+schrieben `await expect(…).resolves.toBeUndefined()`. Damit prüfte jeder von
+ihnen auch, WAS zurückkommt, und die Gegenprobe „der Weg gibt eine Zahl
+zurück" (`J53`) fiel am ersten von ihnen auf statt an dem Test, der davon
+handelt. Für „wirft nicht" genügt `await …`.
+
+**Eine Gegenprobe baut EINEN Fehler ein (§378).** `J53` gab zuerst das
+Ergebnis des Hinweises zurück — und wartete damit auch auf ihn. Das waren zwei
+Fehler in einem, und gefunden wurde der andere. Vor einer Runde bei jedem
+Muster fragen: Ändert es noch etwas außer dem, was sein Name sagt?
+
+**Was nur ein Hinweis ist, hält die Anfrage nicht auf (§378).** Die erste
+Fassung des Wegs wartete auf den Hinweis aufs Telefon; im Lauf „nicht
+erschienen" hätte ein schweigender Mitteilungsdienst die Gruppenliste einer
+Fachkraft aufgehalten. Kein Test hat das gefunden — es stand beim Durchlesen
+da, bei der Frage „Wer ruft das auf, und WANN?". Bei jedem neuen `await`:
+Wer wartet darauf, und was hat es mit seiner Anfrage zu tun? Was losgeschickt
+statt abgewartet wird, braucht drei Tests: Der Weg hängt, er scheitert, er
+wirft schon beim Aufruf.
+
+**Wer Code umzieht, lässt sofort die Wächter und die Muster laufen (§378).**
+Ein Wächter aus §354 und ein Muster (`P23`) hielten den Stapelversand an
+seinem ALTEN Ort fest; beide wurden erst rot, als die ganze Suite und
+`laeufer.py muster` liefen. Und ein Helfer, der eine Funktion im Quelltext
+sucht, muss auch die generische finden (`name<` statt nur `name(`).

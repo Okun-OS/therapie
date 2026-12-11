@@ -1134,12 +1134,14 @@ soll deine Entscheidung sein und nicht still meine.
       Zugang; bei getrennt lebenden Eltern erfährt damit auch der davon, der
       an dem Morgen nicht gebracht hat. **Willst du sie von Haus aus an,
       sag es — es ist eine Voreinstellung im Programm.**
-- [ ] **Die Nachricht kommt per E-Mail, nicht aufs Telefon.** Hinweise aufs
-      Telefon hängen im Programm am *Mitarbeiter*; Eltern sind keine. Damit
-      Eltern sie aufs Telefon bekommen, braucht es zweierlei: Firebase (steht
-      weiter oben in dieser Liste, `FIREBASE.md`) und einen Umbau bei mir —
-      die Geräte müssen am Konto hängen statt am Mitarbeiter. Den Umbau mache
-      ich, sobald Firebase steht; sag Bescheid.
+- [ ] **Die Nachricht kommt per E-Mail — und seit §378 mit einem Hinweis
+      aufs Telefon, sobald Eltern ihn einschalten können.** Hier stand, dafür
+      brauche es Firebase und einen Umbau bei mir. Der Umbau ist gemacht
+      (§375: die Geräte hängen am Konto statt am Mitarbeiter), und Firebase
+      braucht es für die Web-App nicht — nur für eine verpackte App. Was noch
+      fehlt, ist die Seite, auf der Eltern einschalten. Näheres weiter unten
+      bei „Mitteilungen aufs Telefon der Eltern"; dort steht auch die Frage,
+      was bei „nicht erschienen" auf dem Sperrbildschirm stehen soll.
 
 Und zwei Dinge zum Wissen, ohne dass du etwas tun musst:
 
@@ -1529,11 +1531,12 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — fünf Dinge, die ich gesetzt habe, und drei Fragen
+### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — acht Dinge, die ich gesetzt habe, und vier Fragen
 
-**Stand:** Gebaut ist der Teil auf dem Server (§375). Eltern sehen davon noch
-nichts — die Seite zum Einschalten und der Anschluss der Ereignisse („nicht
-erschienen", ein neuer Termin) kommen als Nächstes.
+**Stand:** Gebaut sind der Teil auf dem Server (§375) und der Anschluss der
+Ereignisse (§378): Zu jeder E-Mail an Eltern geht ein Hinweis an die Geräte
+derselben Konten. Eltern sehen davon noch nichts — die Seite zum Einschalten
+kommt als Nächstes, und bis dahin ist kein Gerät eingetragen.
 
 **Gesetzt — sag, wenn du es anders willst:**
 
@@ -1541,9 +1544,8 @@ erschienen", ein neuer Termin) kommen als Nächstes.
    nichts einschaltet, bekommt alles wie bisher.
 2. **In einer Mitteilung steht kein Name** — nicht der des Kindes, nicht der
    einer Abholperson. Sie liegt auf dem Sperrbildschirm, und den sieht auch,
-   wer das Telefon nur in die Hand nimmt. Also „Ihr Kind ist noch nicht
-   angekommen" statt „Anna ist noch nicht angekommen"; bei zwei Kindern steht
-   der Name erst in der App.
+   wer das Telefon nur in die Hand nimmt. Der Name steht erst in der App —
+   und in der E-Mail.
 3. **Höchstens fünf Geräte je Zugang.**
 4. **Der Server schickt nur an vier Mitteilungsdienste:** Google (Chrome,
    Android), Mozilla (Firefox), Apple (Safari, iPhone), Microsoft (Edge). Das
@@ -1554,9 +1556,32 @@ erschienen", ein neuer Termin) kommen als Nächstes.
 5. **Ein Gerät bleibt eingetragen, bis man es ausschaltet,** bis der Dienst
    es abmeldet oder bis am Zugang kein Kind mehr hängt. Ein Verfallsdatum
    gibt es nicht.
+6. **Ein Hinweis kommt zu genau den Anlässen, zu denen es eine E-Mail gibt**
+   (§378): „nicht erschienen", Abholpersonen, Heimweg — und Termin,
+   Abstimmung, Teilnehmerliste nur, wenn die Leitung den Haken setzt. Eine
+   Wahl je Anlass („nur die Abholung, keine Termine") gibt es nicht.
+7. **Der Wortlaut der sechs Hinweise** — je ein Titel und ein Satz:
+   „Eine Frage zu heute · Ihre Einrichtung bittet um eine kurze Antwort.
+   Worum es geht, lesen Sie nach dem Anmelden." (nicht erschienen),
+   „Abholpersonen · Bei den Abholpersonen hat sich etwas geändert. …",
+   „Heimweg · Zum Heimweg gibt es etwas Neues. …", „Neuer Termin · Ihre
+   Einrichtung hat einen Termin eingetragen. …", „Neue Abstimmung · Ihre
+   Einrichtung bittet um Ihre Stimme. …", „Teilnehmerliste · Auf einer
+   Teilnehmerliste steht etwas Neues für Sie. …".
+8. **„Nicht erschienen" wartet zwei Stunden auf ein Telefon, das aus ist, und
+   gilt als dringend; alles andere wartet einen Tag.** Danach verfällt der
+   Hinweis — die E-Mail bleibt.
 
 **Fragen:**
 
+- **Was soll bei „nicht erschienen" auf dem Sperrbildschirm stehen?** Gebaut
+  ist: „Eine Frage zu heute" — eine Frage, kein Befund. An dieser Stelle
+  stand in dieser Liste bis §378 als Beispiel „Ihr Kind ist noch nicht
+  angekommen"; beim Bauen habe ich mich dagegen entschieden, weil der Satz
+  einem Fremden, der das Telefon sieht, sagt, dass es ein Kind gibt, von dem
+  gerade niemand weiß, wo es ist. Der Preis: Die vorsichtige Fassung klingt
+  weniger eilig. Wenn dir die Eile wichtiger ist, tausche ich den Satz — eine
+  Zeile, ohne Namen bleibt es so oder so.
 - **Datenschutzerklärung der Träger:** Die vier Dienste erfahren, dass und
   wann eine Mitteilung an ein Gerät geht (den Inhalt nicht). Sie gehören als
   Empfänger in die Datenschutzerklärung jedes Trägers, der das nutzt — alle
@@ -1888,10 +1913,11 @@ kann sie den Eltern dazu eine E-Mail schicken lassen. Konzept: §12.1.11.
    einfach mitgebaut, weil dort die Fragen andere sind: wem (allen, die ihn
    sahen), wie oft (jede Änderung der Uhrzeit?), und ob das ohne Haken
    geschehen soll.
-2. **Reicht die E-Mail, bis es den Eltern-Bereich auf dem Telefon gibt?**
-   Aufs Telefon geht bisher nichts — Mitteilungen dorthin gibt es nur für
-   Beschäftigte. Für Eltern kommt das mit Stufe 8; dafür braucht es Firebase
-   (steht weiter oben in dieser Liste).
+2. ~~**Reicht die E-Mail, bis es den Eltern-Bereich auf dem Telefon gibt?**~~
+   Überholt (§378): Zu jeder dieser E-Mails geht jetzt ein Hinweis aufs
+   Telefon der Eltern, die ihn eingeschaltet haben — über den Browser, ohne
+   Firebase. Einschalten können sie, sobald die Seite dafür steht (weiter
+   oben bei „Mitteilungen aufs Telefon der Eltern").
 
 **Was du wissen solltest:** Der Weg zum Versanddienst ist hier nicht
 ausprobiert — es gibt in meiner Umgebung keinen Schlüssel, und ich dürfte
