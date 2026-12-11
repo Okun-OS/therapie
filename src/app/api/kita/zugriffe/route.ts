@@ -8,6 +8,8 @@ export const dynamic = 'force-dynamic'
 
 /** Der längste Zeitraum einer Einsicht ohne Bezug auf ein Kind, in Tagen. */
 const HOECHSTER_ZEITRAUM_TAGE = 31
+/** Steht an einer Zeile ein Gerät, das es nicht mehr gibt: Dass es EIN Gerät war, bleibt wahr. */
+const GERAET_UNBEKANNT = 'ein Gruppengerät, das es nicht mehr gibt'
 
 /**
  * §300 Das Zugriffsprotokoll lesen — aus gegebenem Anlass.
@@ -77,7 +79,7 @@ export async function GET(req: NextRequest) {
     orderBy: { am: 'desc' }, take: 500,
   })
 
-  const [konten, einheiten] = await Promise.all([
+  const [konten, einheiten, geraete] = await Promise.all([
     prisma.user.findMany({
       where: { id: { in: Array.from(new Set(zeilen.map(z => z.userId))) } },
       select: { id: true, name: true },
@@ -85,6 +87,14 @@ export async function GET(req: NextRequest) {
     prisma.planningUnit.findMany({
       where: { id: { in: Array.from(new Set(zeilen.map(z => z.unitId).filter(Boolean))) as string[] } },
       select: { id: true, name: true },
+    }),
+    // §385 An welchem Gruppengerät — auch ein ausgeschaltetes bleibt stehen, solange das Protokoll es nennt (§382).
+    prisma.kitaGeraet.findMany({
+      where: {
+        customerId: k.customerId,
+        id: { in: Array.from(new Set(zeilen.map(z => z.geraetId).filter(Boolean))) as string[] },
+      },
+      select: { id: true, bezeichnung: true },
     }),
   ])
 
@@ -106,6 +116,13 @@ export async function GET(req: NextRequest) {
       // Der Zugriff bleibt eine Tatsache, die Person dahinter nicht.
       wer: konten.find(c => c.id === z.userId)?.name ?? 'nicht mehr zuzuordnen',
       gruppe: z.unitId ? einheiten.find(e => e.id === z.unitId)?.name ?? null : null,
+      /*
+       * §385 `null` heißt: am eigenen Zugang, mit Passwort. Ein Name heißt:
+       * am Tablet im Gruppenraum, mit einer PIN — das ist eine andere Art von
+       * Nachweis (vier Ziffern, und das Tablet kann offen liegen geblieben
+       * sein), und wer das Protokoll aus einem Anlass liest, muss es wissen.
+       */
+      geraet: z.geraetId ? geraete.find(g => g.id === z.geraetId)?.bezeichnung ?? GERAET_UNBEKANNT : null,
       mitKind: !!z.kindId,
     })),
     gekuerzt: zeilen.length === 500,

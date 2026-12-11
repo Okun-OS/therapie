@@ -1531,18 +1531,26 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — sechzehn Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — zweiundzwanzig Dinge, die ich gesetzt habe, und fünf Fragen
 
 **Stand:** Gebaut sind der Teil auf dem Server (§382) und die Seite des
 Tablets (§383): Unter `/geraet` zeigt ein Tablet das Feld für den Code, den
 gesperrten Bildschirm mit den Namen, das Ziffernfeld und — entsperrt — die
-Liste seiner Gruppe. **Benutzen kann es noch niemand:** Ein Gerät anlegen und
-die eigene PIN festlegen geht bisher nur über die Schnittstelle. Die Seite der
-Leitung („Gruppengeräte") und die Karte für die eigene PIN sind der nächste
-Schritt (§385). Wer `/geraet` heute öffnet, sieht das Feld für den Code — und
-kommt nicht weiter.
+Liste seiner Gruppe. **Seit §385 kann ein Haus es benutzen:** In den
+Einstellungen der Kita-Edition steht die Karte „Gruppengeräte" (ein Gerät
+anlegen, den Code bekommen, neu verbinden, ausschalten, sehen, wer eine PIN
+hat), und jede Fachkraft findet auf „Gruppe" ganz unten die Zeile „PIN fürs
+Gruppengerät".
 
-- [ ] **Sobald §385 da ist: einmal an einem echten Tablet.** Drei Dinge kann
+- [ ] **Einmal an einem echten Tablet — jetzt geht es.** So: (a) Als Leitung
+      unter „Kinder" → „Einstellungen" auf der Karte „Gruppengeräte" ein Gerät
+      anlegen; es erscheint ein Code. (b) Am Tablet im Browser die Adresse
+      öffnen, die unter dem Code steht (`okun-workforce.com/geraet`), und den
+      Code eintippen — auf der Seite der Leitung steht dann von selbst
+      „verbunden".
+      (c) Als Fachkraft dieses Hauses am eigenen Telefon unter „Gruppe" ganz
+      unten die PIN festlegen. (d) Am Tablet den eigenen Namen antippen und
+      die PIN eingeben. Fünf Dinge kann
       nur ein Gerät zeigen, und ich kann sie hier nicht prüfen: (1) Sperrt
       das Tablet auch, wenn nur sein Bildschirm dunkel wird? Die Seite deckt
       die Liste ab, sobald der Browser ihr sagt, dass sie nicht mehr zu sehen
@@ -1551,7 +1559,13 @@ kommt nicht weiter.
       Tasten; eine Tastatur sollte gar nicht aufgehen. (3) Läuft die Seite in
       einem Kiosk-Browser, der regelmäßig neu lädt: Bleibt sie dabei nicht
       länger offen als fünf Minuten nach der letzten Berührung? (So ist es
-      gebaut und im Browser geprüft — nur eben nicht in deinem.)
+      gebaut und im Browser geprüft — nur eben nicht in deinem.) (4) Bietet
+      dein Telefon beim Festlegen der PIN an, ein Passwort zu speichern oder
+      zu ersetzen? Das soll es NICHT — die beiden Felder sind deshalb keine
+      Passwortfelder. Wenn doch: nicht bestätigen, und sag mir, welcher
+      Browser es war. (5) Stehen in den beiden PIN-Feldern Punkte statt
+      Ziffern? In einem Browser, der das nicht kann, stünden die Ziffern
+      beim Tippen offen da.
 
 - [ ] **Vor dem ersten echten Tablet: `KITA_SCHLUESSEL` in Railway steht — und
       bleibt.** An ihm hängen jetzt auch die PINs. Wird er geändert, gelten
@@ -1607,7 +1621,31 @@ Dazu an der Seite des Tablets (§383):
     kein Name, auch nicht für „ohne Netz". Ohne Netz zeigt das Tablet deshalb
     nichts als „Keine Verbindung" und versucht es von selbst wieder.
 
-**Vier Fragen:**
+Dazu an der Seite der Leitung und der Karte für die eigene PIN (§385):
+
+17. **Die Karte für die eigene PIN sieht nur, wer in einem Haus mit
+    Gruppengerät arbeitet** (oder schon eine PIN hat). Sie steht auf „Gruppe"
+    ganz unten, zugeklappt. Wo es keine Tablets gibt, liest niemand etwas von
+    PINs.
+18. **Die Leitung sieht, WER eine PIN hat und seit wann — die PIN selbst sieht
+    niemand.** Sie kann eine PIN entziehen; ein Tablet, das damit offen ist,
+    sperrt sich sofort. Aussperren kann sie damit niemanden: Die Person kann
+    gleich eine neue festlegen. (Frage 5.)
+19. **„Neuer Code", „Ausschalten" und „PIN entziehen" fragen vorher nach** —
+    „Neuer Code" nur, wenn gerade ein Tablet verbunden ist. Ausschalten hat
+    kein Zurück: Wer das Tablet weiter benutzen will, legt ein neues Gerät an.
+20. **Der Code steht nur auf dem Blatt, das ihn zeigt.** Wird die Seite neu
+    geladen, ist er fort; „Neuer Code" holt einen neuen. Solange das Blatt
+    offen ist, sieht die Seite alle fünf Sekunden nach, ob das Tablet
+    verbunden ist, und zeigt es von selbst.
+21. **Der Träger sieht die Geräte und PINs aller Häuser, die Leitung nur die
+    ihres Hauses.**
+22. **Im Zugriffsprotokoll steht, an welchem Gruppengerät etwas geöffnet
+    wurde** — mit dem Namen des Geräts, auch wenn es inzwischen ausgeschaltet
+    ist. Am Tablet weist sich jemand mit vier Ziffern aus, am eigenen Zugang
+    mit dem Passwort; das Protokoll hält beides auseinander.
+
+**Fünf Fragen:**
 
 1. **Soll nur entsperren dürfen, wer heute Dienst hat oder eingestempelt
    ist?** Ich habe „nein" gesetzt (Punkt 4): Sonst steht die Vertretung vor
@@ -1621,6 +1659,10 @@ Dazu an der Seite des Tablets (§383):
 4. **Neu laden ohne neue PIN — in Ordnung?** (Punkt 14.) Bequem, wenn die
    Seite einmal hängt. Strenger wäre: Nach jedem Neuladen die PIN. Dann
    sperrt aber auch ein Browser, der die Seite von selbst neu lädt, jedes Mal.
+5. **Soll die Leitung jemanden vom Tablet ganz ausschließen können?** Bisher
+   kann sie nur die PIN entziehen (Punkt 18), und die Person legt sofort eine
+   neue fest. Eine Sperre an der Person gibt es nicht. (Wer ausscheidet,
+   verliert die PIN von selbst — das ist Punkt 10.)
 
 **Was du wissen solltest:** Wer eine vierstellige PIN rät, hat bis zur
 Löschung fünfzehn Versuche — etwa 1 zu 665, und wegen der Pausen mindestens
@@ -1908,7 +1950,8 @@ geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
 den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
 Abfrage (§359). Die Seite des Tablets gibt es seit §383; sie zeigt die Liste
 höchstens fünf Minuten am Stück und lädt sie bei jedem Entsperren und
-Aufwecken neu. Die Abfrage kommt nach der Seite der Leitung (§385).
+Aufwecken neu. Die Seite der Leitung gibt es seit §385; die Abfrage ist der
+nächste Schritt.
 
 **Neu in der Akte (§357) — das wirst du sehen:** Der Abschnitt „Fester
 Heimweg" speichert immer die ganze Woche. Hat sich der Heimweg geändert,

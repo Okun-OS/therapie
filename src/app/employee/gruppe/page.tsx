@@ -5,6 +5,7 @@ import { Blocks, BookOpen, ChevronRight } from 'lucide-react'
 import { Gruppenliste } from '@/components/kita/Gruppenliste'
 import { Gruppenbuch } from '@/components/kita/Gruppenbuch'
 import { KitaTermine } from '@/components/kita/KitaTermine'
+import { KitaPinKarte } from '@/components/kita/KitaPinKarte'
 
 /**
  * §302 „Gruppe" — die Tagesliste der Fachkraft.
@@ -28,6 +29,12 @@ import { KitaTermine } from '@/components/kita/KitaTermine'
  * Dienstes: In einem Termin steht nichts über ein Kind, also gibt es nichts
  * zu protokollieren und nichts an den Dienst zu binden. Wann der Elternabend
  * ist, will man am Abend vorher wissen.
+ *
+ * §385 DIE EIGENE PIN — GANZ UNTEN UND ZUGEKLAPPT
+ * Für das Tablet im Gruppenraum. Man legt sie einmal fest und braucht die
+ * Karte dann lange nicht; deshalb steht sie unter allem, was täglich gebraucht
+ * wird, und nur als eine Zeile. Wo im Haus kein Gruppengerät steht (und keine
+ * PIN da ist), steht hier gar nichts — das entscheidet die Karte selbst.
  */
 export default function MeineGruppe() {
   const [buch, setBuch] = useState(false)
@@ -56,6 +63,8 @@ export default function MeineGruppe() {
       )}
 
       <KitaTermine kompakt />
+
+      <KitaPinKarte zugeklappt />
     </div>
   )
 }

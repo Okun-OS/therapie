@@ -3,14 +3,14 @@ import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
 import { requireKita, KITA_LEITUNG, KITA_TEAM } from '@/lib/kita/zugang'
 import { PIN_MAX, PIN_MIN, pinPruefen } from '@/lib/kita/geraet'
-import { pinEntziehen, pinSetzen, pinStand } from '@/lib/kita/geraetedaten'
+import { geraetImHausVon, pinEntziehen, pinSetzen, pinStand } from '@/lib/kita/geraetedaten'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * §382 Die PIN für das Gruppengerät.
  *
- *   GET    /api/kita/pin                  habe ich eine — und ruht sie gerade?
+ *   GET    /api/kita/pin                  habe ich eine, ruht sie gerade — und steht in meinem Haus ein Gerät?
  *   PUT    /api/kita/pin  { pin }         die eigene PIN festlegen oder ändern
  *   DELETE /api/kita/pin                  die eigene PIN löschen
  *   DELETE /api/kita/pin?employeeId=…     Leitung: die PIN einer Fachkraft ihres Hauses entziehen
@@ -28,9 +28,15 @@ export async function GET(req: NextRequest) {
   const k = await requireKita(req, KITA_TEAM)
   if (k instanceof NextResponse) return k
   if (!k.session.employeeId) {
-    return NextResponse.json({ moeglich: false, gesetzt: false, gesetztAm: null, pauseBis: null, min: PIN_MIN, max: PIN_MAX })
+    return NextResponse.json({
+      moeglich: false, gesetzt: false, gesetztAm: null, pauseBis: null, geraetImHaus: false, min: PIN_MIN, max: PIN_MAX,
+    })
   }
-  return NextResponse.json({ moeglich: true, ...(await pinStand(k.session.employeeId)), min: PIN_MIN, max: PIN_MAX })
+  // §385 `geraetImHaus`: Die Karte für die eigene PIN zeigt sich nur, wo ein Tablet steht (oder schon eine PIN da ist).
+  const [stand, geraetImHaus] = await Promise.all([
+    pinStand(k.session.employeeId), geraetImHausVon(k.customerId, k.session.employeeId),
+  ])
+  return NextResponse.json({ moeglich: true, ...stand, geraetImHaus, min: PIN_MIN, max: PIN_MAX })
 }
 
 export async function PUT(req: NextRequest) {

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { KitaTuerschilder } from './KitaTuerschilder'
+import { KitaGruppengeraete } from './KitaGruppengeraete'
 import { KitaBesetzung } from './KitaBesetzung'
 import { KitaAktenfelder } from './KitaAktenfelder'
 import { fehlertext } from '@/lib/kita/fehlertext'
@@ -241,6 +242,9 @@ export function KitaEinstellungen() {
 
       {/* §311 Die Türschilder — für alle Häuser, die diese Sitzung sieht. */}
       <KitaTuerschilder />
+
+      {/* §385 Die Gruppengeräte — die Tablets im Gruppenraum, und wer eine PIN hat. Für alle Häuser dieser Sitzung. */}
+      <KitaGruppengeraete />
 
       {/* §328 Die eigenen Felder der Kinderakte — für alle Häuser des Trägers. */}
       <KitaAktenfelder />

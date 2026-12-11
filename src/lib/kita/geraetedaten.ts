@@ -272,6 +272,29 @@ export async function pinStand(employeeId: string, jetzt: Date = new Date()): Pr
 }
 
 /**
+ * §385 Steht im Haus dieser Person ein Gruppengerät?
+ *
+ * Davon hängt ab, ob ihr die Karte für die eigene PIN gezeigt wird: Wo kein
+ * Tablet steht, braucht niemand eine PIN, und eine Karte, die zu nichts
+ * führt, liest nach dem dritten Mal niemand mehr. Gezählt werden die
+ * eingeschalteten Geräte des Hauses — auch eines, das noch auf sein Tablet
+ * wartet: Die Leitung richtet es gerade ein, und die PINs sollen dann schon
+ * da sein.
+ *
+ * Mehr als „ja" oder „nein" kommt hier nicht heraus. Wie viele Geräte es
+ * sind und in welcher Gruppe sie stehen, geht nur die Leitung etwas an.
+ */
+export async function geraetImHausVon(customerId: string, employeeId: string): Promise<boolean> {
+  const person = await prisma.employee.findFirst({
+    where: { id: employeeId, customerId }, select: { locationId: true },
+  })
+  if (!person?.locationId) return false
+  return (await prisma.kitaGeraet.count({
+    where: { customerId, locationId: person.locationId, aktiv: true },
+  })) > 0
+}
+
+/**
  * Die eigene PIN festlegen. Wer das tut, ist mit Passwort angemeldet — eine
  * neue PIN räumt deshalb auch die Fehlversuche und eine laufende Pause weg.
  */

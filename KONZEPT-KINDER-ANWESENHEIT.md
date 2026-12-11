@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382) und die Seite des Tablets (§383), beides §12.1.17. Die Seite der Leitung dazu und die Karte für die eigene PIN (§385), die Chips, die Lesegeräte und der Kiosk stehen aus.* |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17. Die Chips, die Lesegeräte und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -3152,10 +3152,10 @@ Erlaubnis.
 
 ### 12.1.17 Das Gruppengerät — wie sich ein Tablet ausweist, wer daran bestätigt, und was es darf
 
-**Gebaut sind der Teil auf dem Server (§382) und die Seite des Tablets (§383,
-unten „Die Seite des Tablets").** Was die Leitung braucht, um ein Gerät
-anzulegen, und die Karte für die eigene PIN gibt es bisher nur als
-Schnittstelle (§385) — solange steht in keinem Haus ein Gerät.
+**Gebaut sind der Teil auf dem Server (§382), die Seite des Tablets (§383,
+unten „Die Seite des Tablets") und die Seite der Leitung mit der Karte für die
+eigene PIN (§385, unten „Die Seite der Leitung …").** Damit kann ein Haus ein
+Gerät benutzen: anlegen, verbinden, PIN festlegen, entsperren.
 
 §5.2 nennt die zwei Dinge, an denen ein Tablet scheitern kann: Es darf nicht
 als Person angemeldet sein, und es darf im Ruhezustand nichts zeigen. Daraus
@@ -3251,8 +3251,8 @@ sie für die letzte Zeile ab, geht das Gerät im selben Lauf).
   bei 9.976 möglichen etwa 1 zu 665. Die Viertelstunde nach je fünf macht
   daraus eine halbe Stunde Arbeit am Tablet, im Gruppenraum.
 - **Die Liste auf dem Tablet zeigt den Stand vom letzten Laden.** Die Abfrage
-  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie kommt nach der Seite
-  der Leitung (§385).
+  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie ist der nächste
+  Schritt.
 - **Höchstens dreißig eingeschaltete Geräte je Haus.**
 
 **Geprüft** sind die Regeln und Siegel an Tests und die Schnittstellen gegen
@@ -3345,6 +3345,92 @@ einem Gerät zu sehen ist: ob ein Tablet beim Abdunkeln des Bildschirms der
 Seite überhaupt Bescheid gibt, wie die Bildschirmtastatur das Ziffernfeld
 verdeckt, was ein Kiosk-Browser tut — und die Seite zusammen mit dem Dienst
 im Browser (die Prüfung schaltet ihn ab).
+
+#### Die Seite der Leitung und die Karte für die eigene PIN (§385)
+
+**Wo.** In den Einstellungen der Kita-Edition steht die Karte „Gruppengeräte"
+— für die Leitung mit ihrem Haus, für den Träger mit allen Häusern, die er
+sieht (dann fragt das Formular zuerst nach dem Haus, und jede Zeile nennt es).
+Bei der Fachkraft steht auf „Gruppe" ganz unten eine zugeklappte Zeile „PIN
+fürs Gruppengerät" — aber nur, wo in ihrem Haus ein Gerät steht (auch eines,
+das noch auf sein Tablet wartet) oder schon eine PIN da ist. Wo es keine
+Tablets gibt, liest niemand etwas von PINs.
+
+**Ein Gerät anlegen** heißt: den Gruppenraum wählen, einen Namen tippen oder
+den Vorschlag lassen („Tablet" und die Gruppe) und einen Code bekommen.
+Abgeschickt wird, was das Formular ZEIGT — auch wo niemand etwas gewählt hat,
+und auch, wenn nach der Wahl einer Gruppe das Haus gewechselt wurde.
+
+**Das Blatt mit dem Code.** Der Server nennt den Code nur in dieser einen
+Antwort. Die Seite zeigt ihn auf einem Blatt, zusammen mit der Adresse fürs
+Tablet (ohne „https://", zum Abtippen) und der Frist, die sie selbst
+herunterzählt. Der Code steht nur dort: nicht in der Zeile des Geräts, nicht
+in der Adresse der Seite, nicht im Speicher des Browsers — neu geladen ist er
+fort, und „Neuer Code" holt einen neuen. Solange das Blatt wartet, sieht die
+Seite alle fünf Sekunden nach und zeigt von selbst „verbunden"; danach sieht
+sie nicht mehr nach.
+
+**Die Frist hängt nicht an der Uhr des Rechners.** Der Server schickt, bis wann
+der Code gilt und wie lange; daraus folgt, wie spät es bei ihm war, als er ihn
+ausgab. Von da an zählt die Seite nur die verstrichene Zeit. Sagt der Server
+beim Nachsehen „abgelaufen", gilt das.
+
+**„Verbunden" heißt: nach diesem Code.** Ein Gerät, das schon ein Tablet hatte,
+steht als verbunden in der Liste, bis der neue Code es abmeldet. Das Blatt
+zeigt „verbunden" deshalb nur, wenn sich das Tablet frühestens zu dem
+Zeitpunkt verbunden hat, zu dem der Code ausgegeben wurde — beide Zeiten
+stammen vom Server.
+
+**Was die Zeile eines Geräts sagt:** verbunden seit wann; zuletzt benutzt wann
+(nur wenn das NACH dem Verbinden war — sonst gehörte die Auskunft zu einem
+anderen Tablet); „gerade entsperrt"; oder bis wann der Code gilt. Keine
+Minuten, die veralten: Die Zeile wird einmal geladen und bleibt stehen. Alle
+Uhrzeiten sind die von Berlin, nicht die des Rechners.
+
+**Drei Handlungen mit Rückfrage:** „Neuer Code" für ein VERBUNDENES Gerät (das
+Tablet wird abgemeldet), „Ausschalten" (es gibt kein Zurück — wer das Tablet
+weiter benutzen will, legt ein neues Gerät an) und „PIN entziehen". Alle drei
+gelten dem, was in dem Augenblick am Server steht, nicht dem, was die Zeile
+beim Laden zeigte. Das ist die sichere Richtung: Nachher gibt es keine PIN und
+kein altes Tablet, und der Schaden ist ein zweites Festlegen oder ein zweiter
+Code.
+
+**Wer eine PIN hat,** steht unter den Geräten: der Name, seit wann, und ob sie
+gerade ruht. Mehr weiß auch die Leitung nicht. „PIN entziehen" löscht sie; ein
+Tablet, das mit ihr offen ist, sperrt sich im selben Augenblick. Aussperren
+kann die Leitung damit niemanden: Die Fachkraft kann sofort eine neue PIN
+festlegen.
+
+**Die Karte für die eigene PIN:** zweimal tippen, dieselben Regeln wie am
+Server (4 bis 6 Ziffern, nicht lauter gleiche, keine Reihe), und was sie nicht
+durchlassen, geht nicht hinaus. Die Felder sind KEINE Passwortfelder: Zwei
+gleiche Passwortfelder hält ein Browser für „Passwort ändern" und bietet an,
+das gespeicherte Passwort der Seite durch die PIN zu ersetzen. Es sind
+Textfelder mit Zifferntastatur, die sich der Browser nicht merkt und die
+Punkte zeigen. Nach dem Festlegen sind sie leer. Ein Zugang, hinter dem keine
+Person im Team steht (eine Leitung, die nur verwaltet), liest dort, warum er
+keine PIN festlegen kann.
+
+**Im Zugriffsprotokoll des Trägers** steht an jeder Zeile, die an einem Tablet
+entstand, „am Gruppengerät" und dessen Name — auch wenn das Gerät inzwischen
+ausgeschaltet ist; gibt es das Gerät nicht mehr, steht das da. Der eigene
+Zugang mit Passwort und das Tablet mit vier Ziffern sind zwei Arten von
+Nachweis; wer das Protokoll aus einem Anlass liest, muss sie unterscheiden
+können. Das Verzeichnis der Kinderdaten nennt das Gerät im Eintrag
+„Zugriffsprotokoll".
+
+**Geprüft** sind die Regeln und Wächter über den Quelltext der beiden Karten
+(`kita-geraeteverwaltung.test.ts`), die drei erweiterten Antworten an der
+Schnittstelle (`au-kita-gruppengeraet`) und der ganze Weg in einem Browser mit
+drei Fenstern — Leitung, Fachkraft am Telefon, Tablet
+(`browser/kita-geraete-leitung`, mit neun Bildern) — mit Gegenproben
+`Y001`–`Y404`. **Nicht bewiesen**, nur am Quelltext festgehalten: dass eine
+überholte Antwort nichts mehr setzt, dass nie zwei Handlungen zugleich
+hinausgehen, und dass die Karte neu liest, wenn die Leitung nebenan eine PIN
+entzieht — den Augenblick kann keine Prüfung herstellen. **Nicht geprüft**,
+weil es nur an einem Gerät zu sehen ist: ob ein Passwort-Manager bei den
+PIN-Feldern etwas anbietet, ein Browser, der die Punkte nicht kennt, ein
+echtes Tablet und ein echtes Telefon.
 
 ### 12.2 Offen geblieben
 

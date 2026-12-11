@@ -65,6 +65,10 @@ const KENNWORT = 'Test1234!'
 const KOPF = 'x-kita-geraet'
 const KEKS = 'okun_geraet', OFFEN = 'okun_geraet_offen'
 const PIN1 = '2580', PIN2 = '4711', PIN3 = '8642', PIN4 = '9753'
+/** §385 Der Anlass, mit dem diese Prüfung das Zugriffsprotokoll öffnet — an ihm erkennt sie ihre eigene Spur wieder. */
+const ANLASS = 'au-pruefung: das Gruppengerät im Zugriffsprotokoll'
+/** Eine Kennung, zu der es kein Gerät gibt. */
+const GERAET_FORT = 'au-pruefung-geraet-fort'
 
 const tagPlus = (tag, n) => new Date(Date.parse(`${tag}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
 const zeig = antwort => `HTTP ${antwort.status} ${JSON.stringify(antwort.body).slice(0, 260)}`
@@ -115,6 +119,9 @@ async function wegraeumen() {
   }
   await prisma.planningUnit.deleteMany({ where: { id: { in: GRUPPEN } } })
   await prisma.auditLog.deleteMany({ where: { OR: [{ userId: { in: konten } }, { entityType: { in: ['KitaGeraet', 'KitaPin'] }, customerId: A }] } })
+  // §385 Der Träger ist ein Konto der Musterdaten und bleibt — seine Spur aus Abschnitt 6 nicht.
+  await prisma.auditLog.deleteMany({ where: { entityType: 'KitaZugriffsprotokoll', customerId: A, details: { path: ['grund'], equals: ANLASS } } })
+  await prisma.kitaZugriff.deleteMany({ where: { geraetId: GERAET_FORT } })
   await prisma.anmeldeversuch.deleteMany({ where: { kennung: { in: Object.values(MAIL) } } })
   await versucheWeg()
   await prisma.user.deleteMany({ where: { id: { in: konten } } })
@@ -243,8 +250,14 @@ let erstes, code1
     && !JSON.stringify(r.body).includes(blank) && !JSON.stringify(r.body).includes(code1), zeig(r))
   check('Sie nennt die Gruppen des Hauses zur Auswahl — die des Nachbarhauses nicht',
     r.body.gruppen?.map(g => g.id).sort().join() === [G1, G2].sort().join(), JSON.stringify(r.body.gruppen))
+  // §385 Die Seite der Leitung schreibt zu jedem Gerät, in welchem Haus es steht.
+  check('… und ihr Haus beim Namen — das Nachbarhaus nicht (§385)',
+    JSON.stringify(r.body.standorte) === JSON.stringify([{ id: H1, name: 'Prüfhaus Tablet' }]), JSON.stringify(r.body.standorte))
+  check('Mehr als Geräte, PINs, Gruppen, Häuser und die Frist steht in der Antwort nicht',
+    felder(r.body) === 'codeMinuten,fachkraefte,geraete,gruppen,standorte', felder(r.body))
   r = await hole(leitung2, '/api/kita/geraete')
   check('Die Leitung des Nachbarhauses sieht es nicht', r.status === 200 && r.body.geraete?.length === 0, zeig(r))
+  check('… und liest als Haus nur ihr eigenes', JSON.stringify(r.body.standorte) === JSON.stringify([{ id: H2, name: 'Prüfhaus Nebenan' }]), JSON.stringify(r.body.standorte))
   r = await hole(f1, '/api/kita/geraete')
   check('Eine Fachkraft bekommt die Liste nicht (403)', r.status === 403, zeig(r))
 
@@ -348,6 +361,27 @@ console.log('\n=== 4. Die PIN festlegen ===')
 {
   r = await hole(f1, '/api/kita/pin')
   check('Die Fachkraft hat noch keine PIN', r.status === 200 && r.body.moeglich === true && r.body.gesetzt === false && r.body.min === 4 && r.body.max === 6, zeig(r))
+  // §385 Davon hängt ab, ob ihr die Karte für die eigene PIN gezeigt wird.
+  check('Sie liest, dass in ihrem Haus ein Gerät steht (§385)',
+    r.body.geraetImHaus === true && await prisma.kitaGeraet.count({ where: { locationId: H1, aktiv: true } }) > 0, zeig(r))
+  check('Die Auskunft hat genau diese Felder — wie viele Geräte es sind und wo sie stehen, steht nicht darin',
+    felder(r.body) === 'geraetImHaus,gesetzt,gesetztAm,max,min,moeglich,pauseBis', felder(r.body))
+  r = await hole(f3, '/api/kita/pin')
+  check('GEGENPROBE: Die Kollegin im Nachbarhaus liest „kein Gerät" — das Gerät nebenan zählt für ihr Haus nicht',
+    r.status === 200 && r.body.moeglich === true && r.body.geraetImHaus === false
+    && await prisma.kitaGeraet.count({ where: { locationId: H2 } }) === 0, zeig(r))
+  {
+    const a = await anlegen(leitung2, G3, `${MARKE} Nebenan`)
+    r = await hole(f3, '/api/kita/pin')
+    check('Legt ihre Leitung eines an, liest sie „ein Gerät im Haus" — schon bevor ein Tablet verbunden ist',
+      a.status === 201 && a.body.geraet?.zustand === 'wartet' && r.body.geraetImHaus === true, zeig(r))
+    await sende(leitung2, `/api/kita/geraete/${a.body.geraet?.id}`, 'DELETE')
+    r = await hole(f3, '/api/kita/pin')
+    check('Ausgeschaltet zählt es nicht mehr', (await zeile(a.body.geraet?.id ?? '-'))?.aktiv === false && r.body.geraetImHaus === false, zeig(r))
+    // Was dieser Block angelegt hat, räumt er selbst weg: Abschnitt 12 zählt, was der tägliche Lauf löscht.
+    await prisma.kitaGeraet.deleteMany({ where: { locationId: H2 } })
+    await prisma.auditLog.deleteMany({ where: { entityType: 'KitaGeraet', entityId: a.body.geraet?.id ?? '-' } })
+  }
   for (const [pin, warum] of [['1234', 'eine Reihe'], ['7777', 'lauter gleiche Ziffern'], ['258', 'zu kurz'], ['2580147', 'zu lang'], ['25a0', 'ein Buchstabe']]) {
     r = await pinSetzen(f1, pin)
     check(`„${pin}" wird nicht angenommen (${warum}) — 400`, r.status === 400 && typeof r.body.error === 'string', zeig(r))
@@ -367,6 +401,8 @@ console.log('\n=== 4. Die PIN festlegen ===')
 
   r = await hole(leitung, '/api/kita/pin')
   check('Die Leitung ohne Mitarbeiter-Zuordnung: keine PIN möglich', r.status === 200 && r.body.moeglich === false, zeig(r))
+  check('… ihre Auskunft hat dieselben Felder wie die einer Fachkraft',
+    felder(r.body) === 'geraetImHaus,gesetzt,gesetztAm,max,min,moeglich,pauseBis' && r.body.geraetImHaus === false, felder(r.body))
   r = await pinSetzen(leitung, PIN1)
   check('… und festlegen kann sie keine (403)', r.status === 403, zeig(r))
 
@@ -476,6 +512,32 @@ console.log('\n=== 6. Das entsperrte Gerät ===')
   check('Beim Kind der Gruppe nebenan: 403 — und keine Zeile mehr im Protokoll', r.status === 403 && r.body.grund === 'fremde_gruppe' && (await zugriffe(t1.id)).length === vorKontakte + 1, zeig(r))
   r = await tablet('/api/kita/gruppe/einwilligungen', offen)
   check('Nachsehen, wozu eingewilligt ist: geht — für die Gruppe des Geräts', r.status === 200 && r.body.gruppe?.id === G1, zeig(r))
+
+  // §385 Was der Träger im Zugriffsprotokoll liest: an WELCHEM Gerät — und wo es keines war.
+  {
+    const ohneGeraet = () => prisma.kitaZugriff.count({ where: { kindId: anni, geraetId: null } })
+    const vorher = await ohneGeraet()
+    r = await hole(leitung, `/api/kita/kinder/${anni}/kontakte`)
+    check('(Ausgangslage) Die Leitung liest dieselben Kontakte an ihrem eigenen Zugang — das steht OHNE Gerät im Protokoll',
+      r.status === 200 && vorher === 0 && await ohneGeraet() === 1, `${zeig(r).slice(0, 120)} · vorher ${vorher}, jetzt ${await ohneGeraet()}`)
+    // Eine Zeile, deren Gerät es nicht mehr gibt: Zwischen Protokoll und Gerät steht in der Datenbank keine Bindung.
+    await prisma.kitaZugriff.create({ data: { customerId: A, userId: uF1.id, art: 'kontakte', unitId: G1, kindId: anni, geraetId: GERAET_FORT } })
+
+    r = await hole(traeger, `/api/kita/zugriffe?grund=${encodeURIComponent(ANLASS)}&kindId=${anni}`)
+    const z = r.body.zeilen ?? []
+    const amTablet = z.filter(x => x.geraet === `${MARKE} Tablet Igel`)
+    check('Das Protokoll des Trägers nennt das Gerät beim Namen, wo am Tablet geöffnet wurde — mit der Fachkraft, deren PIN es geöffnet hatte (§385)',
+      r.status === 200 && amTablet.length === 1 && amTablet[0].wer === 'Greta Fachkraft' && amTablet[0].art === 'kontakte' && amTablet[0].gruppe === 'Tabletgruppe Igel', JSON.stringify(z))
+    const amZugang = z.filter(x => x.wer === 'Tablet Leitung')
+    check('GEGENPROBE: Wo die Leitung an ihrem eigenen Zugang gelesen hat, steht kein Gerät',
+      amZugang.length === 1 && amZugang[0].geraet === null, JSON.stringify(amZugang))
+    check('Ein Gerät, das es nicht mehr gibt, steht als solches da — die Zeile bleibt eine vom Tablet',
+      z.filter(x => x.geraet === 'ein Gruppengerät, das es nicht mehr gibt').length === 1, JSON.stringify(z.map(x => x.geraet)))
+    check('Eine Zeile hat genau diese Felder — die Kennung des Geräts steht nirgends in der Antwort',
+      z.length === 3 && z.every(x => felder(x) === 'am,art,geraet,gruppe,mitKind,wer')
+      && !JSON.stringify(r.body).includes(t1.id) && !JSON.stringify(r.body).includes(GERAET_FORT), JSON.stringify(z[0]))
+    await prisma.kitaZugriff.deleteMany({ where: { geraetId: GERAET_FORT } })
+  }
 
   console.log('  — was NICHT geht, obwohl entsperrt ist —')
   const siegelVorher = (await pinVon(F1)).pinHash

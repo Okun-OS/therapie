@@ -268,7 +268,8 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
   {
     id: 'zugriffe',
     bezeichnung: 'Zugriffsprotokoll',
-    beschreibung: 'Wer aus der Einrichtung wann die Daten Ihres Kindes geöffnet hat.',
+    // §385 Der zweite Halbsatz: Seit §382 steht in einer Zeile auch, an welchem Gruppengerät etwas geöffnet wurde.
+    beschreibung: 'Wer aus der Einrichtung wann die Daten Ihres Kindes geöffnet hat — und an welchem Gruppengerät, wenn es an einem geschah.',
     modelle: ['KitaZugriff'],
     behandlung: 'loeschen',
     wann: 'Nach der eingestellten Protokollfrist (Voreinstellung 90 Tage).',

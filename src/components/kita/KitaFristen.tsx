@@ -40,6 +40,8 @@ interface Einstellungen {
 
 interface Zugriffszeile {
   am: string; art: string; wer: string; gruppe: string | null; mitKind: boolean
+  /** §385 Geschah es an einem Gruppengerät: dessen Name. Sonst `null`. */
+  geraet: string | null
 }
 
 const datumKurz = (iso: string | null) => {
@@ -339,6 +341,9 @@ function Protokolleinsicht() {
                   {zugriffFuerLeitung(z.art)}
                 </span>
                 {z.gruppe && <span className="text-gray-500">{z.gruppe}</span>}
+                {/* §385 Am Tablet im Gruppenraum steht der Name der Fachkraft, deren PIN es geöffnet hat —
+                    und hier, dass es am Tablet war und an welchem. */}
+                {z.geraet && <span className="text-gray-500" data-kita="protokoll-geraet">am Gruppengerät &bdquo;{z.geraet}&ldquo;</span>}
               </div>
             ))}
           </div>
