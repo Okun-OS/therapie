@@ -14,6 +14,8 @@ import {
   type Dienstlage, type Plandienst, type Einheit, type Schliessgrund,
 } from './dienstbindung'
 import { gruppeAm } from './tagesliste'
+import { GERAET_CODES, GERAET_KOPF } from './geraet'
+import { geraetesitzung } from './geraetezugang'
 
 /**
  * §299 Der Zugang zur Kita-Edition — die EINE Stelle, durch die jede
@@ -52,11 +54,29 @@ export interface KitaSitzung {
    * Fristen, öffnet das Zugriffsprotokoll und löst das Aufräumen aus.
    */
   traeger: boolean
+  /**
+   * §382 Kommt die Anfrage von einem Gruppengerät, steht hier, von welchem.
+   * `session` ist dann die Fachkraft, die es mit ihrer PIN entsperrt hat —
+   * die GRUPPE aber sagt das Gerät, nicht ihr Dienstplan (`gruppenzugang`).
+   */
+  geraet?: { id: string; unitId: string; locationId: string }
 }
 
 export async function requireKita(
   req: NextRequest, rollen: SessionRole[],
 ): Promise<KitaSitzung | NextResponse> {
+  /*
+   * §382 Das Gruppengerät. Die Seite des Geräts kennzeichnet ihre Aufrufe mit
+   * einem Kopf — und dann zählt NUR das Gerät. Liegt daneben noch die
+   * Anmeldung eines Menschen im selben Browser, wird sie für diesen Aufruf
+   * nicht angesehen: Ein Tablet, an dem sich die Leitung einmal angemeldet
+   * hat, bleibt als Gruppengerät ein Gruppengerät.
+   *
+   * Der Abzweig steht VOR allem anderen und führt nicht zurück: Scheitert das
+   * Gerät, gibt es keinen zweiten Versuch mit der Sitzung daneben.
+   */
+  if (req.headers.get(GERAET_KOPF) !== null) return geraetesitzung(req, rollen)
+
   const session = requireRole(req, rollen)
   if (session instanceof NextResponse) return session
 
@@ -271,7 +291,7 @@ export async function fachkraefteImDienst(locationId: string, unitId: string): P
 }
 
 export type Gruppenzugang =
-  | { offen: true; unit: Einheit & { locationId: string }; weg: 'dienst' | 'notausgang' | 'leitung' }
+  | { offen: true; unit: Einheit & { locationId: string }; weg: 'dienst' | 'notausgang' | 'leitung' | 'geraet' }
   | { offen: false; antwort: NextResponse }
 
 /**
@@ -283,6 +303,10 @@ export type Gruppenzugang =
  *                beachtet: Welche Gruppe es ist, sagt der Dienstplan, nicht
  *                die Anfrage.
  *   Leitung    → jede Gruppe an ihren Standorten; `unitId` ist Pflicht.
+ *   Gerät      → §382 die EINE Gruppe, für die es gekoppelt wurde. Weder der
+ *                Dienstplan der Person, die entsperrt hat, noch eine
+ *                mitgeschickte `unitId` oder der Notausgang ändern daran
+ *                etwas: Am Gerät ersetzt der Ort den Dienstplan.
  */
 export async function gruppenzugang(
   k: KitaSitzung,
@@ -294,6 +318,17 @@ export async function gruppenzugang(
 ): Promise<Gruppenzugang> {
   const zu = (status: number, rumpf: Record<string, unknown>): Gruppenzugang =>
     ({ offen: false, antwort: NextResponse.json(rumpf, { status }) })
+
+  if (k.geraet) {
+    const unit = await prisma.planningUnit.findFirst({
+      where: { id: k.geraet.unitId, type: 'gruppe', locationId: k.geraet.locationId },
+      select: { id: true, name: true, type: true, locationId: true },
+    })
+    if (!unit) {
+      return zu(403, { error: 'Die Gruppe dieses Geräts gibt es nicht mehr.', code: GERAET_CODES.ohneGruppe })
+    }
+    return { offen: true, unit, weg: 'geraet' }
+  }
 
   if (k.session.role === 'employee') {
     if (!k.session.employeeId) {
@@ -332,7 +367,7 @@ export type Kindzugang =
     kind: NonNullable<Awaited<ReturnType<typeof prisma.kind.findFirst>>>
     /** Die Gruppe des Kindes an diesem Tag — oder null, wenn es keine hat. */
     unitId: string | null
-    weg: 'dienst' | 'notausgang' | 'leitung'
+    weg: 'dienst' | 'notausgang' | 'leitung' | 'geraet'
   }
   | { ok: false; antwort: NextResponse }
 
@@ -353,7 +388,7 @@ export async function kindImZugriff(
   opts: { notausgang?: boolean } = {},
 ): Promise<Kindzugang> {
   let eigeneGruppe: string | null = null
-  let weg: 'dienst' | 'notausgang' | 'leitung' = 'leitung'
+  let weg: 'dienst' | 'notausgang' | 'leitung' | 'geraet' = 'leitung'
 
   if (k.session.role === 'employee') {
     const z = await gruppenzugang(k, { notausgang: opts.notausgang })
@@ -399,6 +434,8 @@ export async function zugriffFesthalten(
       data: {
         customerId: k.customerId, userId: k.session.userId, art,
         unitId: bezug.unitId ?? null, kindId: bezug.kindId ?? null,
+        // §382 Am Gruppengerät steht dabei, an welchem — `userId` ist die Fachkraft, die es entsperrt hatte.
+        geraetId: k.geraet?.id ?? null,
       },
     })
   } catch (fehler) {

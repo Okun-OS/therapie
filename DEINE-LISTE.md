@@ -1531,6 +1531,68 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — zehn Dinge, die ich gesetzt habe, und drei Fragen
+
+**Stand:** Gebaut ist der Teil auf dem Server (§382): Die Leitung kann ein
+Gerät für eine Gruppe anlegen und koppeln, jede Beschäftigte eine PIN
+festlegen, und ein entsperrtes Gerät darf genau sieben Dinge. **Zu sehen ist
+davon noch nichts** — die Seiten (für die Leitung, für die PIN im Profil und
+für das Tablet selbst) sind der nächste Schritt (§383). Ich schreibe es jetzt
+schon auf, weil die Regeln hier entschieden sind und sich später nur mit
+Aufwand ändern.
+
+- [ ] **Vor dem ersten echten Tablet: `KITA_SCHLUESSEL` in Railway steht — und
+      bleibt.** An ihm hängen jetzt auch die PINs. Wird er geändert, gelten
+      alle PINs nicht mehr (jede:r legt eine neue fest); die Tablets bleiben
+      gekoppelt. Den Schlüssel nie in den Chat.
+
+**Gesetzt — sag, wenn du es anders willst:**
+
+1. **Die PIN hat vier bis sechs Ziffern.** Nicht lauter gleiche (0000), keine
+   Zahlenreihe (1234, 4321). Jede:r legt sie am eigenen Gerät fest, angemeldet.
+2. **Fünf falsche Versuche: Die PIN ruht eine Viertelstunde. Fünfzehn in
+   Folge: Sie ist gelöscht,** und die Person legt eine neue fest. Die richtige
+   PIN setzt die Zählung zurück — und sagt der Person, wie oft vorher falsch
+   getippt wurde.
+3. **Fünf Minuten nach der letzten Berührung sperrt sich das Tablet.**
+4. **Entsperren darf jede aktive Beschäftigte des Hauses mit einer PIN** —
+   nicht nur, wer heute in dieser Gruppe Dienst hat. Am Tablet ersetzt der Ort
+   den Dienstplan: Wer davor steht, ist im Raum. (Frage 1.)
+5. **Ein Gerät gehört zu EINER Gruppe und zeigt nie eine andere** — auch nicht
+   über den Notausgang.
+6. **Auf dem gesperrten Bildschirm stehen Vorname und ein Buchstabe** derer,
+   die im Haus eine PIN haben („Anna B."); bei zwei gleichen der volle Name.
+   Kinder stehen dort nie. (Frage 3.)
+7. **Am Tablet gehen sieben Dinge:** die Liste der Gruppe, bestätigen, wer da
+   ist, gekommen/gegangen eintragen, abwesend melden und das zurücknehmen,
+   nachsehen, wer abholen darf, nachsehen, wozu eingewilligt ist. **Nicht:**
+   die Akte, das Gruppenbuch, die Korrektur eines Eintrags, die eigene PIN
+   ändern.
+8. **Der Code zum Koppeln gilt eine Viertelstunde und einmal.** Ein neuer Code
+   meldet das bisherige Tablet ab — so wird ein verlorenes Tablet ersetzt.
+9. **Höchstens dreißig eingeschaltete Geräte je Haus.**
+10. **Die PIN zählt zu den Daten der Beschäftigten:** In der Auskunft steht,
+    seit wann es eine gibt (die PIN selbst ist nirgends gespeichert), und mit
+    den Daten der Person geht sie. Der tägliche Lauf löscht PINs, hinter denen
+    niemand mehr im Haus arbeitet.
+
+**Drei Fragen:**
+
+1. **Soll nur entsperren dürfen, wer heute Dienst hat oder eingestempelt
+   ist?** Ich habe „nein" gesetzt (Punkt 4): Sonst steht die Vertretung vor
+   einem Tablet, das sie nicht lässt, während die Kinder kommen. Strenger geht
+   — dann braucht es aber einen Weg für genau diesen Fall.
+2. **Reichen fünf Minuten?** Kürzer ist sicherer, länger bequemer (wer wickelt,
+   tippt danach wieder die PIN).
+3. **Namen auf dem gesperrten Bildschirm — in Ordnung?** Ohne sie müsste jede:r
+   erst eine Kennung tippen, dann die PIN. Mit ihnen liest, wer das Tablet in
+   die Hand nimmt, die abgekürzten Namen des Teams.
+
+**Was du wissen solltest:** Wer eine vierstellige PIN rät, hat bis zur
+Löschung fünfzehn Versuche — etwa 1 zu 665, und wegen der Pausen mindestens
+eine halbe Stunde am Tablet. Sechs Ziffern sind hundertmal besser; verlangen
+tut das Programm sie nicht.
+
 ### 🟢 Kita-Edition: Mitteilungen aufs Telefon der Eltern — zwölf Dinge, die ich gesetzt habe, und vier Fragen
 
 **Stand:** Gebaut sind der Teil auf dem Server (§375), der Anschluss der
@@ -1810,7 +1872,9 @@ offen auf einem Telefon steht, zeigt es erst nach dem nächsten Laden (beim
 Aufwecken des Telefons, nach einer Buchung, über „Liste neu laden") — deshalb
 geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
 den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
-Abfrage (§359); vorher gibt es so ein Gerät im Programm nicht.
+Abfrage (§359) — zusammen mit der Seite des Tablets (§383). Auf dem Server
+gibt es das Gerät seit §382; eine Seite, die eine Liste den ganzen Tag
+zeigt, noch nicht.
 
 **Neu in der Akte (§357) — das wirst du sehen:** Der Abschnitt „Fester
 Heimweg" speichert immer die ganze Woche. Hat sich der Heimweg geändert,

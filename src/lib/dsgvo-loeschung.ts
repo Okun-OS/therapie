@@ -41,6 +41,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { DATENARTEN, aufbewahrungBis, type Behandlung, type Datenart } from './dsgvo-katalog'
 import { besetzungVorDemSperrenFestschreiben } from './kita/personalbedarf'
+import { pinEntfernen } from './kita/geraetedaten'
 import { tagIn } from './zeitzone'
 
 type DB = Prisma.TransactionClient
@@ -253,6 +254,11 @@ const ZUGRIFF: Record<string, Zugriff> = {
   PasswordResetToken: {
     zaehlen: (db, k) => db.passwordResetToken.count({ where: { email: k.email } }),
     loeschen: (db, k) => db.passwordResetToken.deleteMany({ where: { email: k.email } }).then(zahl),
+  },
+  // §382 Mit der PIN geht auch das Entsperren: Ein Gruppengerät, das mit ihr gerade offen steht, ist danach zu.
+  KitaPin: {
+    zaehlen: (db, k) => db.kitaPin.count({ where: { employeeId: k.employeeId } }),
+    loeschen: (db, k) => pinEntfernen(db, k.employeeId),
   },
   // Hängt am Benutzerkonto.
   SmsTotpCode: {

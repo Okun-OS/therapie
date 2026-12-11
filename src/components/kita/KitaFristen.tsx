@@ -73,6 +73,8 @@ const BERICHT_TEXT: Record<string, string> = {
   meldungenGeloescht: 'Meldungen „nicht erschienen" gelöscht',
   elternkontenEntfernt: 'Eltern-Zugänge entfernt, an denen kein Kind mehr hing',
   geraeteGeloescht: 'Geräte für Mitteilungen entfernt, deren Zugang an keinem Kind mehr hing',
+  pinsGeloescht: 'PINs für das Gruppengerät gelöscht, hinter denen niemand mehr im Haus arbeitet',
+  gruppengeraeteGeloescht: 'Ausgeschaltete Gruppengeräte entfernt, die kein Protokolleintrag mehr nennt',
 }
 
 export function KitaFristen() {

@@ -1,8 +1,8 @@
 # Aufbewahrungsfristen im Programm OKUN Workforce
 
-**Blatt zum Gegenlesen und Gegenzeichnen** · erzeugt am 08.12.2026
-aus `src/lib/dsgvo-katalog.ts` · 21 Datenarten,
-davon 10 mit Aufbewahrungsfrist und 11 ohne.
+**Blatt zum Gegenlesen und Gegenzeichnen** · erzeugt am 11.12.2026
+aus `src/lib/dsgvo-katalog.ts` · 22 Datenarten,
+davon 10 mit Aufbewahrungsfrist und 12 ohne.
 
 > Dieses Blatt wird **gerechnet, nicht geschrieben**: `npm run fristen:blatt`
 > liest den Katalog, aus dem das Programm tatsächlich löscht. Was hier steht,
@@ -47,7 +47,7 @@ Diese Fristen folgen aus Steuer- und Sozialversicherungsvorschriften. Sie sind d
 | **Kurzarbeit** | 6 Jahre | §41 Abs.1 EStG (Lohnkonto), §§108, 320 SGB III, §28f SGB IV | ☐ ja ☐ nein: ______ |
 | **Betriebliche Altersvorsorge** | 6 Jahre | §41 Abs.1 EStG (Lohnkonto), §4 LStDV, §28f SGB IV | ☐ ja ☐ nein: ______ |
 
-**Lohnabrechnungen** — Ihre monatlichen Abrechnungen, Einmalzahlungen und Korrekturen.
+**Lohnabrechnungen** — Ihre monatlichen Abrechnungen, Einmalzahlungen und Korrekturen — und die Hinweise des Programms dazu.
 
 > Das Lohnkonto muss bis zum Ablauf des sechsten Kalenderjahres nach der letzten Lohnzahlung aufbewahrt werden. Es wird gesperrt und nur noch für Prüfungen von Finanzamt und Rentenversicherung verwendet.
 
@@ -121,6 +121,7 @@ mehr vorlegen. Darum stehen hier die Datenarten, die beim Ausscheiden
 | **Betriebliches Eingliederungsmanagement** | gelöscht | Art.9 DSGVO (Gesundheitsdaten), §167 Abs.2 SGB IX | ☐ ja ☐ nein: ______ |
 | **Bewerbungen** | gelöscht | §15 Abs.4 AGG, §61b ArbGG, Art.6 Abs.1 lit.b DSGVO | ☐ ja ☐ nein: ______ |
 | **Zugriffe auf Kinderdaten** | anonymisiert, bleibt ohne Namen | — | ☐ ja ☐ nein: ______ |
+| **PIN für das Gruppengerät** | gelöscht | — | ☐ ja ☐ nein: ______ |
 
 > Eine Besonderheit, die in der Tabelle nicht sichtbar wird: **Bewerbungen**
 > werden nicht beim Austritt, sondern **sechs Monate nach Abschluss des
@@ -153,7 +154,7 @@ vermerkt.
 |---|---|
 | Name, Berufsbezeichnung | ______________________________________ |
 | Kanzlei / Unternehmen | ______________________________________ |
-| Geprüfte Fassung dieses Blattes | vom 08.12.2026 |
+| Geprüfte Fassung dieses Blattes | vom 11.12.2026 |
 | Ort, Datum | ______________________________________ |
 | Unterschrift | ______________________________________ |
 

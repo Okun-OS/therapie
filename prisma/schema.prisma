@@ -3294,6 +3294,74 @@ model KitaElterngeraet {
   @@index([customerId])
 }
 
+/// §382 Ein Geraet, das einer GRUPPE gehoert — das Tablet im Gruppenraum
+/// (Konzept §5.2, „Gruppengeraet").
+///
+/// ES MELDET SICH ALS GERAET AN, NICHT ALS PERSON. Waere es als Mensch
+/// angemeldet, stuende unter jeder Bestaetigung derselbe Name, und „wer hat
+/// bestaetigt" waere wertlos. Wer etwas tut, weist sich mit seiner PIN aus
+/// (`KitaPin`); `entsperrtVon` ist dieser Mensch, `entsperrtBis` das Ende —
+/// danach zeigt das Geraet wieder nichts.
+///
+/// WAS IM KEKS DES GERAETS LIEGT, STEHT HIER NICHT. Nur sein Fingerabdruck
+/// (`geheimnisHash`): Wer die Tabelle liest, kann sich damit nicht als Geraet
+/// ausgeben. Dasselbe gilt fuer den Code zum Koppeln (`codeHash`), der nach
+/// einer Viertelstunde verfaellt und nur einmal gilt.
+///
+/// Abgeschaltet (`aktiv = false`) oeffnet es nichts mehr; die Zeile bleibt,
+/// weil das Zugriffsprotokoll auf sie zeigt (`KitaZugriff.geraetId`).
+model KitaGeraet {
+  id            String    @id @default(cuid())
+  customerId    String
+  locationId    String
+  /// Die Gruppe (`PlanningUnit` mit `type = "gruppe"`), deren Liste es zeigt
+  unitId        String
+  bezeichnung   String
+  geheimnisHash String?   @unique
+  codeHash      String?   @unique
+  codeBis       DateTime?
+  gekoppeltAm   DateTime?
+  /// `Employee.id` der Fachkraft, die gerade entsperrt hat — oder null
+  entsperrtVon  String?
+  entsperrtBis  DateTime?
+  /// Der Fingerabdruck der Marke, die beim Entsperren in den Browser gelegt
+  /// wurde, an dem die PIN eingetippt wurde. Offen ist nur DIESER Browser —
+  /// nicht jeder, der den Keks des Geraets traegt.
+  entsperrtHash String?
+  zuletztAm     DateTime?
+  aktiv         Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([customerId])
+  @@index([locationId])
+}
+
+/// §382 Die PIN einer Fachkraft fuer die Gruppengeraete ihres Hauses.
+///
+/// NIE DIE PIN SELBST. Abgelegt ist ein Siegel, das sich nur mit dem
+/// Schluessel des Servers rechnen laesst: Vier bis sechs Ziffern waeren aus
+/// einem gewoehnlichen Hash in Sekunden zurueckgerechnet.
+///
+/// DIE ZAEHLUNG STEHT AN DER ZEILE, nicht in `Anmeldeversuch`: Dort laeuft
+/// ein Fenster von einer Viertelstunde, das fuer ein Kennwort reicht. Eine
+/// PIN hat zehntausend Moeglichkeiten — sie braucht eine Zahl, die nicht
+/// vergisst. Nach fuenf falschen Eingaben ruht sie eine Viertelstunde, nach
+/// fuenfzehn in Folge wird sie entzogen (die Zeile geht), und die Fachkraft
+/// setzt sich mit ihrem Kennwort eine neue.
+model KitaPin {
+  id           String    @id @default(cuid())
+  customerId   String
+  employeeId   String    @unique
+  pinHash      String
+  fehlversuche Int       @default(0)
+  gesperrtBis  DateTime?
+  gesetztAm    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([customerId])
+}
+
 /// §300 Ein Mensch rund um das Kind: sorgeberechtigt, abholberechtigt,
 /// Notfallkontakt — oder mehreres davon.
 ///
@@ -3482,6 +3550,9 @@ model KitaZugriff {
   art        String
   unitId     String?
   kindId     String?
+  /// §382 Geschah der Zugriff an einem Gruppengeraet, steht hier, an welchem.
+  /// `userId` ist dann die Fachkraft, die es mit ihrer PIN entsperrt hatte.
+  geraetId   String?
   am         DateTime @default(now())
 
   @@index([customerId, am])

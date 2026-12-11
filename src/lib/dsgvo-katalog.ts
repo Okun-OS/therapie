@@ -390,6 +390,36 @@ export const DATENARTEN: Datenart[] = [
       + 'wurden. Es wird ohnehin nach kurzer Frist gelöscht (Voreinstellung 90 Tage). '
       + 'Bis dahin bleibt der Zugriff als Tatsache stehen, aber ohne Verbindung zu Ihnen.',
   },
+  /*
+   * §382 Die PIN für das Gruppengerät.
+   *
+   * Sie steht HIER und nicht im Katalog der Kinder: Es ist ein Zugangsmerkmal
+   * der Beschäftigten, wie ihr Passwort — und wie beim Passwort liegt nie der
+   * Wert selbst in der Datenbank.
+   *
+   * WARUM EINE EIGENE DATENART UND NICHT EINE ZEILE BEI „Zugangsdaten"
+   * So stand es im ersten Anlauf: `KitaPin` als weiteres Modell bei `zugang`,
+   * mit einem Halbsatz in der Beschreibung. Damit stand „in der
+   * Kita-Edition …" im Verzeichnis JEDES Kunden — auch eines Pflegeheims, das
+   * keine hat (`dsgvo-verzeichnis.test.ts` wurde rot). Eine Verarbeitung, die
+   * es bei einem Kunden nicht gibt, gehört nicht in sein Verzeichnis; dafür
+   * ist das Kennzeichen `edition` da.
+   */
+  {
+    id: 'kita_pin',
+    bezeichnung: 'PIN für das Gruppengerät',
+    beschreibung:
+      'Ob und seit wann Sie eine PIN festgelegt haben, mit der Sie sich am Tablet im '
+      + 'Gruppenraum ausweisen. Die PIN selbst ist nicht gespeichert — nur ein Siegel, '
+      + 'mit dem sich eine Eingabe prüfen lässt.',
+    modelle: ['KitaPin'],
+    behandlung: 'loeschen',
+    fristJahre: 0,
+    edition: 'kita',
+    begruendung:
+      'Die PIN hat einen einzigen Zweck: Sie am Gruppengerät auszuweisen, damit jede '
+      + 'Bestätigung Ihren Namen trägt. Mit dem Ende der Beschäftigung entfällt er.',
+  },
   {
     id: 'protokolle',
     bezeichnung: 'Zugriffsprotokolle',

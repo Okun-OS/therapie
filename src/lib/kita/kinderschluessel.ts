@@ -1,4 +1,4 @@
-import { createHash } from 'crypto'
+import { createHash, createHmac } from 'crypto'
 import { verschluesselnMit, entschluesselnMit } from '../geheimnis'
 
 /**
@@ -64,6 +64,21 @@ function schluessel(): Buffer {
       + 'verschlüsselt abgelegt.')
   }
   return createHash('sha256').update('kita:dev-insecure').digest()
+}
+
+/**
+ * §382 Ein zweiter Schlüssel aus demselben Geheimnis — zum SIEGELN, nicht zum
+ * Verschlüsseln.
+ *
+ * Gebraucht wird er für das, was zu kurz ist, um es bloß abzudrucken: die PIN
+ * am Gruppengerät (`geraetesiegel.ts` erklärt, warum ein Abdruck dort nichts
+ * schützt). Er wird ABGELEITET und ist nicht der Schlüssel selbst: Was mit
+ * dem einen geschieht, soll über den anderen nichts verraten. Der `zweck`
+ * trennt die Siegel voneinander — ein Code zum Koppeln ist nie zugleich das
+ * Siegel einer PIN.
+ */
+export function kitaSiegelschluessel(zweck: string): Buffer {
+  return createHmac('sha256', schluessel()).update(`siegel:${zweck}`).digest()
 }
 
 /** Verschlüsseln. Wirft im Betrieb ohne Schlüssel — still Klartext ablegen wäre das Schlimmste. */

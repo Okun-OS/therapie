@@ -40,7 +40,7 @@ die Zeile zurück. Die Runden stehen in `pruefungen/gegenproben/` (bisher
 `s366.py`: `ewm`, `aq` — `s367.py`: `esm`, `esb` — `s368.py`: `eem`,
 `eeb` — `s369.py`: `egm`, `ar`, `egb` — `s371.py`: `eam`, `as`,
 `eab`, `egh` — `s375.py`: `etm`, `etk`, `at` — `s378.py`: `evm`,
-`aov` — und `s379.py`: `emm`, `emb`);
+`aov` — `s379.py`: `emm`, `emb` — und `s382.py`: `ggm`, `au`);
 `laeufer.py muster`
 prüft, ob jedes Muster noch genau eine Stelle trifft. Die Runden an der
 Schnittstelle und im Browser brauchen den Entwicklungsserver (`npm run dev`),
@@ -71,7 +71,7 @@ JOBBOERSE_BASIS_YOURFIRM=http://127.0.0.1:4599/kundenportal/api npm run dev
 
 **Die Summe lesen, nicht nur die Farbe.** Ein Lauf, in dem Prüfungen Teile
 auslassen, ist grün und trotzdem unvollständig. Vollständig sind es derzeit
-4488 Checks in 91 Prüfungen — gegen eine frische Datenbank, so wie auf
+4675 Checks in 92 Prüfungen — gegen eine frische Datenbank, so wie auf
 GitHub. Auf einer Entwicklungsdatenbank, die schon länger lebt, kann es
 einer mehr sein (`d21` hat einen Zweig, der an der Größe des Testbetriebs
 hängt). Steht deutlich weniger da, fehlt eine Voraussetzung aus dieser
@@ -138,6 +138,7 @@ PRUEF_BASIS=https://beispiel.example npm run pruefen
 | `ar-kita-einwilligung-gruppe.mjs` | §369 Die Kita-Edition, Stufe 8 (dritter Teil) — die Gruppe sieht, ob eingewilligt ist: die Schnittstelle (67 Checks). In EIGENEN Häusern (zwei), mit drei Gruppen, zwei Leitungen, einer Fachkraft mit eigenem Dienst und Stempel, sieben Kindern (eines mit beendeter Betreuung, eines in der anderen Gruppe, eines im anderen Haus) und drei Elternkonten. **Ohne Freigabe** sagt die Tagesliste „nichts zu sehen", die Schnittstelle nennt kein Thema — obwohl es eines mit einem Ja gibt —, und im Zugriffsprotokoll steht nichts. **Freigegeben:** nur offene, freigegebene Themen des Hauses in der Reihenfolge des Anlegens; je Thema die Kinder, die HEUTE in der Gruppe sind; je Kind genau EIN Ja oder Nein (die Felder der Antwort sind abgezählt); jedes Öffnen mit Inhalt steht einmal im Protokoll, mit der Gruppe, ohne Kind — die Tagesliste zu laden nicht. **Die Fachkraft:** ohne Dienst und ohne Stempel zu, mit dem Satz, der sagt, WAS zu ist; der Notausgang öffnet in demselben Augenblick die Tagesliste (Ausgangslage), den Stand aber nicht; eingestempelt dasselbe wie die Leitung, für die Gruppe ihres Dienstes — eine andere kann sie nicht verlangen. **Der Stand folgt den Antworten:** ein Nein genügt, ein Widerruf gilt sofort, je Thema einzeln; acht Vergleiche mit der Ansicht der Leitung; die Antwort nennt weder Eltern noch Konten, kein Datum und kein „widerrufen"; wer nicht mehr sorgeberechtigt eingetragen ist, zählt nicht mehr (wieder eingetragen: wieder). **Zurücknehmen, beenden, später freigeben:** die Freigabe lässt sich auch nach Antworten ändern (geändert ist nur dieses Feld, die sieben Antworten bleiben), an einem beendeten Thema nicht mehr (409); ein Öffnen ohne Inhalt steht nicht im Protokoll, das nächste mit Inhalt wieder; ein Ja aus der Zeit vor der Freigabe ist danach zu sehen; Eltern lesen in ihrer Schnittstelle, ob die Gruppe es sieht. **Häuser, Träger, Rollen:** fremdes Haus und fremder Träger sehen aus wie eine Gruppe, die es nicht gibt (404), die Leitung ohne Gruppe 400, Eltern und ohne Anmeldung nichts — und keine Ablehnung steht im Protokoll. Gegenproben: `s369.py`, Runde `ar` (19) |
 | `as-kita-einwilligung-akte.mjs` | §371 Die Kita-Edition, Stufe 8 (vierter Teil) — die Einwilligungen in der Akte des Kindes: das Feld `einwilligungen` von `GET /api/kita/kinder/[id]` (53 Checks). In EIGENEN Häusern (zwei), mit zwei Leitungen, einer Fachkraft, drei Elternzugängen und sechs Kindern. Je Thema der Stand, ALLE Antworten (die älteste zuerst) mit der Marke, ob sie zählt und ob sie ein Widerruf war, und wer noch nicht geantwortet hat — mit und ohne Zugang; die Felder werden abgezählt, kein Konto und keine Kennung einer Antwort verlässt den Server. Derselbe Stand wie in der Liste der Leitung. Wer nicht mehr sorgeberechtigt eingetragen ist: Die Antwort bleibt, zählt nicht — und zählt wieder, sobald er wieder eingetragen ist. Ein beendetes Thema nur, wo es eine Antwort gibt, zuletzt und ohne Stand; nach dem Ende der Betreuung gilt das für jedes Thema (der letzte Tag zählt noch). Häuser und Träger getrennt; Fachkräfte und Eltern bekommen die Akte nicht. Das Öffnen steht weiter EINMAL im Zugriffsprotokoll. **Nicht bewiesen:** wie der Abschnitt aussieht (das zeigt `browser/kita-akte-einwilligungen`); dass ein Kind das Haus nicht wechselt (keine Schnittstelle bietet es an). Schaltet die Edition der beiden Kita-Kunden — nie gleichzeitig mit einer anderen Kita-Prüfung gegen dieselbe Datenbank |
 | `at-kita-eltern-push.mjs` | §375 Die Kita-Edition, Stufe 8 — Mitteilungen aufs Telefon der Eltern, der Serverteil: `GET/POST/DELETE /api/eltern/push` und die Probe `POST /api/eltern/push/probe` (134 Checks). In einem EIGENEN Haus mit einer Gruppe, fünf Kindern, einer Leitung, einer Fachkraft, einer Mitarbeiterin, die auch Mutter ist, und vier Eltern-Konten: wer darf (401, 403 ohne Kind, 403 ohne Edition — für alle vier Wege); was beim Lesen ankommt; Einschalten (die Zeile gehört dem Konto der Sitzung, zurück kommt die Kennung und nie die Adresse, dasselbe Gerät ist kein zweites, erneuerte Schlüssel gelten, alle vier Dienste); was nicht angenommen wird (acht unvollständige Anmeldungen, sechzehn Adressen, die zu keinem bekannten Dienst gehören — auch interne); höchstens fünf, auch bei zwölf Anfragen im selben Augenblick; ein Gerät, ein Konto; Ausschalten nur eigener Geräte; die Probe; der Abschnitt in der Auskunft des Kindes; das sofortige Aufräumen, wenn der Zugang fällt (auch bei der Mitarbeiterin, deren Konto bleibt), und der tägliche Lauf als Netz darunter, nur beim eigenen Träger. **Die Prüfung ruft nie einen Push-Dienst an:** Vor der Probe löscht sie jede Zeile mit der Adresse eines echten Dienstes; die Probe läuft nur für Konten, deren Geräte von Hand eine Adresse unter `example.invalid` bekommen haben. NICHT hier: der Versand selbst (Inhalt, Haltbarkeit, 404/410 — `kita-elternpush.test.ts`, an einem Lager und einem Versand aus Pappe); ein Server MIT Schlüssel (in keiner meiner Umgebungen ist einer gesetzt); ein echter Dienst, ein echter Browser, ein echtes Telefon. Schaltet die Edition der beiden Kita-Kunden — nie gleichzeitig mit einer anderen Kita-Prüfung gegen dieselbe Datenbank |
+| `au-kita-gruppengeraet.mjs` | §382 Die Kita-Edition, Stufe 9 — das Gruppengerät, der Teil auf dem Server: `/api/kita/geraete` (anlegen, neuer Code, ausschalten), `/api/kita/pin`, `/api/geraet` (Auskunft, koppeln, entsperren, sperren) und die sieben Wege, die ein entsperrtes Gerät unter `/api/kita` gehen darf (187 Checks). In ZWEI EIGENEN Häusern mit drei Gruppen, vier Beschäftigten, zwei Leitungen und drei Kindern: wer ein Gerät anlegen darf und was die Leitung davon sieht (nie Code, Abdruck oder Siegel); das Koppeln (ohne den Kopf der Geräteseite nicht, falscher Code, einmal, mit Frist, zwei Tablets im selben Augenblick — genau eines gewinnt); das gesperrte Gerät (Kopf ohne Keks, Keks ohne Kopf, die Anmeldung der Leitung DANEBEN hilft nicht); die PIN (was nicht angenommen wird, Siegel statt PIN, dieselbe PIN — anderes Siegel); wer auf dem gesperrten Bildschirm steht und wer entsperren darf (nicht das Nachbarhaus, nicht die Ausgeschiedene — beide ohne Zählung); die sieben Wege für die Gruppe des GERÄTS, das Kind der Gruppe nebenan, acht Dinge, die nicht gehen, und das Protokoll mit Person und Gerät; die Marke (derselbe Gerätekeks ohne sie: zu); still nachsehen verlängert nicht, ablaufen, sperren, übernehmen, deaktivieren, PIN entziehen; falsche Versuche (fünf → Pause, in der Pause zählt nichts, nach der Pause der sechste, der fünfzehnte löscht, zwanzig im selben Augenblick → genau vier „falsch"); neuer Code, ausschalten, höchstens dreißig je Haus (zwei im selben Augenblick, ein ausgeschaltetes zählt nicht, gezählt wird je Haus); die Bremse beim Koppeln; ohne Edition nichts; der tägliche Lauf (was geht, was bleibt, und das Gerät im selben Lauf wie die letzte Zeile des Protokolls). **Vier Lehren:** (1) Ein Check prüft, was sein NAME sagt: Die Zählung der Fehlversuche stand als Nebenbedingung in „An der Zeile steht, wer entsperrt hat" — und die Gegenprobe `D164` wurde dort rot statt an ihrer Stelle. (2) Der engere Check steht vorn, auch bei Zahlen: „Der Lauf zählt …" stand vor „Geblieben sind …", und ein Lauf, der zu viel löscht, wäre an der Zahl aufgefallen statt an dem Satz, der es nennt; ebenso „gezählt wird je Haus" vor den zwei gleichzeitigen. (3) Was der Lauf selbst tun soll, darf die Prüfung ihm nicht abnehmen: Die letzten Zeilen des Protokolls werden ALT gemacht, nicht gelöscht — sonst fiele nicht auf, wenn der Lauf erst nach den Geräten fragt und dann das Protokoll kürzt (`D193`). (4) Bricht jemand die Prüfung hart ab (kein Wurf, sondern `kill`), können bis zu vierzig Fehlversuche dieser Verbindung liegen bleiben; dann antwortet schon der erste Check mit 429 — eine Viertelstunde warten oder die Zeilen der Art `adresse` in `Anmeldeversuch` löschen. Gegenproben: `s382.py`, Runde `au` (`D101`–`D193`), davon vier mit ZWEI Eingriffen und vier nur gegen die Wegwerf-Datenbank. |
 | `b-zeit.mjs` | Zeiterfassung, Überstunden, Monatsabschluss |
 | `b2-stempeluhr.mjs` | Stempeln: Reihenfolge, Zeitpunkt vom Gerät, für wen |
 | `b3-warteschlange.mjs` | Nachgereicht aus dem Funkloch: Kette, Wiederholung, Anträge |
@@ -1246,3 +1247,31 @@ die Sperre der Knöpfe stieg die Zahl der Abfragen über das Antippen hinweg
 von 7 auf 8). Der Check zu `C77` zählt
 deshalb die Abfragen vor dem Antippen und danach, und die Hilfsfunktion, die
 eine Seite öffnet, wartet, bis keine Abfrage mehr läuft.
+
+**Nach `prisma generate` hält der laufende Entwicklungsserver den ALTEN Client
+(§382).** Eine neue Tabelle gibt es für ihn dann nicht — die Prüfung meldet
+Fehler, die es im Programm nicht gibt. Nach jeder Migration: den
+Entwicklungsserver neu starten, dann erst prüfen.
+
+**Eine neue Datenart der Beschäftigten braucht vier Stellen (§382).** Der
+Katalog (`dsgvo-katalog.ts`), die Herleitung der Frist
+(`dsgvo-fristenpruefung.ts`), das Verzeichnis (`dsgvo-verzeichnis.ts`) und das
+Blatt (`npm run fristen:blatt`). Und: Ein Text, der die Kita-Edition nennt,
+gehört in einen Eintrag mit `edition: 'kita'` — die PIN stand zuerst im
+allgemeinen Eintrag „Zugang", und damit stand „Kita-Edition" im Verzeichnis
+jedes Kunden. Gefunden hat es der Wächter „ohne Edition steht keine
+Verarbeitung von Kinderdaten drin".
+
+**Ein Test, der mit den Konstanten des Programms rechnet, prüft die Konstante
+nicht (§382).** „Der fünfte: Die PIN ruht eine Viertelstunde" verglich mit
+`PIN_PAUSE_MINUTEN` — aus der Viertelstunde eine Minute zu machen, hätte ihn
+grün gelassen. Wo der Name eine Zahl nennt, steht sie im Test ausgeschrieben
+(`D015`–`D017`).
+
+**Was doppelt gesichert ist, braucht an der Schnittstelle ZWEI Eingriffe — und
+ein Eintrag der Musterdatei hat EINE Datei (§382).** Ein ausgeschaltetes Gerät
+verliert seinen Abdruck UND wird beim Ausweisen nach „eingeschaltet" gefragt;
+fehlt nur eines, merkt die Schnittstelle nichts. Dafür gibt es Gegenproben mit
+zwei Paaren in derselben Datei (`D153`, `D171`, `D174`); liegen die beiden
+Stellen in verschiedenen Dateien, wird der zweite Eingriff in der ersten
+nachgebaut (`D145`). Die einzelnen Eingriffe fallen an den Wächtern auf.

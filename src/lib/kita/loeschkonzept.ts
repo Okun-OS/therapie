@@ -54,6 +54,7 @@ import { abstimmungenSperren, fragenAus } from './abstimmungsdaten'
 import { erklaerungInWorten, statusInWorten, wocheAusInhalt } from './erklaerung'
 import { einwilligungInWorten, widerrufe } from './einwilligung'
 import { WOCHENTAG_NAMEN } from './heimweg'
+import { AUSGESCHALTET } from './geraetedaten'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -492,6 +493,10 @@ export interface Aufraeumbericht {
   elternkontenEntfernt: number
   /** §375 Geräte für Mitteilungen, deren Zugang an keinem Kind mehr hing — oder den es nicht mehr gab. */
   geraeteGeloescht: number
+  /** §382 PINs für das Gruppengerät, hinter denen niemand mehr steht, der im Haus arbeitet. */
+  pinsGeloescht: number
+  /** §382 Ausgeschaltete Gruppengeräte, die keine Zeile des Zugriffsprotokolls mehr nennt. */
+  gruppengeraeteGeloescht: number
 }
 
 type DB = Prisma.TransactionClient
@@ -562,6 +567,7 @@ export async function kitaAufraeumen(
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0, geraeteGeloescht: 0,
+      pinsGeloescht: 0, gruppengeraeteGeloescht: 0,
     }
 
     /*
@@ -835,6 +841,47 @@ export async function kitaAufraeumen(
     })).map(u => u.id)
     bericht.geraeteGeloescht = (await db.kitaElterngeraet.deleteMany({
       where: { customerId, userId: { notIn: vorhanden } },
+    })).count
+
+    /*
+     * §382 Die Gruppengeräte und die PINs.
+     *
+     * Beides sind keine Daten der Kinder: Ein Gerät ist ein Zugang, eine PIN
+     * das Zugangsmerkmal einer Beschäftigten (sie steht im Katalog der
+     * Beschäftigten, `dsgvo-katalog.ts`). Aufgeräumt wird trotzdem hier —
+     * dieser Lauf ist der, der jeden Tag für jeden Träger mit Kita-Edition
+     * läuft:
+     *
+     *   • Eine PIN, hinter der niemand Aktives mehr steht, öffnet nichts mehr
+     *     (`personAmGeraet`). Sie hat keinen Zweck und geht.
+     *   • Ein Gerät, dessen Gruppe es nicht mehr gibt, wird ausgeschaltet.
+     *   • Ein ausgeschaltetes Gerät bleibt genau so lange stehen, wie eine
+     *     Zeile des Zugriffsprotokolls es nennt. Das Protokoll hat seine
+     *     eigene Frist (weiter oben in diesem Lauf); mit seiner letzten
+     *     Zeile geht auch das Gerät.
+     */
+    const mitPin = (await db.kitaPin.findMany({ where: { customerId }, select: { employeeId: true } })).map(p => p.employeeId)
+    const aktive = (await db.employee.findMany({
+      where: { id: { in: mitPin }, customerId, active: true }, select: { id: true },
+    })).map(e => e.id)
+    bericht.pinsGeloescht = (await db.kitaPin.deleteMany({
+      where: { customerId, employeeId: { notIn: aktive } },
+    })).count
+
+    const gruppenDerGeraete = (await db.kitaGeraet.findMany({
+      where: { customerId, aktiv: true }, select: { unitId: true }, distinct: ['unitId'],
+    })).map(g => g.unitId)
+    const gruppenDieEsGibt = (await db.planningUnit.findMany({
+      where: { id: { in: gruppenDerGeraete }, type: 'gruppe' }, select: { id: true },
+    })).map(g => g.id)
+    await db.kitaGeraet.updateMany({
+      where: { customerId, aktiv: true, unitId: { notIn: gruppenDieEsGibt } }, data: AUSGESCHALTET,
+    })
+    const imProtokoll = (await db.kitaZugriff.findMany({
+      where: { customerId, geraetId: { not: null } }, select: { geraetId: true }, distinct: ['geraetId'],
+    })).map(z => z.geraetId!)
+    bericht.gruppengeraeteGeloescht = (await db.kitaGeraet.deleteMany({
+      where: { customerId, aktiv: false, id: { notIn: imProtokoll } },
     })).count
 
     return bericht
@@ -1482,6 +1529,9 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.Kind = (await db.kind.deleteMany({ where: { customerId } })).count
     // §375 Die Geräte der Eltern — auch die der Beschäftigten, die zugleich Eltern sind: Ihr Konto bleibt, der Zweck nicht.
     entfernt.KitaElterngeraet = (await db.kitaElterngeraet.deleteMany({ where: { customerId } })).count
+    // §382 Die Gruppengeräte und die PINs der Fachkräfte: Ohne die Kinderdaten des Trägers öffnen sie nichts mehr.
+    entfernt.KitaGeraet = (await db.kitaGeraet.deleteMany({ where: { customerId } })).count
+    entfernt.KitaPin = (await db.kitaPin.deleteMany({ where: { customerId } })).count
 
     /*
      * §309 Die Eltern-Zugänge des Trägers. Mit den Kontakten oben hängt an

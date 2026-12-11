@@ -94,6 +94,14 @@ const OHNE_SPERRE = {
   '/api/okun/funde/behebung': 'Stündlicher Lauf, gesichert durch FUNDE_TOKEN',
   '/api/eltern/einladung/[token]': 'Einladung zum Eltern-Zugang — wer eingeladen wird, hat noch kein '
     + 'Konto. Gesichert durch den Schlüssel aus der E-Mail (in der Datenbank steht nur sein Hash)',
+  // §382 Das Gruppengerät weist sich mit seinem EIGENEN Keks aus (`requireGeraet`), nicht mit der Sitzung
+  // eines Menschen. Keine dieser vier Adressen nennt ein Kind; die Kinderdaten gehen weiter durch `requireKita`.
+  '/api/geraet': 'Gruppengerät: was es über sich weiß. Gesichert durch den Keks des Geräts (requireGeraet)',
+  '/api/geraet/koppeln': 'Gruppengerät koppeln, bevor es einen Keks hat. Gesichert durch den Code der Leitung '
+    + '(15 Minuten, einmal), den Kopf der Geräteseite und eine Bremse je Verbindung',
+  '/api/geraet/entsperren': 'Gruppengerät entsperren. Gesichert durch den Keks des Geräts (requireGeraet) und '
+    + 'die PIN der Fachkraft; Fehlversuche werden unter einer Sperre gezählt',
+  '/api/geraet/sperren': 'Gruppengerät sperren. Gesichert durch den Keks des Geräts (requireGeraet)',
 }
 
 /**

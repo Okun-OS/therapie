@@ -543,6 +543,14 @@ const ZWECKE: Record<string, { zweck: string; rechtsgrundlage: string; empfaenge
       'Datenschutzbeauftragte(r)',
     ],
   },
+  // §382 Die PIN, mit der sich eine Fachkraft am Gruppengerät ausweist.
+  kita_pin: {
+    zweck:
+      'Ausweis der Fachkraft am Gruppengerät, damit jede Bestätigung an der '
+      + 'Liste der Kinder ihren Namen trägt und nicht den des Geräts.',
+    rechtsgrundlage: 'Art. 6 Abs. 1 lit. b DSGVO, Art. 32 Abs. 1 DSGVO; §26 BDSG',
+    empfaenger: [],
+  },
 }
 
 /**

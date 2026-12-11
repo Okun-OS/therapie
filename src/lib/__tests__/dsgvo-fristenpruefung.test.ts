@@ -193,13 +193,17 @@ describe('§300 Die Fristen der Kinderdaten sind geprüft', () => {
     const ohne = pruefungenFuer({ kita: false })
     expect(ohne.filter(p => p.id.startsWith('kind_'))).toEqual([])
     expect(ohne.find(p => p.id === 'kita_zugriffe')).toBeUndefined()
-    expect(ohne.length).toBe(PRUEFUNGEN.length - 1)
+    // §382 Die zweite Datenart der Beschäftigten, die es nur mit der Edition gibt: die PIN fürs Gruppengerät.
+    expect(ohne.find(p => p.id === 'kita_pin')).toBeUndefined()
+    // Hier stand „- 1", solange `kita_zugriffe` die einzige war.
+    expect(ohne.length).toBe(PRUEFUNGEN.length - 2)
   })
 
   it('GEGENPROBE: mit Edition stehen sie alle da', () => {
     const mit = pruefungenFuer({ kita: true })
     expect(mit.filter(p => p.id.startsWith('kind_')).length).toBe(KINDER_PRUEFUNGEN.length)
     expect(mit.find(p => p.id === 'kita_zugriffe')).toBeDefined()
+    expect(mit.find(p => p.id === 'kita_pin')).toBeDefined()
   })
 })
 

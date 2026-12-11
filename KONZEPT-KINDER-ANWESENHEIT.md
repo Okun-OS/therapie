@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN, der Teil auf dem Server (§382, §12.1.17). Seine Seiten (§383), die Chips, die Lesegeräte und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -2467,7 +2467,8 @@ Wer keine Mitteilungen eingeschaltet hat und die Liste ununterbrochen offen
 hält, sieht so lange den alten Stand. Für ein Gerät, das die Liste den ganzen
 Tag zeigt (das Gruppen-Tablet, Stufe 9), reicht das nicht: Dort braucht es
 eine Abfrage „hat sich etwas geändert?", die kein Kind nennt und nichts
-protokolliert (§359). Gebaut ist sie nicht.
+protokolliert (§359). Gebaut ist sie nicht — das Gerät selbst gibt es seit §382
+auf dem Server (§12.1.17), seine Seite noch nicht.
 
 **Zurückziehen bringt nichts zurück.** Wer eingereicht hat, kann die offene
 Erklärung zurückziehen — ohne Kennwort, denn es nimmt nur etwas Eigenes
@@ -3148,6 +3149,114 @@ Umgebung, in der geprüft wird, hat der Server Schlüssel, und die Prüfung
 bricht ab, wenn doch. **Nicht geprüft** ist, dass auf einem Telefon etwas
 ankommt, ein echtes iPhone und die Frage eines echten Browsers nach der
 Erlaubnis.
+
+### 12.1.17 Das Gruppengerät — wie sich ein Tablet ausweist, wer daran bestätigt, und was es darf
+
+**Gebaut ist der Teil auf dem Server (§382).** Eine Seite für das Tablet gibt
+es noch nicht (§383) — was hier steht, ist an der Schnittstelle geprüft, nicht
+an einem Bildschirm.
+
+§5.2 nennt die zwei Dinge, an denen ein Tablet scheitern kann: Es darf nicht
+als Person angemeldet sein, und es darf im Ruhezustand nichts zeigen. Daraus
+sind drei Schichten geworden.
+
+**1. Das Tablet weist sich aus — einmal, mit einem Code.** Die Leitung legt
+unter „Gruppengeräte" ein Gerät für EINE Gruppe an und bekommt einen Code:
+acht Zeichen aus einem Alphabet ohne I, O, 0 und 1, eine Viertelstunde gültig,
+einmal einlösbar. Das Tablet löst ihn ein und bekommt ein Geheimnis in einem
+Keks, den Skripte nicht lesen und der an keine fremde Seite geht; er hält ein
+Jahr und wird bei jedem Entsperren erneuert. In der Datenbank steht vom Code
+nur ein Siegel, vom Geheimnis nur ein Abdruck. Ein neuer Code meldet das
+bisherige Tablet ab; „ausschalten" auch, und sofort. Wer falsche Codes
+probiert, läuft in dieselbe Bremse je Absenderadresse wie bei falschen
+Anmeldungen (vierzig in einer Viertelstunde, dann ist auch für den richtigen
+Code Pause).
+
+**2. Die Fachkraft weist sich aus — mit ihrer PIN.** Jede Beschäftigte legt
+an ihrem EIGENEN Gerät, angemeldet, eine PIN fest: vier bis sechs Ziffern,
+nicht lauter gleiche, keine Zahlenreihe. Gespeichert ist ein Siegel, das am
+Schlüssel der Kinderdaten hängt (`KITA_SCHLUESSEL`) — eine PIN hat höchstens
+eine Million Möglichkeiten, ein einfacher Abdruck wäre aus einer kopierten
+Datenbank in Sekunden durchprobiert. Die Kehrseite: **Wechselt der Schlüssel,
+gelten alle PINs nicht mehr** (die Kopplung der Tablets bleibt). Fünf falsche
+Versuche, und die PIN ruht eine Viertelstunde; fünfzehn in Folge, und sie ist
+gelöscht. Gezählt wird unter einer Sperre je Person — zwanzig Versuche im
+selben Augenblick sind fünf, nicht zwanzigmal „der erste". Die richtige PIN
+setzt die Zählung zurück und SAGT der Fachkraft, wie oft vorher falsch getippt
+wurde: Wer langsam rät und unter der Grenze bleibt, fällt so wenigstens der
+Person auf, um deren PIN es geht. Wer in der Pause an seinem eigenen Gerät
+eine neue PIN festlegt, kommt sofort wieder hinein — die Pause schützt vor
+dem Raten am Tablet, nicht vor der Person selbst.
+
+**3. Entsperrt ist das Tablet fünf Minuten nach der letzten Berührung — und
+nur für den Browser, der entsperrt hat.** Beim Entsperren bekommt der Browser
+eine zweite Marke; an der Zeile steht ihr Abdruck. Ohne sie ist das Gerät zu,
+auch mit dem richtigen Gerätekeks. Der Grund: Sonst wäre jede Kopie des
+Gerätekekses (ein zweites Tablet, ein Rechner, auf den jemand ihn getragen
+hat) in dem Augenblick offen, in dem im Gruppenraum jemand seine PIN tippt.
+Entsperrt die Kollegin, ist die Marke der Vorgängerin nichts mehr wert. Ein
+Aufruf, den niemand ausgelöst hat (die Seite sieht von selbst nach), kann sich
+als „still" kennzeichnen und verlängert dann nichts — sonst bliebe ein Tablet,
+das die Liste zeigt, für immer offen.
+
+**Wer entsperren darf:** jede aktive Beschäftigte DIESES Hauses mit einer PIN
+— nicht nur, wer heute in dieser Gruppe Dienst hat. Das ist eine bewusste
+Abweichung vom eigenen Telefon (dort ist der Zugriff an den Dienst gebunden,
+§5.1 und §6.6):
+**Am Gerät ersetzt der Ort den Dienstplan.** Das Tablet steht im Gruppenraum;
+wer davor steht, ist im Raum — die Springerin, die Vertretung aus der
+Nachbargruppe, die Leitung, die einspringt. Dafür zeigt das Gerät nie eine
+andere Gruppe als seine: Eine mitgeschickte Gruppe und der Notausgang ändern
+daran nichts. Wird die Person deaktiviert, während das Gerät mit ihrer PIN
+offen steht, ist es beim nächsten Aufruf zu.
+
+**Was ein entsperrtes Gerät darf — sieben Dinge, sonst nichts:** die Liste
+seiner Gruppe öffnen, bestätigen, wer da ist, ein Kind als gekommen oder
+gegangen eintragen, ein Kind abwesend melden und das zurücknehmen, nachsehen,
+wer abholen darf, und nachsehen, wozu eingewilligt ist. Alles andere antwortet
+„Das geht am Gruppengerät nicht" — die Akte, das Gruppenbuch, die Korrektur
+eines Eintrags, die Verwaltung der Geräte, auch das Ändern der eigenen PIN.
+Die Liste steht im Programm an EINER Stelle (`GERAETEWEGE`), und ein Weg der
+Leitung ginge auch dann nicht auf, wenn er versehentlich darauf geriete.
+
+**Gerät oder Mensch — nie beides.** Die Seite des Tablets schickt bei jedem
+Aufruf einen eigenen Kopf mit. Mit ihm zählt NUR das Gerät: Liegt die
+Anmeldung der Leitung im selben Browser daneben, hilft sie nicht, und
+scheitert das Gerät, gibt es keinen zweiten Versuch mit der Sitzung. Ohne den
+Kopf zählt der Gerätekeks nichts. So kann keine fremde Seite ein Tablet etwas
+tun lassen (einen eigenen Kopf kann sie nicht mitschicken), und ein Mensch
+bekommt am Tablet nie mehr, als das Gerät darf.
+
+**Im Protokoll** steht bei jedem Öffnen der Liste und jedem Blick auf die
+Abholpersonen, WER (die Fachkraft, die entsperrt hatte) und AN WELCHEM GERÄT.
+
+**Was gelöscht wird.** Die PIN zählt zu den Daten der Beschäftigten, nicht zu
+den Kinderdaten: Sie steht im Verzeichnis und in der Auskunft („seit wann"),
+aber nur bei Trägern mit Kita-Edition, und sie geht mit den Daten der Person —
+ein Gerät, das mit ihr offen steht, ist dann zu. Der tägliche Lauf löscht PINs,
+hinter denen niemand mehr im Haus arbeitet, schaltet Geräte aus, deren Gruppe
+es nicht mehr gibt, und entfernt ausgeschaltete Geräte, sobald kein Eintrag im
+Zugriffsprotokoll sie mehr nennt (das Protokoll hat seine eigene Frist; läuft
+sie für die letzte Zeile ab, geht das Gerät im selben Lauf).
+
+**Grenzen, die dazugehören:**
+
+- **Ein gekoppeltes Tablet nennt auf dem gesperrten Bildschirm Namen:** Vorname
+  und ein Buchstabe derer, die im Haus eine PIN haben. Wer das Tablet in die
+  Hand nimmt, liest sie. Kinder nennt es gesperrt nicht, auch keine Zahl.
+- **Wer eine vierstellige PIN rät,** hat bis zur Löschung fünfzehn Versuche —
+  bei 9.976 möglichen etwa 1 zu 665. Die Viertelstunde nach je fünf macht
+  daraus eine halbe Stunde Arbeit am Tablet, im Gruppenraum.
+- **Die Liste auf dem Tablet zeigt den Stand vom letzten Laden.** Die Abfrage
+  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie gehört zur Seite.
+- **Höchstens dreißig eingeschaltete Geräte je Haus.**
+
+**Geprüft** sind die Regeln und Siegel an Tests und die Schnittstellen gegen
+einen laufenden Server (`au-kita-gruppengeraet`), mit Gegenproben `D001`–`D193`.
+**Nicht bewiesen**, nur am Quelltext festgehalten: dass beim Entsperren noch
+dasselbe Tablet am Gerät hängt, dass das Verlängern gegen ein gleichzeitiges
+Sperren verliert, und dass mit den Daten einer Beschäftigten ihre PIN geht und
+in ihrer Auskunft steht. Und nichts von dem, was ein Mensch am Tablet sieht.
 
 ### 12.2 Offen geblieben
 

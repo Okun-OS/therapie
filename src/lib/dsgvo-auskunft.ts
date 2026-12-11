@@ -161,6 +161,8 @@ const ABFRAGEN: Record<string, (employeeId: string) => Promise<unknown[]>> = {
   }),
   PasswordResetToken: async () => [],   // an die E-Mail gebunden, kurzlebig
   SmsTotpCode: async () => [],          // kurzlebig, wird nicht bescheinigt
+  // §382 DASS es eine PIN gibt und seit wann — nie das Siegel, und die PIN selbst kennt niemand.
+  KitaPin: id => prisma.kitaPin.findMany({ where: { employeeId: id }, select: { gesetztAm: true } }),
   AuditLog: async () => [],             // siehe unten: gesondert behandelt
   SupportAccessLog: async () => [],
   // §128 Dass über die eigenen Daten eine Löschung gelaufen ist, gehört in die

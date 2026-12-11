@@ -328,6 +328,16 @@ export const PRUEFUNGEN: Fristpruefung[] = [
       + 'Betriebsrat gibt, gehört es vor dem ersten Einsatz mit ihm vereinbart.',
   },
   {
+    id: 'kita_pin',
+    sicherheit: 'sicher',
+    herleitung:
+      'Die PIN weist eine Fachkraft am Gruppengerät aus. Ohne '
+      + 'Beschäftigungsverhältnis gibt es niemanden auszuweisen; der Zweck '
+      + 'entfällt, und Art. 17 Abs. 1 lit. a DSGVO verlangt die Löschung. '
+      + 'Gespeichert ist ohnehin nur ein Siegel — die PIN selbst lässt sich '
+      + 'daraus nicht lesen.',
+  },
+  {
     id: 'protokolle',
     sicherheit: 'auslegung',
     herleitung:
