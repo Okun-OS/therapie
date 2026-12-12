@@ -127,12 +127,47 @@ export async function listEmployees(customerId?: string, locationId?: string): P
  * Standorte angelegt und wieder gelöscht hatte. Das war kein Zufall, sondern
  * die Datenbank, die tut, was sie darf.
  */
+/*
+ * §404 Die Zahlen an Standort und Unternehmen werden GEZÄHLT, nicht abgelesen.
+ *
+ * `Location.employeeCount`, `Customer.seatsUsed` und `Customer.locationsCount` sind Felder der Tabellen. Sie
+ * werden beim Anlegen auf 0 gesetzt — und danach von niemandem mehr geändert. Die Übersicht des Betreibers las
+ * sie ab: „0/50 Plätze" bei einem Unternehmen mit fünfzehn Beschäftigten, „0" neben einem Standort, an dem
+ * fünfzehn Menschen arbeiten (und gleich daneben der Knopf „Standort löschen"). Aufgefallen am Bild der Maske
+ * zu §350. Die Felder bleiben in der Tabelle stehen (eine Migration dafür lohnt nicht); gelesen wird von hier
+ * an, was wirklich da ist: Beschäftigte, die aktiv sind, und Standorte, die es gibt.
+ */
+async function beschaeftigteJeStandort(locationIds: string[]): Promise<Map<string, number>> {
+  if (locationIds.length === 0) return new Map()
+  const gruppen = await prisma.employee.groupBy({
+    by: ['locationId'], where: { active: true, locationId: { in: locationIds } }, _count: { _all: true },
+  })
+  return new Map(gruppen.flatMap(g => (g.locationId ? [[g.locationId, g._count._all] as [string, number]] : [])))
+}
+
+async function standorteGezaehlt<T extends { id: string; employeeCount: number }>(orte: T[]): Promise<T[]> {
+  const zahl = await beschaeftigteJeStandort(orte.map(o => o.id))
+  return orte.map(o => ({ ...o, employeeCount: zahl.get(o.id) ?? 0 }))
+}
+
+async function kundenGezaehlt(kunden: Customer[]): Promise<Customer[]> {
+  if (kunden.length === 0) return kunden
+  const orte = await prisma.location.findMany({
+    where: { customerId: { in: kunden.map(k => k.id) } }, select: { id: true, customerId: true },
+  })
+  const zahl = await beschaeftigteJeStandort(orte.map(o => o.id))
+  return kunden.map(k => {
+    const eigene = orte.filter(o => o.customerId === k.id)
+    return { ...k, locationsCount: eigene.length, seatsUsed: eigene.reduce((s, o) => s + (zahl.get(o.id) ?? 0), 0) }
+  })
+}
+
 export async function listLocations(customerId?: string): Promise<Location[]> {
   const rows = await prisma.location.findMany({
     where: customerId ? { customerId } : {},
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   })
-  return rows.map(toLocation)
+  return standorteGezaehlt(rows.map(toLocation))
 }
 
 export async function listCustomers(includeDeleted = false): Promise<Customer[]> {
@@ -140,7 +175,7 @@ export async function listCustomers(includeDeleted = false): Promise<Customer[]>
     where: includeDeleted ? undefined : { deletedAt: null },
     orderBy: { name: 'asc' },
   })
-  return rows.map(toCustomer)
+  return kundenGezaehlt(rows.map(toCustomer))
 }
 
 export async function getEmployeeById(id: string): Promise<Employee | undefined> {
@@ -150,7 +185,7 @@ export async function getEmployeeById(id: string): Promise<Employee | undefined>
 
 export async function getLocationById(id: string): Promise<Location | undefined> {
   const row = await prisma.location.findUnique({ where: { id } })
-  return row ? toLocation(row) : undefined
+  return row ? (await standorteGezaehlt([toLocation(row)]))[0] : undefined
 }
 
 export async function getEmployeesByLocation(locationId: string): Promise<Employee[]> {
@@ -204,7 +239,7 @@ export async function addLocation(input: {
 export async function updateLocation(id: string, updates: Partial<Location>): Promise<Location | undefined> {
   const { id: _ignored, ...data } = updates as any
   const row = await prisma.location.update({ where: { id }, data }).catch(() => null)
-  return row ? toLocation(row) : undefined
+  return row ? (await standorteGezaehlt([toLocation(row)]))[0] : undefined
 }
 
 /** Geschäftsführung: Standortleitung wechseln – die bisherige Leitung wird
@@ -244,7 +279,7 @@ export interface UnassignedCompanyUser {
  * können (siehe assignLocationToCustomer/assignCompanyUserToCustomer). */
 export async function listUnassignedLocations(): Promise<UnassignedLocation[]> {
   const rows = await prisma.location.findMany({ where: { customerId: null }, orderBy: { name: 'asc' } })
-  return rows.map(r => ({ id: r.id, name: r.name, city: r.city, employeeCount: r.employeeCount }))
+  return standorteGezaehlt(rows.map(r => ({ id: r.id, name: r.name, city: r.city, employeeCount: r.employeeCount })))
 }
 
 export async function listUnassignedCompanyUsers(): Promise<UnassignedCompanyUser[]> {
@@ -310,7 +345,7 @@ export async function updateCustomer(id: string, updates: Partial<Customer>): Pr
    */
   const { id: _ignored, kitaEdition: _nurUeberDenSchalter, ...data } = updates as any
   const row = await prisma.customer.update({ where: { id }, data }).catch(() => null)
-  return row ? toCustomer(row) : undefined
+  return row ? (await kundenGezaehlt([toCustomer(row)]))[0] : undefined
 }
 
 export async function softDeleteCustomer(id: string): Promise<boolean> {
@@ -344,12 +379,10 @@ export async function deleteEmployee(id: string): Promise<{ name: string } | nul
   return row
 }
 
-export async function deleteLocation(id: string): Promise<{ name: string } | null> {
-  const row = await prisma.location.findUnique({ where: { id }, select: { name: true } })
-  if (!row) return null
-  await prisma.location.delete({ where: { id } })
-  return row
-}
+// §404 `deleteLocation` stand hier: Es löschte die Zeile des Standorts und ließ alles stehen, was ihn als
+// Kennung trägt (§350). Gelöscht wird jetzt nur noch über `standortLoeschen` in `standort-loeschen.ts` — das
+// fragt vorher, was am Standort hängt. Ein Wächter (`standort-loeschen.test.ts`) hält fest, dass es keinen
+// zweiten Weg gibt.
 
 /** Entfernt einen entfallenen Aufgabentyp aus allowedTasks aller Mitarbeiter. */
 export async function removeAllowedTaskFromEmployees(name: string): Promise<void> {

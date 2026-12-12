@@ -1,7 +1,9 @@
 // Nachweis E1–E3: Push, Benachrichtigungen, Einspringen mit Kandidatensuche.
 // Der schwerste geprüfte Punkt: Kann jemand fremde Push-Nachrichten mitlesen?
+import { PrismaClient } from '@prisma/client'
 import { BASIS, pruefer, login, hole, sende } from './helfer.mjs'
 
+const prisma = new PrismaClient()
 const { check, bilanz } = pruefer()
 
 const leitung = await login('leitung@rheinblick-reha.de')
@@ -23,21 +25,102 @@ console.log(`Anna ${annaId?.slice(0, 8)} · Kollege ${kollege?.name}\n`)
 
 // ── E1 Push-Anmeldung ──────────────────────────────────────────────────────
 console.log('=== E1 Push-Anmeldung ===')
-const geraet = {
-  endpoint: 'https://push.example.invalid/pruefung-' + Date.now(),
-  keys: { p256dh: 'BPruefungSchluessel', auth: 'pruefAuth' },
-}
+/*
+ * §404 Die Adresse eines Geräts sieht jetzt aus wie eine aus einem Browser: ein bekannter Push-Dienst und zwei
+ * Schlüssel in ihrer Form. Vorher stand hier `https://push.example.invalid/…` mit zwei erfundenen Wörtern als
+ * Schlüssel — und die Schnittstelle nahm es an (§376). Aufgerufen wird die Adresse in dieser Prüfung nie: Ohne
+ * die Schlüssel des Versands (VAPID) schickt der Server nichts hinaus.
+ */
+const MARKE = `pruefung-e-${Date.now()}`
+const SCHLUESSEL = { p256dh: 'B' + 'A'.repeat(86), auth: 'A'.repeat(22) }
+const geraet = { endpoint: `https://fcm.googleapis.com/fcm/send/${MARKE}`, keys: SCHLUESSEL }
+const gibtEs = adresse => prisma.pushSubscription.findUnique({ where: { endpoint: adresse } })
+await prisma.pushSubscription.deleteMany({ where: { endpoint: { contains: 'pruefung-e-' } } })   // Reste abgebrochener Läufe
+
 const eigenes = await sende(anna, '/api/push/subscribe', 'POST',
   { employeeId: annaId, subscription: geraet })
-check('Eigenes Gerät lässt sich anmelden', eigenes.status === 200 || eigenes.status === 201,
+check('Eigenes Gerät lässt sich anmelden — und steht bei Anna',
+  eigenes.status === 200 && (await gibtEs(geraet.endpoint))?.employeeId === annaId,
   eigenes.body.error ?? 'angemeldet')
 
 const fremdesGeraet = await sende(anna, '/api/push/subscribe', 'POST',
   { employeeId: kollege.id, subscription: { ...geraet, endpoint: geraet.endpoint + '-fremd' } })
 check('Eigenes Gerät kann NICHT für einen Kollegen angemeldet werden',
-  fremdesGeraet.status === 403,
+  fremdesGeraet.status === 403 && !(await gibtEs(geraet.endpoint + '-fremd')),
   `HTTP ${fremdesGeraet.status}` + (fremdesGeraet.status < 300
     ? ' — fremde Push-Nachrichten wären mitlesbar!' : ''))
+
+/*
+ * §404 Auch die LEITUNG nicht — und das war bis hierher offen. Sie darf an die Daten ihrer Leute
+ * (`assertEmployeeAccess`), und damit durfte sie ihr eigenes Gerät als Empfänger für Annas Mitteilungen
+ * eintragen. Ein Gerät gehört der Person, die es anmeldet; die Geschäftsführung hat gar keine.
+ */
+{
+  const vonLeitung = await sende(leitung, '/api/push/subscribe', 'POST',
+    { employeeId: annaId, subscription: { ...geraet, endpoint: geraet.endpoint + '-leitung' } })
+  check('§404 Die LEITUNG kann ihr Gerät NICHT für eine Beschäftigte ihres Standorts anmelden (403) — nichts ist eingetragen',
+    vonLeitung.status === 403 && !(await gibtEs(geraet.endpoint + '-leitung')),
+    `HTTP ${vonLeitung.status}` + (vonLeitung.status < 300 ? ' — die Leitung läse Annas Mitteilungen mit!' : ''))
+  const vonGf = await sende(gf, '/api/push/subscribe', 'POST',
+    { employeeId: annaId, subscription: { ...geraet, endpoint: geraet.endpoint + '-gf' } })
+  check('§404 … und die Geschäftsführung ebenso wenig (403)',
+    vonGf.status === 403 && !(await gibtEs(geraet.endpoint + '-gf')), `HTTP ${vonGf.status}`)
+  const leitungSelbst = await sende(leitung, '/api/push/subscribe', 'POST',
+    { employeeId: meLeitung.employeeId, subscription: { ...geraet, endpoint: geraet.endpoint + '-leitung-selbst' } })
+  check('GEGENPROBE: Für sich selbst meldet die Leitung ihr Gerät an (200)',
+    leitungSelbst.status === 200 && (await gibtEs(geraet.endpoint + '-leitung-selbst'))?.employeeId === meLeitung.employeeId,
+    `HTTP ${leitungSelbst.status}`)
+}
+
+// §404 (§376) Nur Adressen bekannter Push-Dienste: Der Server ruft die Adresse später AUF.
+{
+  const versuche = [
+    ['ohne https', `http://fcm.googleapis.com/fcm/send/${MARKE}-a`],
+    ['der eigene Rechner', `https://127.0.0.1/${MARKE}-b`],
+    ['localhost', `https://localhost/${MARKE}-c`],
+    ['eine Adresse im eigenen Netz', `https://10.0.0.5/${MARKE}-d`],
+    ['ein eigener Port', `https://fcm.googleapis.com:8443/fcm/send/${MARKE}-e`],
+    ['Zugangsdaten in der Adresse', `https://nutzer:wort@fcm.googleapis.com/fcm/send/${MARKE}-f`],
+    ['ein unbekannter Dienst', `https://push.example.invalid/${MARKE}-g`],
+    ['ein Name, der nur so ANFÄNGT wie ein bekannter', `https://fcm.googleapis.com.example.invalid/${MARKE}-h`],
+    ['ein Name, der nur so ENDET wie ein bekannter', `https://boesepush.apple.com.example.invalid/${MARKE}-i`],
+    ['gar keine Adresse', `${MARKE}-j`],
+  ]
+  const falsch = []
+  for (const [was, adresse] of versuche) {
+    const r = await sende(anna, '/api/push/subscribe', 'POST', { employeeId: annaId, subscription: { endpoint: adresse, keys: SCHLUESSEL } })
+    if (r.status !== 400 || r.body.code !== 'dienst' || await gibtEs(adresse)) falsch.push(`${was}: HTTP ${r.status} ${r.body.code ?? ''}`)
+  }
+  check(`§404 Zehn Adressen, die kein Browser liefert, werden abgelehnt (400, „dienst") und nicht eingetragen: ${versuche.map(v => v[0]).join(' · ')}`,
+    falsch.length === 0, falsch.join(' | '))
+  const kurz = await sende(anna, '/api/push/subscribe', 'POST',
+    { employeeId: annaId, subscription: { endpoint: `https://fcm.googleapis.com/fcm/send/${MARKE}-k`, keys: { p256dh: 'BPruefungSchluessel', auth: 'pruefAuth' } } })
+  check('§404 Schlüssel, die nicht die Form eines Browsers haben: 400 („ungueltig") — so sah das Gerät dieser Prüfung bis §404 aus',
+    kurz.status === 400 && kurz.body.code === 'ungueltig' && !(await gibtEs(`https://fcm.googleapis.com/fcm/send/${MARKE}-k`)), `HTTP ${kurz.status} ${kurz.body.code ?? ''}`)
+  const apple = await sende(anna, '/api/push/subscribe', 'POST',
+    { employeeId: annaId, subscription: { endpoint: `https://web.push.apple.com/${MARKE}-apple`, keys: SCHLUESSEL } })
+  check('GEGENPROBE: Ein Rechner UNTERHALB eines bekannten Dienstes geht (Apple verteilt so): 200',
+    apple.status === 200 && !!(await gibtEs(`https://web.push.apple.com/${MARKE}-apple`)), `HTTP ${apple.status}`)
+}
+
+// §404 Höchstens zehn Geräte je Person — das älteste macht Platz.
+{
+  for (let i = 1; i <= 11; i++) {
+    await sende(anna, '/api/push/subscribe', 'POST', { employeeId: annaId, subscription: { endpoint: `https://fcm.googleapis.com/fcm/send/${MARKE}-nr${i}`, keys: SCHLUESSEL } })
+  }
+  const zahl = await prisma.pushSubscription.count({ where: { employeeId: annaId } })
+  check('§404 Nach elf weiteren Geräten stehen bei Anna ZEHN: das jüngste ist da, das erste der elf hat Platz gemacht',
+    zahl === 10 && !!(await gibtEs(`https://fcm.googleapis.com/fcm/send/${MARKE}-nr11`)) && !(await gibtEs(`https://fcm.googleapis.com/fcm/send/${MARKE}-nr1`))
+      && !!(await gibtEs(`https://fcm.googleapis.com/fcm/send/${MARKE}-nr2`)),
+    `${zahl} Geräte`)
+}
+
+/*
+ * §404 Eine Zeile, die NICHT über die Schnittstelle in die Tabelle kam — so, wie jede Zeile von vor §404
+ * ungeprüft dasteht. Der Rundruf unten (E2) schickt Anna eine Mitteilung; danach muss diese Zeile weg sein.
+ */
+const UNTERGESCHOBEN = `http://127.0.0.1:9/${MARKE}-untergeschoben`
+await prisma.pushSubscription.create({ data: { employeeId: annaId, endpoint: UNTERGESCHOBEN, p256dh: 'x', auth: 'y' } })
 
 // ── E2 Benachrichtigungen ──────────────────────────────────────────────────
 console.log('\n=== E2 Benachrichtigungen ===')
@@ -95,6 +178,12 @@ const rundruf = await sende(leitung, '/api/notifications/broadcast', 'POST',
   { title: 'Prüfmeldung', body: 'Nachweis-Test', locationId })
 check('Leitung kann einen Rundruf am eigenen Standort senden',
   rundruf.status === 200 || rundruf.status === 201, rundruf.body.error ?? 'gesendet')
+{
+  // §404 Der Rundruf hat Anna eine Mitteilung geschickt. Vor dem Versand prüft der Server jede Adresse noch einmal.
+  const zehn = await prisma.pushSubscription.count({ where: { employeeId: annaId, endpoint: { contains: MARKE } } })
+  check('§404 Die untergeschobene Zeile (eine Adresse am eigenen Rechner) ist beim Versand ENTFERNT worden — Annas zehn richtige Geräte stehen noch',
+    !(await gibtEs(UNTERGESCHOBEN)) && zehn === 10, `untergeschoben noch da: ${!!(await gibtEs(UNTERGESCHOBEN))} · richtige: ${zehn}`)
+}
 
 const fremdRundruf = await sende(kita, '/api/notifications/broadcast', 'POST',
   { title: 'Fremdruf', body: 'sollte nicht ankommen', locationId })
@@ -245,4 +334,7 @@ check('Danach ist das Postfach leer', leer.length === 0, `${leer.length} übrig`
 check('Und der Ausgangsbestand war vorher nicht leer — sonst zeigte das nichts',
   vorher.length >= 0, `${vorher.length} vor der Prüfung`)
 
+// §404 Die Geräte dieser Prüfung wieder weg — sie blieben bisher in der Tabelle stehen.
+await prisma.pushSubscription.deleteMany({ where: { endpoint: { contains: MARKE } } })
+await prisma.$disconnect()
 process.exit(bilanz() ? 1 : 0)

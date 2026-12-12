@@ -576,9 +576,45 @@ check('… und „Neu einlesen" zeigt, was jetzt gilt: heute 14:00, wird abgehol
     && await abschnitt(seite).locator(`[name="heimweg-um-${W}"]`).inputValue() === '14:00'
     && await abschnitt(seite).locator(`[name="heimweg-art-${W}"]`).inputValue() === 'abholung',
   await textVon(abschnitt(seite).locator('[data-kita="heimweg-gilt"]')))
+/*
+ * §404 (§403) Eine Meldung über dem Kreuz der Akte — hier, weil DIESE Prüfung es gefunden hat.
+ *
+ * Seit §399 liegen die Meldungen über den Masken. Stehen zwei untereinander, deckt die zweite das Kreuz der
+ * Akte zu. Bis §404 traf ein Klick dorthin die Meldung, und nichts geschah, bis sie von selbst ging: In der
+ * Kette zu §399 blieb genau an dieser Stelle die Akte offen. Jetzt nimmt der erste Klick die Meldung weg, und
+ * der zweite trifft das Kreuz. Geklickt wird mit der Maus auf die STELLE — so wie jemand, der das Kreuz sucht.
+ */
+await meldungenZu(seite)
+for (const n of [1, 2]) {
+  const gespeichert = seite.waitForResponse(a => new URL(a.url()).pathname === `/api/kita/kinder/${mia}` && a.request().method() === 'PATCH', { timeout: 20000 }).catch(() => null)
+  await seite.getByRole('button', { name: 'Stammdaten speichern' }).click().catch(() => {})
+  await gespeichert
+  await seite.waitForFunction(zahl => document.querySelectorAll('[data-meldung]').length >= zahl, n, { timeout: 5000 }).catch(() => {})
+}
+{
+  const kreuz = await seite.locator('[role="dialog"] button[aria-label="Schließen"]').boundingBox().catch(() => null)
+  const [kx, ky] = kreuz ? [kreuz.x + kreuz.width / 2, kreuz.y + kreuz.height / 2] : [0, 0]
+  const obenauf = () => seite.evaluate(([x, y]) => {
+    const e = document.elementFromPoint(x, y)
+    return e?.closest('[data-meldung]') ? 'Meldung' : e?.closest('[role="dialog"] button[aria-label="Schließen"]') ? 'Kreuz' : (e?.tagName ?? 'nichts')
+  }, [kx, ky]).catch(() => 'nicht messbar')
+  const meldungen = () => seite.locator('[data-meldung]').count()
+  t = `${await meldungen()} Meldungen · auf dem Kreuz liegt: ${await obenauf()}`
+  check('(Ausgangslage: Zwei Meldungen stehen untereinander, und die zweite liegt ÜBER dem Kreuz der Akte)',
+    !!kreuz && /^2 Meldungen · auf dem Kreuz liegt: Meldung$/.test(t), t)
+  await seite.mouse.click(kx, ky)
+  await seite.waitForTimeout(250)
+  t = `${await meldungen()} Meldungen · auf dem Kreuz liegt: ${await obenauf()} · Akte offen: ${await seite.locator('[role="dialog"]').count() === 1}`
+  check('§404 Der erste Klick dorthin nimmt die MELDUNG weg — die Akte bleibt offen, und das Kreuz liegt frei',
+    t === '1 Meldungen · auf dem Kreuz liegt: Kreuz · Akte offen: true', t)
+  await seite.mouse.click(kx, ky)
+  const zu = await seite.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 5000 }).then(() => true, () => false)
+  check('… und der zweite schließt die Akte', zu)
+  if (!zu) await akteZu(seite)
+}
 // Ein Eintrag an einem Tag, der kein Betreuungstag ist.
 await heimweg(mia, [{ wochentag: W, um: '15:00', art: 'allein', hinweis: 'mit Lena aus der 4b' }, { wochentag: W3, um: '13:00', art: 'abholung' }])
-await akteZu(seite); await akteAuf(seite, mia)
+await akteAuf(seite, mia)
 check('Steht ein Eintrag an einem Tag ohne Betreuung, hat er trotzdem seine Zeile — mit dem Satz dazu; sonst ließe er sich nicht zurücknehmen',
   (await tagzeilen(seite)).join() === [W, W2, W3].sort((a, b) => a - b).join()
     && new RegExp(`Für ${NAMEN[W3 - 1]} ist keine Betreuung vereinbart`).test(await textVon(abschnitt(seite).locator(`[data-heimweg-zeile="${W3}"] [data-kita="heimweg-kein-tag"]`)))

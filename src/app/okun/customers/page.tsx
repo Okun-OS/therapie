@@ -65,6 +65,7 @@ export default function OkunCustomers() {
   const [deleteLoading, setDeleteLoading] = useState(false)
 
   const [deleteLocationTarget, setDeleteLocationTarget] = useState<Location | null>(null)
+  const [deleteLocationHaengt, setDeleteLocationHaengt] = useState<{ tabelle: string; was: string; zahl: number }[] | null>(null)
   const [deleteLocationLoading, setDeleteLocationLoading] = useState(false)
 
   const [deleteEmployeeTarget, setDeleteEmployeeTarget] = useState<Employee | null>(null)
@@ -368,14 +369,18 @@ export default function OkunCustomers() {
   const handleDeleteLocation = async () => {
     if (!deleteLocationTarget) return
     setDeleteLocationLoading(true)
+    setDeleteLocationHaengt(null)
     const res = await fetch(`/api/locations/${deleteLocationTarget.id}`, { method: 'DELETE' })
     if (res.ok) {
       setAllLocations(prev => prev.filter(l => l.id !== deleteLocationTarget.id))
       showToast('Standort gelöscht', 'success')
       setDeleteLocationTarget(null)
     } else {
-      const data = await res.json()
-      showToast(data.error ?? 'Fehler beim Löschen', 'error')
+      const data = await res.json().catch(() => ({}))
+      // §404 Was am Standort hängt, steht IN der Maske — eine Meldung, die nach vier Sekunden geht, ist für eine
+      // Liste zu kurz.
+      if (res.status === 409 && Array.isArray(data.haengt)) setDeleteLocationHaengt(data.haengt)
+      else showToast(data.error ?? 'Fehler beim Löschen', 'error')
     }
     setDeleteLocationLoading(false)
   }
@@ -997,15 +1002,35 @@ export default function OkunCustomers() {
       </Modal>
 
       {/* Delete location modal */}
-      <Modal open={!!deleteLocationTarget} onClose={() => setDeleteLocationTarget(null)} title="Standort löschen">
+      <Modal open={!!deleteLocationTarget} onClose={() => { setDeleteLocationTarget(null); setDeleteLocationHaengt(null) }} title="Standort löschen">
         {deleteLocationTarget && (
           <div className="space-y-4">
             <div className="bg-red-50 border border-red-200 rounded-xl p-3">
               <p className="text-sm font-semibold text-red-800">{deleteLocationTarget.name}</p>
-              <p className="text-xs text-red-700 mt-1">{deleteLocationTarget.city} · Dieser Standort und alle zugehörigen Daten werden endgültig gelöscht.</p>
+              {/*
+                §404 Hier stand „Dieser Standort und alle zugehörigen Daten werden endgültig gelöscht". Gelöscht
+                wurde nur die Zeile des Standorts; alles andere blieb in der Datenbank liegen, ohne dass es noch
+                jemand sah (§350). Jetzt steht hier, was wirklich geschieht.
+              */}
+              <p className="text-xs text-red-700 mt-1">
+                {deleteLocationTarget.city} · Gelöscht wird nur ein Standort, an dem nichts mehr hängt. Mit ihm gehen seine
+                Einstellungen (Regeln, Dienste, Gruppen, Schließzeiten). Hängen noch Konten, Beschäftigte, Kinder, Pläne
+                oder Zeiten an ihm, wird nichts gelöscht — und hier steht, was es ist.
+              </p>
             </div>
+            {deleteLocationHaengt && (
+              <div data-okun="standort-haengt" role="alert" className="bg-amber-50 border border-amber-200 rounded-xl p-3">
+                <p className="text-sm font-semibold text-amber-900">Nicht gelöscht — an diesem Standort hängt noch:</p>
+                <ul className="mt-1.5 text-xs text-amber-900 list-disc pl-4 space-y-0.5">
+                  {deleteLocationHaengt.map(h => <li key={h.tabelle}>{h.zahl} × {h.was}</li>)}
+                </ul>
+                <p className="text-xs text-amber-800 mt-2">
+                  Zeiten, Abrechnungen und Kinderakten haben Aufbewahrungsfristen — sie gehen nicht mit einem Klick.
+                </p>
+              </div>
+            )}
             <div className="flex gap-2">
-              <Button variant="ghost" className="flex-1 border border-gray-200" onClick={() => setDeleteLocationTarget(null)}>Abbrechen</Button>
+              <Button variant="ghost" className="flex-1 border border-gray-200" onClick={() => { setDeleteLocationTarget(null); setDeleteLocationHaengt(null) }}>Abbrechen</Button>
               <Button className="flex-1 bg-red-600 hover:bg-red-700 text-white border-red-600" onClick={handleDeleteLocation} loading={deleteLocationLoading}>
                 Standort löschen
               </Button>

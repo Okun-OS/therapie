@@ -387,6 +387,77 @@ ihres Unternehmens (Zeiträume der Kurzarbeit; bei welchen Krankenkassen
 versichert wird). Das hängt an deiner offenen Entscheidung weiter unten: „Darf
 die Standortleitung Löhne sehen?"
 
+### 🔴 „Löschen" und „Sperren" in deiner Verwaltung: was die Knöpfe wirklich tun — gefunden am 12.12.2026
+
+Beim Durchprüfen bin ich an deinen eigenen Masken (`/okun/customers`) auf
+vier Dinge gestoßen. Zwei sind behoben (§404), zwei brauchen dich.
+
+**Der Grund dahinter:** Die Datenbank kennt mit Absicht fast keine
+Verknüpfungen — jede Tabelle trägt Unternehmen und Standort als bloße
+Kennung. Löscht man eine Zeile, geht nichts von selbst mit.
+
+**1 · „Standort löschen" — behoben.** Die Maske sagte „Dieser Standort und alle
+zugehörigen Daten werden endgültig gelöscht". Gelöscht wurde nur die Zeile des
+Standorts; Beschäftigte, Konten, Pläne, Zeiten, Kinderakten blieben in der
+Datenbank liegen, und keine Seite zeigte sie mehr. **Jetzt:** Gelöscht wird nur
+ein Standort, an dem nichts mehr hängt (mit ihm gehen seine Einstellungen);
+sonst steht in der Maske, was noch an ihm hängt. Alles mitzulöschen habe ich
+NICHT gebaut: Zeiten, Abrechnungen und Kinderakten haben Aufbewahrungsfristen.
+
+- [ ] Bitte nachsehen, ob auf dem Live-System schon einmal ein Standort mit
+      Daten gelöscht wurde (dann liegen dort Reste):
+      `select count(*) from "Employee" e where e."locationId" is not null and not exists (select 1 from "Location" l where l.id = e."locationId");`
+      `select count(*) from "Kind" k where not exists (select 1 from "Location" l where l.id = k."locationId");`
+      Steht bei beiden 0, ist nichts passiert. Sonst sag es mir.
+- [ ] **Entscheiden:** Was soll mit einem Haus geschehen, das schließt? Mein
+      Vorschlag: „stilllegen" statt löschen — es verschwindet aus dem Alltag,
+      die Daten bleiben bis zum Ende ihrer Fristen erreichbar. Das gibt es noch
+      nicht; ich baue es, wenn du es willst.
+
+**2 · „Unternehmen endgültig löschen" — NICHT behoben, bitte bis dahin nicht
+benutzen.** Die Maske sagt „Alle Daten werden unwiderruflich gelöscht". Gelöscht
+werden die Zeile des Unternehmens und (seit §302) die Kinderdaten. Alles andere
+bleibt liegen — 79 Tabellen: Konten, Beschäftigte, Standorte, Zeiten,
+Abrechnungen, Chat, Dateien. Die Konten können sich danach sogar weiter
+anmelden. Für einen Kunden, der geht, ist das Löschen aber Pflicht (Art. 28
+Abs. 3 lit. g DSGVO). **Ich baue das vollständige Löschen als Nächstes** — mit
+einer Prüfung, die an einem Unternehmen mit einer Zeile in jeder Tabelle zeigt,
+dass nichts liegen bleibt und beim Nachbarn nichts fehlt.
+
+- [ ] Bitte nachsehen, ob es auf dem Live-System schon Reste gibt:
+      `select count(*) from "User" u where u."customerId" is not null and not exists (select 1 from "Customer" c where c.id = u."customerId");`
+
+**3 · Der Status eines Unternehmens hat keine Wirkung — Entscheidung.**
+„Gesperrt", „Gekündigt" und „Deaktivieren" ändern nur, was in DEINER Liste
+steht. Anmelden und arbeiten kann das Unternehmen weiter wie zuvor. Ich habe
+das nicht einfach scharf geschaltet: Weil der Status bisher nichts bewirkte,
+kann er auf dem Live-System bei jemandem falsch stehen, der dann ausgesperrt
+wäre.
+
+- [ ] Erst nachsehen: `select name, status, "deletedAt" from "Customer" order by status, name;`
+- [ ] **Entscheiden:** Sollen „Gesperrt" und „Gekündigt" die Anmeldung
+      verhindern? Mein Vorschlag: ja, für Beschäftigte und Eltern, mit dem Satz
+      „Der Zugang ruht — bitte wenden Sie sich an OKUN"; die Daten bleiben
+      unberührt; „Test" und „Aktiv" arbeiten normal.
+
+**4 · Mitteilungen aufs Gerät — behoben.** Eine Standortleitung oder
+Geschäftsführung konnte ihren EIGENEN Browser als Empfänger für die
+Mitteilungen einer Beschäftigten eintragen und hätte dann mitgelesen, wer ihr
+schreibt und welche Vertretung angefragt ist. Jetzt meldet jede Person nur ihr
+eigenes Gerät an. Außerdem nimmt die Anmeldung nur noch Adressen der bekannten
+Push-Dienste an (vorher jede — der Server hätte sich an eine beliebige Adresse
+schicken lassen), und je Person höchstens zehn Geräte.
+
+- **Ob das je geschehen ist, lässt sich nicht feststellen** — die Tabelle
+  merkt sich nicht, WER ein Gerät eingetragen hat. Wer sichergehen will, leert
+  sie einmal (`delete from "PushSubscription";`); danach schalten alle ihre
+  Mitteilungen im Browser neu ein. Das ist ein Eingriff in die Live-Daten — ich
+  tue es nur mit deiner Freigabe.
+
+**Nebenbei behoben:** Die Zahlen in deiner Übersicht („0/50 Plätze", „0"
+Beschäftigte neben einem Standort mit fünfzehn) waren gespeicherte Zähler, die
+nie fortgeschrieben wurden. Sie werden jetzt gezählt.
+
 ### ✅ Benachrichtigungen einschalten — erledigt am 21.10.
 
 **Weg 1 steht.** Die drei VAPID-Variablen liegen bei Railway, einschließlich

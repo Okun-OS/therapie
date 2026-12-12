@@ -43,11 +43,21 @@ export function usePush(employeeId: string | undefined) {
       applicationServerKey: urlBase64ToUint8Array(vapidKey) as BufferSource,
     })
 
-    await fetch('/api/push/subscribe', {
+    const antwort = await fetch('/api/push/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ employeeId, subscription: subscription.toJSON() }),
-    })
+    }).catch(() => null)
+    /*
+     * §404 Nur „aktiviert" sagen, wenn der Server das Gerät angenommen hat. Vorher stand hier kein Blick auf die
+     * Antwort: Lehnte der Server ab (seit §404 etwa, weil er den Push-Dienst des Browsers nicht kennt), hieß es
+     * trotzdem „Push-Benachrichtigungen aktiviert" — und es kam nie eine an. Die Anmeldung im Browser wird dann
+     * zurückgenommen, sonst hielte der Browser sie für eingeschaltet.
+     */
+    if (!antwort?.ok) {
+      await subscription.unsubscribe().catch(() => undefined)
+      return false
+    }
 
     setSubscribed(true)
     return true

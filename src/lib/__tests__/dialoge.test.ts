@@ -79,6 +79,21 @@ describe('§355 Meldungen liegen ÜBER den Masken', () => {
   it('ein Fehler wird sofort angesagt, alles andere, wenn es so weit ist', () => {
     expect(quelle('src/lib/toast-context.tsx')).toContain("role={toast.type === 'error' ? 'alert' : 'status'}")
   })
+
+  /*
+   * §404 Die Kehrseite von „über den Masken": Eine Meldung kann das Kreuz einer Maske zudecken (§403). Am
+   * laufenden Programm hält es `pruefungen/browser/kita-heimweg.mjs` fest — mit zwei Meldungen über der Akte.
+   */
+  it('§404 ein Klick irgendwo auf die Meldung nimmt sie weg — sie deckt sonst zu, was darunter liegt', () => {
+    const q = quelle('src/lib/toast-context.tsx')
+    const meldungsTeil = q.slice(q.indexOf('data-meldung={toast.type}'), q.indexOf('<Icon size={18}'))
+    expect(meldungsTeil).toContain('removeToast(toast.id)')
+    expect(meldungsTeil).toContain('onClick={e => {')
+  })
+
+  it('§404 wer in der Meldung Text markiert hat, behält sie', () => {
+    expect(quelle('src/lib/toast-context.tsx')).toContain('if (auswahl && !auswahl.isCollapsed && e.currentTarget.contains(auswahl.anchorNode)) return')
+  })
 })
 
 describe('§399 Die untere Leiste: Nur eine MAUS blendet sie von selbst ein', () => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getLocationById, updateLocation, deleteLocation } from '@/lib/entities'
+import { getLocationById, updateLocation } from '@/lib/entities'
+import { standortLoeschen } from '@/lib/standort-loeschen'
 import { requireRole } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
 import { assertCustomerAccess } from '@/lib/scope'
@@ -64,8 +65,24 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (session instanceof NextResponse) return session
 
   try {
-    const deleted = await deleteLocation(params.id)
-    if (!deleted) return NextResponse.json({ error: 'Standort nicht gefunden' }, { status: 404 })
+    /*
+     * §404 Gelöscht wird nur ein Standort, an dem nichts mehr hängt (§350).
+     *
+     * Hier stand `deleteLocation(params.id)`: Es nahm die ZEILE des Standorts weg und ließ alles stehen, was
+     * ihn als Kennung trägt — sechzig Tabellen, von den Beschäftigten bis zu den Kinderakten. Keine Seite
+     * zeigte diese Zeilen danach noch. Was jetzt gilt und warum, steht in `src/lib/standort-loeschen.ts`.
+     *
+     * 409 und nicht 400: An der Anfrage ist nichts falsch — der ZUSTAND des Standorts lässt sie nicht zu.
+     */
+    const ergebnis = await standortLoeschen(params.id)
+    if (!ergebnis.ok && ergebnis.grund === 'unbekannt') return NextResponse.json({ error: 'Standort nicht gefunden' }, { status: 404 })
+    if (!ergebnis.ok) {
+      return NextResponse.json({
+        error: `„${ergebnis.name}" lässt sich nicht löschen, solange noch etwas an diesem Standort hängt.`,
+        grund: 'haengt',
+        haengt: ergebnis.haengt,
+      }, { status: 409 })
+    }
 
     await prisma.adminAuditLog.create({
       data: {
@@ -73,16 +90,16 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
         action: 'DELETE_LOCATION',
         entityType: 'Location',
         entityId: params.id,
-        entityName: deleted.name,
+        entityName: ergebnis.name,
         actorId: session.userId,
         actorName: session.name ?? session.email,
       },
     })
 
-    return NextResponse.json({ deleted: true })
+    return NextResponse.json({ deleted: true, mitgegangen: ergebnis.mitgegangen })
   } catch (err: unknown) {
+    // §401 Der Text der Ausnahme bleibt im Protokoll des Servers — in der Antwort stand er bis §404.
     console.error('locations DELETE', err)
-    const message = err instanceof Error ? err.message : 'Unbekannter Fehler'
-    return NextResponse.json({ error: message }, { status: 500 })
+    return NextResponse.json({ error: 'Der Standort konnte nicht gelöscht werden.' }, { status: 500 })
   }
 }

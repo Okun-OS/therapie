@@ -84,7 +84,26 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               data-meldung={toast.type}
               // §355 Ein Vorleseprogramm sagt die Meldung an: einen Fehler sofort, alles andere, wenn es so weit ist.
               role={toast.type === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 shadow-lg animate-slide-up ${STYLES[toast.type]}`}
+              /*
+               * §404 Ein Klick irgendwo auf die Meldung nimmt sie weg — nicht nur einer auf ihr kleines Kreuz.
+               *
+               * Seit §399 liegen die Meldungen ÜBER den Masken (vorher darunter, und nicht zu lesen). Damit
+               * können sie etwas zudecken, das jemand gerade braucht: Stehen zwei untereinander, liegt die
+               * zweite über dem Kreuz einer hohen Maske; am Telefon reicht dafür eine längere. Wer dorthin
+               * tippte, traf die Meldung, und nichts geschah, bis sie nach vier Sekunden von selbst ging
+               * (§403 — gefunden von `kita-heimweg.mjs` in der Kette zu §399, die genau so die Akte nicht
+               * schließen konnte). Jetzt geht die Meldung mit dem ersten Tipp, und der zweite trifft, was
+               * darunter liegt.
+               *
+               * Die Ausnahme: Wer in der Meldung Text MARKIERT hat — um einen Fehler abzuschreiben —, behält
+               * sie; das Loslassen der Maus ist auch ein Klick.
+               */
+              onClick={e => {
+                const auswahl = window.getSelection()
+                if (auswahl && !auswahl.isCollapsed && e.currentTarget.contains(auswahl.anchorNode)) return
+                removeToast(toast.id)
+              }}
+              className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 shadow-lg animate-slide-up cursor-pointer ${STYLES[toast.type]}`}
             >
               <Icon size={18} className={`flex-shrink-0 mt-0.5 ${ICON_COLOR[toast.type]}`} />
               <p className="text-sm font-medium flex-1">{toast.message}</p>
