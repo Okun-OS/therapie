@@ -322,6 +322,9 @@ export async function softDeleteCustomer(id: string): Promise<boolean> {
 }
 
 export async function hardDeleteCustomer(id: string): Promise<boolean> {
+  // §399 Die Texte zu den Stufen hängen an der Kennung des Unternehmens, nicht an einer Verknüpfung der
+  // Datenbank — sie gingen nicht von selbst mit.
+  await prisma.kundenLevelBonus.deleteMany({ where: { customerId: id } })
   const row = await prisma.customer.delete({ where: { id } }).catch(() => null)
   return !!row
 }

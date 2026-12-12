@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/session'
+import { assertEmployeeAccess } from '@/lib/scope'
 
 const MAX_DATA_URL_LENGTH = 500 * 1024 // 500 KB
 
@@ -29,10 +30,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: 'Bild zu groß – maximal 500 KB erlaubt' }, { status: 413 })
   }
 
-  const existing = await prisma.employee.findUnique({ where: { id: params.id } })
-  if (!existing) {
-    return NextResponse.json({ error: 'Mitarbeiter nicht gefunden' }, { status: 404 })
-  }
+  // §399 Das eigene Bild, oder das einer Person, an die man darf. Hier stand nur die Rolle: Jede:r Angemeldete
+  // konnte JEDER Person jedes Unternehmens ein Bild geben.
+  const verwehrt = await assertEmployeeAccess(session, params.id)
+  if (verwehrt) return verwehrt
 
   const updated = await prisma.employee.update({
     where: { id: params.id },

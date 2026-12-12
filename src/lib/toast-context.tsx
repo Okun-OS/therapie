@@ -69,7 +69,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             für jede Breite „rechts 16, volle Breite, höchstens 384": Auf einem Telefon mit 390 Punkten begann die
             Meldung damit 10 Punkte LINKS vom Bildschirm — Rand und Rundung fehlten.
       */}
-      <div className="fixed top-4 right-4 left-4 sm:left-auto z-[9999] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
+      {/*
+        §355 `z-[10050]`: über den Masken (9999) und der Bildansicht (10000). Hier stand 9999 — dieselbe Höhe wie
+        die Masken, und weil eine Maske später ins Dokument kommt, lag sie DARÜBER: Nach „Übernehmen" in der Akte
+        war von „Erklärung übernommen" nur der Rand neben dem Dialog zu lesen (gesehen am Bild zu §360).
+      */}
+      <div className="fixed top-4 right-4 left-4 sm:left-auto z-[10050] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
         {toasts.map(toast => {
           const Icon = ICONS[toast.type]
           return (
@@ -77,11 +82,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               key={toast.id}
               // §338 Ein Name, an dem eine Prüfung im Browser die Meldung findet — sie steht nur vier Sekunden da.
               data-meldung={toast.type}
+              // §355 Ein Vorleseprogramm sagt die Meldung an: einen Fehler sofort, alles andere, wenn es so weit ist.
+              role={toast.type === 'error' ? 'alert' : 'status'}
               className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 shadow-lg animate-slide-up ${STYLES[toast.type]}`}
             >
               <Icon size={18} className={`flex-shrink-0 mt-0.5 ${ICON_COLOR[toast.type]}`} />
               <p className="text-sm font-medium flex-1">{toast.message}</p>
-              <button onClick={() => removeToast(toast.id)} className="flex-shrink-0 opacity-60 hover:opacity-100">
+              <button onClick={() => removeToast(toast.id)} aria-label="Meldung schließen" className="flex-shrink-0 opacity-60 hover:opacity-100">
                 <X size={14} />
               </button>
             </div>

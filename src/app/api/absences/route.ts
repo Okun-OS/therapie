@@ -59,6 +59,16 @@ export async function GET(req: NextRequest) {
       absences: await mitNachweisLage(await getAbsencesByEmployee(employeeId), abTag),
     })
   }
+  /*
+   * §399 Eine FACHKRAFT bekommt ihre eigenen. Ohne `employeeId` kam für sie die Liste des ganzen Standorts — die
+   * Krankmeldungen aller Kolleg:innen mit Art, Vermerk und Stand des Nachweises. (Ihr Standort ist „ihr Bereich",
+   * und danach allein wurde gefragt; die Seiten der Beschäftigten fragen ohnehin mit der eigenen Kennung.)
+   */
+  if (session.role === 'employee') {
+    return NextResponse.json({
+      absences: session.employeeId ? await mitNachweisLage(await getAbsencesByEmployee(session.employeeId), abTag) : [],
+    })
+  }
   const allowed = await locationFilter(session, locationId)
   if (allowed instanceof NextResponse) return allowed
   if (locationId) {

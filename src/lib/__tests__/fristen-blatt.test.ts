@@ -47,6 +47,22 @@ describe('§213 Das Blatt zum Gegenzeichnen', () => {
     }
   })
 
+  /*
+   * §384 Auch der SATZ, der eine Datenart beschreibt, und ihre Begründung.
+   *
+   * Bis hierher verglich diese Datei Fristen, Fundstellen und Zahlen — nicht den Text darunter. Seit §338 hieß
+   * es im Katalog bei den Lohnabrechnungen „… — und die Hinweise des Programms dazu", auf dem Blatt wochenlang
+   * nicht, und nichts wurde rot. Wer unterschreibt, unterschreibt aber auch, WAS da aufbewahrt wird.
+   */
+  it('§384 beschreibt jede Datenart mit Frist in den Worten des Katalogs — Beschreibung und Begründung', () => {
+    for (const d of mitFrist) {
+      expect(BLATT, `Beschreibung von „${d.bezeichnung}" weicht vom Katalog ab — \`npm run fristen:blatt\``)
+        .toContain(`**${d.bezeichnung}** — ${d.beschreibung}`)
+      expect(BLATT, `Begründung von „${d.bezeichnung}" weicht vom Katalog ab — \`npm run fristen:blatt\``)
+        .toContain(`> ${d.begruendung}`)
+    }
+  })
+
   it('nennt auch die Datenarten, bei denen gelöscht wird', () => {
     // Zu früh zu löschen ist der teurere Fehler. Ein Blatt, das nur die
     // Aufbewahrung bestätigt, holt eine halbe Unterschrift ein.

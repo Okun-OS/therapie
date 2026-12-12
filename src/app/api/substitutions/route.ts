@@ -46,6 +46,22 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ requests, locations })
   }
 
+  /*
+   * §399 Die Standortleitung OHNE `locationId`: ihr eigener Standort. Sie fiel hier in den Zweig darunter, über
+   * dem „für OKUN: alle" steht — und bekam die Vertretungsanfragen ALLER Unternehmen samt den Namen der
+   * Angefragten. Gefunden von `a7-mandantentrennung.mjs`, sobald das Opfer dort eine Zeile hatte.
+   */
+  if (session.role !== 'okun') {
+    const erlaubt = await locationFilter(session, null)
+    if (erlaubt instanceof NextResponse) return erlaubt
+    const requests = await prisma.substitutionRequest.findMany({
+      where: { locationId: { in: erlaubt ?? [] } },
+      include: { candidates: { orderBy: { matchScore: 'desc' } } },
+      orderBy: { createdAt: 'desc' },
+    })
+    return NextResponse.json({ requests })
+  }
+
   // For okun: all requests
   const requests = await prisma.substitutionRequest.findMany({
     include: { candidates: { orderBy: { matchScore: 'desc' } } },

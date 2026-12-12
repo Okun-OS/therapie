@@ -80,7 +80,8 @@ try {
   const einheiten = await prisma.planningUnit.count({ where: { locationId: kita.standort.id } })
   check('Etagen und Gruppen sind da', einheiten === 10, `${einheiten} Einheiten`)
   check('Kein Hinweis „keine Dienstzeiten"', await seite.locator('[data-test="keine-dienstzeiten"]').count() === 0)
-  check('Der Knopf zum Planen ist da', await seite.getByText('KI-Dienstplan erstellen').count() > 0)
+  // §237 Der Knopf heißt „Dienstplan erstellen" — es plant keine KI. Hier stand bis §399 der alte Name.
+  check('Der Knopf zum Planen ist da', await seite.getByText('Dienstplan erstellen', { exact: true }).count() > 0)
 
   console.log('\n=== Was der Standort nicht mehr selbst einrichtet ===')
   check('Kein „Regeln"-Knopf mehr im Dienstplan',

@@ -56,9 +56,15 @@ export interface EinwilligungInAkte {
 }
 
 /** Mit Jahr: Eine Einwilligung gilt über Jahre — „12.03." sagte nicht, in welchem. */
-const tag = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+/*
+ * §386 In der Zeit von BERLIN, nicht in der des Geräts — wie das Gruppenbuch und die Karten der Gruppengeräte.
+ * Hier stand kein `timeZone`: Auf einem Rechner in Deutschland ist das dasselbe; auf einem, dessen Uhr anders
+ * steht, las man einen anderen Tag als auf der Karte daneben (gesehen im Bild einer Prüfung, deren Fenster in
+ * fremder Zeit standen).
+ */
+const tag = (iso: string) => new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })
 const zeitpunkt = (iso: string) => new Date(iso).toLocaleString('de-DE', {
-  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin',
 })
 const STAND_FARBE: Record<Stand, string> = {
   ja: 'bg-teal-50 text-teal-800',

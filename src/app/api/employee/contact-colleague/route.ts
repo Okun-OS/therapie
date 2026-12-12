@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/session'
+import { assertEmployeeAccess } from '@/lib/scope'
 import { prisma } from '@/lib/prisma'
 import { notifyEmployee } from '@/lib/notify'
 
@@ -28,6 +29,11 @@ export async function POST(req: NextRequest) {
     if (sender.locationId !== recipient.locationId) {
       return NextResponse.json({ error: 'Kein Zugriff' }, { status: 403 })
     }
+  } else {
+    // §399 Auch die Leitung schreibt nur ihren eigenen Leuten. Für sie stand hier NICHTS: Die Leitung eines Hauses
+    // konnte jeder Person jedes Unternehmens eine Nachricht in die Glocke stellen.
+    const verwehrt = await assertEmployeeAccess(session, toEmployeeId)
+    if (verwehrt) return verwehrt
   }
 
   const senderName = sender?.name ?? session.name ?? 'Ein Kollege'

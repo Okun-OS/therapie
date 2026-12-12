@@ -19,6 +19,10 @@ export async function GET(req: NextRequest) {
     if (denied) return denied
     return NextResponse.json({ requests: await getVacationRequestsByEmployee(employeeId) })
   }
+  // §399 Eine FACHKRAFT bekommt ihre eigenen — ohne `employeeId` kamen die Anträge des ganzen Standorts, mit Grund.
+  if (session.role === 'employee') {
+    return NextResponse.json({ requests: session.employeeId ? await getVacationRequestsByEmployee(session.employeeId) : [] })
+  }
   const allowed = await locationFilter(session, locationId)
   if (allowed instanceof NextResponse) return allowed
   if (locationId) {

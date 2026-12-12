@@ -30,7 +30,9 @@ const check = (name, wahr, info = '') => {
   wahr ? ok++ : fail++
 }
 
-const DATEIEN = ['dienstplan', 'stempeluhr', 'lohnabrechnung']
+// §274 Das dritte Bild ist die Zuschlagsübersicht — die Lohnabrechnung wird nicht mehr beworben. Hier stand bis
+// §399 weiter „lohnabrechnung": Die Prüfung lief seit dem Tausch nicht mehr mit und verlangte den alten Stand.
+const DATEIEN = ['dienstplan', 'stempeluhr', 'zuschlaege']
 
 const browser = await chromium.launch()
 

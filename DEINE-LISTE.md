@@ -319,6 +319,74 @@ nötig ist, treibt ChatGPT voran — ein Auftrag pro Unterhaltung:
 
 ## 2 · Konten, Schlüssel und Firmenangaben
 
+### 🔴 Sicherheit: bitte drei Dinge im Live-System nachsehen — gefunden und behoben am 12.12.2026
+
+**Was war:** Beim Durchprüfen habe ich gefunden, dass rund 35 ältere
+Schnittstellen nur fragten, WELCHE Rolle jemand hat — nicht, ob der Datensatz
+zu seinem Unternehmen, seinem Standort oder ihm selbst gehört. Das ist behoben
+(§399), und eine neue Prüfung klopft seitdem bei jedem Einchecken alle
+Schnittstellen mit fremden Kennungen ab. Die schwersten Stellen:
+
+- **Einladungen:** Eine Standortleitung konnte eine Einladung für JEDE Rolle
+  ausstellen — auch für deine (Betreiber) — und für jedes Unternehmen. Wer
+  eine Einladung annimmt, hat die Rolle.
+- **Über Unternehmen hinweg:** einen fremden Standort oder Bereich ändern,
+  dessen Leitung austauschen; zu einer fremden Kennung Name, Telefon,
+  Geburtsdatum und Stundenkonto lesen.
+- **Im selben Unternehmen:** Fachkräfte lasen Krankmeldungen, Urlaubsgründe,
+  Monatsabschlüsse und Anträge ihrer Kolleg:innen; die Leitung eines Hauses die
+  Auswertungen des Nachbarhauses (Krankentage je Person); jede:r konnte für
+  eine andere Person eine Arbeitszeit anlegen.
+
+**Ob das je jemand ausgenutzt hat, weiß ich nicht** — an die Daten des
+Live-Systems komme ich nicht. Es brauchte ein angemeldetes Konto eines Kunden;
+für das meiste zusätzlich Kennungen, die sich nicht raten lassen. Die Lücke
+bei den Einladungen brauchte nichts davon.
+
+**Bitte nachsehen** (in Railway unter „Data", oder sag mir, dass ich es mit
+deiner Freigabe tun soll):
+
+- [ ] Gibt es ein Konto mit der Rolle des Betreibers, das nicht deines ist?
+      `select email, role, "createdAt" from "User" where role = 'okun';`
+- [ ] Gibt es eine Einladung für Betreiber oder Geschäftsführung, die du nicht
+      verschickt hast?
+      `select email, role, "createdAt", "usedAt" from "InvitationToken" where role in ('okun','company') order by "createdAt" desc;`
+- [ ] Sind die Texte zu den Stufen des Workforce-Score deine?
+      `select * from "LevelBonusConfig";` — bisher gab es EINE Liste für alle
+      Unternehmen, und jede Geschäftsführung konnte hineinschreiben. Was dort
+      steht, gilt jetzt als Vorgabe der Plattform; jedes Unternehmen setzt ab
+      jetzt seine eigenen.
+
+**Und eine Frage, die nicht ich beantworten kann:** Solange kein echter Kunde
+mit echten Daten im System war, ist nichts passiert. Sobald einer drin war,
+gehört die Frage, ob das eine Datenschutzverletzung im Sinne von Art. 33 DSGVO
+ist, zu deinem Datenschutzbeauftragten — sie hängt daran, ob jemand
+tatsächlich fremde Daten abgerufen hat. Änderungen stehen im
+Änderungsprotokoll; das bloße LESEN über diese Schnittstellen wurde nirgends
+mitgeschrieben und lässt sich nachträglich nicht mehr feststellen.
+
+**Was ich dabei gesetzt habe** (sag Bescheid, wenn du etwas anders willst):
+
+1. **Wer wen einlädt:** du jeden; die Geschäftsführung Leitungen und
+   Beschäftigte ihres Unternehmens; die Standortleitung Beschäftigte ihres
+   Standorts. Eine weitere Geschäftsführung lädt nur OKUN ein.
+2. **Die Standortleitung sieht von den Beschäftigten anderer Häuser** nur, wer
+   sie sind und was sie können (für Vertretungen) — nicht Telefon,
+   Geburtsdatum, Stundenkonto, Urlaub.
+3. **Fachkräfte sehen in Listen nur ihre eigenen** Abwesenheiten,
+   Urlaubsanträge, Zeiten, Monatsabschlüsse, Überstunden- und sonstigen Anträge.
+4. **Auswertungen** (Controlling, Fairness, Personalrisiko, Einblicke): die
+   Leitung für ihr Haus, die Geschäftsführung für das Unternehmen.
+5. **An einem Standort ändert die Geschäftsführung** Name, Anschrift und
+   Bereich. Alles andere — auch die Freischaltung der Dienstplanung — setzt
+   OKUN.
+
+**Offen geblieben (§400), weil der Lohn gesperrt ist:** Die Leitung eines
+Hauses liest an zwei Stellen der Lohnverwaltung Angaben aus den anderen Häusern
+ihres Unternehmens (Zeiträume der Kurzarbeit; bei welchen Krankenkassen
+versichert wird). Das hängt an deiner offenen Entscheidung weiter unten: „Darf
+die Standortleitung Löhne sehen?"
+
 ### ✅ Benachrichtigungen einschalten — erledigt am 21.10.
 
 **Weg 1 steht.** Die drei VAPID-Variablen liegen bei Railway, einschließlich

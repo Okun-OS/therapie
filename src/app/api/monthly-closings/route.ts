@@ -10,6 +10,19 @@ export async function GET(req: NextRequest) {
   const locationId = req.nextUrl.searchParams.get('locationId')
   const employeeId = req.nextUrl.searchParams.get('employeeId')
 
+  /*
+   * §399 Eine FACHKRAFT bekommt ihre eigenen — was immer in der Anfrage steht. Mit `locationId` kam für sie die
+   * Liste des ganzen Standorts: die Monatsabschlüsse und Überstundenanträge aller Kolleg:innen, mit Krankentagen
+   * und Begründungen. (Ihr Standort ist „ihr Bereich", und danach allein wurde gefragt.)
+   */
+  if (session.role === 'employee') {
+    if (employeeId && employeeId !== session.employeeId) {
+      return NextResponse.json({ error: 'Kein Zugriff auf Daten anderer Personen' }, { status: 403 })
+    }
+    const closings = session.employeeId ? await getMonthlyClosingsByEmployee(session.employeeId) : []
+    return NextResponse.json({ closings })
+  }
+
   // §109 Vorher konnte jeder Angemeldete die Abschluesse jedes Standorts lesen.
   if (locationId) {
     const erlaubt = await locationFilter(session, locationId)

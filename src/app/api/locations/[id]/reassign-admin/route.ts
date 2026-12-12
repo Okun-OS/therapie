@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { reassignLocationAdmin } from '@/lib/entities'
 import { requireRole } from '@/lib/session'
+import { prisma } from '@/lib/prisma'
+import { assertCustomerAccess } from '@/lib/scope'
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const session = requireRole(req, ['company', 'okun'])
@@ -10,6 +12,22 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const { newAdminEmployeeId } = body
   if (!newAdminEmployeeId?.trim()) {
     return NextResponse.json({ error: 'newAdminEmployeeId ist erforderlich' }, { status: 400 })
+  }
+
+  /*
+   * §399 Der Standort UND die Person müssen zum selben Unternehmen gehören — und, außer für OKUN, zum eigenen.
+   * Hier stand nichts davon: Jede Geschäftsführung konnte an JEDEM Standort jedes Unternehmens die Leitung
+   * austauschen. Die bisherige wurde dabei zur Beschäftigten zurückgestuft, eine beliebige Person zur Leitung.
+   */
+  const [standort, person] = await Promise.all([
+    prisma.location.findUnique({ where: { id: params.id }, select: { customerId: true } }),
+    prisma.employee.findUnique({ where: { id: String(newAdminEmployeeId) }, select: { customerId: true } }),
+  ])
+  if (!standort || (await assertCustomerAccess(session, standort.customerId))) {
+    return NextResponse.json({ error: 'Standort nicht gefunden' }, { status: 404 })
+  }
+  if (!person || !person.customerId || person.customerId !== standort.customerId) {
+    return NextResponse.json({ error: 'Mitarbeiter nicht gefunden' }, { status: 404 })
   }
 
   await reassignLocationAdmin(params.id, newAdminEmployeeId)

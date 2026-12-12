@@ -272,10 +272,23 @@ model ScoreEvent {
   @@unique([type, relatedId])
 }
 
+/// Die VORGABE der Plattform je Stufe — gilt, solange ein Unternehmen nichts Eigenes gesetzt hat
+/// (`KundenLevelBonus`). Bis §399 war das die einzige Tabelle, und jede Geschaeftsfuehrung schrieb hinein:
+/// der Text eines Unternehmens stand dann bei allen.
 model LevelBonusConfig {
   level     WorkforceLevel @id
   bonusText String?
   updatedAt DateTime       @updatedAt
+}
+
+/// §399 Was ein Unternehmen seinen Beschaeftigten zu einer Stufe verspricht — je Unternehmen.
+model KundenLevelBonus {
+  customerId String
+  level      WorkforceLevel
+  bonusText  String?
+  updatedAt  DateTime       @updatedAt
+
+  @@id([customerId, level])
 }
 
 // ─── KI-Onboarding (Modul 02) ────────────────────────────────────────────────

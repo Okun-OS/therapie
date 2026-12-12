@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole, resolveLocationId } from '@/lib/session'
+import { assertEmployeeAccess, standorteDerSitzung } from '@/lib/scope'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,8 +13,22 @@ export async function GET(req: NextRequest) {
   const yearParam = req.nextUrl.searchParams.get('year')
   const monthParam = req.nextUrl.searchParams.get('month')
 
+  /*
+   * §399 Nur, woran die Sitzung darf. Hier stand kein Filter: Ohne `employeeId` kamen die Freigaben ALLER
+   * Unternehmen zurück — Namen, Monate, Ablehnungsgründe —, mit einer die jeder beliebigen Person.
+   */
+  if (employeeId) {
+    const verwehrt = await assertEmployeeAccess(session, employeeId)
+    if (verwehrt) return verwehrt
+  }
+  const standorte = await standorteDerSitzung(session)
+  const eigenes = session.role === 'employee'
+    ? { employeeId: session.employeeId ?? '—' }
+    : standorte === undefined ? {} : { locationId: { in: standorte } }
+
   const approvals = await prisma.timesheetApproval.findMany({
     where: {
+      ...(employeeId ? {} : eigenes),
       ...(employeeId ? { employeeId } : {}),
       ...(yearParam ? { year: parseInt(yearParam) } : {}),
       ...(monthParam ? { month: parseInt(monthParam) } : {}),
@@ -39,6 +54,13 @@ export async function POST(req: NextRequest) {
     status: string
     rejectionReason?: string
     notes?: string
+  }
+
+  // §399 Freigeben kann die Leitung die Zeiten IHRER Leute. Hier stand nur die Rolle.
+  const verwehrt = await assertEmployeeAccess(session, String(employeeId ?? ''))
+  if (verwehrt) return verwehrt
+  if (!Number.isInteger(year) || !Number.isInteger(month) || typeof status !== 'string') {
+    return NextResponse.json({ error: 'Jahr, Monat und Stand sind erforderlich.' }, { status: 400 })
   }
 
   const now = new Date().toISOString()

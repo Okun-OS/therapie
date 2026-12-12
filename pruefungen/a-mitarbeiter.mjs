@@ -149,8 +149,10 @@ check('Kita kann Reha-Dienste nicht abrufen', fremdeDienste.status === 403, `HTT
 const fremdAnlegen = await sende(kita, '/api/employees', 'POST', {
   name: 'Einschleuser', email: testMail('fremd'), position: 'X', weeklyHours: 10, locationId,
 })
-check('Kita kann keinen Mitarbeiter am Reha-Standort anlegen',
-  fremdAnlegen.status === 403, `HTTP ${fremdAnlegen.status}`)
+// §399 Seitdem 404 statt 403: Ein fremder Standort und einer, den es nicht gibt, sehen gleich aus
+// (`assertLocationAccess`) — sonst ließe sich an der Antwort ablesen, welche Kennungen vergeben sind.
+check('Kita kann keinen Mitarbeiter am Reha-Standort anlegen (404 — ein fremder Standort sieht aus wie keiner)',
+  fremdAnlegen.status === 404, `HTTP ${fremdAnlegen.status}`)
 
 // ── G5 Prüfprotokolle ──────────────────────────────────────────────────────
 console.log('\n=== G5 Prüfprotokolle ===')

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole, resolveCustomerId } from '@/lib/session'
 import { prisma } from '@/lib/prisma'
+import { assertEmployeeAccess } from '@/lib/scope'
 
 // PATCH /api/employee-requests/[id]  – admin updates status / priority
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -16,6 +17,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!existing || existing.customerId !== customerId) {
     return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
   }
+
+  // §399 Über einen Antrag entscheidet, wer an die Person darf — nicht jede Leitung des Unternehmens.
+  const verwehrt = await assertEmployeeAccess(session, existing.employeeId)
+  if (verwehrt) return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
 
   const body = await req.json()
   const { status, priority, respondedBy } = body
@@ -54,6 +59,11 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   if (!existing || existing.customerId !== customerId) {
     return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
   }
+
+  // §399 Zurückziehen kann den Antrag, wer ihn gestellt hat — oder wer an die Person darf. Hier genügte dasselbe
+  // Unternehmen: Jede Fachkraft konnte die offenen Anträge aller anderen löschen.
+  const verwehrt = await assertEmployeeAccess(session, existing.employeeId)
+  if (verwehrt) return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
 
   if (existing.status !== 'pending') {
     return NextResponse.json({ error: 'Nur ausstehende Anträge können zurückgezogen werden' }, { status: 422 })

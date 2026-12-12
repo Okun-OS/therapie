@@ -176,11 +176,32 @@ export async function getOrganizationLeaderboard(customerId?: string): Promise<L
   return buildLeaderboard(allEmployees.filter(e => e.active).map(e => e.id), customerId)
 }
 
-export async function getAllLevelBonusConfigs() {
-  return prisma.levelBonusConfig.findMany()
+/**
+ * Was zu den Stufen versprochen ist.
+ *
+ * §399 JE UNTERNEHMEN. Hier gab es eine einzige Liste für alle: Was die Geschäftsführung eines Unternehmens
+ * eintrug, lasen die Beschäftigten aller anderen. Jetzt hat jedes Unternehmen seine eigenen Texte
+ * (`KundenLevelBonus`); wo es keinen gesetzt hat, gilt die Vorgabe der Plattform (`LevelBonusConfig`).
+ * Ohne `customerId` (der Betreiber): nur die Vorgaben.
+ */
+export async function getAllLevelBonusConfigs(customerId?: string) {
+  const vorgaben = await prisma.levelBonusConfig.findMany()
+  if (!customerId) return vorgaben
+  const eigene = await prisma.kundenLevelBonus.findMany({ where: { customerId } })
+  const jeStufe = new Map(vorgaben.map(v => [v.level, { level: v.level, bonusText: v.bonusText, updatedAt: v.updatedAt }]))
+  for (const e of eigene) jeStufe.set(e.level, { level: e.level, bonusText: e.bonusText, updatedAt: e.updatedAt })
+  return Array.from(jeStufe.values())
 }
 
-export async function setLevelBonusText(level: WorkforceLevel, bonusText: string) {
+/** Mit `customerId`: der Text dieses Unternehmens. Ohne: die Vorgabe der Plattform — das darf nur der Betreiber. */
+export async function setLevelBonusText(level: WorkforceLevel, bonusText: string, customerId?: string) {
+  if (customerId) {
+    return prisma.kundenLevelBonus.upsert({
+      where: { customerId_level: { customerId, level } },
+      update: { bonusText },
+      create: { customerId, level, bonusText },
+    })
+  }
   return prisma.levelBonusConfig.upsert({
     where: { level },
     update: { bonusText },

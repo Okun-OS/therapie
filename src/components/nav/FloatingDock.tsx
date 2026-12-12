@@ -320,14 +320,27 @@ export function FloatingDock() {
     localStorage.setItem('okun_dock_hidden', dockHidden ? '1' : '0')
   }, [dockHidden])
 
-  // Auto-show when cursor near bottom edge
+  /*
+   * Die Leiste kommt von selbst, wenn die MAUS an den unteren Rand fährt.
+   *
+   * §399 Nur eine Maus — kein Finger. Hier stand `mousemove`, und darüber (§278) der Satz, das gebe es auf einem
+   * Telefon nicht. Es gibt es: Nach jedem Tipp schickt der Browser der Reihe nach `mousemove`, `mousedown`,
+   * `mouseup` und `click` hinterher. Wer am Telefon den eingeklappten Griff antippte, löste also ZWEIERLEI aus —
+   * erst blendete diese Hilfe die Leiste ein (der Griff liegt in ihrem Streifen), dann klappte der Klick sie
+   * wieder zu. Zu sehen war: nichts. Die Leiste ließ sich am Telefon einklappen und nicht mehr zurückholen
+   * (auf einem iPhone mit Balken unten nur, wer den unteren Rand des Griffs traf; auf Android immer).
+   *
+   * Gefunden hat es `leiste-mit-dem-finger.mjs` — die Prüfung lief seit Wochen nicht mit (§399).
+   * `pointermove` sagt, WAS sich bewegt hat; ein Tipp kommt dort als „touch" an und zählt nicht.
+   */
   useEffect(() => {
     if (!dockHidden) return
-    const handler = (e: MouseEvent) => {
+    const handler = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
       if (e.clientY > window.innerHeight - 40) setDockHidden(false)
     }
-    document.addEventListener('mousemove', handler)
-    return () => document.removeEventListener('mousemove', handler)
+    document.addEventListener('pointermove', handler)
+    return () => document.removeEventListener('pointermove', handler)
   }, [dockHidden])
 
   // Auto-minimize when a fullscreen modal opens, restore when it closes

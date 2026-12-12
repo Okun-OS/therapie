@@ -5,15 +5,39 @@ import { prisma } from '@/lib/prisma'
 import { logAudit } from '@/lib/audit'
 import { restlosEntfernen } from '@/lib/dsgvo-loeschung'
 import { pruefeTagesmuster, musterText } from '@/lib/tagesmuster'
-import { assertEmployeeAccess } from '@/lib/scope'
+import { assertEmployeeAccess, assertLocationAccess } from '@/lib/scope'
 import { zugangNeuEinladen, ZugangKonflikt } from '@/lib/invitations'
 import { getAppOrigin } from '@/lib/app-url'
 
 export const dynamic = 'force-dynamic'
 
+/*
+ * §399 WAS EINE LEITUNG ODER GESCHÄFTSFÜHRUNG AN EINER PERSON ÄNDERN DARF.
+ *
+ * Hier ging der ganze Rumpf der Anfrage an die Datenbank (`{ ...body }`): Wer eine Person ändern durfte, konnte
+ * ihr auch ein anderes UNTERNEHMEN geben (`customerId`), eine andere Rolle oder die Sperre ihrer Daten aufheben.
+ * Jetzt gilt eine Liste. Was nicht darauf steht, wird nicht gespeichert; Unternehmen und Rolle werden abgewiesen,
+ * damit niemand glaubt, es hätte geklappt.
+ */
+const AENDERBAR = new Set([
+  'name', 'email', 'phone', 'birthDate', 'roleType', 'position', 'employmentType', 'weeklyHours', 'workDaysPerWeek',
+  'workDays', 'dailyTargetHours', 'fixedOffDays', 'gruppe', 'bereich', 'multiGroupCapable', 'fixedLocations',
+  'qualifications', 'allowedTasks', 'vacationDaysTotal', 'vacationDaysUsed', 'hoursBalance', 'locationId',
+  'avatarUrl', 'active', 'hasChildren', 'preferences',
+])
+const NUR_OKUN = ['customerId', 'role', 'datenGesperrtAm', 'datenGesperrtGrund']
+
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const session = requireRole(req)
   if (session instanceof NextResponse) return session
+
+  /*
+   * §399 Nur, wer an die Person darf: sie selbst, ihre Leitung, die Geschäftsführung ihres Unternehmens. Hier
+   * stand nichts — jede:r Angemeldete bekam zu jeder Kennung Name, Adresse der Post, Telefon, Geburtsdatum,
+   * Stundenkonto und Urlaubsstand, auch von Beschäftigten fremder Unternehmen.
+   */
+  const verwehrt = await assertEmployeeAccess(session, params.id)
+  if (verwehrt) return verwehrt
 
   const employee = await getEmployeeById(params.id)
   if (!employee) return NextResponse.json({ error: 'Mitarbeiter nicht gefunden' }, { status: 404 })
@@ -25,14 +49,37 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (session instanceof NextResponse) return session
 
   // Ownership-Check: Nicht-OKUN-Rollen dürfen nur eigene Mitarbeiter bearbeiten
+  const roh = await req.json().catch(() => null)
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
+    return NextResponse.json({ error: 'Es fehlt, was geändert werden soll.' }, { status: 400 })
+  }
+  let body: Record<string, any> = roh
+
   if (session.role !== 'okun') {
     const customerId = await resolveCustomerId(session)
     const existing = await getEmployeeById(params.id)
     if (!existing) return NextResponse.json({ error: 'Mitarbeiter nicht gefunden' }, { status: 404 })
     if (existing.customerId !== customerId) return NextResponse.json({ error: 'Kein Zugriff' }, { status: 403 })
+    /*
+     * §399 Die Standortleitung ändert Beschäftigte IHRES Standorts. Hier genügte dasselbe Unternehmen: Die Leitung
+     * eines Hauses konnte die Akten im Nachbarhaus ändern. (Die Geschäftsführung darf an alle ihres Unternehmens —
+     * auch an Personen ohne Standort, die sie hier gerade einem zuordnet.)
+     */
+    if (session.role === 'admin') {
+      const verwehrt = await assertEmployeeAccess(session, params.id)
+      if (verwehrt) return verwehrt
+    }
+    const verboten = NUR_OKUN.filter(f => f in roh)
+    if (verboten.length > 0 || (session.role === 'admin' && 'locationId' in roh && roh.locationId !== existing.locationId)) {
+      return NextResponse.json({ error: 'Unternehmen, Rolle und Standort einer Person lassen sich hier nicht ändern.', code: 'FELD_NICHT_ERLAUBT' }, { status: 403 })
+    }
+    // Der neue Standort muss einer des eigenen Unternehmens sein.
+    if (typeof roh.locationId === 'string' && roh.locationId !== existing.locationId) {
+      const fremd = await assertLocationAccess(session, roh.locationId)
+      if (fremd) return fremd
+    }
+    body = Object.fromEntries(Object.entries(roh).filter(([feld]) => AENDERBAR.has(feld)))
   }
-
-  const body = await req.json()
 
   /*
    * §181 Stunden und Tagesmuster dürfen nicht auseinanderlaufen.

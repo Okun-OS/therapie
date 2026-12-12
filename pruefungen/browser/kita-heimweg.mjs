@@ -351,7 +351,27 @@ const dialogLage = seite => seite.locator('[role="dialog"]').first().evaluate(el
   }
 }).catch(() => ({ imFenster: false, breiter: 99, raus: 99, deckend: false }))
 const lageGut = l => l.imFenster && l.breiter <= 0 && l.raus === 0 && l.deckend
+/*
+ * §399 Erst die Meldungen schließen, dann die Akte.
+ *
+ * Seit §399 liegen die Meldungen ÜBER den Masken — vorher lagen sie darunter und waren nicht zu lesen. Stehen
+ * zwei untereinander (hier: „Heimweg gespeichert" und gleich darauf die zu den Stammdaten), deckt die zweite das
+ * Kreuz der Akte zu. `force: true` klickt auf die STELLE, gleich was dort liegt: Der Klick traf die Meldung, die
+ * Akte blieb offen, und die beiden Zeilen danach lasen den alten Stand — rot in der Kette zu §399, ohne dass am
+ * Heimweg etwas war. Wer davorsitzt, schließt erst die Meldung; so macht es die Prüfung jetzt auch.
+ *
+ * Dass eine Meldung das Kreuz einer Maske überhaupt zudecken kann, ist ein Fund am Programm, kein Fehler dieser
+ * Prüfung — er steht in STAND.md (§403).
+ */
+const meldungenZu = async seite => {
+  for (let i = 0; i < 8; i++) {
+    const kreuz = seite.locator('[data-meldung] button[aria-label="Meldung schließen"]').first()
+    if (await kreuz.count() === 0) break
+    await kreuz.click({ timeout: 3000 }).catch(() => {})
+  }
+}
 const akteZu = async seite => {
+  await meldungenZu(seite)
   await seite.locator('[role="dialog"] button').first().click({ force: true }).catch(() => {})
   await seite.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 10000 }).catch(() => {})
 }
@@ -384,6 +404,7 @@ const blattAuf = async (seite, kindId) => {
   await seite.waitForTimeout(400)
 }
 const blattZu = async seite => {
+  await meldungenZu(seite)
   await seite.locator('[role="dialog"] button').first().click({ force: true }).catch(() => {})
   await seite.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 10000 }).catch(() => {})
 }

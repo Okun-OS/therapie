@@ -76,3 +76,124 @@ export async function assertEmployeeAccess(
   }
   return null
 }
+
+/**
+ * §399 Darf diese Sitzung an diesen STANDORT?
+ *
+ * WARUM ES DAS GIBT
+ * `allowedLocationScope` und `locationFilter` grenzen LISTEN ein. Für die
+ * Schnittstellen, die EINEN Standort beim Namen nennen — in der Adresse, in
+ * der Frage oder im Rumpf —, gab es nichts Gemeinsames, und ein gutes Dutzend
+ * älterer prüfte deshalb nur die Rolle: Die Geschäftsführung eines
+ * Unternehmens konnte den Standort eines ANDEREN umbenennen, dessen Leitung
+ * austauschen, Notizen zu seinem Plan lesen und löschen. Gefunden hat es die
+ * Durchsicht nach der Kita-Edition; seitdem klopft
+ * `pruefungen/a7-mandantentrennung.mjs` jede Schnittstelle mit fremden
+ * Kennungen ab.
+ *
+ * Ein fremder Standort und einer, den es nicht gibt, sehen gleich aus (404):
+ * Sonst ließe sich an der Antwort ablesen, welche Kennungen vergeben sind.
+ */
+export async function assertLocationAccess(
+  session: SessionPayload,
+  locationId: string | null | undefined,
+): Promise<NextResponse | null> {
+  const scope = await allowedLocationScope(session)
+  if (scope.kind === 'all') return null
+  if (!locationId || !scope.ids.includes(locationId)) {
+    return NextResponse.json({ error: 'Standort nicht gefunden' }, { status: 404 })
+  }
+  return null
+}
+
+/**
+ * §399 Gehört dieses UNTERNEHMEN zur Sitzung? Der Betreiber darf an jedes;
+ * alle anderen nur an ihr eigenes. Fremd und unbekannt sehen gleich aus (404).
+ */
+export async function assertCustomerAccess(
+  session: SessionPayload,
+  customerId: string | null | undefined,
+): Promise<NextResponse | null> {
+  if (session.role === 'okun') return null
+  const eigenes = await resolveCustomerId(session)
+  if (!customerId || !eigenes || eigenes !== customerId) {
+    return NextResponse.json({ error: 'Nicht gefunden' }, { status: 404 })
+  }
+  return null
+}
+
+/**
+ * §399 Die Standorte, auf die eine LISTE für diese Sitzung eingegrenzt wird —
+ * als Bedingung für Prisma. `undefined` heißt: keine Eingrenzung (nur der
+ * Betreiber).
+ */
+export async function standorteDerSitzung(session: SessionPayload): Promise<string[] | undefined> {
+  const scope = await allowedLocationScope(session)
+  return scope.kind === 'all' ? undefined : scope.ids
+}
+
+/**
+ * §399 Darf diese Sitzung an diese EINLADUNG (erneut senden, zurückziehen)?
+ *
+ * Der Betreiber an jede. Die Geschäftsführung an die ihres Unternehmens. Die
+ * Standortleitung an die für Beschäftigte ihres Standorts — NICHT an eine
+ * ohne Standort: Das sind die Einladungen der Geschäftsführung, und wer eine
+ * solche erneut verschickt oder ihren Link liest, könnte sie selbst annehmen.
+ * Fremd und unbekannt sehen gleich aus.
+ */
+export async function assertInvitationAccess(
+  session: SessionPayload,
+  invitationId: string,
+): Promise<NextResponse | null> {
+  if (session.role === 'okun') return null
+  const nichtDa = NextResponse.json({ error: 'Einladung nicht gefunden' }, { status: 404 })
+  const einladung = await prisma.invitationToken.findUnique({
+    where: { id: invitationId }, select: { customerId: true, locationId: true, role: true },
+  })
+  const eigenes = await resolveCustomerId(session)
+  if (!einladung || !eigenes || einladung.customerId !== eigenes) return nichtDa
+  if (session.role === 'company') return einladung.role === 'okun' ? nichtDa : null
+  const scope = await allowedLocationScope(session)
+  if (scope.kind === 'all') return null
+  if (einladung.role !== 'employee' || !einladung.locationId || !scope.ids.includes(einladung.locationId)) return nichtDa
+  return null
+}
+
+/**
+ * §399 Für die AUSWERTUNGEN (Controlling, Fairness, Personalrisiko, Einblicke):
+ * Für welchen Standort darf diese Sitzung fragen?
+ *
+ * Sie nahmen alle `locationId` und `scope=organization` aus der Anfrage und
+ * gaben beides ungeprüft weiter. Über Unternehmen hinweg hielt die Abfrage
+ * dahinter dicht (sie filtert nach dem Unternehmen) — INNERHALB eines
+ * Unternehmens nicht: Die Leitung eines Hauses bekam mit der Kennung des
+ * Nachbarhauses dessen Krankentage je Person, Belastungswerte und
+ * Fluktuationsrisiken, und mit `scope=organization` die des ganzen
+ * Unternehmens.
+ *
+ *   Geschäftsführung   das ganze Unternehmen, oder einer SEINER Standorte.
+ *   Standortleitung    ihr Standort — nichts anderes, auch nicht „alles".
+ *
+ * Gibt `{ locationId }` zurück (`undefined` = das ganze Unternehmen) oder die
+ * Antwort, mit der abzuweisen ist.
+ */
+export async function auswertungsStandort(
+  session: SessionPayload,
+  frage: { scope?: string | null; locationId?: string | null },
+): Promise<{ locationId: string | undefined } | NextResponse> {
+  const scope = await allowedLocationScope(session)
+  const ganz = frage.scope === 'organization'
+  if (scope.kind === 'all') return { locationId: ganz ? undefined : frage.locationId ?? undefined }
+  if (session.role === 'company') {
+    if (ganz || !frage.locationId) return { locationId: undefined }
+    const verwehrt = await assertLocationAccess(session, frage.locationId)
+    return verwehrt ?? { locationId: frage.locationId }
+  }
+  // Die Standortleitung: ihr eigener — was immer in der Anfrage steht.
+  const eigener = scope.ids[0]
+  if (!eigener) return NextResponse.json({ error: 'Kein Standort zugeordnet' }, { status: 403 })
+  if (ganz || (frage.locationId && !scope.ids.includes(frage.locationId))) {
+    return NextResponse.json({ error: 'Diese Auswertung gibt es für Ihren eigenen Standort.' }, { status: 403 })
+  }
+  return { locationId: frage.locationId ?? eigener }
+}

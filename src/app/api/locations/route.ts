@@ -35,6 +35,11 @@ export async function POST(req: NextRequest) {
   // Support both old flat address and new structured fields
   const address = (street && houseNumber) ? `${street} ${houseNumber}` : (body.address?.trim() || street || '')
 
+  // §399 Texte, oder nichts — eine Zahl oder Liste an dieser Stelle stürzte den Aufruf um (500).
+  const text = (w: unknown) => w === undefined || w === null || typeof w === 'string'
+  if (![name, city, state, zip, street, houseNumber, country, bundesland, body.address].every(text)) {
+    return NextResponse.json({ error: 'Die Angaben haben nicht die erwartete Form.' }, { status: 400 })
+  }
   if (!name?.trim() || !city?.trim()) {
     return NextResponse.json({ error: 'name und city sind erforderlich' }, { status: 400 })
   }

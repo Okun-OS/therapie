@@ -163,12 +163,25 @@
 
 /* ── Page transitions ─────────────────────────────────────────── */
 
+/*
+ * §345 Die Einblendung lässt NICHTS zurück.
+ *
+ * Hier stand `to { … transform: translateY(0) }` mit `forwards`: Der Inhalt der Seite behielt nach der Einblendung
+ * ein `transform` — eines, das nichts verschiebt, aber eines. Und ein `transform` macht ein Element zum
+ * Bezugsrahmen für alles, was darin `position: fixed` ist: Ein Dialog mit `fixed inset-0` spannte sich über die
+ * ganze SEITE statt über das Fenster. Auf einer kurzen Seite merkte man nichts; auf einer langen ging er in der
+ * Mitte der Seite auf — nach dem Klick stand die abgedunkelte Seite da und sonst nichts —, und die Leisten oben
+ * und unten lagen über ihm.
+ *
+ * Jetzt endet sie ohne `transform` und ohne `forwards`: Danach gilt, was am Element steht. Wer hier wieder ein
+ * `transform` stehen lässt, bekommt es von `alle-seiten-ohne-fehler.mjs` gesagt — auf jeder Seite, in jeder Rolle.
+ */
 @keyframes page-in {
   from { opacity: 0; transform: translateY(7px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: none; }
 }
 
-.page-in { animation: page-in 0.22s ease-out forwards; }
+.page-in { animation: page-in 0.22s ease-out; }
 
 /* ── CommandRail label crossfade ──────────────────────────────── */
 

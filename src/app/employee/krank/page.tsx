@@ -224,7 +224,13 @@ export default function Krankmelden() {
             + 'die App verbindlich Bescheid.',
       })
     } finally { setSendet(false) }
-  }, [user, locationId, von, bis, tage, notiz, meineLaden])
+    /*
+     * `abTag` gehört dazu. Es fehlte hier (die einzige Warnung des Lint-Laufs, monatelang): Kam die betriebliche
+     * Regel erst an, nachdem dieser Handgriff gebaut war, und änderte danach niemand mehr ein Feld, rechnete er
+     * mit der gesetzlichen 4 weiter — ohne Netz also „brauchst du nicht" für einen Betrieb, der die Bescheinigung
+     * ab dem ersten Tag verlangt. Dieselbe gefährliche Richtung wie in §242, nur seltener.
+     */
+  }, [user, locationId, von, bis, tage, notiz, meineLaden, abTag])
 
   /**
    * §139 In der App die richtige Kamera, im Browser das Dateifeld.

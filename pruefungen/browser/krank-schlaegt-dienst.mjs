@@ -38,10 +38,32 @@ const prisma = new PrismaClient()
 const { check, bilanz } = pruefer()
 
 const EMAIL = 'marin.berg@kita-regenbogen.de'
-const MIT_DIENST = ['2026-11-11', '2026-11-12', '2026-11-13']
-const OHNE_DIENST = ['2026-11-14', '2026-11-15']
-const VON = MIT_DIENST[0]
+
+/*
+ * §399 DIE LAUFENDE WOCHE, nicht eine feste.
+ *
+ * Hier standen fünf Tage im November 2026 (11. bis 15.). Solange diese Woche lief, war die Prüfung grün; danach
+ * verlangte sie von der Startseite den Satz „Krankgemeldet" für eine Krankmeldung, die längst vorbei war — und
+ * wurde rot, ohne dass am Programm etwas fehlte. Gemerkt hat es niemand: Sie lief nicht mehr mit.
+ *
+ * Jetzt: Mittwoch bis Freitag der laufenden Woche mit Dienst, Samstag und Sonntag ohne; krankgemeldet ist die
+ * ganze Woche ab Montag — damit HEUTE immer darin liegt, an welchem Wochentag die Prüfung auch läuft.
+ */
+const heuteBerlin = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date())
+const plus = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10)
+const MONTAG = plus(heuteBerlin, -((new Date(`${heuteBerlin}T00:00:00Z`).getUTCDay() + 6) % 7))
+const MIT_DIENST = [plus(MONTAG, 2), plus(MONTAG, 3), plus(MONTAG, 4)]
+const OHNE_DIENST = [plus(MONTAG, 5), plus(MONTAG, 6)]
+const VON = MONTAG
 const BIS = OHNE_DIENST[OHNE_DIENST.length - 1]
+/** Der Tag im Monat, wie die Seite ihn schreibt — ohne führende Null. */
+const tagImMonat = iso => Number(iso.slice(8, 10))
+const kurz = iso => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`
+/** Die Überschrift der Woche, wie die Seite sie schreibt: „07.12. – 13.12." */
+const WOCHE = `${kurz(MONTAG)} – ${kurz(BIS)}`
+const TAGE_MIT = [['Mi', tagImMonat(MIT_DIENST[0])], ['Do', tagImMonat(MIT_DIENST[1])], ['Fr', tagImMonat(MIT_DIENST[2])]]
+const TAGE_OHNE = [['Sa', tagImMonat(OHNE_DIENST[0])], ['So', tagImMonat(OHNE_DIENST[1])]]
+const MI = TAGE_MIT[0][1]
 
 /* ──────────────────────────────────────────────────────────────────────
  * Den Ausgangszustand stellt diese Prüfung selbst her — und räumt ihn weg.
@@ -64,13 +86,23 @@ if (!dienst) {
   process.exit(1)
 }
 
+/*
+ * §399 Was an diesen fünf Tagen schon im Plan stand, kommt am Ende ZURÜCK. Mit festen Tagen im November stand dort
+ * nichts; in der laufenden Woche kann etwas stehen, und eine Prüfung räumt nur weg, was sie selbst hingestellt hat.
+ */
+let vorhandene = null
 async function aufraeumen() {
+  const tage = [...MIT_DIENST, ...OHNE_DIENST]
+  if (vorhandene === null) vorhandene = await prisma.scheduleEntry.findMany({ where: { employeeId: mit.id, date: { in: tage } } })
   await prisma.scheduleEntry.deleteMany({
-    where: { employeeId: mit.id, date: { in: [...MIT_DIENST, ...OHNE_DIENST] } },
+    where: { employeeId: mit.id, date: { in: tage } },
   })
   await prisma.absence.deleteMany({
     where: { employeeId: mit.id, startDate: VON, endDate: BIS },
   })
+}
+async function zuruecklegen() {
+  if (vorhandene?.length) await prisma.scheduleEntry.createMany({ data: vorhandene, skipDuplicates: true })
 }
 
 async function dienstePflanzen() {
@@ -118,7 +150,7 @@ await seite.fill('input[type="password"]', 'Test1234!')
 await seite.click('button[type="submit"]', { force: true })
 await seite.waitForTimeout(4500)
 
-/** Die Woche 09.–15.11. aufschlagen und ihren Text zurückgeben. */
+/** Die laufende Woche aufschlagen und ihren Text zurückgeben. */
 async function wocheLesen() {
   await seite.goto(`${BASIS}/employee/schedule`, { waitUntil: 'domcontentloaded' })
   await seite.waitForFunction(
@@ -127,7 +159,7 @@ async function wocheLesen() {
   await seite.waitForTimeout(1800)
   for (let i = 0; i < 8; i++) {
     const t = await seite.innerText('body')
-    if (/09\.11\. – 15\.11\./.test(t)) return t
+    if (t.includes(WOCHE)) return t
     await seite.locator('svg.lucide-chevron-left').first().click({ force: true })
     await seite.waitForTimeout(1200)
   }
@@ -147,10 +179,10 @@ function zeile(text, kuerzel, tag) {
 try {
   /* ── Erst OHNE Krankmeldung: Stehen die Dienste überhaupt da? ───────── */
   const ohne = await wocheLesen()
-  check('Die Woche ist aufgeschlagen', /09\.11\. – 15\.11\./.test(ohne),
+  check(`Die Woche ist aufgeschlagen (${WOCHE})`, ohne.includes(WOCHE),
     ohne.match(/\d\d\.\d\d\. – \d\d\.\d\d\./)?.[0] ?? 'nicht gefunden')
 
-  const mittwochOhne = zeile(ohne, 'Mi', 11)
+  const mittwochOhne = zeile(ohne, 'Mi', MI)
   check('Ohne Krankmeldung steht am Mittwoch der Dienst',
     mittwochOhne.includes(dienst.name), mittwochOhne || 'leer')
   check('Und das Wort „krank" kommt in der Woche nicht vor',
@@ -164,7 +196,7 @@ try {
    * DER GEMELDETE FALL: die drei Tage MIT Dienst. Vorher stand hier der
    * Dienst, als fände er statt.
    */
-  for (const [kuerzel, tag] of [['Mi', 11], ['Do', 12], ['Fr', 13]]) {
+  for (const [kuerzel, tag] of TAGE_MIT) {
     const z = zeile(mitKrank, kuerzel, tag)
     check(`${kuerzel} ${tag}. (mit Dienst): Krankgemeldet steht da`,
       z.includes('Krankgemeldet'), z || 'leer')
@@ -173,7 +205,7 @@ try {
   }
 
   /* Die Tage OHNE Dienst — dort stimmte es schon vorher, und es muss bleiben. */
-  for (const [kuerzel, tag] of [['Sa', 14], ['So', 15]]) {
+  for (const [kuerzel, tag] of TAGE_OHNE) {
     const z = zeile(mitKrank, kuerzel, tag)
     check(`${kuerzel} ${tag}. (ohne Dienst): Krankgemeldet steht weiterhin da`,
       z.includes('Krankgemeldet'), z || 'leer')
@@ -186,7 +218,7 @@ try {
    * Zahl, an der der Lohn hängt (§227, Lohnausfallprinzip).
    */
   check('An einem Tag mit Dienst stehen die gutgeschriebenen Stunden dabei',
-    /Std\. gutgeschrieben/.test(zeile(mitKrank, 'Mi', 11)), zeile(mitKrank, 'Mi', 11))
+    /Std\. gutgeschrieben/.test(zeile(mitKrank, 'Mi', MI)), zeile(mitKrank, 'Mi', MI))
 
   /* ── Die Startseite ─────────────────────────────────────────────────── */
   await seite.goto(`${BASIS}/employee`, { waitUntil: 'domcontentloaded' })
@@ -226,12 +258,13 @@ try {
     where: { employeeId: mit.id, startDate: VON, endDate: BIS },
   })
   const danach = await wocheLesen()
-  const mittwochDanach = zeile(danach, 'Mi', 11)
+  const mittwochDanach = zeile(danach, 'Mi', MI)
   check('Ohne Krankmeldung steht am Mittwoch wieder der Dienst',
     mittwochDanach.includes(dienst.name) && !mittwochDanach.includes('Krankgemeldet'),
     mittwochDanach || 'leer')
 } finally {
   await aufraeumen()
+  await zuruecklegen()
   await browser.close()
   await prisma.$disconnect()
 }

@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { getControllingSnapshot } from '@/lib/controlling-service'
 import { requireRole, resolveCustomerId } from '@/lib/session'
+import { auswertungsStandort } from '@/lib/scope'
 
 const client = new Anthropic()
 
@@ -42,7 +43,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Frage fehlt' }, { status: 400 })
   }
 
-  const effectiveLocationId = scope === 'organization' ? undefined : locationId
+  // §399 Für welchen Standort gefragt werden darf, entscheidet die Sitzung — nicht die Anfrage.
+  const bereich = await auswertungsStandort(session, { scope, locationId })
+  if (bereich instanceof NextResponse) return bereich
+  const effectiveLocationId = bereich.locationId
   const snapshot = await getControllingSnapshot(effectiveLocationId, await resolveCustomerId(session))
 
   const userPrompt = `## Live-Daten der Personalsituation (JSON)

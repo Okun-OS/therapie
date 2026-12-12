@@ -48,7 +48,19 @@ const FELDER = {
 async function standortErlaubt(
   session: { role: string }, locationId: string | null,
 ): Promise<NextResponse | null> {
-  if (session.role === 'company' || session.role === 'okun') return null
+  if (session.role === 'okun') return null
+  if (session.role === 'company') {
+    /*
+     * §399 Auch für die Geschäftsführung: nur ein Standort des EIGENEN Unternehmens. Hier ging für sie jede
+     * Kennung durch — eine Anzeige ließ sich an den Standort eines fremden Unternehmens hängen und übernahm
+     * dessen Ort und Postleitzahl.
+     */
+    if (!locationId) return null
+    const scope = await allowedLocationScope(session as never)
+    return scope.kind === 'all' || scope.ids.includes(locationId)
+      ? null
+      : NextResponse.json({ error: 'Kein Zugriff auf diesen Standort' }, { status: 403 })
+  }
   if (!locationId) {
     return NextResponse.json(
       {

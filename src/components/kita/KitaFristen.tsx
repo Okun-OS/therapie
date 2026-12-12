@@ -336,7 +336,8 @@ function Protokolleinsicht() {
             {zeilen.map((z, i) => (
               <div key={i} className="px-3 py-2 text-xs flex flex-wrap gap-x-3 gap-y-0.5">
                 <span className="tabular-nums text-gray-500 w-32">
-                  {new Date(z.am).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}
+                  {/* §386 In der Zeit von Berlin — ein Protokoll, das je nach Rechner einen anderen Tag nennt, ist keines. */}
+                  {new Date(z.am).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Berlin' })}
                 </span>
                 <span className="font-semibold text-navy">{z.wer}</span>
                 <span className={z.art === 'notausgang' ? 'text-amber-800 font-semibold' : 'text-gray-600'}>

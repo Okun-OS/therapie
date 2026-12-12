@@ -25,6 +25,8 @@
 // Rauschmelder und würde nach dem dritten Fehlalarm nicht mehr gelesen.
 
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 
 const BASIS = process.env.PRUEF_BASIS ?? 'http://localhost:3000'
 let ok = 0, fail = 0
@@ -40,6 +42,11 @@ const HARMLOS = [
   /bei Fehlern/i, /Fehler gefunden/i, /keine Fehler/i, /Fehlermeldung/i,
   // Die Wörter kommen in Feldbeschreibungen vor.
   /fehlende Angaben/i, /fehlt noch/i, /fehlen noch/i,
+  // §399 Die Datenschutzerklärung SPRICHT über fehlgeschlagene Anmeldungen (ihre Herkunft wird gezählt, um das
+  // Durchprobieren von Passwörtern zu bremsen) — das ist ein Satz über das Programm, keine Panne der Seite.
+  // Rot in der Kette zu §399: Die Seiten ohne Anmeldung kamen dort in die Liste, und ich hatte den Durchgang
+  // danach nicht noch einmal allein laufen lassen.
+  /Bei fehlgeschlagenen Anmeldungen/i,
 ]
 
 const VERDÄCHTIG = [
@@ -65,7 +72,22 @@ const ROLLEN = [
       '/admin/nachrichten', '/admin/nachweise', '/admin/reports',
       '/admin/auswertungen', '/admin/workforce-score', '/admin/recruiting',
       '/admin/assistant', '/admin/settings', '/admin/surcharges', '/admin/payroll',
+      // §399 Dazugekommen, seit diese Liste geschrieben wurde — und bis dahin von niemandem geöffnet:
+      '/admin/settings/planning-policy', '/admin/model', '/admin/onboarding', '/account', '/account/security', '/funde',
     ],
+  },
+  {
+    // §399 Die Kita-Edition hat eigene Seiten; der Betrieb oben hat sie nicht freigeschaltet.
+    name: 'Kita-Leitung', email: 'leitung@kita-regenbogen.de',
+    seiten: ['/admin', '/admin/kita', '/admin/schedule', '/admin/employees'],
+  },
+  {
+    name: 'Kita-Träger', email: 'gf@kita-regenbogen.de',
+    seiten: ['/company', '/company/kita'],
+  },
+  {
+    name: 'Kita-Fachkraft', email: 'marin.berg@kita-regenbogen.de',
+    seiten: ['/employee', '/employee/gruppe'],
   },
   {
     name: 'Unternehmen', email: 'gf@rheinblick-reha.de',
@@ -91,12 +113,69 @@ const ROLLEN = [
     name: 'OKUN', email: 'okun@okun.de',
     seiten: [
       '/okun', '/okun/customers', '/okun/dienstplanung', '/okun/invitations',
-      '/okun/support', '/okun/test-accounts', '/okun/bugs',
+      '/okun/support', '/okun/test-accounts', '/okun/bugs', '/okun/speicher',
     ],
+  },
+  {
+    // §399 Ohne Anmeldung: die Seiten, die jeder sieht.
+    name: 'ohne Anmeldung', email: null,
+    seiten: ['/', '/funktionen', '/kontakt', '/impressum', '/datenschutz', '/app', '/login', '/forgot-password', '/geraet'],
   },
 ]
 
+/*
+ * §399 DIE LISTE DARF NICHT WIEDER VERALTEN.
+ *
+ * Sie wurde im Oktober geschrieben. Bis zum Dezember kamen vierzehn Seiten dazu (die Kita-Edition, „Mein Konto",
+ * die Fundliste, der Speicher …), und keine davon stand hier — die Prüfung war grün und sah sie nicht. Jetzt
+ * sieht sie im Quelltext nach: Jede Seite mit fester Adresse steht entweder oben in einer Liste oder hier, mit
+ * dem Grund, warum sie nicht geöffnet wird.
+ */
+const NICHT_GEOEFFNET = {
+  '/admin/logout': 'meldet ab',
+  '/admin/setup': 'der Einrichtungsweg eines neuen Standorts — leitet weiter, sobald er eingerichtet ist',
+  '/eltern': 'der Elternbereich braucht ein Elternkonto: kita-eltern.mjs',
+  '/eltern/abstimmungen': 'ebenso: kita-abstimmungen.mjs',
+  '/eltern/konto': 'ebenso: kita-eltern.mjs',
+  '/eltern/termine': 'ebenso: kita-termine.mjs',
+  '/offline': 'die Seite für „kein Netz": offline-seite.mjs',
+  '/setup': 'die Ersteinrichtung einer leeren Installation',
+  '/start': 'leitet nach der Rolle weiter',
+  '/print/schedule': 'ein Druckblatt, braucht Angaben in der Adresse',
+  '/print/time-document': 'ebenso',
+}
+function festeSeiten(ordner, rel = '') {
+  const seiten = []
+  for (const e of readdirSync(ordner, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (e.name === 'api' || e.name.startsWith('[') || e.name.startsWith('_')) continue
+      // Eine Klammer-Gruppe gehört nicht zur Adresse.
+      seiten.push(...festeSeiten(join(ordner, e.name), /^\(.*\)$/.test(e.name) ? rel : `${rel}/${e.name}`))
+    } else if (e.name === 'page.tsx') seiten.push(rel || '/')
+  }
+  return seiten
+}
+
 const browser = await chromium.launch({ args: ['--no-sandbox'] })
+
+/*
+ * §399 Die Seiten der Kita-Edition zeigen nur etwas, wenn die Edition eingeschaltet ist — sonst steht dort ein
+ * ruhiger Satz („nicht freigeschaltet"), und die Prüfung wäre grün, ohne die Seiten gesehen zu haben. Die
+ * Kita-Prüfungen schalten sie am Ende aus; hier wird sie für die Dauer des Rundgangs eingeschaltet und danach
+ * wieder so gestellt, wie sie war.
+ */
+const KITA_KUNDE = 'demo-kunde-kita2'
+async function kitaEdition(aktiv) {
+  const r = await fetch(`${BASIS}/api/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'okun@okun.de', password: 'Test1234!' }),
+  })
+  const cookie = r.headers.getSetCookie().map(c => c.split(';')[0]).join('; ')
+  const antwort = await fetch(`${BASIS}/api/okun/kita-edition`, {
+    method: 'PATCH', headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ customerId: KITA_KUNDE, aktiv }),
+  })
+  return antwort.status
+}
+let kitaAn = null
 
 /** Den auffälligen Text einer Seite finden — ohne die harmlosen Treffer. */
 function auffaellig(text) {
@@ -114,6 +193,10 @@ const befunde = []
 
 for (const rolle of ROLLEN) {
   console.log(`\n=== §234 ${rolle.name} ===`)
+  if (rolle.name.startsWith('Kita') && kitaAn === null) {
+    kitaAn = await kitaEdition(true)
+    check('Für den Rundgang durch die Kita-Seiten ist die Edition eingeschaltet', kitaAn === 200, `HTTP ${kitaAn}`)
+  }
 
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 1000 } })
   await ctx.addInitScript(() => {
@@ -153,11 +236,14 @@ for (const rolle of ROLLEN) {
     }
   })
 
-  await seite.goto(`${BASIS}/login`, { waitUntil: 'domcontentloaded' })
-  await seite.fill('input[type="email"]', rolle.email)
-  await seite.fill('input[type="password"]', 'Test1234!')
-  await seite.click('button[type="submit"]', { force: true })
-  await seite.waitForTimeout(5000)
+  if (rolle.email) {
+    await seite.goto(`${BASIS}/login`, { waitUntil: 'domcontentloaded' })
+    await seite.fill('input[type="email"]', rolle.email)
+    await seite.fill('input[type="password"]', 'Test1234!')
+    await seite.click('button[type="submit"]', { force: true })
+    await seite.waitForTimeout(5000)
+  }
+  const mitRest = []
 
   for (const pfad of rolle.seiten) {
     ausnahmen.length = 0
@@ -188,6 +274,17 @@ for (const rolle of ROLLEN) {
      */
     const istLeer = /Diese Seite gibt es nicht/i.test(text)
 
+    /*
+     * §345 Am Inhalt der Seite bleibt nach dem Einblenden kein `transform` zurück. Eines, das nichts verschiebt,
+     * genügte: Jeder Dialog mit `fixed inset-0` hing dann an der SEITE statt am Fenster und ging auf einer langen
+     * Seite außerhalb des Bildschirms auf. Gemessen wird auf jeder Seite — der Fehler saß im gemeinsamen Rahmen.
+     */
+    const rest = await seite.evaluate(() => {
+      const main = document.querySelector('main')
+      return main ? getComputedStyle(main).transform : null
+    }).catch(() => null)
+    if (rest && rest !== 'none') mitRest.push(`${pfad}: ${rest}`)
+
     const imText = auffaellig(text)
     const alles = [
       ...(istLeer ? ['Seite fehlt: Diese Adresse steht in der Liste, führt aber ins Leere'] : []),
@@ -201,7 +298,23 @@ for (const rolle of ROLLEN) {
     check(`${pfad}`, alles.length === 0, alles.slice(0, 3).join('\n           '))
   }
 
+  check(`§345 ${rolle.name}: Auf keiner Seite bleibt am Inhalt ein transform zurück`, mitRest.length === 0, mitRest.slice(0, 5).join(' · '))
+
   await ctx.close()
+}
+
+if (kitaAn !== null) await kitaEdition(false)
+
+// §399 Steht jede Seite mit fester Adresse in einer Liste — oder, mit Grund, bei den nicht geöffneten?
+{
+  const geoeffnet = new Set(ROLLEN.flatMap(r => r.seiten))
+  const alle = festeSeiten(join(process.cwd(), 'src/app'))
+  const vergessen = alle.filter(s => !geoeffnet.has(s) && !(s in NICHT_GEOEFFNET))
+  console.log('\n=== §399 Die Liste der Seiten ===')
+  check(`Jede der ${alle.length} Seiten mit fester Adresse wird geöffnet — oder steht mit Grund bei den nicht geöffneten`,
+    alle.length >= 60 && vergessen.length === 0, vergessen.join(' · '))
+  check('Und keine Adresse in den Listen führt ins Leere des Quelltexts',
+    [...geoeffnet].every(s => alle.includes(s)), [...geoeffnet].filter(s => !alle.includes(s)).join(' · '))
 }
 
 /*

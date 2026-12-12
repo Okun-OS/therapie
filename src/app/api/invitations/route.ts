@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { createAndSendInvitation } from '@/lib/invitations'
 import { requireRole, resolveCustomerId } from '@/lib/session'
-import { allowedLocationScope } from '@/lib/scope'
+import { allowedLocationScope, assertEmployeeAccess, assertLocationAccess } from '@/lib/scope'
 import { getAppOrigin } from '@/lib/app-url'
 import { istPlatzhalter } from '@/lib/belegschaft-import'
 import type { Role } from '@/lib/types'
@@ -29,9 +29,17 @@ export async function GET(req: NextRequest) {
   const invitations = await prisma.invitationToken.findMany({
     where: {
       ...(customerId ? { customerId } : {}),
+      /*
+       * Einladungen ohne Standort sind Verwaltungszugänge des Unternehmens.
+       *
+       * §399 Die Standortleitung sieht nur die Einladungen an Beschäftigte IHRES Standorts — keine ohne Standort.
+       * Hier stand für alle „… oder ohne Standort": Damit sah eine Leitung auch die offene Einladung an eine neue
+       * Geschäftsführung, samt dem Link, mit dem man sie annimmt.
+       */
       ...(scope.kind === 'locations'
-        // Einladungen ohne Standort sind Verwaltungszugaenge des Mandanten.
-        ? { OR: [{ locationId: { in: scope.ids } }, { locationId: null }] }
+        ? (session.role === 'company'
+          ? { OR: [{ locationId: { in: scope.ids } }, { locationId: null }] }
+          : { locationId: { in: scope.ids }, role: 'employee' })
         : {}),
     },
     orderBy: { createdAt: 'desc' },
@@ -88,9 +96,48 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Ungültige Rolle' }, { status: 400 })
   }
 
+  /*
+   * §399 WER WEN WOHIN EINLADEN DARF.
+   *
+   * WAS HIER STAND, UND WARUM ES FALSCH WAR
+   * Geprüft wurde, dass die Rolle eine der vier ist — nicht, ob die Sitzung sie vergeben darf, und Unternehmen,
+   * Standort und Person kamen ungeprüft aus der Anfrage. Eine Standortleitung konnte damit eine Einladung für
+   * die Rolle des BETREIBERS an ihre eigene Adresse schicken, oder eine für die Geschäftsführung eines fremden
+   * Unternehmens: Wer die Einladung annimmt, ist es. Gefunden bei der Durchsicht nach der Kita-Edition
+   * (`a7-mandantentrennung.mjs`); ob es je ausgenutzt wurde, weiß ich nicht.
+   *
+   * WAS JETZT GILT
+   *   Betreiber           jede Rolle, jedes Unternehmen.
+   *   Geschäftsführung    Leitung oder Beschäftigte — im EIGENEN Unternehmen, an einem seiner Standorte.
+   *   Standortleitung     Beschäftigte — am EIGENEN Standort.
+   * Das Unternehmen kommt für die beiden nie aus der Anfrage, sondern aus der Sitzung.
+   */
+  let zielKunde: string | undefined = customerId || undefined
+  let zielStandort: string | undefined = locationId || undefined
+  if (session.role !== 'okun') {
+    const darf: Role[] = session.role === 'company' ? ['admin', 'employee'] : ['employee']
+    if (!darf.includes(role)) {
+      return NextResponse.json({ error: 'Diese Rolle vergibt nur OKUN.', code: 'ROLLE_NICHT_ERLAUBT' }, { status: 403 })
+    }
+    zielKunde = await resolveCustomerId(session)
+    if (!zielKunde) return NextResponse.json({ error: 'Kein Unternehmen zugeordnet' }, { status: 403 })
+    if (customerId && customerId !== zielKunde) {
+      return NextResponse.json({ error: 'Unternehmen nicht gefunden' }, { status: 404 })
+    }
+    if (session.role === 'admin' && !zielStandort) zielStandort = session.locationId ?? undefined
+    if (zielStandort) {
+      const verwehrt = await assertLocationAccess(session, zielStandort)
+      if (verwehrt) return verwehrt
+    }
+    if (employeeId) {
+      const verwehrt = await assertEmployeeAccess(session, employeeId)
+      if (verwehrt) return verwehrt
+    }
+  }
+
   let resolvedCustomerName = customerName
-  if (customerId) {
-    const customer = await prisma.customer.findUnique({ where: { id: customerId } })
+  if (zielKunde) {
+    const customer = await prisma.customer.findUnique({ where: { id: zielKunde } })
     if (!customer) {
       return NextResponse.json({ error: 'Unternehmen nicht gefunden' }, { status: 400 })
     }
@@ -102,9 +149,9 @@ export async function POST(req: NextRequest) {
     role,
     name,
     customerName: resolvedCustomerName,
-    customerId,
+    customerId: zielKunde,
     employeeId,
-    locationId,
+    locationId: zielStandort,
   })
 
   return NextResponse.json({

@@ -51,7 +51,10 @@ describe('§268 istFreitag', () => {
         expect(istFreitag('2026-10-22'), zone).toBe(false)
       }
     } finally {
-      process.env.TZ = vorher
+      // §387 Gab es vorher keinen Wert, wird er GELÖSCHT. Hier stand nur die Zuweisung: Sie schreibt dann das
+      // Wort „undefined" hinein, und Node rechnet für den Rest der Datei in Weltzeit (nachgemessen).
+      if (vorher === undefined) delete process.env.TZ
+      else process.env.TZ = vorher
     }
   })
 

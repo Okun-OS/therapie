@@ -180,11 +180,11 @@ EPB = [
   ('B18 Liste: die Anfrage trägt den Haken nicht', NL,
    [('kindIds: gewaehlt, ...(benachrichtigen && d?.termin.fuerEltern ? { benachrichtigen: true } : {}),', 'kindIds: gewaehlt,')]),  # soll: Mia und Ben eingetragen, mit Haken: Die Anfrage trägt ihn
   ('B19 Meldung: auf dem Telefon wieder „rechts 16, volle Breite"', TC,
-   [('fixed top-4 right-4 left-4 sm:left-auto z-[9999] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none', 'fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none')]),  # soll: Gespeichert mit Haken: Die Meldung steht auch hier OBEN und ganz im Fenster
+   [('fixed top-4 right-4 left-4 sm:left-auto z-[10050] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none', 'fixed top-4 right-4 z-[10050] flex flex-col gap-2 max-w-sm w-full pointer-events-none')]),  # soll: Gespeichert mit Haken: Die Meldung steht auch hier OBEN und ganz im Fenster
   ('B20 Haken: der Satz „lässt sich nicht zurückholen" fehlt', EH,
    [('          {children} Eine E-Mail lässt sich nicht zurückholen.\n', '          {children}\n')]),  # soll: Darunter steht, was in der Nachricht steht
   ('B21 Meldung: sie steht nicht oben, sondern am Ende der Seite (so stand es bis §354)', TC,
-   [('fixed top-4 right-4 left-4 sm:left-auto z-[9999]', 'fixed right-4 left-4 sm:left-auto z-[9999]')]),  # soll: Die Meldung steht OBEN RECHTS im Fenster
+   [('fixed top-4 right-4 left-4 sm:left-auto z-[10050]', 'fixed right-4 left-4 sm:left-auto z-[10050]')]),  # soll: Die Meldung steht OBEN RECHTS im Fenster
   ('B22 Meldung: ihr Kreuz lässt sich nicht anklicken (so stand es bis §354)', TC,
    [('className={`pointer-events-auto flex items-start gap-2', 'className={`flex items-start gap-2')]),  # soll: Ihr Kreuz schließt sie
 ]

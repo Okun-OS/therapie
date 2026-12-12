@@ -4,7 +4,7 @@ import { addEmployeeWithInvitation, LocationCustomerMismatchError } from '@/lib/
 import { requireRole, resolveCustomerId, resolveBereichIds } from '@/lib/session'
 import { getAppOrigin } from '@/lib/app-url'
 import { logAudit } from '@/lib/audit'
-import { assertEmployeeAccess } from '@/lib/scope'
+import { assertEmployeeAccess, assertLocationAccess, standorteDerSitzung } from '@/lib/scope'
 import { prisma } from '@/lib/prisma'
 import { urlaubskonto, type Urlaubskonto } from '@/lib/urlaubskonto'
 
@@ -128,6 +128,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ employees: gefiltert })
   }
 
+  /*
+   * §399 Die Standortleitung sieht die Akten IHRES Standorts — von den übrigen Beschäftigten des Unternehmens,
+   * was auch eine Kollegin sähe: wer sie sind und was sie können (für Vertretungen über Häuser hinweg). Hier
+   * bekam sie alle vollständig: Telefon, Geburtsdatum, Stundenkonto und Urlaubsstand auch aus dem Nachbarhaus.
+   */
+  if (session.role === 'admin') {
+    const eigene = await standorteDerSitzung(session)
+    return NextResponse.json({
+      employees: mitKonto.map(e => (eigene === undefined || (e.locationId && eigene.includes(e.locationId)) ? e : kollegenSicht(e))),
+    })
+  }
+
   return NextResponse.json({ employees: mitKonto })
 }
 
@@ -174,6 +186,9 @@ export async function POST(req: NextRequest) {
   if (session.role !== 'okun' && !expectedCustomerId) {
     return NextResponse.json({ error: 'Kein Mandant für diesen Nutzer hinterlegt' }, { status: 403 })
   }
+  // §399 Die Standortleitung legt an IHREM Standort an. Bisher genügte dasselbe Unternehmen — auch das Nachbarhaus.
+  const fremderOrt = await assertLocationAccess(session, String(locationId))
+  if (fremderOrt) return fremderOrt
 
   try {
     const { employee, emailSent } = await addEmployeeWithInvitation(
@@ -230,7 +245,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Diese E-Mail-Adresse ist bereits im System registriert.' }, { status: 409 })
     }
     console.error('employees POST', err)
-    const message = err instanceof Error ? err.message : 'Unbekannter Fehler'
-    return NextResponse.json({ error: message }, { status: 500 })
+    /*
+     * §399 Was die Datenbank über eine misslungene Anfrage sagt, geht nicht hinaus. Hier stand `err.message` —
+     * bei einer Angabe, die sie nicht versteht, ein halber Bildschirm aus dem Innern („Invalid
+     * `prisma.employee.create()` invocation: … data: { customerId: … }"). Eine solche Angabe ist ein Fehler der
+     * ANFRAGE (400), kein Ausfall des Servers.
+     */
+    if ((err as { name?: string })?.name === 'PrismaClientValidationError') {
+      return NextResponse.json({ error: 'Eine der Angaben hat nicht die erwartete Form.' }, { status: 400 })
+    }
+    return NextResponse.json({ error: 'Die Person konnte nicht angelegt werden.' }, { status: 500 })
   }
 }

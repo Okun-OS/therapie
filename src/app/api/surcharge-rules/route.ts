@@ -42,6 +42,16 @@ export async function POST(req: NextRequest) {
     wageConfigs?: { employeeId?: string | null; hourlyWage: number; validFrom: string; validTo?: string | null }[]
   }
 
+  // §399 Eine Anfrage in falscher Form ist ein Fehler der Anfrage (400) — vorher stürzte sie den Aufruf um (500).
+  if (!body || typeof body !== 'object'
+    || (body.rules !== undefined && !Array.isArray(body.rules))
+    || (body.wageConfigs !== undefined && !Array.isArray(body.wageConfigs))
+    || (body.name !== undefined && typeof body.name !== 'string')
+    || (body.defaultHourlyWage !== undefined && body.defaultHourlyWage !== null && typeof body.defaultHourlyWage !== 'number')
+    || (body.onboardingCompleted !== undefined && typeof body.onboardingCompleted !== 'boolean')) {
+    return NextResponse.json({ error: 'Die Angaben haben nicht die erwartete Form.' }, { status: 400 })
+  }
+
   const existing = await prisma.surchargeRuleSet.findFirst({
     where: { customerId, locationId: locationId ?? null },
     select: { id: true },
@@ -133,6 +143,20 @@ export async function DELETE(req: NextRequest) {
   const ruleId = req.nextUrl.searchParams.get('ruleId')
   if (!ruleId) return NextResponse.json({ error: 'ruleId fehlt' }, { status: 400 })
 
-  await prisma.surchargeRule.delete({ where: { id: ruleId } })
+  /*
+   * §399 Nur eine Regel des EIGENEN Regelwerks — desselben, das GET zeigt und POST schreibt. Hier stand nur die
+   * Kennung: Jede Leitung konnte die Zuschlagsregel jedes Unternehmens löschen. Fremd und unbekannt sehen gleich
+   * aus (vorher: 500, wenn es die Regel nicht gab).
+   */
+  const customerId = await resolveCustomerId(session)
+  const locationId = await resolveLocationId(session)
+  const regel = customerId
+    ? await prisma.surchargeRule.findFirst({
+      where: { id: ruleId, ruleSet: { customerId, locationId: locationId ?? null } }, select: { id: true },
+    })
+    : null
+  if (!regel) return NextResponse.json({ error: 'Regel nicht gefunden' }, { status: 404 })
+
+  await prisma.surchargeRule.delete({ where: { id: regel.id } })
   return NextResponse.json({ ok: true })
 }

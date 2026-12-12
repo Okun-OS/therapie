@@ -42,8 +42,14 @@ interface Abstimmung {
 }
 interface Daten { heute: string; abstimmungen: Abstimmung[] }
 
+/*
+ * §386 In der Zeit von BERLIN, nicht in der des Geräts — wie das Gruppenbuch und die Karten der Gruppengeräte.
+ * Hier stand kein `timeZone`: Auf einem Rechner in Deutschland ist das dasselbe; auf einem, dessen Uhr anders
+ * steht, las man einen anderen Tag als auf der Karte daneben (gesehen im Bild einer Prüfung, deren Fenster in
+ * fremder Zeit standen).
+ */
 const zeitpunkt = (iso: string) => new Date(iso).toLocaleString('de-DE', {
-  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit',
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin',
 })
 /** Von wem die Antwort stammt — es ist EINE je Kind, und sie kann von drei Seiten kommen. */
 const herkunft = (k: Kind) => {

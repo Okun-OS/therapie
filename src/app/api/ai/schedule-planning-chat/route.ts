@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/session'
+import { assertLocationAccess } from '@/lib/scope'
 import { getPlanningRules } from '@/lib/schedule-entities'
 import type { SchedulePlanningDraft, ScheduleTask } from '@/lib/schedule-planning-draft'
 
@@ -94,6 +95,12 @@ export async function POST(req: NextRequest) {
   const { messages, draft, locationId, periodLabel } = body
   if (!Array.isArray(messages) || messages.length === 0) {
     return NextResponse.json({ error: 'messages sind erforderlich' }, { status: 400 })
+  }
+
+  // §399 Nur ein Standort der Sitzung: Sonst flössen Einrichtung und Planungsregeln eines FREMDEN Standorts in die Antwort.
+  if (locationId) {
+    const verwehrt = await assertLocationAccess(session, String(locationId))
+    if (verwehrt) return verwehrt
   }
 
   const [locationOnboarding, planningRules] = locationId
