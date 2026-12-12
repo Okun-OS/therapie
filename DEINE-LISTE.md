@@ -1531,6 +1531,35 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟡 Kita-Edition, Stufe 10: Der Essen-Planer — sechs Fragen, BEVOR ich baue
+
+Zum Essen-Planer steht im Konzept bisher eine Zeile. Ich habe deshalb zuerst
+aufgeschrieben, was ich bauen würde — in fünf Schritten, jeder für sich
+brauchbar (`KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.18): wer mitisst, die
+Bestellung an den Caterer, der Speiseplan, Unverträglichkeiten, die
+Auswertung. **Gebaut ist davon nichts.** Sechs Dinge weiß ich nicht:
+
+1. **Wie bestellen die Einrichtungen, für die das gedacht ist, heute beim
+   Caterer?** Per E-Mail, am Telefon, in einem Portal des Caterers? Genügt
+   eine Liste zum Drucken und eine E-Mail mit der Zahl der Essen?
+2. **Welche Fristen gelten?** Bis wann muss bestellt, bis wann kann
+   abbestellt werden — und ist das von Haus zu Haus verschieden?
+3. **Dürfen Eltern das Essen selbst ab- und anmelden?** Oder zählt nur, ob
+   das Kind abgemeldet ist?
+4. **Nur Mittagessen** — oder auch Frühstück und Vesper?
+5. **Sollen Unverträglichkeiten ins Programm?** Das sind Gesundheitsdaten:
+   Es ginge nur mit ausdrücklicher Einwilligung der Eltern, verschlüsselt,
+   und sichtbar nur für die, die das Essen ausgeben. Oder bleibt das ein
+   Zettel in der Küche?
+6. **Wofür ist die Auswertung?** Soll sie eine Abrechnung außerhalb des
+   Programms tragen (dann je Kind und Monat), oder genügt die Zahl der Essen
+   je Tag?
+
+**Wenn du nichts sagst, setze ich:** nur Mittagessen; eine Frist am Vortag, je
+Haus einstellbar; die Bestellung als Liste und E-Mail; abgemeldet heißt auch
+vom Essen abgemeldet; zuerst „wer isst mit" und die Bestellung, die
+Unverträglichkeiten zuletzt.
+
 ### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — elf Dinge, die ich gesetzt habe, und sieben Fragen
 
 **Was es jetzt gibt (§390 bis §392):** In der Kinderakte steht ein Abschnitt

@@ -3673,6 +3673,69 @@ mit Gegenproben (`CB001`–`CB302`). **Nicht geprüft:** ein echtes Lesegerät. 
 die Schwelle zu den Geräten passt, die es werden, zeigt erst eines auf dem
 Tisch.
 
+### 12.1.18 Stufe 10: Der Essen-Planer — ein Vorschlag, bevor etwas gebaut wird
+
+**Warum hier zuerst ein Vorschlag steht.** Zu jeder Stufe bis hierher gab es
+einen Abschnitt in diesem Konzept, bevor gebaut wurde. Zum Essen-Planer gibt
+es eine Zeile (§10.6.2: „SOLL-IST an den Caterer, bestellen/abbestellen,
+Gerichte, Allergene, Auswertung") und einen Absatz zum Datenschutz (§10.6.5).
+Das reicht nicht, um ein Modul mit einem fremden Empfänger und mit
+Gesundheitsdaten auf Verdacht zu bauen. Dieser Abschnitt ist ein Vorschlag;
+gebaut ist davon nichts.
+
+**Worauf er aufsetzen kann — das gibt es schon:** die Betreuungszeiten je
+Wochentag (§12.1.5), die Abmeldungen der Eltern, das Verfahren für
+Einwilligungen (§12.1.13: die Einrichtung fragt, die Eltern antworten), die
+freien Felder des Trägers mit dem Schutz für Gesundheitsangaben (§12.1.6), die
+Mitteilungen aufs Telefon und das Löschkonzept mit seiner
+Vollständigkeitsprüfung.
+
+**Fünf Schritte, jeder für sich brauchbar:**
+
+1. **Wer isst mit.** Je Kind und Wochentag: isst mittags mit, ja oder nein.
+   Daraus für jeden Tag die Zahl: Kinder mit Essen an diesem Wochentag,
+   abzüglich der Abgemeldeten. Die Leitung sieht „morgen essen 37 Kinder".
+   Keine Gesundheitsdaten.
+
+2. **Die Bestellung.** Je Haus eine Bestellfrist. Für jeden Tag eine
+   Bestellung mit der Zahl der Essen — zum Ansehen, Drucken und als E-Mail an
+   eine Adresse des Caterers. Meldet ein Elternteil VOR der Frist ab, sinkt
+   die Zahl; danach nicht mehr. Daraus das SOLL und IST: bestellt gegen
+   wirklich da. Der Caterer erfährt Zahlen, nie Namen.
+
+3. **Was es gibt.** Der Speiseplan der Woche: je Tag das Gericht, mit den
+   Allergenen, die gekennzeichnet werden müssen. Eltern sehen ihn im
+   Elternbereich.
+
+4. **Wer was nicht essen darf.** Das ist der Teil mit Art. 9 DSGVO (§10.6.5):
+   Unverträglichkeiten je Kind — nur mit ausdrücklicher Einwilligung der
+   Eltern über das vorhandene Verfahren, verschlüsselt, sichtbar nur für die,
+   die das Essen ausgeben. In der Bestellung stehen sie als Zahl je Kostform,
+   ohne Namen. Dazu der Abgleich mit dem Speiseplan: „Heute ist Milch im Essen
+   — für zwei Kinder dieser Gruppe nicht."
+
+5. **Die Auswertung.** Je Monat, je Kind: bestellte und gegessene Essen, als
+   Liste zum Herunterladen. Keine Abrechnung — Elternbeiträge und Rechnungen
+   werden nicht gebaut (§10.6.6).
+
+**Was ich dafür wissen muss, und nicht wissen kann** (die Fragen stehen auch
+in `DEINE-LISTE.md`): wie die Einrichtungen, für die das gedacht ist, heute
+bestellen (E-Mail, Telefon, ein Portal des Caterers) und ob eine Liste und
+eine E-Mail genügen; welche Fristen gelten und ob sie je Haus einstellbar sein
+müssen; ob Eltern das Essen selbst ab- und anmelden dürfen; ob es nur ums
+Mittagessen geht; ob Unverträglichkeiten überhaupt ins Programm sollen oder
+ein Zettel in der Küche bleibt; und ob die Auswertung eine Abrechnung
+außerhalb des Programms tragen soll.
+
+**Was ich setzen würde, wenn keine Antwort kommt:** nur Mittagessen; eine
+Frist am Vortag, je Haus einstellbar; die Bestellung als Liste und E-Mail;
+Eltern melden das Essen mit der Abmeldung des Kindes ab, nicht einzeln; die
+Schritte 1 und 2 zuerst, Schritt 4 zuletzt.
+
+**Ungeprüft:** welche Allergene bei loser Ware in der Gemeinschaftsverpflegung
+wie zu kennzeichnen sind (aus dem Gedächtnis: die vierzehn Gruppen aus Anhang
+II der Verordnung (EU) Nr. 1169/2011) — vor Schritt 3 am Wortlaut nachzulesen.
+
 ### 12.2 Offen geblieben
 
 1. **Darf die „Kind nicht erschienen"-Meldung an die Eltern abschaltbar
