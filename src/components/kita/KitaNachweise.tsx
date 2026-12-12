@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { BarChart3, Loader2, Download, FileCheck2, Printer, AlertTriangle } from 'lucide-react'
+import { BarChart3, Loader2, Download, FileCheck2, Printer, AlertTriangle, BriefcaseMedical } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useToast } from '@/lib/toast-context'
 import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
 import { Gescheitert } from './Gescheitert'
 import { KitaBesetzungsnachweis } from './KitaBesetzungsnachweis'
+import { buchjahre } from '@/lib/kita/vorfall'
 
 /**
  * §317 Die Nachweise — Belegung des Jahres und die Jahresmeldung.
@@ -364,6 +365,33 @@ export function KitaNachweise() {
 
       {/* ── §324 Die Besetzung im Rückblick — für das Haus und das Jahr, die oben stehen ── */}
       {passt && !fehler && <KitaBesetzungsnachweis haus={a.locationId} jahr={a.jahr} heute={a.heute} />}
+
+      {/* ── §398 Das Verbandbuch — für das Haus und das Jahr, die oben stehen. Ein Verweis, kein Abruf: Gelesen
+          (und protokolliert) wird erst, wenn jemand das Blatt wirklich öffnet. ── */}
+      {passt && !fehler && (
+        <div className="bg-white rounded-2xl border border-gray-100 p-5" data-kita="nachweis-verbandbuch">
+          <div className="flex items-start gap-3">
+            <BriefcaseMedical size={20} className="text-teal-600 shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <h2 className="font-bold text-navy">Verbandbuch</h2>
+              <p className="text-sm text-gray-600">
+                Was in diesem Haus an Erster Hilfe festgehalten wurde — alle Einträge eines Jahres auf einem Blatt,
+                für den Träger oder die Unfallkasse. Das Öffnen steht im Zugriffsprotokoll.
+              </p>
+              {buchjahre(a.heute).includes(a.jahr) ? (
+                <a href={`/verbandbuch/${a.locationId}/${a.jahr}`} target="_blank" rel="noreferrer" data-kita="verbandbuch-blatt"
+                  className="text-sm font-semibold text-brand-dark inline-flex items-center gap-1.5">
+                  <Printer size={14} /> Verbandbuch {a.jahr} ansehen und ausdrucken
+                </a>
+              ) : (
+                <p className="text-sm text-gray-500" data-kita="verbandbuch-zu-alt">
+                  Für {a.jahr} gibt es keines mehr: Aufzeichnungen über Erste Hilfe werden fünf Jahre aufbewahrt und dann gelöscht.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Die Jahresmeldung — sie gehört zum Haus, nicht zum Jahr ── */}
       {hausPasst && (

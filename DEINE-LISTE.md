@@ -4,7 +4,15 @@ Alles, was **nicht programmiert werden kann** — weil es ein Konto, eine
 Unterschrift, einen Kauf oder eine Zahl aus einer Satzung braucht. Nach
 Reihenfolge, nicht nach Bereich: Was oben steht, blockiert das meiste darunter.
 
-> Stand: 08.12.2026 · Was fertig ist, steht in `STAND.md`.
+> Stand: 12.12.2026 · Was fertig ist, steht in `STAND.md`.
+>
+> **Entschieden am 12.12.2026** (deine Antwort „so wie du sagst, bei allen
+> Punkten"): (1) Lesegeräte sind solche, die sich wie eine Tastatur melden;
+> (2) der Essen-Planer wird mit meinen Vorgaben gebaut; (3) nach dem
+> Verbandbuch prüfe ich zuerst einmal alles durch — die Anmeldung über das
+> Firmenkonto (SSO) und die Gerätebindung baue ich erst, wenn ein Kunde danach
+> fragt. Die Reihenfolge ab jetzt: Durchprüfen → Essen-Planer → Kiosk und
+> Räume → Stellenbemessung.
 > Zum Abhaken: `- [ ]` zu `- [x]` machen.
 
 ---
@@ -1531,22 +1539,25 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — neun Dinge, die ich gesetzt habe, und fünf Fragen
+### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — zehn Dinge, die ich gesetzt habe, und fünf Fragen
 
-**Was es jetzt gibt (§394 bis §397):** das Verbandbuch — festhalten, lesen,
+**Was es jetzt gibt (§394 bis §398):** das Verbandbuch — festhalten, lesen,
 ergänzen, zurückziehen, nach fünf Jahren löschen —, und seit §396 **die Seite
 dazu in der Gruppenliste**: am Telefon der Fachkraft, in deiner Übersicht und
 am Tablet der Gruppe. In der Kinderakte steht für die Leitung „Erste Hilfe":
-alles zu einem Kind, und Nachtragen für einen vergangenen Tag. Es fehlt noch
-das Verbandbuch eines Hauses zum Ausdrucken. Der Entwurf steht in `KONZEPT-
-KINDER-ANWESENHEIT.md`, §12.1.19.
+alles zu einem Kind, und Nachtragen für einen vergangenen Tag. Seit §398 gibt
+es **das Verbandbuch eines Hauses zum Ausdrucken** — alle Einträge eines
+Jahres auf einem Blatt. Damit ist dieser Teil fertig. Der Entwurf steht in
+`KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
 
 **So probierst du es aus:** In der Gruppenliste ein Kind antippen und im Blatt
 „Erste Hilfe festhalten …" wählen. Danach steht an der Zeile des Kindes „Erste
 Hilfe heute, 11:40 Uhr — Eltern noch nicht informiert" (nur das, nicht was
 geschah). Was geschah, steht hinter dem Knopf „Verbandbuch" über den Kindern:
 dort lässt sich nachtragen, „Die Eltern sind informiert" festhalten — und der
-Eintrag zurückziehen, falls er beim falschen Kind gelandet ist.
+Eintrag zurückziehen, falls er beim falschen Kind gelandet ist. **Das Blatt
+für ein ganzes Haus:** Kita → Nachweise → „Verbandbuch 2026 ansehen und
+ausdrucken". Es öffnet sich in einem eigenen Fenster; oben stehen die Jahre.
 
 **Gesetzt:**
 
@@ -1579,6 +1590,14 @@ Eintrag zurückziehen, falls er beim falschen Kind gelandet ist.
    Kindes die Uhrzeit und ob die Eltern es schon wissen. Was geschah, steht
    erst hinter dem Knopf „Verbandbuch", und jedes Öffnen steht im
    Zugriffsprotokoll. Die Liste liegt offen im Gruppenraum; deshalb.
+10. **Das Verbandbuch eines ganzen Hauses sieht nur die Leitung dieses
+    Hauses** (und du als Träger) — keine Fachkraft, kein Tablet. Es zeigt ein
+    Jahr, den ältesten Eintrag zuerst; Zurückgezogenes bleibt als Zeile ohne
+    Inhalt stehen. Zur Wahl stehen das laufende Jahr und die fünf davor. Jedes
+    Öffnen steht im Zugriffsprotokoll und, mit Haus und Jahr, im
+    Änderungsprotokoll. **Ein Ausdruck löscht sich nicht von selbst:** Im
+    Programm verschwinden die Einträge nach fünf Jahren, ein Blatt Papier
+    oder eine gesicherte Datei nicht — das steht unten auf dem Blatt.
 
 **Fragen an dich:**
 
@@ -1597,7 +1616,12 @@ Eintrag zurückziehen, falls er beim falschen Kind gelandet ist.
    dürfen?** Denkbar wäre auch: nur zu zweit, oder nur der Träger. Gesetzt
    ist: die Leitung allein, mit Begründung und Eintrag im Änderungsprotokoll.
 
-### 🟡 Kita-Edition, Stufe 10: Der Essen-Planer — sechs Fragen, BEVOR ich baue
+### 🟢 Kita-Edition, Stufe 10: Der Essen-Planer — entschieden am 12.12.2026: mit meinen Vorgaben
+
+**Entschieden am 12.12.2026:** Du hast gesagt, ich soll es so bauen, wie ich
+es vorgeschlagen habe. Gebaut wird also mit den Vorgaben am Ende dieses
+Abschnitts — nach dem Durchprüfen. Die sechs Fragen bleiben stehen: Sagt dir
+ein Haus etwas anderes, lässt sich jede davon später noch ändern.
 
 Zum Essen-Planer steht im Konzept bisher eine Zeile. Ich habe deshalb zuerst
 aufgeschrieben, was ich bauen würde — in fünf Schritten, jeder für sich
@@ -1621,10 +1645,11 @@ Auswertung. **Gebaut ist davon nichts.** Sechs Dinge weiß ich nicht:
    Programms tragen (dann je Kind und Monat), oder genügt die Zahl der Essen
    je Tag?
 
-**Wenn du nichts sagst, setze ich:** nur Mittagessen; eine Frist am Vortag, je
-Haus einstellbar; die Bestellung als Liste und E-Mail; abgemeldet heißt auch
-vom Essen abgemeldet; zuerst „wer isst mit" und die Bestellung, die
-Unverträglichkeiten zuletzt.
+**Gesetzt (entschieden am 12.12.2026):** nur Mittagessen; eine Frist am
+Vortag, je Haus einstellbar; die Bestellung als Liste und E-Mail; abgemeldet
+heißt auch vom Essen abgemeldet; zuerst „wer isst mit" und die Bestellung, die
+Unverträglichkeiten zuletzt und nur mit Einwilligung der Eltern; die
+Auswertung zählt die Essen je Tag.
 
 ### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — elf Dinge, die ich gesetzt habe, und sieben Fragen
 
@@ -1674,8 +1699,10 @@ Seite erkennt das Gerät gerade daran, dass es schneller tippt als ein Mensch.
 
 **Sieben Fragen:**
 
-1. **Welche Chips und welche Lesegeräte sollen es werden?** Das entscheidet,
-   wie der nächste Schritt aussieht. Ich würde Lesegeräte nehmen, die sich am
+1. **Welche Chips und welche Lesegeräte sollen es werden?** **Entschieden am
+   12.12.2026: Lesegeräte, die sich wie eine Tastatur melden (USB oder
+   Bluetooth)** — so ist es gebaut. Offen bleibt nur, einmal ein echtes
+   auszuprobieren (Frage 7). Mein Vorschlag dazu war: Lesegeräte, die sich am
    Tablet wie eine Tastatur melden (per USB oder Bluetooth) — die brauchen
    keine App und keinen Treiber, und sie „tippen" die Nummer einfach ein.
    Sobald du ein Gerät und ein paar Chips hast, schick mir, was das Gerät bei

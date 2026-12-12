@@ -578,6 +578,9 @@ console.log('\n=== 6. Das entsperrte Gerät ===')
       && await prisma.kitaZugriff.count({ where: { geraetId: t1.id, art: 'vorfaelle' } }) === spurVor + 1, zeig(r).slice(0, 200))
     r = await tablet(`/api/kita/vorfaelle?kindId=${anni}`, offen)
     check('Alle Einträge EINES Kindes gibt es am Gerät nicht (403, nur_leitung)', r.status === 403 && r.body.grund === 'nur_leitung', zeig(r))
+    r = await tablet(`/api/kita/vorfaelle?locationId=${t1.locationId}`, offen)
+    check('§398 Das Verbandbuch des ganzen Hauses auch nicht (403, nur_leitung) — es kommt kein Eintrag mit',
+      r.status === 403 && r.body.grund === 'nur_leitung' && !('eintraege' in r.body), zeig(r))
     r = await tablet(`/api/kita/vorfaelle/${vId}`, { ...offen, methode: 'POST', daten: { text: 'Am Tablet nachgetragen.' } })
     const nachgetragen = r.status === 201
     r = await tablet(`/api/kita/vorfaelle/${vId}/zurueckziehen`, { ...offen, methode: 'POST', daten: { grund: 'Nur zur Probe.' } })

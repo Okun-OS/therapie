@@ -23,6 +23,9 @@
 //   - Die Liste der Gruppe (§396) nennt am Kind, DASS heute etwas festgehalten
 //     ist, wann, und ob noch offen ist, dass die Eltern es erfahren — ohne
 //     Inhalt. Der Stand der Liste ändert sich mit.
+//   - Das Verbandbuch eines Hauses (§398): alle Einträge eines Jahres, von
+//     vorn nach hinten, nur für die Leitung DIESES Hauses; der Abruf steht im
+//     Zugriffs- und im Änderungsprotokoll.
 //   - Das Festhalten wartet auf die Sperre des täglichen Laufs und auf die der
 //     Aktenfelder — unter beiden wird nachgesehen, ob es das Kind noch gibt.
 //   - Ein Kind mit einem Eintrag lässt sich nicht restlos entfernen — mit
@@ -36,9 +39,8 @@
 //
 // WAS HIER NICHT BEWIESEN WIRD
 //
-//   - Die Seite in der Gruppenliste: `browser/kita-verbandbuch.mjs`. Die Sicht
-//     der Leitung in der Akte und das Verbandbuch eines Hauses gibt es noch
-//     nicht.
+//   - Die Seiten — Gruppenliste, Akte und das Blatt eines Hauses:
+//     `browser/kita-verbandbuch.mjs`.
 //   - Das Gruppengerät: Dass die vier Wege dort offen sind und die Gruppe des
 //     GERÄTS gilt, zeigt `au-kita-gruppengeraet.mjs` (Abschnitt 6).
 //   - Dass „alle Kinderdaten entfernen" die Einträge mitnimmt: Das läse den
@@ -593,6 +595,73 @@ console.log('\n=== 3c. Die Liste der Gruppe: dass, wann, ob offen — kein Inhal
 }
 
 // ══ 4. Die Sperren ══════════════════════════════════════════════════════════
+console.log('\n=== 3d. Das Verbandbuch eines Hauses (§398) ===')
+{
+  // Zwei Zeilen von Hand: eine aus dem Vorjahr im selben Haus, eine von heute im Haus nebenan. Am Ende sind sie wieder fort.
+  const vorjahr = await prisma.kindVorfall.create({ data: { customerId: A, locationId: H1, unitId: G1, kindId: bodo, datum: `${JAHR - 1}-06-15`, um: '09:00', eingetragenVon: uLeitung.id } })
+  const nebenan = await prisma.kindVorfall.create({ data: { customerId: A, locationId: H2, unitId: G3, kindId: bodo, datum: heute, um: '00:01', eingetragenVon: uLeitung.id } })
+  const uLeitung2 = await prisma.user.findUnique({ where: { email: MAIL.leitung2 }, select: { id: true } })
+  // Von Hand gelesen, nicht mit der Abfrage des Programms.
+  const soll = async (haus, j) => (await prisma.kindVorfall.findMany({
+    where: { locationId: haus, datum: { gte: `${j}-01-01`, lte: `${j}-12-31` } }, orderBy: [{ datum: 'asc' }, { um: 'asc' }, { id: 'asc' }], select: { id: true },
+  })).map(z => z.id)
+  const buch = (wer, haus, j) => hole(wer, `/api/kita/vorfaelle?locationId=${haus}${j === undefined ? '' : `&jahr=${j}`}`)
+  const imAudit = () => prisma.auditLog.findMany({ where: { userId: uLeitung.id, entityType: 'KitaVerbandbuch', entityId: H1, action: 'export' }, orderBy: { createdAt: 'desc' } })
+
+  const spurVor = await spur(uLeitung.id, 'verbandbuch'), auditVor = (await imAudit()).length
+  r = await buch(leitung, H1, JAHR)
+  const erwartet = await soll(H1, JAHR)
+  check('Die Leitung bekommt das Buch ihres Hauses für ein Jahr: genau die Einträge dieses Hauses und Jahres, der älteste zuerst',
+    r.status === 200 && r.body.haus?.id === H1 && r.body.jahr === JAHR && erwartet.length >= 3 && ids(r).join() === erwartet.join()
+    && !ids(r).includes(vorjahr.id) && !ids(r).includes(nebenan.id), `${zeig(r).slice(0, 160)} | soll ${erwartet.length}`)
+  const zurueck = (r.body.eintraege ?? []).find(e => e.zurueckgezogen)
+  const voll = (r.body.eintraege ?? []).find(e => e.inhalt && e.gruppe === 'Verbandgruppe Igel')
+  check('Darin steht das Zurückgezogene ohne Inhalt, das Übrige im Klartext mit Kind und Gruppe — und nirgends das Konto, das eingetragen hat',
+    !!zurueck && zurueck.inhalt === null && !!voll && voll.kind.endsWith(NACHNAME) && voll.inhalt.ersthelfer === HELFERIN
+    && (r.body.eintraege ?? []).length > 0 && (r.body.eintraege ?? []).every(e => !('eingetragenVonId' in e)),
+    JSON.stringify({ zurueck: !!zurueck, voll: !!voll }))
+  const audit = await imAudit()
+  check('Der Abruf steht EINMAL im Zugriffsprotokoll, als eigene Art — und im Änderungsprotokoll mit Haus, Jahr und der Zahl der Einträge',
+    await spur(uLeitung.id, 'verbandbuch') === spurVor + 1 && audit.length === auditVor + 1
+    && audit[0]?.details?.jahr === JAHR && audit[0]?.details?.eintraege === erwartet.length, JSON.stringify(audit[0]?.details ?? null))
+
+  r = await buch(leitung, H1, JAHR - 1)
+  check('Das Vorjahr ist ein eigenes Buch: Dort steht der Eintrag vom Vorjahr — und nicht der von heute',
+    r.status === 200 && ids(r).join() === (await soll(H1, JAHR - 1)).join() && ids(r).includes(vorjahr.id) && !ids(r).includes(erwartet[erwartet.length - 1])
+    && eintragIn(r, vorjahr.id)?.inhalt === null && eintragIn(r, vorjahr.id)?.zurueckgezogen === null, zeig(r).slice(0, 200))
+  r = await buch(leitung, H1)
+  a = await buch(leitung, H1, JAHR - 5)
+  check('Ohne Jahr kommt das laufende; zur Wahl stehen dieses und die fünf davor — und das älteste davon geht auf (200)',
+    r.status === 200 && r.body.jahr === JAHR && (r.body.jahre ?? []).join() === [0, 1, 2, 3, 4, 5].map(n => JAHR - n).join()
+    && a.status === 200 && a.body.jahr === JAHR - 5, `${zeig(r).slice(0, 100)} | ${a.status}`)
+
+  const vorJ = await spur(uLeitung.id, 'verbandbuch')
+  const schlecht = []
+  for (const j of [JAHR + 1, JAHR - 6, 'abc', `${JAHR}1`, '']) schlecht.push(await buch(leitung, H1, j))
+  check('Ein Jahr in der Zukunft, eines, aus dem nichts mehr aufbewahrt wird, und eines, das keines ist: 400 mit den Jahren, die es gibt — nichts im Protokoll',
+    schlecht.every(x => x.status === 400 && x.body.grund === 'jahr' && Array.isArray(x.body.jahre) && !('eintraege' in x.body))
+    && await spur(uLeitung.id, 'verbandbuch') === vorJ, schlecht.map(x => x.status).join())
+
+  const vorF = await spur(uF1.id, 'verbandbuch')
+  r = await buch(f1, H1, JAHR)
+  a = await buch(f1, 'az-pruef-kein-haus', JAHR)
+  check('Die Fachkraft bekommt das Buch nicht (403, nur_leitung) — für ein Haus, das es nicht gibt, dieselbe Antwort; nichts im Protokoll',
+    r.status === 403 && r.body.grund === 'nur_leitung' && a.status === 403 && a.body.grund === 'nur_leitung' && !('eintraege' in r.body)
+    && await spur(uF1.id, 'verbandbuch') === vorF, `${zeig(r)} | ${zeig(a)}`)
+  const vorL2 = await spur(uLeitung2.id, 'verbandbuch')
+  r = await buch(leitung2, H1, JAHR)
+  a = await buch(leitung2, 'az-pruef-kein-haus', JAHR)
+  check('Die Leitung des Hauses nebenan auch nicht: Ein fremdes Haus und eines, das es nicht gibt, sehen gleich aus (404) — nichts im Protokoll',
+    r.status === 404 && a.status === 404 && JSON.stringify(r.body) === JSON.stringify(a.body) && !('eintraege' in r.body)
+    && await spur(uLeitung2.id, 'verbandbuch') === vorL2, `${zeig(r)} | ${zeig(a)}`)
+  r = await buch(leitung2, H2, JAHR)
+  check('GEGENPROBE: Das Buch ihres eigenen Hauses bekommt sie (200) — mit dem Eintrag, der dort steht, und keinem aus dem ersten Haus',
+    r.status === 200 && r.body.haus?.id === H2 && ids(r).join() === (await soll(H2, JAHR)).join() && ids(r).includes(nebenan.id)
+    && !ids(r).some(id => erwartet.includes(id)), zeig(r).slice(0, 200))
+
+  await prisma.kindVorfall.deleteMany({ where: { id: { in: [vorjahr.id, nebenan.id] } } })
+}
+
 console.log('\n=== 4. Das Festhalten wartet — auf den täglichen Lauf und auf die Aktenfelder ===')
 {
   const lauf = await wartetAufSperre(`kita-aufraeumen:${A}`, () => neu(f1, anni, { ort: 'Flur — während der Lauf unterwegs war' }))

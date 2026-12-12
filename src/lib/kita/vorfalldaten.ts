@@ -107,6 +107,36 @@ export async function vorfaelleDerGruppe(customerId: string, unitId: string, heu
   }, heute)))
 }
 
+/**
+ * §398 Das Verbandbuch eines Hauses für ein Jahr — für die Leitung, zum
+ * Ansehen und Ausdrucken.
+ *
+ * VON VORN NACH HINTEN, wie ein Buch gelesen wird: der älteste Eintrag
+ * zuerst. Die anderen Sichten zeigen das Neueste oben, weil dort jemand
+ * nachsieht, was gerade war; hier legt jemand ein Jahr ab.
+ *
+ * WAS ZUM HAUS GEHÖRT, steht am Eintrag (`locationId`) — das Haus, in dem das
+ * Kind an dem Tag betreut wurde. Wechselt ein Kind später das Haus, bleibt
+ * der Eintrag im Buch des Hauses, in dem geholfen wurde.
+ *
+ * Dazu die Gruppe, in der er entstand: unter ihrem heutigen Namen, oder
+ * `null`, wenn es sie nicht mehr gibt.
+ */
+export async function vorfaelleDesHauses(
+  customerId: string, locationId: string, jahr: number,
+): Promise<(Vorfallzeile & { gruppe: string | null })[]> {
+  const zeilen = await prisma.kindVorfall.findMany({
+    where: { customerId, locationId, datum: { gte: `${jahr}-01-01`, lte: `${jahr}-12-31` } },
+    orderBy: [{ datum: 'asc' }, { um: 'asc' }, { id: 'asc' }],
+  })
+  const gruppenIds = Array.from(new Set(zeilen.map(z => z.unitId).filter((x): x is string => !!x)))
+  const gruppen = gruppenIds.length === 0 ? [] : await prisma.planningUnit.findMany({
+    where: { id: { in: gruppenIds }, locationId }, select: { id: true, name: true },
+  })
+  const gruppeVon = new Map(zeilen.map(z => [z.id, gruppen.find(g => g.id === z.unitId)?.name ?? null]))
+  return (await lesbar(customerId, zeilen)).map(e => ({ ...e, gruppe: gruppeVon.get(e.id) ?? null }))
+}
+
 /** Ein Eintrag, so weit die Schnittstelle ihn braucht, um zu entscheiden, wer an ihn darf. */
 export async function vorfallHolen(customerId: string, id: string) {
   return prisma.kindVorfall.findFirst({

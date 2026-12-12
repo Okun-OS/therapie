@@ -184,6 +184,17 @@ export function vorfallStichtag(heute: string): string {
   return `${Number(heute.slice(0, 4)) - VORFALL.aufbewahrungJahre - 1}-12-31`
 }
 
+/**
+ * §398 Für welche Jahre es das Verbandbuch eines Hauses geben kann: das
+ * laufende und die davor, aus denen noch etwas aufbewahrt wird — was älter
+ * ist, hat der tägliche Lauf gelöscht (`vorfallStichtag`). Das neueste zuerst.
+ */
+export function buchjahre(heute: string): number[] {
+  const jahr = Number(heute.slice(0, 4))
+  const erstes = Number(vorfallStichtag(heute).slice(0, 4)) + 1
+  return Array.from({ length: jahr - erstes + 1 }, (_, i) => jahr - i)
+}
+
 export type Tagpruefung =
   | { ok: true }
   | { ok: false; status: number; grund: 'zukunft' | 'nur_heute' | 'zu_alt'; text: string }

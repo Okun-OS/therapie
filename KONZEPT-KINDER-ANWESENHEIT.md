@@ -1021,9 +1021,9 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus.* |
-| **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
-| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server (§394, §395) und die Seite in der Gruppenliste (§396) stehen (§12.1.19); dazu die Sicht der Leitung in der Kinderakte (§397); es fehlt das Verbandbuch eines Hauses als Liste und Ausdruck. |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus. **Entschieden am 12.12.2026:** Lesegeräte sind solche, die sich wie eine Tastatur melden (USB oder Bluetooth).* |
+| **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). **Entschieden am 12.12.2026:** gebaut wird mit den Vorgaben aus §12.1.18 — nur Mittagessen; Frist am Vortag, je Haus einstellbar; Bestellung als Liste und E-Mail; abgemeldet heißt auch vom Essen abgemeldet; Unverträglichkeiten zuletzt und nur mit Einwilligung; die Auswertung zählt die Essen je Tag. |
+| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Vorfälle und Erste Hilfe sind fertig** (§12.1.19): der Server (§394, §395), die Seite in der Gruppenliste (§396), die Sicht der Leitung in der Kinderakte (§397) und das Verbandbuch eines Hauses als Blatt zum Ausdrucken (§398). **SSO und Gerätebindung** werden erst gebaut, wenn ein Kunde danach fragt (entschieden am 12.12.2026). |
 
 **Die Edition ist ab Stufe 6 verkaufbar**, vollständig ab Stufe 10. Stufe
 1–5 verkauft sich schon vorher — an Träger, deren Problem der Dienstplan
@@ -3741,7 +3741,7 @@ Schritte 1 und 2 zuerst, Schritt 4 zuletzt.
 wie zu kennzeichnen sind (aus dem Gedächtnis: die vierzehn Gruppen aus Anhang
 II der Verordnung (EU) Nr. 1169/2011) — vor Schritt 3 am Wortlaut nachzulesen.
 
-### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394 bis §397)
+### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394 bis §398)
 
 **Woher die Pflicht kommt.** Der Fachbereich Erste Hilfe der
 Unfallversicherung schreibt (abgerufen am 12.12.2026, `dguv.de/fb-
@@ -3848,10 +3848,10 @@ Festhalten und Lesen, `/api/kita/vorfaelle/[id]` zum Ergänzen,
 Auskunft, Verzeichnis und Fristenprüfung, seit §395 die vier Wege am
 Gruppengerät (dort gilt die Gruppe des Geräts, und alle Einträge EINES Kindes
 — die Sicht der Leitung — gibt es am Gerät nicht) und seit §396 die Seite in
-der Gruppenliste (nächster Absatz). seit §397 der Abschnitt „Erste Hilfe" in
-der Kinderakte (übernächster Absatz). NICHT gebaut: das Verbandbuch eines
-Hauses als Liste und Ausdruck, eine Mitteilung an die Eltern, Fotos, die
-Unfallanzeige selbst.
+der Gruppenliste (nächster Absatz), seit §397 der Abschnitt „Erste Hilfe" in
+der Kinderakte (übernächster Absatz) und seit §398 das Verbandbuch eines
+Hauses als Blatt zum Ausdrucken (der Absatz danach). NICHT gebaut: eine
+Mitteilung an die Eltern, Fotos, die Unfallanzeige selbst.
 
 **Die Seite in der Gruppenliste (§396)** — am Telefon der Fachkraft, in der
 Übersicht der Leitung und am Tablet der Gruppe derselbe Baustein. *Im Blatt
@@ -3879,6 +3879,22 @@ Eltern eine Woche später, dass der Arm gebrochen war, trägt die Leitung mit
 dem Tag des Vorfalls nach. Wechselt der Tag, geht die vorbelegte Uhrzeit — die
 jetzige wäre für gestern geraten, nicht gewusst. Dass der Eintrag später kam,
 steht von selbst dabei.
+
+**Das Verbandbuch eines Hauses (§398)** ist ein Blatt für sich
+(`/verbandbuch/<Haus>/<Jahr>`), wie die Jahresmeldung, und im Reiter
+„Nachweise" verlinkt: alle Einträge eines Hauses in einem Jahr, der älteste
+zuerst, Zurückgezogenes als Zeile ohne Inhalt. Eine laufende Nummer gibt es
+nicht — ein für einen früheren Tag nachgetragener Eintrag schöbe alle Nummern
+dahinter weiter, und zwei Ausdrucke desselben Jahres nennten denselben Vorfall
+verschieden. Lesen darf es die Leitung dieses Hauses und die Träger-Ebene;
+keine Fachkraft und kein Gruppengerät. Zur Wahl stehen das laufende Jahr und
+die fünf davor — was älter ist, hat der tägliche Lauf gelöscht. Der Abruf
+steht EINMAL im Zugriffsprotokoll, als eigene Art (nicht je Kind, wie bei den
+anderen Listen eines Hauses — in der Auskunft eines einzelnen Kindes erscheint
+er deshalb nicht), und mit Haus, Jahr und der Zahl der Einträge im
+Änderungsprotokoll. *Ein Ausdruck entzieht sich dem Löschkonzept:* Das
+Programm löscht nach fünf Jahren, ein Blatt Papier oder eine gesicherte Datei
+nicht. Das steht unten auf dem Blatt, weil es dort gelesen wird, wo es gilt.
 
 ### 12.2 Offen geblieben
 

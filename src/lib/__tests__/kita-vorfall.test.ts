@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import {
   VORFALL, vorfallPruefen, nachtragPruefen, vorfallStichtag, tagErlaubt, fuerGruppeSichtbar,
   inhaltPacken, inhaltLesen, UNFALLANZEIGE_HINWEIS, rueckzugPruefen, rueckzugErlaubt,
-  ersteHilfeFuerListe, ersteHilfeInWorten,
+  ersteHilfeFuerListe, ersteHilfeInWorten, buchjahre,
 } from '@/lib/kita/vorfall'
 import { KINDER_DATENARTEN, AUFGERAEUMTE_MODELLE, AUSKUNFT_LESER } from '@/lib/kita/loeschkonzept'
 import { zugriffFuerEltern, zugriffFuerLeitung } from '@/lib/kita/zugriffsarten'
@@ -484,5 +484,44 @@ describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht z
     const kind = q.indexOf('await kindHolen(k, kindId)')
     expect(absage).toBeGreaterThan(0)
     expect(kind).toBeGreaterThan(absage)
+  })
+})
+
+describe('§398 Das Verbandbuch eines Hauses', () => {
+  it('ein Buch gibt es für das laufende Jahr und die fünf davor — genau die Jahre, aus denen noch etwas aufbewahrt wird', () => {
+    expect(buchjahre('2026-12-12')).toEqual([2026, 2025, 2024, 2023, 2022, 2021])
+    expect(buchjahre('2027-01-01')).toEqual([2027, 2026, 2025, 2024, 2023, 2022])
+    // Das älteste Buchjahr beginnt am Tag nach der Löschgrenze: davor ist nichts mehr da, danach noch alles.
+    for (const heute of ['2026-12-12', '2027-01-01', '2028-02-29']) {
+      const jahre = buchjahre(heute)
+      expect(`${jahre[jahre.length - 1] - 1}-12-31`, heute).toBe(vorfallStichtag(heute))
+      expect(tagErlaubt(`${jahre[jahre.length - 1]}-01-01`, heute, true).ok, heute).toBe(true)
+    }
+  })
+
+  it('fragt eine Fachkraft nach dem Buch eines Hauses, kommt die Absage, BEVOR nach dem Haus gesehen wird — und gelesen wird erst, wenn es eines der eigenen ist', () => {
+    const q = quelle('src/app/api/kita/vorfaelle/route.ts')
+    const zweig = q.indexOf("const locationId = p.get('locationId')")
+    const absage = q.indexOf("grund: 'nur_leitung'", zweig)
+    const eigen = q.indexOf('k.standortIds.includes(locationId)', zweig)
+    const lesen = q.indexOf('vorfaelleDesHauses(k.customerId, ort.id, jahr)', zweig)
+    expect(zweig).toBeGreaterThan(0)
+    expect(absage).toBeGreaterThan(zweig)
+    expect(eigen).toBeGreaterThan(absage)
+    expect(lesen).toBeGreaterThan(eigen)
+    // Und der Zweig der Gruppe kommt erst danach: Mit `locationId` fällt niemand in ihn durch.
+    expect(q.indexOf('await gruppenzugang(k, {', zweig)).toBeGreaterThan(lesen)
+  })
+
+  it('der Abruf hat im Zugriffsprotokoll eine EIGENE Art — „Aufzeichnungen geöffnet" ohne Gruppe und Kind ließe offen, wie viel gelesen wurde', () => {
+    expect(zugriffFuerLeitung('verbandbuch')).toMatch(/Verbandbuch eines Hauses/)
+    expect(zugriffFuerLeitung('verbandbuch')).not.toBe(zugriffFuerLeitung('vorfaelle'))
+    expect(quelle('src/app/api/kita/vorfaelle/route.ts')).toContain("await zugriffFesthalten(k, 'verbandbuch')")
+  })
+
+  it('der Reiter „Nachweise" VERWEIST auf das Blatt und ruft das Buch nicht selbst ab — gelesen und protokolliert wird erst beim Öffnen', () => {
+    const q = quelle('src/components/kita/KitaNachweise.tsx')
+    expect(q).toContain('href={`/verbandbuch/${a.locationId}/${a.jahr}`}')
+    expect(q).not.toContain('/api/kita/vorfaelle')
   })
 })

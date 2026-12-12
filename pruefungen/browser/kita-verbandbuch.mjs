@@ -26,9 +26,13 @@
 //   • In der Kinderakte (§397) sieht die Leitung alles zu einem Kind — und
 //     trägt für einen vergangenen Tag nach.
 //
+//   • Das Verbandbuch eines Hauses (§398): Bei den Nachweisen steht nur der
+//     Verweis; das Blatt für sich zeigt alle Einträge eines Jahres, den
+//     ältesten zuerst, und passt im Druck auf eine Seite.
+//
 // WAS HIER NICHT GEPRÜFT IST
-// Das Verbandbuch eines Hauses als Liste und Ausdruck: Das gibt es noch
-// nicht. Und ein echtes Telefon oder Tablet.
+// Ein echtes Telefon oder Tablet, und ein echter Drucker: Gemessen wird das
+// Druckbild, das der Browser erzeugt.
 //
 // Drei Fenster: das Telefon der Fachkraft (schmal, mit gestellter Uhr), das
 // Tablet der Gruppe und der Rechner der Leitung. Bilder: mit
@@ -37,7 +41,7 @@
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
 import { PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { BASIS, pruefer, login, hole, sende, tageslaufAbwarten } from '../helfer.mjs'
 
 const BILDER = process.env.KITA_BILDER
@@ -533,6 +537,72 @@ const AKTE = '[data-kita="akte"] [data-kita="akte-verbandbuch"]'
     await L.text(`${EINTRAG(neu?.id ?? 'fehlt')} ${K('verbandbuch-wann')}`))
   await L.klick(K('verbandbuch-schliessen'))
   await L.fort(K('verbandbuch'))
+}
+
+console.log('\n=== 4c. Das Verbandbuch des Hauses: der Verweis bei den Nachweisen und das Blatt zum Ausdrucken (§398) ===')
+{
+  const JAHR = Number(heute.slice(0, 4))
+  const B = name => `[data-hausbuch="${name}"]`
+  // Von Hand gelesen: was in diesem Haus in diesem Jahr steht, der älteste Eintrag zuerst.
+  const soll = await prisma.kindVorfall.findMany({
+    where: { locationId: H1, datum: { gte: `${JAHR}-01-01`, lte: `${JAHR}-12-31` } }, orderBy: [{ datum: 'asc' }, { um: 'asc' }, { id: 'asc' }],
+    select: { id: true, zurueckgezogenAm: true },
+  })
+  const fort = soll.filter(z => z.zurueckgezogenAm).length
+  const buchSpur = () => prisma.kitaZugriff.count({ where: { userId: uLeitung.id, art: 'verbandbuch' } })
+
+  // Neu geladen: Die Akte von eben liegt noch über den Reitern.
+  await L.oeffne('/admin/kita')
+  await L.da('[data-kita-reiter="nachweise"]', 60000)
+  const abrufeVor = L.gingen(VORFAELLE, 'GET').length
+  await L.klick('[data-kita-reiter="nachweise"]')
+  const verweis = `${K('nachweis-verbandbuch')} ${K('verbandbuch-blatt')}`
+  const steht = await L.da(verweis, 30000)
+  await L.ruhe()
+  check('Bei den Nachweisen steht der Verweis auf das Verbandbuch dieses Hauses und Jahres — der Reiter selbst holt das Buch nicht, und im Protokoll steht noch nichts',
+    steht && await L.seite.locator(verweis).getAttribute('href') === `/verbandbuch/${H1}/${JAHR}`
+    && (await L.text(verweis)).includes(`Verbandbuch ${JAHR}`) && L.gingen(VORFAELLE, 'GET').length === abrufeVor && await buchSpur() === 0,
+    `${await L.seite.locator(verweis).getAttribute('href').catch(() => null)} · ${L.gingen(VORFAELLE, 'GET').length - abrufeVor} Abrufe`)
+
+  await L.oeffne(`/verbandbuch/${H1}/${JAHR}`)
+  const da = await L.da(B('blatt'), 60000)
+  await L.ruhe()
+  const frage = L.gingen(VORFAELLE, 'GET').at(-1)?.frage
+  const reihe = await L.seite.locator(B('eintrag')).evaluateAll(els => els.map(el => el.getAttribute('data-eintrag')))
+  check('Das Blatt zeigt das Haus, das Jahr und GENAU die Einträge des Hauses in diesem Jahr, den ältesten zuerst — gefragt wurde nach Haus und Jahr, und jetzt steht es im Protokoll',
+    da && soll.length >= 3 && reihe.join() === soll.map(z => z.id).join() && await L.text(B('haus')) === 'Browserhaus Verbandbuch'
+    && (await L.text(`${B('blatt')} h1`)) === `Verbandbuch ${JAHR}`
+    && await L.text(B('zahl')) === `${soll.length}${fort > 0 ? ` — davon ${fort} zurückgezogen` : ''}`
+    && frage === `?locationId=${H1}&jahr=${JAHR}` && await buchSpur() >= 1,
+    `${reihe.length} von ${soll.length} · „${await L.text(B('zahl'))}“ · ${frage}`)
+  const E = id => `${B('eintrag')}[data-eintrag="${id}"]`
+  const zurueck = soll.find(z => z.zurueckgezogenAm)?.id ?? 'fehlt'
+  check('Annis Eintrag steht mit Kind, Gruppe, Inhalt und beiden Nachträgen da; der zurückgezogene ohne Inhalt, aber mit dem Vermerk und der Begründung',
+    await L.text(`${E(vAnni)} ${B('kind')}`) === `Anni ${NACHNAME}` && await L.text(`${E(vAnni)} ${B('gruppe')}`) === 'Verbandgruppe Igel'
+    && (await L.text(`${E(vAnni)} ${B('inhalt')}`)).includes(GUT.hergang) && await L.anzahl(`${E(vAnni)} ${B('nachtraege')} li`) === 2
+    && fort === 1 && await L.anzahl(`${E(zurueck)} ${B('inhalt')}`) === 0
+    && /^Zurückgezogen von .+ Uhr\. Der Inhalt ist gelöscht\. Begründung: „.+“$/.test(await L.text(`${E(zurueck)} ${B('zurueckgezogen')}`)),
+    `${await L.text(`${E(vAnni)} ${B('kind')}`)} · ${await L.text(`${E(zurueck)} ${B('zurueckgezogen')}`)}`)
+  check('Bedienen lässt sich hier nichts: kein Feld, kein Knopf außer „Drucken" — und die Seite passt in die Breite',
+    await L.anzahl(`${B('seite')} input, ${B('seite')} textarea`) === 0 && await L.anzahl(`${B('seite')} button`) === 1 && await L.passtInDieBreite())
+  await L.bild('8-hausbuch')
+
+  await L.seite.emulateMedia({ media: 'print' })
+  const pdf = await L.seite.pdf({ preferCSSPageSize: true, printBackground: false })
+  const seiten = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) ?? []).length
+  check('Im Druck fehlen der Knopf, die Jahre und der Hinweis für den Bildschirm; das Blatt mit seinen vier Einträgen bleibt und passt auf EINE Seite A4 — keine leere zweite',
+    !(await L.seite.locator(B('drucken')).isVisible()) && !(await L.seite.locator(B('vertraulich')).isVisible())
+    && await L.seite.locator(B('stand')).isVisible() && await L.seite.locator(E(vAnni)).isVisible() && seiten === 1, `${seiten} Seite(n)`)
+  // Das Druckbild selbst, nicht ein Bildschirmfoto davon: Nur das PDF zeigt, wo die Seite umbricht.
+  if (BILDER) writeFileSync(`${BILDER}/9-hausbuch-druck.pdf`, pdf)
+  await L.seite.emulateMedia({ media: 'screen' })
+  check('GEGENPROBE: Am Bildschirm sind Knopf und Hinweis zu sehen',
+    await L.seite.locator(B('drucken')).isVisible() && await L.seite.locator(B('vertraulich')).isVisible())
+
+  await L.oeffne(`/verbandbuch/${H1}/${JAHR - 6}`)
+  const absage = await L.wirdText(B('leer'), t => t.includes('Ein Verbandbuch gibt es für die Jahre'), 30000)
+  check('Ein Jahr, aus dem nichts mehr aufbewahrt wird, zeigt statt eines leeren Blatts den Satz des Servers — mit den Jahren, die es gibt',
+    absage.includes(`${JAHR - 5} bis ${JAHR}`) && await L.anzahl(B('blatt')) === 0, absage)
 }
 
 // ══ 5. Was über die ganze Prüfung galt ══════════════════════════════════════

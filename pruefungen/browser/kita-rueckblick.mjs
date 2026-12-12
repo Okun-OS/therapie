@@ -395,9 +395,11 @@ await geladen(seite, H1, heute.slice(0, 4))
 const karte = seite.locator('[data-kita="besetzungsnachweis"]')
 const anzahl = was => karte.locator(`[data-kita="${was}"]`).count()
 await monatGeladen(seite, JETZT)
-check('Unter den Nachweisen steht die Karte „Besetzung im Rückblick" — zwischen der Belegung und der Jahresmeldung',
+// §398 Seitdem steht hinter ihr die Karte zum Verbandbuch. Diese Zeile nannte die Reihenfolge wörtlich und wurde
+// in der Kette zu §398 rot — zu Recht: Sie hält fest, was unter den Nachweisen steht, und das hatte sich geändert.
+check('Unter den Nachweisen steht die Karte „Besetzung im Rückblick" — nach der Belegung, vor dem Verbandbuch und der Jahresmeldung',
   await karte.count() === 1 && /^Besetzung im Rückblick/.test(await textVon(karte.locator('h2')))
-    && await seite.locator('[data-kita="nachweise"] > [data-kita]').evaluateAll(l => l.map(e => e.getAttribute('data-kita')).join(' ')) === 'belegung besetzungsnachweis jahresmeldung',
+    && await seite.locator('[data-kita="nachweise"] > [data-kita]').evaluateAll(l => l.map(e => e.getAttribute('data-kita')).join(' ')) === 'belegung besetzungsnachweis nachweis-verbandbuch jahresmeldung',
   await seite.locator('[data-kita="nachweise"] > [data-kita]').evaluateAll(l => l.map(e => e.getAttribute('data-kita')).join(' ')))
 const monatFeld = karte.locator('select[name="rueckblick-monat"]')
 const optionen = await monatFeld.locator('option').evaluateAll(l => l.map(o => o.innerText.trim()))

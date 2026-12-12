@@ -79,6 +79,15 @@ export const ZUGRIFFSARTEN = {
     leitung: 'Aufzeichnungen über Erste Hilfe geöffnet',
     eltern: 'Die Aufzeichnungen über Erste Hilfe wurden geöffnet',
   },
+  /*
+   * §398 Das Verbandbuch eines HAUSES für ein Jahr — eine eigene Art und nicht „vorfaelle": Dort steht die Gruppe
+   * oder das Kind dabei, hier keines von beiden, und eine Zeile „Aufzeichnungen über Erste Hilfe geöffnet" ohne
+   * beides ließe offen, ob einer oder alle Einträge eines Jahres gelesen wurden.
+   */
+  verbandbuch: {
+    leitung: 'Verbandbuch eines Hauses geöffnet (alle Einträge eines Jahres)',
+    eltern: 'Das Verbandbuch des Hauses für ein Jahr wurde geöffnet',
+  },
 } as const satisfies Record<string, { leitung: string; eltern: string }>
 
 export type Zugriffsart = keyof typeof ZUGRIFFSARTEN
