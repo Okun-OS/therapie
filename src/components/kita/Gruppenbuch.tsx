@@ -89,6 +89,8 @@ function zusatz(a: Aufenthalt, vergangen: boolean): string[] {
   if (a.kommenQuelle === 'nachtrag') z.push('nachgetragen')
   else if (a.kommenQuelle === 'tuer') z.push('am Türschild gemeldet')
   else if (a.kommenQuelle === 'eltern') z.push('von den Eltern gemeldet')
+  // §392 Ein Chip, am Tablet der Gruppe vorgehalten.
+  else if (a.kommenQuelle === 'chip') z.push('mit dem Chip gemeldet')
   // Heute kann die Gruppe noch bestätigen (in der Tagesliste) — an einem vergangenen Tag hat sie es nie getan.
   if (!a.bestaetigt) z.push(vergangen ? 'nie bestätigt' : 'noch nicht bestätigt')
   else if (!a.gehen && vergangen) z.push('Gehzeit fehlt')

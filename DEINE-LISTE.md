@@ -1531,13 +1531,19 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — neun Dinge, die ich gesetzt habe, und sechs Fragen
+### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — elf Dinge, die ich gesetzt habe, und sieben Fragen
 
-**Was es jetzt gibt (§390, §391):** Der Server weiß, welcher Chip zu welchem
-Kind gehört, und er nimmt einen vorgehaltenen Chip als Meldung „ist da" an.
-**Zu sehen ist davon noch nichts** — die Seite in der Kinderakte und die Seite
-des Tablets, die den Chip einliest, sind der nächste Schritt. Ich habe mit dem
-Teil angefangen, an dem der Datenschutz hängt.
+**Was es jetzt gibt (§390 bis §392):** In der Kinderakte steht ein Abschnitt
+„Chip" — dort weist die Leitung einem Kind einen Chip zu. Hält das Kind ihn an
+ein Lesegerät am Tablet seiner Gruppe, steht es in der Liste als „gemeldet",
+und die Gruppe bestätigt wie bei einer Meldung der Eltern.
+
+**So probierst du es aus (ohne Lesegerät geht es auch):** In der Kita-Edition
+unter „Kinder" eine Akte öffnen, bei „Chip" eine Nummer mit mindestens acht
+Zeichen eintippen. Am Tablet der Gruppe (`/geraet`, gekoppelt) braucht es ein
+Lesegerät, das sich wie eine Tastatur meldet — die gibt es für USB ab etwa
+fünfzehn Euro. Von Hand lässt sich ein Chip am Tablet NICHT eintippen: Die
+Seite erkennt das Gerät gerade daran, dass es schneller tippt als ein Mensch.
 
 1. **Die Nummer eines Chips wird nirgends gespeichert.** Wer sie kennt, kann
    sie auf einen leeren Chip schreiben. Abgelegt ist ein Siegel, an dem der
@@ -1563,6 +1569,13 @@ Teil angefangen, an dem der Datenschutz hängt.
    bist angemeldet" und nennt keinen Namen. (Frage 6.)
 9. **Nur am Tablet der eigenen Gruppe.** Der Chip eines Kindes der Igelgruppe
    meldet am Tablet der Bären niemanden an.
+10. **Das Tablet erkennt ein Lesegerät an der Geschwindigkeit:** mindestens
+    acht Zeichen, Schlag auf Schlag (höchstens ein Zwanzigstel einer Sekunde
+    von Taste zu Taste), am Ende Enter. Dann landet keine Ziffer im PIN-Feld,
+    und das Vorhalten hält das Tablet nicht offen. (Fragen 1 und 7.)
+11. **Das Tablet sagt dem Kind vier Sekunden lang, was war** — „Angemeldet",
+    „Du bist schon angemeldet", „Bitte sag in der Gruppe Bescheid" oder
+    „Diesen Chip kennt das Tablet nicht".
 
 **Sechs Fragen:**
 
@@ -1591,6 +1604,11 @@ Teil angefangen, an dem der Datenschutz hängt.
    merkt ein Kind, wenn es einen vertauschten Chip hat. Dagegen spricht: Wer
    einen Chip findet und an ein Tablet hält, läse einen Namen. Ich habe „kein
    Name" gesetzt.
+7. **Passt die Schwelle zu den Geräten, die es werden?** Das kann ich hier
+   nicht prüfen — ich habe ein Lesegerät nur nachgestellt. Wenn du eines
+   hast: Halte einen Chip an ein gesperrtes Tablet. Erscheint unten nichts,
+   oder tauchen Punkte im PIN-Feld auf, tippt das Gerät zu langsam oder
+   sendet kein Enter — dann sag mir, welches Gerät es ist.
 
 ### 🟢 Kita-Edition: Die offene Gruppenliste hält sich selbst aktuell — sieben Dinge, die ich gesetzt habe, und drei Fragen
 

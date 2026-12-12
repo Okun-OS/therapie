@@ -439,6 +439,9 @@ export function Gruppenliste({ unitId, onAenderung }: {
   // Ankünfte (ein Kopf mehr im Raum als auf dem Bildschirm) und gemeldete
   // Abholungen (einer weniger).
   const offeneAnkuenfte = liste.zahlen.gemeldet
+  // §392 Wartet eine Meldung vom Chip, stimmt „von den Eltern" nicht mehr für alle — dann steht nur „gemeldet" da.
+  const vonWem = liste.kinder.some(k => k.stand === 'gemeldet' && k.aufenthalte.find(a => !a.gehen)?.kommenQuelle === 'chip')
+    ? '' : 'von den Eltern '
   const offeneAbholungen = liste.zahlen.abholungGemeldet
   const offeneMeldungen = offeneAnkuenfte + offeneAbholungen
   const buche = (kindId: string, aktion: string) =>
@@ -554,8 +557,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
             <Smartphone size={14} className="shrink-0 mt-0.5" />
             <span>
               {[
-                offeneAnkuenfte === 1 ? 'Ein Kind ist von den Eltern gemeldet und noch nicht bestätigt.'
-                  : offeneAnkuenfte > 1 ? `${offeneAnkuenfte} Kinder sind von den Eltern gemeldet und noch nicht bestätigt.` : null,
+                offeneAnkuenfte === 1 ? `Ein Kind ist ${vonWem}gemeldet und noch nicht bestätigt.`
+                  : offeneAnkuenfte > 1 ? `${offeneAnkuenfte} Kinder sind ${vonWem}gemeldet und noch nicht bestätigt.` : null,
                 offeneAbholungen === 1 ? 'Für ein Kind ist die Abholung gemeldet und noch nicht bestätigt.'
                   : offeneAbholungen > 1 ? `Für ${offeneAbholungen} Kinder ist die Abholung gemeldet und noch nicht bestätigt.` : null,
               ].filter(Boolean).join(' ')}
@@ -637,7 +640,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
         if (kinder.length === 0) return null
         return (
           <Abschnitt key={a.kennung} kennung={a.kennung} dringend={a.dringend}
-            titel={`${a.titel} · ${kinder.length}`}>
+            titel={`${a.kennung === 'gemeldet' ? titelGemeldet(kinder) : a.titel} · ${kinder.length}`}>
             {kinder.map(k => (
               <Zeile
                 key={k.id} kind={k} arbeitet={arbeitet || haeltInne} jetzt={jetzt}
@@ -679,6 +682,17 @@ export function Gruppenliste({ unitId, onAenderung }: {
   )
 }
 
+/**
+ * §392 Die Überschrift über den Meldungen, die auf Bestätigung warten. Sie nennt, WER gemeldet hat — aber nur, wenn
+ * es für alle darunter stimmt. In der ersten Fassung stand über zwei Kindern, die sich mit dem Chip gemeldet hatten,
+ * „Von den Eltern gemeldet"; gesehen auf einem Bild, nicht in der Prüfung (die suchte den Text klein geschrieben,
+ * und die Überschrift steht in Großbuchstaben da).
+ */
+function titelGemeldet(kinder: Listenkind[]): string {
+  const vomChip = kinder.filter(k => k.aufenthalte.find(a => !a.gehen)?.kommenQuelle === 'chip').length
+  return vomChip === 0 ? 'Von den Eltern gemeldet' : vomChip === kinder.length ? 'Mit dem Chip gemeldet' : 'Gemeldet'
+}
+
 function Abschnitt({ titel, kennung, dringend, children }: {
   titel: string; kennung: string; dringend?: boolean; children: React.ReactNode
 }) {
@@ -705,7 +719,8 @@ function unterzeile(k: Listenkind): string {
   if (k.stand === 'gemeldet' && offen) {
     // §312 Am Schild gemeldet ist ein schwaches Indiz, dass jemand wirklich
     // an der Tür stand — es steht dabei, bestätigen muss die Gruppe trotzdem.
-    const wo = offen.kommenQuelle === 'tuer' ? 'an der Tür' : 'von den Eltern'
+    // §392 Ein Chip meldet wie ein Tipp der Eltern — aber gemeldet hat das Kind selbst.
+    const wo = offen.kommenQuelle === 'tuer' ? 'an der Tür' : offen.kommenQuelle === 'chip' ? 'mit dem Chip' : 'von den Eltern'
     // §310 Den ganzen Tag nicht bestätigt, und jetzt ist auch die Abholung
     // gemeldet: Beides steht da — sonst sähe die Zeile aus wie am Morgen.
     return `um ${offen.kommen} ${wo} gemeldet — noch nicht bestätigt`
@@ -1068,8 +1083,10 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
             <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5 flex items-start gap-2">
               <Smartphone size={15} className="shrink-0 mt-0.5" />
               <span>
-                Die Eltern haben {kind.vorname} um {offen?.kommen} als angekommen gemeldet.
-                Das zählt erst, wenn es jemand aus der Gruppe bestätigt.
+                {offen?.kommenQuelle === 'chip'
+                  ? <>{kind.vorname} hat sich um {offen.kommen} mit dem Chip angemeldet.</>
+                  : <>Die Eltern haben {kind.vorname} um {offen?.kommen} als angekommen gemeldet.</>}
+                {' '}Das zählt erst, wenn es jemand aus der Gruppe bestätigt.
               </span>
             </p>
             <Button className="w-full h-12" disabled={arbeitet} onClick={() => buche({ aktion: 'kommen' })}>
@@ -1195,7 +1212,9 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
                   <span className="tabular-nums">
                     {a.kommen} – {a.gehen ?? (a.bestaetigt ? 'noch da' : 'gemeldet')}
                   </span>
-                  {!a.bestaetigt && <span className="text-amber-800 text-xs">· von Eltern, unbestätigt</span>}
+                  {!a.bestaetigt && (
+                    <span className="text-amber-800 text-xs">· {a.kommenQuelle === 'chip' ? 'mit dem Chip' : 'von Eltern'}, unbestätigt</span>
+                  )}
                   {a.abgeholtVon && <span className="text-gray-500">· {a.abgeholtVon}</span>}
                   {leitung && berichtigen !== a.id && (
                     <button

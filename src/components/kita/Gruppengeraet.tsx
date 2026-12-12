@@ -7,6 +7,9 @@ import { Gruppenliste } from './Gruppenliste'
 import { KitaAbrufContext, type KitaAbruf } from '@/lib/kita/abruf'
 import { fehlertext, KEINE_VERBINDUNG } from '@/lib/kita/fehlertext'
 import {
+  CHIPBILD_MS, CHIPBILD_TEXT, LESER_PAUSE_MS, chipbild, leserHaelt, leserpause, lesertaste, type Chipbild, type Leserpuffer,
+} from '@/lib/kita/chipleser'
+import {
   SPERRBILD_NACHSEHEN_MS, STOERUNG_NACHSEHEN_MS, antwortlage, auskunftsfolge, codeTippen, codeVollstaendig,
   fehlversuchshinweis, frist, geraetekopf, lageAus, lebenszeichenFaellig, nachEntsperrfehler, offenBisNach,
   pinBereit, pinTaste, restAus, stilleAnfrage,
@@ -124,6 +127,11 @@ export function Gruppengeraet() {
   const [vonSelbst, setVonSelbst] = useState(false)
   /** Die Seite ist im Hintergrund (Bildschirm aus, andere App): Die Liste ist abgedeckt, bis feststeht, dass die Zeit nicht um ist. */
   const [verdeckt, setVerdeckt] = useState(false)
+  /** §392 Was das Tablet einem Kind gerade sagt, das seinen Chip vorgehalten hat — nie einen Namen. */
+  const [chip, setChip] = useState<Chipbild | null>(null)
+  const chipWeg = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Läuft gerade eine Meldung zum Server? Ein Chip, der zweimal hintereinander piept, ist EINE Meldung. */
+  const chipLaeuft = useRef(false)
 
   /** Zählt jede Handlung, die den Zustand ändert — siehe oben, „Lesen und Tippen". */
   const folge = useRef(0)
@@ -149,6 +157,92 @@ export function Gruppengeraet() {
     const eigen = geraetekopf(still)
     Object.keys(eigen).forEach(name => kopf.set(name, eigen[name]))
     return fetch(pfad, { ...init, headers: kopf, cache: 'no-store' })
+  }, [])
+
+  /**
+   * §392 Ein Chip ist eingelesen: Die Nummer geht zum Server, und das Tablet sagt dem Kind, was daraus wurde.
+   * STILL — niemand aus dem Team hat getippt —, und ohne dass die Nummer irgendwo auf der Seite stehen bleibt.
+   */
+  const chipSenden = useCallback(async (nummer: string) => {
+    if (chipLaeuft.current) return
+    chipLaeuft.current = true
+    let bild: Chipbild
+    try {
+      const r = await frage('/api/geraet/chip', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nummer }),
+      }, true)
+      bild = chipbild(r.status, await r.json().catch(() => ({})) as { gemeldet?: unknown; schon?: unknown })
+    } catch {
+      bild = 'stoerung'
+    }
+    chipLaeuft.current = false
+    setChip(bild)
+    if (chipWeg.current) clearTimeout(chipWeg.current)
+    chipWeg.current = setTimeout(() => setChip(null), CHIPBILD_MS)
+  }, [frage])
+  const chipSendenRef = useRef(chipSenden)
+  chipSendenRef.current = chipSenden
+  useEffect(() => () => { if (chipWeg.current) clearTimeout(chipWeg.current) }, [])
+
+  /*
+   * §392 DAS LESEGERÄT
+   * Für den Browser ist es eine Tastatur: Es „tippt" die Nummer des Chips und
+   * drückt Enter (`chipleser.ts` sagt, woran man es von einem Menschen
+   * unterscheidet). Zwei Dinge dürfen dabei nicht geschehen — beide stünden
+   * sonst da, sobald ein Kind seinen Chip vorhält:
+   *
+   *   • Die Ziffern landen im PIN-Feld, und das Enter schickt sie als PIN ab:
+   *     ein gezählter Fehlversuch für die Fachkraft, die gerade gewählt war.
+   *   • Der Tastendruck zählt als Berührung und hält das Tablet offen: Eine
+   *     Gruppe, in der alle paar Minuten ein Kind kommt, sperrte nie.
+   *
+   * Deshalb steht dieser Lauscher VOR den beiden anderen (dem der Berührungen
+   * und dem der PIN — er wird als erster eingehängt und bleibt es) und hält
+   * jede Taste, die zu einer Nummer gehören könnte, einen Augenblick zurück.
+   * War es ein Mensch, gehen die Tasten danach weiter, als wäre nichts
+   * gewesen; war es ein Chip, geht keine weiter.
+   *
+   * IN EINEM EINGABEFELD wird nichts zurückgehalten — dort tippt jemand, und
+   * was getippt wird, muss sofort dastehen. Nur das Enter am Ende einer
+   * eingelesenen Nummer wird geschluckt: Sonst schickte ein Chip das Formular
+   * ab, in dem die Fachkraft gerade schreibt.
+   */
+  useEffect(() => {
+    let puffer: Leserpuffer | null = null
+    let pause: ReturnType<typeof setTimeout> | null = null
+    let gibtWeiter = false
+    const weiter = (tasten: string[]) => {
+      gibtWeiter = true
+      try {
+        for (const key of tasten) window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+      } finally {
+        gibtWeiter = false
+      }
+    }
+    const taste = (e: KeyboardEvent) => {
+      if (gibtWeiter || e.ctrlKey || e.metaKey || e.altKey) return
+      if (sicht.current !== 'gesperrt' && sicht.current !== 'offen') return
+      const ziel = e.target
+      const imFeld = ziel instanceof HTMLElement && (ziel.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(ziel.tagName))
+      const haelt = leserHaelt(puffer, e.key, e.timeStamp)
+      if (!haelt && !puffer) return
+      const s = lesertaste(puffer, e.key, e.timeStamp)
+      puffer = s.puffer
+      if (pause) { clearTimeout(pause); pause = null }
+      if (imFeld) {
+        // Getippt ist getippt. Nur das Enter eines Chips geht nicht weiter.
+        if (s.chip) { e.preventDefault(); e.stopImmediatePropagation(); void chipSendenRef.current(s.chip) }
+        return
+      }
+      if (haelt) { e.preventDefault(); e.stopImmediatePropagation() }
+      weiter(s.weiter)
+      if (s.chip) void chipSendenRef.current(s.chip)
+      if (puffer) {
+        pause = setTimeout(() => { const t = leserpause(puffer); puffer = null; pause = null; weiter(t) }, LESER_PAUSE_MS)
+      }
+    }
+    window.addEventListener('keydown', taste, true)
+    return () => { window.removeEventListener('keydown', taste, true); if (pause) clearTimeout(pause) }
   }, [])
 
   /** Der Bildschirm geht zu — sofort, bevor irgendetwas gefragt wird. */
@@ -488,6 +582,7 @@ export function Gruppengeraet() {
 
   if (ansicht === 'gesperrt') {
     return (
+      <>
       <Rahmen kennung="gesperrt">
         <div className="w-14 h-14 rounded-full bg-gray-100 flex items-center justify-center">
           <Lock size={24} className="text-gray-500" />
@@ -554,6 +649,8 @@ export function Gruppengeraet() {
           </div>
         )}
       </Rahmen>
+      {chip && <Chipmeldung bild={chip} />}
+      </>
     )
   }
 
@@ -594,6 +691,25 @@ export function Gruppengeraet() {
           <Lock size={28} className="text-gray-400" />
         </div>
       )}
+      {chip && <Chipmeldung bild={chip} />}
+    </div>
+  )
+}
+
+/**
+ * §392 Was das Tablet einem Kind sagt, das seinen Chip vorgehalten hat. Groß, unten, vier Sekunden lang — und ohne
+ * Namen: Die Meldung steht auch auf dem gesperrten Bildschirm.
+ */
+function Chipmeldung({ bild }: { bild: Chipbild }) {
+  const gut = bild === 'angemeldet' || bild === 'schon'
+  return (
+    <div data-geraet="chip" data-bild={bild} role="status" aria-live="assertive"
+      style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 10001 }} className="p-4 pointer-events-none">
+      <div className={`max-w-md mx-auto rounded-3xl border px-6 py-5 text-center shadow-xl ${
+        gut ? 'bg-teal-600 border-teal-700 text-white' : 'bg-amber-50 border-amber-300 text-amber-950'}`}>
+        <p className="text-2xl font-bold" data-geraet="chip-titel">{CHIPBILD_TEXT[bild].titel}</p>
+        <p className="text-base mt-1" data-geraet="chip-text">{CHIPBILD_TEXT[bild].text}</p>
+      </div>
     </div>
   )
 }

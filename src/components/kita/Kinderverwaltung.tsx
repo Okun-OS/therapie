@@ -15,6 +15,7 @@ import { wocheKurz } from '@/lib/kita/betreuungszeit'
 import { Kinderverlauf } from './Kinderverlauf'
 import { Kinderangaben, type Angabe } from './Kinderangaben'
 import { Kinderheimweg, type Heimwegzeile } from './Kinderheimweg'
+import { Kinderchip, type ChipInAkte } from './Kinderchip'
 import { Kindererklaerungen } from './Kindererklaerungen'
 import { Kindereinwilligungen, type EinwilligungInAkte } from './Kindereinwilligungen'
 import type { ErklaerungFuerLeitung } from '@/lib/kita/erklaerung'
@@ -62,6 +63,8 @@ interface Akte {
   erklaerungen: ErklaerungFuerLeitung[]
   /** §371 Die Einwilligungen des Kindes, je Thema — nur zum Lesen. */
   einwilligungen: EinwilligungInAkte[]
+  /** §390 Ob das Kind einen Chip hat — nie dessen Nummer. */
+  chip: ChipInAkte | null
   kontakte: Kontakt[]
 }
 interface Kontakt {
@@ -628,6 +631,10 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
           <Kindererklaerungen vorname={a.kind.vorname} erklaerungen={a.erklaerungen ?? []} heimweg={a.heimweg ?? []}
             fassung={a.heimwegFassung ?? ''} beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute}
             onEntschieden={geaendert => laden(geaendert ? ['heimweg'] : [])} />
+
+          {/* ── §392 Der Chip, mit dem sich das Kind am Tablet der Gruppe selbst anmeldet ── */}
+          <Kinderchip kindId={a.kind.id} vorname={a.kind.vorname} chip={a.chip ?? null}
+            beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
 
           {/* ── §371 Wozu die Eltern eingewilligt haben — nur zum Lesen ── */}
           <Kindereinwilligungen vorname={a.kind.vorname} einwilligungen={a.einwilligungen ?? []}

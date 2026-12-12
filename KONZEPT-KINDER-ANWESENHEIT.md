@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), und ein vorgehaltener Chip meldet dort an (§391). Die Seiten dazu (Akte, Tablet), die Lesegeräte und der Kiosk stehen aus.* |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -3626,6 +3626,52 @@ Schnittstelle mit einem gekoppelten, nie entsperrten Gerät (`ay-kita-chip-
 lesen`), mit Gegenproben (`CL001`–`CL116`). **Nicht geprüft:** ein echtes
 Lesegerät, und der Hinweis aufs Telefon der Fachkräfte (die Prüfung hat
 keines).
+
+#### Der Chip in der Akte und am Tablet: die Seiten (§392)
+
+**In der Akte** steht ein Abschnitt „Chip": ob das Kind einen hat, worauf
+seine Nummer endet und seit wann. Die Leitung tippt die Nummer oder klickt ins
+Feld und hält den Chip an ein Lesegerät am Rechner — Enter schickt ab. Ersetzt
+wird nur ausdrücklich: „ersetzen" geht nur mit, wenn in der Akte ein Chip
+STAND und die Leitung ihn ersetzen wollte. Hat inzwischen jemand anderes dem
+Kind einen gegeben, lehnt der Server ab (§390), die Akte lädt nach und zeigt
+ihn, und die getippte Nummer bleibt im Feld. „Wegnehmen" fragt nach.
+
+**Am Tablet ist ein Lesegerät eine Tastatur.** Die gängigen Geräte (USB,
+Bluetooth) melden sich an jedem Tablet so an, ohne App und ohne Treiber: Sie
+„tippen" die Nummer und drücken Enter. Die Seite unterscheidet Gerät und
+Mensch an der Geschwindigkeit — mindestens acht Zeichen, höchstens ein
+Zwanzigstel einer Sekunde von Taste zu Taste, am Ende Enter. Jede Taste, die
+zu einer Nummer gehören könnte, wird so lange zurückgehalten; folgt nichts,
+geht sie weiter, als wäre nichts gewesen. Zwei Dinge geschehen dadurch NICHT,
+die sonst mit dem ersten Kind geschähen: Die Ziffern landen nicht im PIN-Feld
+(und das Enter schickt sie nicht als PIN ab — das wäre ein gezählter
+Fehlversuch), und das Vorhalten zählt nicht als Berührung, die das Tablet
+offen hält. Eine PIN bleibt eine PIN, auch blitzschnell getippt: Sie hat
+höchstens sechs Ziffern, eine Chipnummer mindestens acht.
+
+**Was das Tablet dem Kind sagt** — vier Sekunden lang, groß, unten, und ohne
+Namen (es steht auch auf dem gesperrten Bildschirm): „Angemeldet", „Du bist
+schon angemeldet", „Bitte sag in der Gruppe Bescheid", „Diesen Chip kennt das
+Tablet nicht". **In der Liste** steht das Kind danach als gemeldet — „mit dem
+Chip", nicht „von den Eltern": in der Zeile, in der Überschrift darüber, im
+Blatt des Kindes und im Gruppenbuch. Am offenen Tablet steht es spätestens
+eine halbe Minute später von selbst da (§359).
+
+**Grenzen, die man kennen muss:** Das Lesegerät muss nach der Nummer Enter
+senden (die übliche Einstellung) und schneller tippen als ein Zwanzigstel
+einer Sekunde je Taste — eines, das langsamer ist, wird nicht erkannt, und
+seine Ziffern kämen an wie von Hand getippt. Schreibt jemand am Tablet gerade
+in ein Eingabefeld, landet die Nummer in diesem Feld (das kann eine Seite
+nicht verhindern); nur das Enter am Ende wird geschluckt, damit kein Formular
+abgeht.
+
+**Geprüft** an der Regel und am Quelltext (`kita-chipleser.test.ts`) und im
+Browser mit einem nachgestellten Lesegerät — alle Tasten in einem Zug, vier
+Tausendstelsekunden auseinander (`browser/kita-chip`, mit sechs Bildern) —,
+mit Gegenproben (`CB001`–`CB302`). **Nicht geprüft:** ein echtes Lesegerät. Ob
+die Schwelle zu den Geräten passt, die es werden, zeigt erst eines auf dem
+Tisch.
 
 ### 12.2 Offen geblieben
 

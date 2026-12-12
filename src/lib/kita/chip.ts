@@ -77,3 +77,14 @@ export function chipnummerPruefen(roh: unknown): Chipnummer {
 export function chipMeldetAn(stand: Tagesstand): boolean {
   return stand === 'erwartet'
 }
+
+/**
+ * §392 Was die Akte über einen Chip schreibt. Das Datum ist das von Berlin,
+ * wo auch immer der Rechner steht, an dem die Akte offen ist (§385, §386).
+ */
+export function chipInWorten(chip: { endung: string; ausgegebenAm: string }): string {
+  const am = new Date(chip.ausgegebenAm).toLocaleDateString('de-DE', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin',
+  })
+  return `Die Nummer endet auf ${chip.endung} · zugewiesen am ${am}`
+}
