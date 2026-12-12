@@ -1533,12 +1533,13 @@ hängt, die deine ist:
 
 ### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — neun Dinge, die ich gesetzt habe, und fünf Fragen
 
-**Was es jetzt gibt (§394 bis §396):** das Verbandbuch — festhalten, lesen,
+**Was es jetzt gibt (§394 bis §397):** das Verbandbuch — festhalten, lesen,
 ergänzen, zurückziehen, nach fünf Jahren löschen —, und seit §396 **die Seite
 dazu in der Gruppenliste**: am Telefon der Fachkraft, in deiner Übersicht und
-am Tablet der Gruppe. Es fehlt noch die Sicht der Leitung (alles zu einem Kind
-in der Akte, das Verbandbuch eines Hauses zum Ausdrucken). Der Entwurf steht
-in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
+am Tablet der Gruppe. In der Kinderakte steht für die Leitung „Erste Hilfe":
+alles zu einem Kind, und Nachtragen für einen vergangenen Tag. Es fehlt noch
+das Verbandbuch eines Hauses zum Ausdrucken. Der Entwurf steht in `KONZEPT-
+KINDER-ANWESENHEIT.md`, §12.1.19.
 
 **So probierst du es aus:** In der Gruppenliste ein Kind antippen und im Blatt
 „Erste Hilfe festhalten …" wählen. Danach steht an der Zeile des Kindes „Erste
@@ -1671,7 +1672,7 @@ Seite erkennt das Gerät gerade daran, dass es schneller tippt als ein Mensch.
     „Du bist schon angemeldet", „Bitte sag in der Gruppe Bescheid" oder
     „Diesen Chip kennt das Tablet nicht".
 
-**Sechs Fragen:**
+**Sieben Fragen:**
 
 1. **Welche Chips und welche Lesegeräte sollen es werden?** Das entscheidet,
    wie der nächste Schritt aussieht. Ich würde Lesegeräte nehmen, die sich am

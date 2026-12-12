@@ -60,16 +60,17 @@ interface Eintrag {
 const KEIN_NETZ = 'Kein Netz — das Verbandbuch lässt sich gerade nicht laden.'
 const BERLIN = { timeZone: 'Europe/Berlin' } as const
 const uhrzeit = (iso: string) => new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', ...BERLIN }).format(new Date(iso))
-const tagKurz = (tag: string) => `${tag.slice(8, 10)}.${tag.slice(5, 7)}.`
+// Mit Jahr: In der Akte stehen auch Einträge von vor Jahren.
+const tagKurz = (tag: string) => `${tag.slice(8, 10)}.${tag.slice(5, 7)}.${tag.slice(0, 4)}`
 const tagUndZeit = (iso: string) =>
-  new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', ...BERLIN }).format(new Date(iso))
+  new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', ...BERLIN }).format(new Date(iso))
 
 const FELD = 'w-full rounded-xl border border-gray-200 px-3 py-2.5 text-sm text-navy'
 const MARKE = 'block text-xs font-semibold text-gray-600 mb-1'
 
 // ── Das Formular im Blatt des Kindes ───────────────────────────────────────
 
-export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAbbrechen }: {
+export function Vorfallformular({ kind, tag, jetzt, ruht, mitTag, senden, onFertig, onAbbrechen }: {
   kind: { id: string; vorname: string; nachname: string }
   /** Der Tag im Betrieb — festgehalten wird für heute. */
   tag: string
@@ -81,6 +82,11 @@ export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAb
    * Blatt hereinreicht, enthält die Pause schon.
    */
   ruht: boolean
+  /**
+   * §397 In der Kinderakte: mit einem Feld für den Tag — die Leitung trägt auch für einen vergangenen Tag nach.
+   * In der Gruppenliste gibt es das Feld nicht; dort wird für heute festgehalten.
+   */
+  mitTag?: boolean
   /** Der Weg der Liste: schickt ab, lädt die Liste neu und reicht den Notausgang mit. */
   senden: (pfad: string, methode: 'POST' | 'DELETE', daten?: Record<string, unknown>) =>
     Promise<{ ok: boolean; body: Record<string, unknown> }>
@@ -88,6 +94,8 @@ export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAb
   onAbbrechen: () => void
 }) {
   const [um, setUm] = useState(jetzt)
+  /** §397 Der Tag des Vorfalls — nur mit `mitTag` wählbar, sonst heute. */
+  const [wann, setWann] = useState(tag)
   const [ort, setOrt] = useState('')
   const [hergang, setHergang] = useState('')
   const [verletzung, setVerletzung] = useState('')
@@ -106,14 +114,16 @@ export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAb
    * stehen, nachdem „Nein" längst gewählt war (gesehen auf dem Bild der Prüfung).
    */
   useEffect(() => { setFehler(null) }, [um, ort, hergang, verletzung, ersteHilfe, ersthelfer, zeugen, arzt, elternInformiert])
+  useEffect(() => { setFehler(null) }, [wann])
 
   const abschicken = async () => {
     const roh = {
       kindId: kind.id, um, ort, hergang, verletzung, ersteHilfe, ersthelfer,
       zeugen: zeugen.trim() ? zeugen : null, ...(arzt === null ? {} : { arzt }), elternInformiert,
+      ...(mitTag ? { tag: wann } : {}),
     }
     // Dieselbe Regel wie auf dem Server — der Fehler steht dann am Feld, bevor etwas hinausgeht.
-    const p = vorfallPruefen(roh, tag, { tag, uhrzeit: jetzt >= um ? jetzt : um })
+    const p = vorfallPruefen(roh, wann, { tag, uhrzeit: jetzt >= um ? jetzt : um })
     if (!p.ok) { setFehler({ feld: p.feld, text: p.text }); return }
     setFehler(null)
     const r = await senden('/api/kita/vorfaelle', 'POST', roh)
@@ -151,10 +161,27 @@ export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAb
 
   return (
     <div className="space-y-3.5" data-kita="vorfallformular">
-      <p className="text-xs text-gray-600">
-        Festgehalten wird für heute. Der Eintrag lässt sich danach nicht mehr ändern, nur ergänzen — und in der
-        ersten halben Stunde zurückziehen, falls er beim falschen Kind gelandet ist.
-      </p>
+      {mitTag ? (
+        <p className="text-xs text-gray-600">
+          Auch für einen vergangenen Tag: Der Eintrag zeigt dann von selbst, dass er später geschrieben wurde. Er
+          lässt sich danach nicht mehr ändern, nur ergänzen — oder zurückziehen, falls er beim falschen Kind steht.
+        </p>
+      ) : (
+        <p className="text-xs text-gray-600">
+          Festgehalten wird für heute. Der Eintrag lässt sich danach nicht mehr ändern, nur ergänzen — und in der
+          ersten halben Stunde zurückziehen, falls er beim falschen Kind gelandet ist.
+        </p>
+      )}
+
+      {mitTag && (
+        <label className="block">
+          <span className={MARKE}>An welchem Tag?</span>
+          {/* Mit dem Tag geht die vorbelegte Uhrzeit: Die jetzige wäre für gestern geraten, nicht gewusst. */}
+          <input type="date" name="tag" value={wann} max={tag}
+            onChange={e => { setWann(e.target.value); if (e.target.value !== tag) setUm('') }}
+            className={`${FELD} min-h-[44px]`} />
+        </label>
+      )}
 
       <label className="block">
         <span className={MARKE}>Wann ist es geschehen?</span>
@@ -209,9 +236,14 @@ export function Vorfallformular({ kind, tag, jetzt, ruht, senden, onFertig, onAb
 
 // ── Der Knopf in der Liste und das Fenster dahinter ────────────────────────
 
-export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
+export function Verbandbuch({ unitId, kindId, notausgang, kinder, onAenderung }: {
   /** Nur für die Leitung: welche Gruppe. Die Fachkraft bekommt die ihres Dienstes, das Tablet die seine. */
   unitId?: string
+  /**
+   * §397 In der Kinderakte: alles zu EINEM Kind, auch Älteres und Zurückgezogenes — die Sicht der Leitung (der
+   * Server gibt sie nur ihr). Dann zählen `unitId`, der Notausgang und `kinder` nicht.
+   */
+  kindId?: string
   /** Ist die Liste über den Notausgang offen? Dann geht auch das Verbandbuch nur darüber auf. */
   notausgang: boolean
   /** Was die Liste je Kind weiß — nur dass, wann und ob offen (`ersteHilfeFuerListe`). */
@@ -242,8 +274,11 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
     let warum = ''
     try {
       const frage = new URLSearchParams()
-      if (unitId) frage.set('unitId', unitId)
-      if (notausgang) frage.set('notausgang', '1')
+      if (kindId) frage.set('kindId', kindId)
+      else {
+        if (unitId) frage.set('unitId', unitId)
+        if (notausgang) frage.set('notausgang', '1')
+      }
       const r = await abruf(`/api/kita/vorfaelle?${frage}`, undefined, { vonSelbst })
       const d = await r.json().catch(() => ({})) as Record<string, unknown>
       if (r.ok && Array.isArray(d.eintraege) && typeof d.heute === 'string') neu = { eintraege: d.eintraege as Eintrag[], heute: d.heute }
@@ -253,7 +288,7 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
     }
     if (meiner !== lauf.current) return
     setStand(neu); setFehler(warum); setLaedt(false)
-  }, [unitId, notausgang, abruf])
+  }, [unitId, kindId, notausgang, abruf])
 
   const oeffnen = () => { setOffen(true); setMeldung(null); void laden() }
   const schliessen = () => {
@@ -310,6 +345,8 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
       heute > 0 ? `Erste Hilfe heute bei ${heute} ${heute === 1 ? 'Kind' : 'Kindern'}` : '',
       nochOffen > 0 ? `bei ${nochOffen} noch offen: Eltern informieren` : '',
     ].filter(Boolean).join(' · ')
+  // §397 In der Akte weiß der Knopf nichts über den Inhalt — er sagt, was dahinter liegt.
+  const kurz = kindId ? 'Alles, was für dieses Kind festgehalten ist — auch Zurückgezogenes' : unterzeile
 
   return (
     <>
@@ -318,11 +355,11 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
         <BriefcaseMedical size={17} className={`shrink-0 ${nochOffen > 0 ? 'text-amber-700' : 'text-teal-700'}`} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-navy">Verbandbuch</span>
-          <span className={`block text-xs ${nochOffen > 0 ? 'font-semibold text-amber-900' : 'text-gray-600'}`} data-kita="verbandbuch-kurz">{unterzeile}</span>
+          <span className={`block text-xs ${nochOffen > 0 ? 'font-semibold text-amber-900' : 'text-gray-600'}`} data-kita="verbandbuch-kurz">{kurz}</span>
         </span>
       </button>
 
-      <Modal open={offen} onClose={schliessen} title="Verbandbuch der Gruppe" size="lg">
+      <Modal open={offen} onClose={schliessen} title={kindId ? 'Verbandbuch des Kindes' : 'Verbandbuch der Gruppe'} size="lg">
         <div className="space-y-4" data-kita="verbandbuch">
           {laedt && <p className="text-sm text-gray-500" data-kita="verbandbuch-laedt">Das Verbandbuch wird geladen …</p>}
 
@@ -337,8 +374,9 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
             <>
               <div className="flex items-start gap-3">
                 <p className="text-xs text-gray-600 min-w-0 flex-1" data-kita="verbandbuch-erklaerung">
-                  Hier steht, was heute festgehalten wurde — und, bis zu sieben Tage zurück, wobei noch offen ist, dass die
-                  Eltern es erfahren. Alles Weitere sieht die Leitung. Jedes Öffnen steht im Zugriffsprotokoll.
+                  {kindId
+                    ? 'Alle Einträge zu diesem Kind, die neuesten zuerst — bis sie mit dem Ablauf des fünften Jahres gelöscht werden. Jedes Öffnen steht im Zugriffsprotokoll.'
+                    : 'Hier steht, was heute festgehalten wurde — und, bis zu sieben Tage zurück, wobei noch offen ist, dass die Eltern es erfahren. Alles Weitere sieht die Leitung. Jedes Öffnen steht im Zugriffsprotokoll.'}
                 </p>
                 <button type="button" onClick={() => void laden()} aria-label="Verbandbuch neu laden" data-kita="verbandbuch-neu" disabled={arbeitet}
                   className="shrink-0 w-11 h-11 rounded-xl border border-gray-200 flex items-center justify-center text-gray-600">
@@ -348,8 +386,12 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
 
               {stand.eintraege.length === 0 && (
                 <p className="text-sm text-gray-600" data-kita="verbandbuch-leer">
-                  Heute ist für diese Gruppe nichts festgehalten, und aus den letzten Tagen ist nichts offen. Festgehalten
-                  wird im Blatt des Kindes: &bdquo;Erste Hilfe festhalten&ldquo;.
+                  {kindId ? 'Für dieses Kind ist nichts festgehalten.' : (
+                    <>
+                      Heute ist für diese Gruppe nichts festgehalten, und aus den letzten Tagen ist nichts offen. Festgehalten
+                      wird im Blatt des Kindes: &bdquo;Erste Hilfe festhalten&ldquo;.
+                    </>
+                  )}
                 </p>
               )}
 
@@ -366,7 +408,7 @@ export function Verbandbuch({ unitId, notausgang, kinder, onAenderung }: {
 
                   {e.zurueckgezogen ? (
                     <p className="text-sm text-gray-700" data-kita="verbandbuch-zurueckgezogen">
-                      <span className="font-semibold">Zurückgezogen</span> von {e.zurueckgezogen.von}, {uhrzeit(e.zurueckgezogen.am)} Uhr.
+                      <span className="font-semibold">Zurückgezogen</span> von {e.zurueckgezogen.von}, {tagUndZeit(e.zurueckgezogen.am)} Uhr.
                       Der Inhalt ist gelöscht.
                       {/* Die Begründung in ihrer eigenen Zeile: Sie endet meist selbst mit einem Punkt — dahinter noch
                           einer („… eingetragen.“. Der Inhalt …") stand in der ersten Fassung da, gesehen auf dem Bild. */}

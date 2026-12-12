@@ -23,12 +23,16 @@
 //   • Eine zweite offene Liste erfährt von selbst, dass etwas festgehalten
 //     wurde (über den Stand der Liste, §359).
 //
-// WAS HIER NICHT GEPRÜFT IST
-// Die Sicht der Leitung in der Kinderakte und das Verbandbuch eines Hauses:
-// Die gibt es noch nicht. Und ein echtes Telefon oder Tablet.
+//   • In der Kinderakte (§397) sieht die Leitung alles zu einem Kind — und
+//     trägt für einen vergangenen Tag nach.
 //
-// Zwei Fenster: das Telefon der Fachkraft (schmal, mit gestellter Uhr) und
-// das Tablet der Gruppe. Bilder: mit KITA_BILDER=<Ordner>.
+// WAS HIER NICHT GEPRÜFT IST
+// Das Verbandbuch eines Hauses als Liste und Ausdruck: Das gibt es noch
+// nicht. Und ein echtes Telefon oder Tablet.
+//
+// Drei Fenster: das Telefon der Fachkraft (schmal, mit gestellter Uhr), das
+// Tablet der Gruppe und der Rechner der Leitung. Bilder: mit
+// KITA_BILDER=<Ordner>.
 
 import { chromium } from '/opt/node22/lib/node_modules/playwright/index.mjs'
 import { PrismaClient } from '@prisma/client'
@@ -122,7 +126,7 @@ for (const [id, name] of [[F1, 'Greta Fachkraft'], [F2, 'Hakan Kollege']]) {
   })
 }
 const konto = (email, name, role, mehr = {}) => prisma.user.create({ data: { email, name, role, passwordHash: hash, customerId: A, ...mehr } })
-await konto(MAIL.leitung, 'Verband Leitung', 'admin', { locationId: H1 })
+const uLeitung = await konto(MAIL.leitung, 'Verband Leitung', 'admin', { locationId: H1 })
 const uF1 = await konto(MAIL.f1, 'Greta Fachkraft', 'employee', { employeeId: F1, locationId: H1 })
 const uF2 = await konto(MAIL.f2, 'Hakan Kollege', 'employee', { employeeId: F2, locationId: H1 })
 
@@ -139,7 +143,8 @@ check('Die Edition ist an, der Server nennt den Tag und die Uhrzeit des Betriebs
   /^\d{4}-\d{2}-\d{2}$/.test(heute ?? '') && /^\d{2}:\d{2}$/.test(jetzt ?? ''), `${heute} ${jetzt}`)
 check('Der tägliche Lauf ist für heute durch — er kommt nicht mitten in diese Prüfung', await tageslaufAbwarten(prisma, A, heute))
 
-const AB = tagPlus(heute, -400)
+const AB = tagPlus(heute, -400), GESTERN = tagPlus(heute, -1)
+const tagLang = tag => `${tag.slice(8, 10)}.${tag.slice(5, 7)}.${tag.slice(0, 4)}`
 const kind = async vorname => {
   const k = await prisma.kind.create({ data: { customerId: A, locationId: H1, vorname, nachname: NACHNAME, betreuungVon: AB } })
   await prisma.kindGruppe.create({ data: { kindId: k.id, unitId: G1, von: AB } })
@@ -182,7 +187,7 @@ async function fenster(name, art, keks, mitUhr) {
   seite.on('request', q => {
     if (!eigen(q.url())) return
     laufend.add(q)
-    f.anfragen.push({ pfad: new URL(q.url()).pathname, methode: q.method(), kopf: q.headers()[KOPF] ?? null, rumpf: q.postData() })
+    f.anfragen.push({ pfad: new URL(q.url()).pathname, frage: new URL(q.url()).search, methode: q.method(), kopf: q.headers()[KOPF] ?? null, rumpf: q.postData() })
   })
   seite.on('requestfinished', q => laufend.delete(q))
   seite.on('requestfailed', q => laufend.delete(q))
@@ -474,15 +479,71 @@ let vCleo = null
   check('Nach dem Verbandbuch hat sie dabei nicht gefragt — nur nach der Liste', T.gingen(VORFAELLE, 'GET').length === vorher)
 }
 
+// ══ 4b. In der Kinderakte ═══════════════════════════════════════════════════
+console.log('\n=== 4b. In der Kinderakte: Die Leitung sieht alles zu einem Kind — und trägt nach ===')
+const RECHNER = { viewport: { width: 1280, height: 900 }, deviceScaleFactor: SCHARF, locale: 'de-DE', serviceWorkers: 'block' }
+const L = await fenster('Leitung', RECHNER, leitung, false)
+const AKTE = '[data-kita="akte"] [data-kita="akte-verbandbuch"]'
+{
+  await L.oeffne('/admin/kita')
+  await L.da('[data-kita-reiter="kinder"]', 60000)
+  await L.klick('[data-kita-reiter="kinder"]')
+  await L.da(`[data-kita="kinderliste"] [data-kind="${anni}"]`, 30000)
+  await L.klick(`[data-kita="kinderliste"] [data-kind="${anni}"]`)
+  const steht = await L.da(AKTE, 30000)
+  await L.ruhe()
+  check('In Annis Akte gibt es den Abschnitt „Erste Hilfe" — und die Akte selbst hat nicht nach dem Verbandbuch gefragt',
+    steht && L.gingen(VORFAELLE, 'GET').length === 0, `${L.gingen(VORFAELLE, 'GET').length} Abrufe`)
+  const vorher = await spur(uLeitung.id, { kindId: anni })
+  a = await L.antwortAuf(VORFAELLE, 'GET', () => L.klick(`${AKTE} ${K('verbandbuch-oeffnen')}`))
+  await L.da(EINTRAG(vAnni))
+  check('Sie öffnet das Verbandbuch des Kindes (200): Annis Eintrag mit beiden Nachträgen — gefragt wurde nach dem KIND, und so steht es im Zugriffsprotokoll',
+    a?.status === 200 && await L.anzahl(K('verbandbuch-eintrag')) === 1 && await L.anzahl(`${EINTRAG(vAnni)} ${K('verbandbuch-nachtraege')} li`) === 2
+    && L.gingen(VORFAELLE, 'GET')[0]?.frage === `?kindId=${anni}` && await spur(uLeitung.id, { kindId: anni }) === vorher + 1,
+    `${zeig(a)} · ${L.gingen(VORFAELLE, 'GET')[0]?.frage}`)
+  check('Die Leitung kann den Eintrag zurückziehen, auch wenn sie ihn nicht geschrieben hat: Der Knopf ist da',
+    await L.anzahl(`${EINTRAG(vAnni)} ${K('verbandbuch-zurueckziehen')}`) === 1)
+  await L.bild('7-akte-verbandbuch')
+  await L.klick(K('verbandbuch-schliessen'))
+  await L.fort(K('verbandbuch'))
+
+  await L.klick(`${AKTE} ${K('akte-vorfall')}`)
+  await L.da(FORMULAR)
+  const tagFeld = L.seite.locator(`${FORMULAR} [name="tag"]`)
+  check('Das Formular in der Akte hat ein Feld für den Tag — vorbelegt mit heute, und weiter als heute lässt es sich nicht stellen',
+    await tagFeld.inputValue() === heute && await tagFeld.getAttribute('max') === heute && /^\d{2}:\d{2}$/.test(await L.seite.locator(`${FORMULAR} [name="um"]`).inputValue()))
+  await tagFeld.fill(GESTERN)
+  const geleert = await L.seite.waitForFunction(
+    auswahl => document.querySelector(auswahl)?.value === '', `${FORMULAR} [name="um"]`, { timeout: 5000 }).then(() => true, () => false)
+  check('Mit dem Tag geht die vorbelegte Uhrzeit: Für gestern wäre die jetzige geraten, nicht gewusst', geleert)
+  await fuelle(L, { um: '10:15', ...GUT, ort: 'Hof — erst später gemeldet', ersthelfer: 'Verband Leitung' })
+  await L.klick(K('vorfall-arzt-nein'))
+  a = await L.antwortAuf(VORFAELLE, 'POST', () => L.klick(K('vorfall-senden')))
+  const gesendet = JSON.parse(L.gingen(VORFAELLE, 'POST')[0]?.rumpf ?? '{}')
+  const neu = (await zeilen(anni)).find(z => z.id === a?.body?.id)
+  check('Die Leitung trägt für gestern nach (201): Abgeschickt wurde der Tag, und der Eintrag steht am Tag des Vorfalls — nicht an dem des Eintragens',
+    a?.status === 201 && gesendet.tag === GESTERN && gesendet.um === '10:15' && neu?.datum === GESTERN && neu.um === '10:15'
+    && neu.eingetragenVon === uLeitung.id, `${zeig(a)} · ${JSON.stringify(gesendet).slice(0, 120)}`)
+  await L.fort(FORMULAR)
+  a = await L.antwortAuf(VORFAELLE, 'GET', () => L.klick(`${AKTE} ${K('verbandbuch-oeffnen')}`))
+  await L.da(EINTRAG(neu?.id ?? 'fehlt'))
+  check('Im Verbandbuch des Kindes stehen jetzt beide — der neue mit dem Datum von gestern und dem Vermerk, dass er nachgetragen wurde',
+    await L.anzahl(K('verbandbuch-eintrag')) === 2
+    && (await L.text(`${EINTRAG(neu?.id ?? 'fehlt')} ${K('verbandbuch-wann')}`)).startsWith(`Am ${tagLang(GESTERN)}, 10:15 Uhr · eingetragen von Verband Leitung (nachgetragen am ${tagLang(heute)}`),
+    await L.text(`${EINTRAG(neu?.id ?? 'fehlt')} ${K('verbandbuch-wann')}`))
+  await L.klick(K('verbandbuch-schliessen'))
+  await L.fort(K('verbandbuch'))
+}
+
 // ══ 5. Was über die ganze Prüfung galt ══════════════════════════════════════
 console.log('\n=== 5. Was über die ganze Prüfung galt ===')
 check('Keine Seite hat einen Fehler geworfen', seitenfehler.length === 0, seitenfehler.join(' · '))
 check('Das Telefon hat das Verbandbuch genau fünfmal geholt: zweimal geöffnet, dreimal nach einer Handlung — nie von selbst',
   T.gingen(VORFAELLE, 'GET').length === 5, `${T.gingen(VORFAELLE, 'GET').length}`)
 check('Das Tablet genau zweimal: einmal geöffnet, einmal nach dem Nachtrag', G.gingen(VORFAELLE, 'GET').length === 2, `${G.gingen(VORFAELLE, 'GET').length}`)
-check('Festgehalten wurde dreimal, und jedes Mal ging genau EINE Anfrage hinaus',
-  T.gingen(VORFAELLE, 'POST').length === 2 && G.gingen(VORFAELLE, 'POST').length === 1
-  && (await zeilen(anni)).length === 1 && (await zeilen(bodo)).length === 1 && (await zeilen(cleo)).length === 1 && typeof vCleo === 'string')
+check('Festgehalten wurde viermal — dreimal in der Liste, einmal in der Akte —, und jedes Mal ging genau EINE Anfrage hinaus',
+  T.gingen(VORFAELLE, 'POST').length === 2 && G.gingen(VORFAELLE, 'POST').length === 1 && L.gingen(VORFAELLE, 'POST').length === 1
+  && (await zeilen(anni)).length === 2 && (await zeilen(bodo)).length === 1 && (await zeilen(cleo)).length === 1 && typeof vCleo === 'string')
 
 console.log('\n=== 6. Aufräumen ===')
 await endzustand()

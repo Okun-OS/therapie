@@ -16,6 +16,7 @@ import { Kinderverlauf } from './Kinderverlauf'
 import { Kinderangaben, type Angabe } from './Kinderangaben'
 import { Kinderheimweg, type Heimwegzeile } from './Kinderheimweg'
 import { Kinderchip, type ChipInAkte } from './Kinderchip'
+import { Aktenverbandbuch } from './Aktenverbandbuch'
 import { Kindererklaerungen } from './Kindererklaerungen'
 import { Kindereinwilligungen, type EinwilligungInAkte } from './Kindereinwilligungen'
 import type { ErklaerungFuerLeitung } from '@/lib/kita/erklaerung'
@@ -635,6 +636,9 @@ function Kinderakte({ kindId, verlaufMonat, onClose }: {
           {/* ── §392 Der Chip, mit dem sich das Kind am Tablet der Gruppe selbst anmeldet ── */}
           <Kinderchip kindId={a.kind.id} vorname={a.kind.vorname} chip={a.chip ?? null}
             beendet={!!a.kind.betreuungBis && a.kind.betreuungBis < a.heute} onGespeichert={() => laden()} />
+
+          {/* ── §397 Das Verbandbuch dieses Kindes — lädt erst beim Öffnen, jedes Öffnen steht im Zugriffsprotokoll ── */}
+          <Aktenverbandbuch kind={{ id: a.kind.id, vorname: a.kind.vorname, nachname: a.kind.nachname }} heute={a.heute} />
 
           {/* ── §371 Wozu die Eltern eingewilligt haben — nur zum Lesen ── */}
           <Kindereinwilligungen vorname={a.kind.vorname} einwilligungen={a.einwilligungen ?? []}
