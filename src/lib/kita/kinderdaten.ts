@@ -9,6 +9,8 @@ import type { Heimwegart } from './heimweg'
 import { geburtstagAm, geburtstageAb, type Geburtstagszeile } from './geburtstag'
 import { teilnahmenAm } from './teilnahmedaten'
 import type { Tagestermin } from './termine'
+import { VORFALL, ersteHilfeFuerListe } from './vorfall'
+import { tagPlus } from './gruppenbuch'
 import {
   faelligAb, istNichtErschienen, type NichtErschienenRegel,
 } from './nichterschienen'
@@ -150,6 +152,13 @@ export interface Listenkind {
    * das Jahr auf einem Bildschirm an der Tür.
    */
   geburtstag: { wird: number } | null
+  /**
+   * §396 Steht für das Kind heute etwas im Verbandbuch — oder ist aus den
+   * letzten Tagen noch offen, dass die Eltern es erfahren? Nur DASS, wann
+   * und ob offen (`ersteHilfeFuerListe`); kein Inhalt. `null`, wenn nichts
+   * ansteht.
+   */
+  ersteHilfe: { um: string | null; offen: boolean } | null
 }
 
 export interface Tagesliste {
@@ -199,7 +208,7 @@ export async function tageslisteLaden(
   const kinder = await kinderDerGruppe(unitId, tag)
   const ids = kinder.map(k => k.id)
 
-  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte, meldungen, heimwege] = await Promise.all([
+  const [aufenthalte, abwesenheiten, zeiten, kontakte, letzte, meldungen, heimwege, vorfaelle] = await Promise.all([
     ids.length ? prisma.kindAufenthalt.findMany({
       where: { kindId: { in: ids }, datum: tag }, orderBy: { kommen: 'asc' },
     }) : [],
@@ -229,6 +238,18 @@ export async function tageslisteLaden(
     ids.length ? prisma.kindHeimweg.findMany({
       where: { kindId: { in: ids }, wochentag: wochentagVon(tag) },
       select: { kindId: true, um: true, art: true, hinweisVerschluesselt: true },
+    }) : [],
+    /*
+     * §396 Das Verbandbuch DIESER Gruppe, so weit die Gruppe es sieht: heute und die letzten Tage, ohne die
+     * zurückgezogenen. Gelesen werden nur Tag, Uhrzeit und ob die Eltern informiert sind — der Inhalt bleibt
+     * verschlüsselt, wo er ist.
+     */
+    ids.length ? prisma.kindVorfall.findMany({
+      where: {
+        unitId, kindId: { in: ids }, zurueckgezogenAm: null,
+        datum: { gte: tagPlus(tag, -VORFALL.offenTage), lte: tag },
+      },
+      select: { kindId: true, datum: true, um: true, elternInformiertAm: true },
     }) : [],
   ])
 
@@ -319,6 +340,10 @@ export async function tageslisteLaden(
       } : null,
       termine: termineHeute.get(kind.id) ?? [],
       geburtstag: geburtstagAm(kind.geburtsdatum, tag),
+      ersteHilfe: ersteHilfeFuerListe(
+        vorfaelle.filter(v => v.kindId === kind.id)
+          .map(v => ({ datum: v.datum, um: v.um, elternInformiert: v.elternInformiertAm !== null })),
+        tag),
     }
   })
 

@@ -341,6 +341,8 @@ describe('§383 Wie oft die Seite von selbst nachsieht', () => {
 
 const LISTE = 'src/components/kita/Gruppenliste.tsx'
 const EINWILLIGUNGEN = 'src/components/kita/Gruppeneinwilligungen.tsx'
+// §396 Das Verbandbuch der Gruppe — der dritte Baustein, der am Gruppengerät erscheint.
+const VERBANDBUCH = 'src/components/kita/Verbandbuch.tsx'
 const SEITE = 'src/components/kita/Gruppengeraet.tsx'
 
 describe('§383 WÄCHTER: Was am Gruppengerät erscheint, fragt über den Abruf der Seite', () => {
@@ -351,7 +353,7 @@ describe('§383 WÄCHTER: Was am Gruppengerät erscheint, fragt über den Abruf 
     expect(q.split('<Gruppenliste').length - 1).toBe(1)
   })
 
-  for (const datei of [LISTE, EINWILLIGUNGEN]) {
+  for (const datei of [LISTE, EINWILLIGUNGEN, VERBANDBUCH]) {
     it(`${datei.split('/').pop()} ruft fetch nicht selbst auf`, () => {
       const q = ohneKommentare(lies(datei))
       expect(q).toContain('const abruf = useKitaAbruf()')
@@ -378,8 +380,10 @@ describe('§383 WÄCHTER: Was am Gruppengerät erscheint, fragt über den Abruf 
     expect(eingebettet(LISTE)).toEqual([
       "import { terminzeit } from './Terminliste'",
       "import { Gruppeneinwilligungen } from './Gruppeneinwilligungen'",
+      "import { Verbandbuch, Vorfallformular } from './Verbandbuch'",
     ])
     expect(eingebettet(EINWILLIGUNGEN)).toEqual([])
+    expect(eingebettet(VERBANDBUCH)).toEqual([])
   })
 
   it('in der Seite selbst steht fetch an genau einer Stelle — dort, wo der Kopf des Geräts gesetzt wird', () => {
@@ -407,8 +411,16 @@ describe('§383 WÄCHTER: Was eine Ansicht von selbst nachlädt, verlängert das
     expect(q.replace(/\s+/g, ' ')).toContain("undefined, { vonSelbst }, )")
   })
 
-  it('keine der beiden lädt nach einer Uhr nach', () => {
-    for (const datei of [LISTE, EINWILLIGUNGEN]) {
+  it('§396 das Verbandbuch ebenso — und nach einer eigenen Handlung lädt es als getippt, nicht als von selbst', () => {
+    const q = ohneKommentare(lies(VERBANDBUCH))
+    expect(q.split("'visibilitychange', sichtbar)").length - 1).toBe(2)
+    expect(q).toContain("const sichtbar = () => { if (document.visibilityState === 'visible') void laden(true) }")
+    expect(q).toContain('const r = await abruf(`/api/kita/vorfaelle?${frage}`, undefined, { vonSelbst })')
+    expect(q.match(/laden\(true\)/g)).toHaveLength(1)
+  })
+
+  it('keine der drei lädt nach einer Uhr nach', () => {
+    for (const datei of [LISTE, EINWILLIGUNGEN, VERBANDBUCH]) {
       const q = ohneKommentare(lies(datei))
       const uhren = q.match(/set(Interval|Timeout)\([^\n]*/g) ?? []
       for (const u of uhren) expect(u, `${datei}: ${u}`).not.toMatch(/laden|abruf/)

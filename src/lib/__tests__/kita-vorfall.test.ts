@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import {
   VORFALL, vorfallPruefen, nachtragPruefen, vorfallStichtag, tagErlaubt, fuerGruppeSichtbar,
   inhaltPacken, inhaltLesen, UNFALLANZEIGE_HINWEIS, rueckzugPruefen, rueckzugErlaubt,
+  ersteHilfeFuerListe, ersteHilfeInWorten,
 } from '@/lib/kita/vorfall'
 import { KINDER_DATENARTEN, AUFGERAEUMTE_MODELLE, AUSKUNFT_LESER } from '@/lib/kita/loeschkonzept'
 import { zugriffFuerEltern, zugriffFuerLeitung } from '@/lib/kita/zugriffsarten'
@@ -217,6 +218,78 @@ describe('§395 Einen Eintrag zurückziehen', () => {
 
   it('GEGENPROBE: eine Kollegin nie — auch nicht in der ersten Minute', () => {
     expect(rueckzugErlaubt({ leitung: false, eigen: false, eingetragenAm: um10, jetzt: new Date('2026-12-12T10:00:30.000Z') })).toBe(false)
+  })
+})
+
+describe('§396 Was die Zeile eines Kindes in der Gruppenliste vom Verbandbuch zeigt', () => {
+  const heute = '2026-12-12'
+
+  it('nichts, wenn nichts festgehalten ist', () => {
+    expect(ersteHilfeFuerListe([], heute)).toBe(null)
+  })
+
+  it('ein Eintrag von heute: die Uhrzeit — und dass die Eltern es noch nicht wissen', () => {
+    expect(ersteHilfeFuerListe([{ datum: heute, um: '11:40', elternInformiert: false }], heute)).toEqual({ um: '11:40', offen: true })
+  })
+
+  it('sind die Eltern informiert, steht die Uhrzeit weiter da — offen ist nichts mehr', () => {
+    expect(ersteHilfeFuerListe([{ datum: heute, um: '11:40', elternInformiert: true }], heute)).toEqual({ um: '11:40', offen: false })
+  })
+
+  it('zwei von heute: die Uhrzeit des LETZTEN — und offen, sobald einer offen ist', () => {
+    expect(ersteHilfeFuerListe([
+      { datum: heute, um: '14:05', elternInformiert: true }, { datum: heute, um: '09:15', elternInformiert: false },
+    ], heute)).toEqual({ um: '14:05', offen: true })
+  })
+
+  it('einer von gestern, bei dem die Eltern noch nicht informiert sind: keine Uhrzeit, aber offen', () => {
+    expect(ersteHilfeFuerListe([{ datum: '2026-12-11', um: '15:30', elternInformiert: false }], heute)).toEqual({ um: null, offen: true })
+  })
+
+  it('GEGENPROBE: ein erledigter von gestern und ein offener von vor acht Tagen zeigen nichts', () => {
+    expect(ersteHilfeFuerListe([
+      { datum: '2026-12-11', um: '15:30', elternInformiert: true }, { datum: '2026-12-04', um: '10:00', elternInformiert: false },
+    ], heute)).toBe(null)
+  })
+
+  it('in Worten: heute mit Uhrzeit, mit oder ohne den Zusatz — und für die letzten Tage ein eigener Satz', () => {
+    expect(ersteHilfeInWorten({ um: '11:40', offen: true })).toBe('Erste Hilfe heute, 11:40 Uhr — Eltern noch nicht informiert')
+    expect(ersteHilfeInWorten({ um: '11:40', offen: false })).toBe('Erste Hilfe heute, 11:40 Uhr')
+    expect(ersteHilfeInWorten({ um: null, offen: true })).toBe('Erste Hilfe an einem der letzten Tage — Eltern noch nicht informiert')
+  })
+})
+
+describe('§396 Die Seite: was im Quelltext so stehen muss', () => {
+  it('die Gruppenliste fragt nie selbst nach dem Verbandbuch — das tut nur der Baustein hinter dem Knopf', () => {
+    const liste = quelle('src/components/kita/Gruppenliste.tsx')
+    expect(liste.indexOf('<Verbandbuch ')).toBeGreaterThan(0)
+    // Die Adresse kommt in der Liste gar nicht vor: Festgehalten wird im Formular, gelesen hinter dem Knopf.
+    expect(liste.match(/\/api\/kita\/vorfaelle/g) ?? []).toEqual([])
+    const baustein = quelle('src/components/kita/Verbandbuch.tsx')
+    expect(baustein.match(/abruf\(`\/api\/kita\/vorfaelle\?/g)).toHaveLength(1)
+  })
+
+  it('der Zeile des Kindes gibt der Server nur Tag, Uhrzeit und ob die Eltern informiert sind — den Inhalt liest er dafür nicht', () => {
+    const q = quelle('src/lib/kita/kinderdaten.ts')
+    const anfang = q.indexOf('ids.length ? prisma.kindVorfall.findMany({')
+    expect(anfang).toBeGreaterThan(0)
+    const stueck = q.slice(anfang, q.indexOf('}) : [],', anfang))
+    expect(stueck).toContain('select: { kindId: true, datum: true, um: true, elternInformiertAm: true },')
+    expect(stueck).toContain('zurueckgezogenAm: null')
+    expect(stueck).not.toContain('inhaltVerschluesselt')
+  })
+
+  it('beim Arzt ist im Formular nichts vorgewählt, und abgeschickt wird „arzt" nur, wenn jemand gewählt hat', () => {
+    const q = quelle('src/components/kita/Verbandbuch.tsx')
+    expect(q).toContain('const [arzt, setArzt] = useState<boolean | null>(null)')
+    expect(q).toContain('...(arzt === null ? {} : { arzt })')
+  })
+
+  it('im Fenster des Verbandbuchs läuft eine Handlung zur Zeit', () => {
+    const q = quelle('src/components/kita/Verbandbuch.tsx')
+    const anfang = q.indexOf('const handeln = async (')
+    expect(anfang).toBeGreaterThan(0)
+    expect(q.slice(anfang, anfang + 260)).toContain('if (arbeitet) return false')
   })
 })
 

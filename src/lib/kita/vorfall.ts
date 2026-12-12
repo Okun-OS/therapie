@@ -232,6 +232,34 @@ export function fuerGruppeSichtbar(
   return !v.elternInformiert && v.datum < heute && v.datum >= tagPlus(heute, -VORFALL.offenTage)
 }
 
+/**
+ * §396 Was die Zeile eines Kindes in der Gruppenliste vom Verbandbuch zeigt.
+ *
+ * DASS heute Erste Hilfe geleistet wurde (`um`: die Uhrzeit des letzten
+ * Eintrags von heute, sonst `null`), und OB noch offen ist, dass die Eltern
+ * es erfahren. Kein Inhalt — die Liste lädt bei jedem Buchen neu und liegt
+ * offen im Gruppenraum; was geschah, steht erst hinter dem Knopf
+ * „Verbandbuch", und dessen Öffnen steht im Zugriffsprotokoll.
+ *
+ * Gerechnet wird aus denselben Einträgen, die die Gruppe sehen darf
+ * (`fuerGruppeSichtbar`), ohne die zurückgezogenen: An denen ist nichts
+ * mehr zu tun. `null`, wenn es nichts zu zeigen gibt.
+ */
+export function ersteHilfeFuerListe(
+  eintraege: { datum: string; um: string; elternInformiert: boolean }[], heute: string,
+): { um: string | null; offen: boolean } | null {
+  const sichtbar = eintraege.filter(e => fuerGruppeSichtbar({ ...e, zurueckgezogen: false }, heute))
+  if (sichtbar.length === 0) return null
+  const vonHeute = sichtbar.filter(e => e.datum === heute).map(e => e.um).sort()
+  return { um: vonHeute.length > 0 ? vonHeute[vonHeute.length - 1] : null, offen: sichtbar.some(e => !e.elternInformiert) }
+}
+
+/** §396 Dasselbe in einem Satz — so steht es in der Zeile des Kindes. */
+export function ersteHilfeInWorten(e: { um: string | null; offen: boolean }): string {
+  if (e.um === null) return 'Erste Hilfe an einem der letzten Tage — Eltern noch nicht informiert'
+  return `Erste Hilfe heute, ${e.um} Uhr${e.offen ? ' — Eltern noch nicht informiert' : ''}`
+}
+
 /** Der Inhalt als Text für das verschlüsselte Feld. */
 export const inhaltPacken = (inhalt: Vorfallinhalt): string => JSON.stringify(inhalt)
 

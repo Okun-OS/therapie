@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Lock, RefreshCw, LogIn, LogOut, Phone, AlertTriangle, Check, Undo2,
-  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone, Footprints, Cake, CalendarDays,
+  CalendarOff, Loader2, DoorOpen, ShieldAlert, Users, X, Clock, Smartphone, Footprints, Cake, CalendarDays, BriefcaseMedical,
 } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -17,6 +17,8 @@ import { geburtstagWann } from '@/lib/kita/geburtstag'
 import { tagesteilnahmen, type Tagestermin } from '@/lib/kita/termine'
 import { terminzeit } from './Terminliste'
 import { Gruppeneinwilligungen } from './Gruppeneinwilligungen'
+import { Verbandbuch, Vorfallformular } from './Verbandbuch'
+import { ersteHilfeInWorten } from '@/lib/kita/vorfall'
 
 /**
  * §302 Die Tagesliste einer Gruppe — für die Fachkraft am Telefon und für
@@ -79,6 +81,8 @@ interface Listenkind {
   geburtstag: { wird: number } | null
   /** §353 Woran das Kind HEUTE teilnimmt — die Termine mit Liste, auf der es steht. */
   termine?: Tagestermin[]
+  /** §396 Steht heute etwas im Verbandbuch, oder ist noch offen, dass die Eltern es erfahren? Nur dass — kein Inhalt. */
+  ersteHilfe?: { um: string | null; offen: boolean } | null
 }
 
 /** §353 Ein Termin von heute an einem Kind, in einer Zeile: „Schach-AG, 14:00–15:00 Uhr, Turnhalle". */
@@ -582,6 +586,14 @@ export function Gruppenliste({ unitId, onAenderung }: {
       {/* §369 Ein Knopf, kein Abschnitt: Der Stand lädt erst beim Öffnen — und jedes Öffnen steht im Zugriffsprotokoll. */}
       {liste.mitEinwilligungen && <Gruppeneinwilligungen unitId={unitId} weg={liste.weg} />}
 
+      {/*
+        §396 Das Verbandbuch — auch ein Knopf: Was festgehalten ist, ist Gesundheit, und es lädt erst beim Öffnen.
+        Auf dem Knopf steht nur, bei wie vielen Kindern heute etwas festgehalten ist; das weiß die Liste schon
+        (`ersteHilfe` je Kind). Je Gruppe und Weg neu eingehängt, wie die Einwilligungen (§369, §5).
+      */}
+      <Verbandbuch key={`${unitId ?? ''}:${liste.weg}`} unitId={unitId} notausgang={notausgang} kinder={liste.kinder}
+        onAenderung={() => { void laden(); onAenderung?.() }} />
+
       {liste.kinder.length === 0 && (
         <div className="bg-white rounded-2xl border border-gray-100 p-6 text-center text-sm text-gray-500">
           <Users size={22} className="mx-auto text-gray-300 mb-2" />
@@ -831,6 +843,17 @@ function Zeile({ kind, arbeitet, jetzt, onOeffnen, onKommen, onAblehnen, onAbgeh
             <span>Hat heute Geburtstag — wird {kind.geburtstag.wird}</span>
           </p>
         )}
+        {/*
+          §396 DASS heute Erste Hilfe geleistet wurde — damit die Kollegin vom Nachmittag es an der Zeile sieht,
+          ohne etwas zu öffnen. Was geschah, steht hier nicht; das steht im Verbandbuch, hinter seinem Knopf.
+        */}
+        {kind.ersteHilfe && (
+          <p className={`text-xs mt-0.5 flex items-start gap-1 ${kind.ersteHilfe.offen ? 'font-semibold text-amber-900' : 'text-gray-600'}`}
+            data-kita="erste-hilfe" data-offen={kind.ersteHilfe.offen ? '1' : undefined}>
+            <BriefcaseMedical size={12} className="shrink-0 mt-0.5" />
+            <span className="min-w-0 break-words">{ersteHilfeInWorten(kind.ersteHilfe)}</span>
+          </p>
+        )}
         {antwort && (
           <p className="text-xs font-semibold text-amber-900 mt-0.5" data-kita="elternantwort">{antwort}</p>
         )}
@@ -962,9 +985,12 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
   const [neuGehen, setNeuGehen] = useState('')
   const [warum, setWarum] = useState('')
   const [berichtigungFehler, setBerichtigungFehler] = useState('')
+  /** §396 Statt des Blatts steht das Formular „Erste Hilfe festhalten" da. */
+  const [vorfall, setVorfall] = useState(false)
   const kindId = kind?.id
 
   useEffect(() => {
+    setVorfall(false)
     setKontakte(null); setAngaben([]); setKontaktFehler(''); setAbmelden(false)
     setVon(tag); setBis(tag); setGrund(''); setBerichtigen(null); setBerichtigungFehler('')
   }, [kindId, tag])
@@ -1002,6 +1028,16 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
     setBerichtigen(null)
     onSchliessen()
     await neuLaden()
+  }
+
+  // §396 Das Formular nimmt den Platz des Blatts ein — ein langes Formular unter einem langen Blatt fände niemand.
+  if (vorfall) {
+    return (
+      <Modal open onClose={onSchliessen} title={`Erste Hilfe — ${kind.vorname} ${kind.nachname}`}>
+        <Vorfallformular kind={kind} tag={tag} jetzt={jetzt} ruht={arbeitet} senden={senden}
+          onFertig={onSchliessen} onAbbrechen={() => setVorfall(false)} />
+      </Modal>
+    )
   }
 
   return (
@@ -1348,6 +1384,15 @@ function Kindblatt({ kind, tag, leitung, notausgang, arbeitet, meldung, mitAngab
             <CalendarOff size={16} className="text-gray-400" /> Abmelden …
           </button>
         )}
+
+        {/* §396 Erste Hilfe festhalten — für jedes Kind der Liste, in welchem Stand auch immer. */}
+        <button
+          data-kita="vorfall"
+          onClick={() => setVorfall(true)} disabled={arbeitet}
+          className="w-full rounded-xl border border-gray-200 px-3.5 py-3 text-sm text-navy font-semibold flex items-center gap-2"
+        >
+          <BriefcaseMedical size={16} className="text-gray-400" /> Erste Hilfe festhalten …
+        </button>
 
         {/* ── Kontakte ── */}
         {kontakte === null ? (

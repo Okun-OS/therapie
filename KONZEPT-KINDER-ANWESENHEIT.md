@@ -1023,7 +1023,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
-| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server steht (§394, §395: mit Zurückziehen und den Wegen am Gruppengerät; §12.1.19), die Seiten fehlen noch. |
+| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server (§394, §395) und die Seite in der Gruppenliste (§396) stehen (§12.1.19); es fehlt die Sicht der Leitung: Akte, Verbandbuch eines Hauses, Ausdruck. |
 
 **Die Edition ist ab Stufe 6 verkaufbar**, vollständig ab Stufe 10. Stufe
 1–5 verkauft sich schon vorher — an Träger, deren Problem der Dienstplan
@@ -3741,7 +3741,7 @@ Schritte 1 und 2 zuerst, Schritt 4 zuletzt.
 wie zu kennzeichnen sind (aus dem Gedächtnis: die vierzehn Gruppen aus Anhang
 II der Verordnung (EU) Nr. 1169/2011) — vor Schritt 3 am Wortlaut nachzulesen.
 
-### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394 und §395, der Server)
+### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394 bis §396)
 
 **Woher die Pflicht kommt.** Der Fachbereich Erste Hilfe der
 Unfallversicherung schreibt (abgerufen am 12.12.2026, `dguv.de/fb-
@@ -3845,12 +3845,28 @@ nachgelesenen Wortlaut.
 Schreiben (`vorfalldaten.ts`), drei Schnittstellen (`/api/kita/vorfaelle` zum
 Festhalten und Lesen, `/api/kita/vorfaelle/[id]` zum Ergänzen,
 `/api/kita/vorfaelle/[id]/zurueckziehen`), der Eintrag im Löschkonzept mit
-Auskunft, Verzeichnis und Fristenprüfung — und seit §395 die vier Wege am
-Gruppengerät: Dort gilt die Gruppe des Geräts, und alle Einträge EINES Kindes
-(die Sicht der Leitung) gibt es am Gerät nicht. NICHT gebaut: die Seiten
-(Knopf im Blatt des Kindes, Abschnitt in der Akte, das Verbandbuch eines
-Hauses als Liste und Ausdruck), eine Mitteilung an die Eltern, Fotos, die
-Unfallanzeige selbst.
+Auskunft, Verzeichnis und Fristenprüfung, seit §395 die vier Wege am
+Gruppengerät (dort gilt die Gruppe des Geräts, und alle Einträge EINES Kindes
+— die Sicht der Leitung — gibt es am Gerät nicht) und seit §396 die Seite in
+der Gruppenliste (nächster Absatz). NICHT gebaut: die Sicht der Leitung (der
+Abschnitt in der Kinderakte, das Verbandbuch eines Hauses als Liste und
+Ausdruck), eine Mitteilung an die Eltern, Fotos, die Unfallanzeige selbst.
+
+**Die Seite in der Gruppenliste (§396)** — am Telefon der Fachkraft, in der
+Übersicht der Leitung und am Tablet der Gruppe derselbe Baustein. *Im Blatt
+eines Kindes* steht „Erste Hilfe festhalten": ein Formular, das nichts rät
+(beim Arzt ist nichts vorgewählt), den Fehler am Feld zeigt, bevor etwas
+hinausgeht, und bei „Arzt: ja" die Erinnerung an die Unfallanzeige stehen
+lässt, bis jemand „Verstanden" tippt. *An der Zeile des Kindes* steht danach,
+DASS heute Erste Hilfe geleistet wurde, wann, und ob die Eltern es schon
+wissen — nicht, was geschah: Die Liste lädt bei jedem Buchen neu und liegt
+offen im Gruppenraum. Für diese Zeile liest der Server nur Tag, Uhrzeit und
+„Eltern informiert"; der Inhalt bleibt verschlüsselt, wo er ist. *Hinter dem
+Knopf „Verbandbuch"* steht der Inhalt, mit Nachtragen, „Die Eltern sind
+informiert" und Zurückziehen — er lädt erst beim Öffnen, und jedes Öffnen
+steht im Zugriffsprotokoll (dieselbe Überlegung wie bei den Einwilligungen,
+§369). Eine zweite offene Liste erfährt von selbst, dass etwas festgehalten
+wurde: Der Hinweis gehört zum Stand der Liste (§359).
 
 ### 12.2 Offen geblieben
 

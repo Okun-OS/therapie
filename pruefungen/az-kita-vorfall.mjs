@@ -20,6 +20,9 @@
 //   - Zurückziehen (§395): die Verfasserin in der ersten halben Stunde, die
 //     Leitung jederzeit, nie ohne Begründung, einmal. Die Zeile bleibt, der
 //     Inhalt und die Nachträge gehen; ergänzen lässt sich danach nichts mehr.
+//   - Die Liste der Gruppe (§396) nennt am Kind, DASS heute etwas festgehalten
+//     ist, wann, und ob noch offen ist, dass die Eltern es erfahren — ohne
+//     Inhalt. Der Stand der Liste ändert sich mit.
 //   - Das Festhalten wartet auf die Sperre des täglichen Laufs und auf die der
 //     Aktenfelder — unter beiden wird nachgesehen, ob es das Kind noch gibt.
 //   - Ein Kind mit einem Eintrag lässt sich nicht restlos entfernen — mit
@@ -33,8 +36,9 @@
 //
 // WAS HIER NICHT BEWIESEN WIRD
 //
-//   - Die Seiten: Es gibt noch keine. Bis dahin legt im Betrieb niemand einen
-//     Eintrag an.
+//   - Die Seite in der Gruppenliste: `browser/kita-verbandbuch.mjs`. Die Sicht
+//     der Leitung in der Akte und das Verbandbuch eines Hauses gibt es noch
+//     nicht.
 //   - Das Gruppengerät: Dass die vier Wege dort offen sind und die Gruppe des
 //     GERÄTS gilt, zeigt `au-kita-gruppengeraet.mjs` (Abschnitt 6).
 //   - Dass „alle Kinderdaten entfernen" die Einträge mitnimmt: Das läse den
@@ -171,6 +175,9 @@ for (const [id, name] of [[F1, 'Greta Imdienst'], [F2, 'Hakan Nebenan'], [F3, 'I
     data: { id, name, email: `${id}@pruefung.test`, role: 'Erzieherin', position: 'Erzieherin', weeklyHours: 39, joinedAt: '2024-01-01', locationId: H1, customerId: A },
   })
 }
+// §396 In diesem Haus wird niemand von selbst „nicht erschienen" — sonst änderte sich der Stand der Liste (Abschnitt
+// 3c) mitten in der Prüfung aus einem Grund, der mit dem Verbandbuch nichts zu tun hat.
+await prisma.kitaStandort.create({ data: { locationId: H1, customerId: A, nichtErschienenAn: false } })
 const konto = (email, name, role, mehr = {}) => prisma.user.create({ data: { email, name, role, passwordHash: hash, customerId: A, ...mehr } })
 const uLeitung = await konto(MAIL.leitung, 'Verband Leitung', 'admin', { locationId: H1 })
 await konto(MAIL.leitung2, 'Verband Leitung Nebenan', 'admin', { locationId: H2 })
@@ -546,6 +553,43 @@ console.log('\n=== 3b. Zurückziehen: die Zeile bleibt, der Inhalt geht ===')
   a = await hole(leitung, `/api/kita/vorfaelle?kindId=${bodo}`)
   check('Beim Kind sieht die Leitung ihn weiter — als zurückgezogen, mit ihrer Begründung',
     eintragIn(a, id)?.zurueckgezogen?.grund === 'Doppelt eingetragen.' && eintragIn(a, id).zurueckgezogen.von === 'Verband Leitung' && eintragIn(a, id).inhalt === null)
+}
+
+// ══ 3c. In der Liste der Gruppe ═════════════════════════════════════════════
+console.log('\n=== 3c. Die Liste der Gruppe: dass, wann, ob offen — kein Inhalt ===')
+{
+  const listig = await kind('Listig', G1)
+  const inListe = async sitzung => {
+    const l = await hole(sitzung, sitzung === leitung ? `/api/kita/gruppe?unitId=${G1}` : '/api/kita/gruppe')
+    return { status: l.status, stand: l.body.stand, kind: (l.body.kinder ?? []).find(k => k.id === listig), roh: JSON.stringify(l.body) }
+  }
+  const gleich = (ist, soll) => JSON.stringify(ist) === JSON.stringify(soll)
+  let l = await inListe(f1)
+  const s0 = l.stand
+  check('Ohne Eintrag steht am Kind in der Liste nichts vom Verbandbuch',
+    l.status === 200 && !!l.kind && l.kind.ersteHilfe === null && /^[0-9a-f]{32}$/.test(s0 ?? ''), JSON.stringify(l.kind?.ersteHilfe))
+  check('GEGENPROBE: Zweimal geladen, ohne dass etwas geschah: derselbe Stand', (await inListe(f1)).stand === s0)
+  const id = (await neu(f1, listig, { ort: 'Kletterwand im Hof' })).body.id
+  l = await inListe(f1)
+  const s1 = l.stand
+  check('Nach dem Festhalten stehen dort die Uhrzeit und „noch offen" — und der Stand der Liste ist ein anderer',
+    typeof id === 'string' && gleich(l.kind?.ersteHilfe, { um: jetzt, offen: true }) && s1 !== s0, JSON.stringify(l.kind?.ersteHilfe))
+  check('Vom Inhalt steht nichts in der Liste: kein Ort, keine Verletzung, nicht, wer geholfen hat',
+    !l.roh.includes('Kletterwand') && !l.roh.includes('Schürfwunde') && !l.roh.includes(HELFERIN) && !l.roh.includes(id))
+  await ergaenze(f1, id, { elternInformiert: true })
+  l = await inListe(f1)
+  const s2 = l.stand
+  check('Sind die Eltern informiert, ist nichts mehr offen — wieder ein anderer Stand',
+    gleich(l.kind?.ersteHilfe, { um: jetzt, offen: false }) && s2 !== s1, JSON.stringify(l.kind?.ersteHilfe))
+  await zieh(f1, id, { grund: 'Nur für die Prüfung der Liste.' })
+  l = await inListe(f1)
+  check('Ist der Eintrag zurückgezogen, steht am Kind nichts mehr — und der Stand hat sich wieder geändert',
+    l.kind?.ersteHilfe === null && l.stand !== s2, JSON.stringify(l.kind?.ersteHilfe))
+  r = await neu(leitung, listig, { tag: GESTERN, um: '09:00', ort: 'Gestern im Flur' })
+  l = await inListe(f1)
+  check('Ein offener Eintrag von gestern steht ohne Uhrzeit da — die Liste sagt dann „an einem der letzten Tage"',
+    r.status === 201 && gleich(l.kind?.ersteHilfe, { um: null, offen: true }), JSON.stringify(l.kind?.ersteHilfe))
+  check('Die Leitung sieht in der Liste dasselbe', gleich((await inListe(leitung)).kind?.ersteHilfe, { um: null, offen: true }))
 }
 
 // ══ 4. Die Sperren ══════════════════════════════════════════════════════════

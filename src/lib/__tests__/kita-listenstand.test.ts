@@ -380,4 +380,13 @@ describe('§359 WÄCHTER: die Abfrage in der Liste', () => {
     expect(seite).not.toContain('arbeitet={arbeitet}')
     expect(seite).toContain('disabled={arbeitet || haeltInne || offeneMeldungen > 0}')
   })
+
+  it('§396 und für das Formular „Erste Hilfe" im Blatt: Es bekommt, was das Blatt bekommt — die Pause ist darin schon enthalten', () => {
+    const blatt = seite.indexOf('function Kindblatt(')
+    expect(blatt).toBeGreaterThan(0)
+    // Nur IM Blatt, und dort einmal: Dessen `arbeitet` ist das hereingereichte (oben: `arbeitet || haeltInne`).
+    expect(seite.match(/ruht=\{arbeitet\}/g)).toHaveLength(1)
+    expect(seite.slice(blatt)).toContain('ruht={arbeitet}')
+    expect(seite.slice(blatt)).toContain('onClick={() => setVorfall(true)} disabled={arbeitet}')
+  })
 })

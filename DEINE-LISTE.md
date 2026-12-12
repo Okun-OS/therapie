@@ -1531,14 +1531,21 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — acht Dinge, die ich gesetzt habe, und fünf Fragen
+### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — neun Dinge, die ich gesetzt habe, und fünf Fragen
 
-**Was es jetzt gibt (§394, §395):** das Verbandbuch auf dem Server —
-festhalten, lesen, ergänzen, zurückziehen, nach fünf Jahren löschen; auch die
-Wege für das Tablet der Gruppe sind offen. **Zu sehen ist davon noch nichts:**
-Die Seiten (der Knopf im Blatt des Kindes, der Abschnitt in der Akte, das
-Verbandbuch eines Hauses zum Ausdrucken) sind der nächste Schritt. Der Entwurf
-steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
+**Was es jetzt gibt (§394 bis §396):** das Verbandbuch — festhalten, lesen,
+ergänzen, zurückziehen, nach fünf Jahren löschen —, und seit §396 **die Seite
+dazu in der Gruppenliste**: am Telefon der Fachkraft, in deiner Übersicht und
+am Tablet der Gruppe. Es fehlt noch die Sicht der Leitung (alles zu einem Kind
+in der Akte, das Verbandbuch eines Hauses zum Ausdrucken). Der Entwurf steht
+in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
+
+**So probierst du es aus:** In der Gruppenliste ein Kind antippen und im Blatt
+„Erste Hilfe festhalten …" wählen. Danach steht an der Zeile des Kindes „Erste
+Hilfe heute, 11:40 Uhr — Eltern noch nicht informiert" (nur das, nicht was
+geschah). Was geschah, steht hinter dem Knopf „Verbandbuch" über den Kindern:
+dort lässt sich nachtragen, „Die Eltern sind informiert" festhalten — und der
+Eintrag zurückziehen, falls er beim falschen Kind gelandet ist.
 
 **Gesetzt:**
 
@@ -1567,6 +1574,10 @@ steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
    geschrieben hat, in der ersten halben Stunde; danach nur die Leitung. Immer
    mit Begründung. Die Zeile bleibt stehen (wer, wann, warum), der Inhalt wird
    gelöscht — aus einem Verbandbuch verschwindet nichts spurlos.
+9. **In der Liste steht nur, DASS etwas festgehalten ist** — an der Zeile des
+   Kindes die Uhrzeit und ob die Eltern es schon wissen. Was geschah, steht
+   erst hinter dem Knopf „Verbandbuch", und jedes Öffnen steht im
+   Zugriffsprotokoll. Die Liste liegt offen im Gruppenraum; deshalb.
 
 **Fragen an dich:**
 
