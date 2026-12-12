@@ -1531,14 +1531,14 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — sieben Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — acht Dinge, die ich gesetzt habe, und fünf Fragen
 
-**Was es jetzt gibt (§394):** das Verbandbuch auf dem Server — festhalten,
-lesen, ergänzen, nach fünf Jahren löschen. **Zu sehen ist davon noch nichts:**
+**Was es jetzt gibt (§394, §395):** das Verbandbuch auf dem Server —
+festhalten, lesen, ergänzen, zurückziehen, nach fünf Jahren löschen; auch die
+Wege für das Tablet der Gruppe sind offen. **Zu sehen ist davon noch nichts:**
 Die Seiten (der Knopf im Blatt des Kindes, der Abschnitt in der Akte, das
-Verbandbuch eines Hauses zum Ausdrucken) sind der nächste Schritt, zusammen
-mit dem Zurückziehen eines Eintrags, der beim falschen Kind gelandet ist. Der
-Entwurf steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
+Verbandbuch eines Hauses zum Ausdrucken) sind der nächste Schritt. Der Entwurf
+steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
 
 **Gesetzt:**
 
@@ -1563,6 +1563,10 @@ Entwurf steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
    entscheidet nichts und schickt nichts.
 7. **In der Auskunft an die Eltern** steht der Eintrag im Klartext, aber ohne
    die Namen derer, die geholfen oder es gesehen haben.
+8. **Zurückziehen, wenn ein Eintrag beim falschen Kind steht:** wer ihn
+   geschrieben hat, in der ersten halben Stunde; danach nur die Leitung. Immer
+   mit Begründung. Die Zeile bleibt stehen (wer, wann, warum), der Inhalt wird
+   gelöscht — aus einem Verbandbuch verschwindet nichts spurlos.
 
 **Fragen an dich:**
 
@@ -1577,6 +1581,9 @@ Entwurf steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
    uns beim Abholen an"), der Eintrag selbst bleibt in der Einrichtung.
 4. **Brauchst du die Unfallanzeige als ausfüllbares Formular?** Gebaut ist nur
    die Erinnerung.
+5. **Passt die halbe Stunde, und soll die Leitung allein zurückziehen
+   dürfen?** Denkbar wäre auch: nur zu zweit, oder nur der Träger. Gesetzt
+   ist: die Leitung allein, mit Begründung und Eintrag im Änderungsprotokoll.
 
 ### 🟡 Kita-Edition, Stufe 10: Der Essen-Planer — sechs Fragen, BEVOR ich baue
 

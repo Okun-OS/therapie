@@ -1,13 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireKita, gruppenzugang, kindHolen, kindImZugriff, zugriffFesthalten, KITA_TEAM } from '@/lib/kita/zugang'
 import { jetztImBetrieb, istDatum } from '@/lib/kita/kinderdaten'
-import { tagErlaubt, vorfallPruefen, UNFALLANZEIGE_HINWEIS } from '@/lib/kita/vorfall'
-import { vorfallAnlegen, vorfaelleDerGruppe, vorfaelleDesKindes } from '@/lib/kita/vorfalldaten'
+import { rueckzugErlaubt, tagErlaubt, vorfallPruefen, UNFALLANZEIGE_HINWEIS } from '@/lib/kita/vorfall'
+import { vorfallAnlegen, vorfaelleDerGruppe, vorfaelleDesKindes, type Vorfallzeile } from '@/lib/kita/vorfalldaten'
 
 export const dynamic = 'force-dynamic'
 
 const fehler = (text: string, status = 400, mehr: Record<string, unknown> = {}) =>
   NextResponse.json({ error: text, ...mehr }, { status })
+
+/**
+ * Was eine Antwort von einem Eintrag zeigt: alles außer dem Konto, das eingetragen hat — und dazu, ob DIESE
+ * Sitzung ihn zurückziehen dürfte (§395). Das Konto dient nur dieser Frage; heraus geht der Name.
+ */
+function fuerAntwort(eintraege: Vorfallzeile[], leitung: boolean, userId: string) {
+  const jetzt = new Date()
+  return eintraege.map(({ eingetragenVonId, ...e }) => ({
+    ...e,
+    zurueckziehbar: !e.zurueckgezogen && rueckzugErlaubt({
+      leitung, eigen: eingetragenVonId === userId, eingetragenAm: new Date(e.eingetragenAm), jetzt,
+    }),
+  }))
+}
 
 /**
  * §394 Das Verbandbuch lesen.
@@ -50,7 +64,10 @@ export async function GET(req: NextRequest) {
     if (kind instanceof NextResponse) return kind
     const eintraege = await vorfaelleDesKindes(k.customerId, kind.id)
     await zugriffFesthalten(k, 'vorfaelle', { kindId: kind.id })
-    return NextResponse.json({ heute, leitung, kind: { id: kind.id, name: `${kind.vorname} ${kind.nachname}` }, eintraege })
+    return NextResponse.json({
+      heute, leitung, kind: { id: kind.id, name: `${kind.vorname} ${kind.nachname}` },
+      eintraege: fuerAntwort(eintraege, leitung, k.session.userId),
+    })
   }
 
   const z = await gruppenzugang(k, {
@@ -60,7 +77,10 @@ export async function GET(req: NextRequest) {
   const eintraege = await vorfaelleDerGruppe(k.customerId, z.unit.id, heute)
   if (z.weg === 'notausgang') await zugriffFesthalten(k, 'notausgang', { unitId: z.unit.id })
   await zugriffFesthalten(k, 'vorfaelle', { unitId: z.unit.id })
-  return NextResponse.json({ heute, leitung, gruppe: { id: z.unit.id, name: z.unit.name }, eintraege })
+  return NextResponse.json({
+    heute, leitung, gruppe: { id: z.unit.id, name: z.unit.name },
+    eintraege: fuerAntwort(eintraege, leitung, k.session.userId),
+  })
 }
 
 /**
@@ -78,7 +98,9 @@ export async function GET(req: NextRequest) {
  *
  * WAS NICHT GEHT
  * Ändern und löschen. Ein Eintrag wird ergänzt (`…/vorfaelle/[id]`), nie
- * überschrieben — deshalb gibt es hier kein PUT und kein DELETE.
+ * überschrieben — deshalb gibt es hier kein PUT und kein DELETE. Steht er
+ * beim falschen Kind, wird er zurückgezogen (`…/[id]/zurueckziehen`, §395)
+ * und beim richtigen neu geschrieben.
  *
  * War eine ärztliche Behandlung nötig, sagt die Antwort dazu, dass eine
  * Unfallanzeige fällig sein kann. Ob sie es ist, entscheidet die Leitung.

@@ -17,9 +17,13 @@
 //     Zugriffsprotokoll — der über den Notausgang auch als solcher.
 //   - Ein Eintrag wird ergänzt, nie geändert: Nachtrag und „Eltern informiert"
 //     (einmal, auch bei zwei gleichzeitigen Versuchen) lassen ihn, wie er war.
+//   - Zurückziehen (§395): die Verfasserin in der ersten halben Stunde, die
+//     Leitung jederzeit, nie ohne Begründung, einmal. Die Zeile bleibt, der
+//     Inhalt und die Nachträge gehen; ergänzen lässt sich danach nichts mehr.
 //   - Das Festhalten wartet auf die Sperre des täglichen Laufs und auf die der
 //     Aktenfelder — unter beiden wird nachgesehen, ob es das Kind noch gibt.
-//   - Ein Kind mit einem Eintrag lässt sich nicht restlos entfernen.
+//   - Ein Kind mit einem Eintrag lässt sich nicht restlos entfernen — mit
+//     einem zurückgezogenen schon.
 //   - Die Auskunft nennt den Eintrag im Klartext — ohne die Namen derer, die
 //     geholfen oder es gesehen haben.
 //   - Der tägliche Lauf löscht nach fünf Jahren, mit EIGENER Grenze (der Träger
@@ -31,7 +35,8 @@
 //
 //   - Die Seiten: Es gibt noch keine. Bis dahin legt im Betrieb niemand einen
 //     Eintrag an.
-//   - Das Gruppengerät: Seine Wege sind für diese Schnittstellen noch zu.
+//   - Das Gruppengerät: Dass die vier Wege dort offen sind und die Gruppe des
+//     GERÄTS gilt, zeigt `au-kita-gruppengeraet.mjs` (Abschnitt 6).
 //   - Dass „alle Kinderdaten entfernen" die Einträge mitnimmt: Das läse den
 //     gemeinsamen Träger leer. Es steht als Wächter am Quelltext
 //     (`kita-loeschkonzept.test.ts`).
@@ -211,6 +216,8 @@ const eintrag = (kindId, mehr = {}) => ({
 })
 const neu = (sitzung, kindId, mehr = {}) => sende(sitzung, '/api/kita/vorfaelle', 'POST', eintrag(kindId, mehr))
 const ergaenze = (sitzung, id, daten) => sende(sitzung, `/api/kita/vorfaelle/${id}`, 'POST', daten)
+const zieh = (sitzung, id, daten) => sende(sitzung, `/api/kita/vorfaelle/${id}/zurueckziehen`, 'POST', daten)
+const eintragIn = (antwort, id) => (antwort.body.eintraege ?? []).find(e => e.id === id)
 const zeilen = (where = {}) => prisma.kindVorfall.count({ where: { locationId: { in: [H1, H2] }, ...where } })
 const spur = (userId, art, mehr = {}) => prisma.kitaZugriff.count({ where: { userId, art, ...mehr } })
 const ids = antwort => (antwort.body.eintraege ?? []).map(e => e.id)
@@ -327,7 +334,7 @@ console.log('\n=== 2. Wer das Verbandbuch liest ===')
     && e.inhalt.zeugen === ZEUGE && e.inhalt.arzt === false && e.inhalt.hilfeUm === jetzt
     && e.eingetragenVon === 'Greta Imdienst' && e.nachgetragen === false && e.elternInformiert === null, zeig(r))
   check('Ein Eintrag nennt genau diese Felder — und sein Inhalt genau diese',
-    felder(e) === 'datum,eingetragenAm,eingetragenVon,elternInformiert,id,inhalt,kind,kindId,nachgetragen,nachtraege,um'
+    felder(e) === 'datum,eingetragenAm,eingetragenVon,elternInformiert,id,inhalt,kind,kindId,nachgetragen,nachtraege,um,zurueckgezogen,zurueckziehbar'
     && felder(e?.inhalt) === 'arzt,ersteHilfe,ersthelfer,hergang,hilfeUm,ort,verletzung,zeugen', `${felder(e)} | ${felder(e?.inhalt)}`)
   check('Der Abruf steht im Zugriffsprotokoll — bei der Gruppe', await spur(uF1.id, 'vorfaelle', { unitId: G1 }) === vorher + 1)
   check('Was in der Gruppe nebenan geschah, steht nicht dabei', !JSON.stringify(r.body).includes(cleo))
@@ -451,6 +458,96 @@ check('Ohne Kind und ohne Gruppe weiß die Schnittstelle nicht, was die Leitung 
     r.status === 405 && a.status === 405 && await zeilen({ id: vAnni }) === 1, `${r.status} ${a.status}`)
 }
 
+// ══ 3b. Zurückziehen ════════════════════════════════════════════════════════
+console.log('\n=== 3b. Zurückziehen: die Zeile bleibt, der Inhalt geht ===')
+{
+  const GRUND = 'Beim falschen Kind eingetragen.'
+  const id = (await neu(f1, anni, { ort: 'Waschraum — gehört zu einem anderen Kind' })).body.id
+  await ergaenze(f1, id, { text: 'Gehört eigentlich zu Bodo.' })
+  r = await hole(f1, '/api/kita/vorfaelle')
+  a = await hole(f3, '/api/kita/vorfaelle?notausgang=1')
+  const l = await hole(leitung, `/api/kita/vorfaelle?kindId=${anni}`)
+  check('In der Antwort steht, wer zurückziehen dürfte: wer eben geschrieben hat und die Leitung — die Kollegin nicht',
+    eintragIn(r, id)?.zurueckziehbar === true && eintragIn(r, id).zurueckgezogen === null
+    && eintragIn(a, id)?.zurueckziehbar === false && eintragIn(l, id)?.zurueckziehbar === true,
+    `${eintragIn(r, id)?.zurueckziehbar} ${eintragIn(a, id)?.zurueckziehbar} ${eintragIn(l, id)?.zurueckziehbar}`)
+  const unberuehrt = async () => {
+    const z = await prisma.kindVorfall.findUnique({ where: { id } })
+    return !!z?.inhaltVerschluesselt && z.zurueckgezogenAm === null && await prisma.kindVorfallNachtrag.count({ where: { vorfallId: id } }) === 1
+  }
+  r = await zieh(f3, id, { grund: 'Ich war es nicht.', notausgang: true })
+  check('Die Kollegin zieht einen fremden Eintrag nicht zurück (403, nicht_mehr) — er steht unberührt da',
+    r.status === 403 && r.body.grund === 'nicht_mehr' && await unberuehrt(), zeig(r))
+  r = await zieh(f1, id, {})
+  a = await zieh(f1, id, { grund: '   ' })
+  check('Ohne Begründung geht es nicht (400, Feld „grund") — auch nicht mit einer aus Leerzeichen',
+    r.status === 400 && r.body.feld === 'grund' && a.status === 400 && await unberuehrt(), `${zeig(r)} | ${zeig(a)}`)
+  r = await zieh(f2, id, { grund: GRUND })
+  a = await zieh(leitung2, id, { grund: GRUND })
+  check('Die Gruppe nebenan und die Leitung des anderen Hauses finden ihn nicht (404, 404)',
+    r.status === 404 && a.status === 404 && await unberuehrt(), `${r.status} ${a.status}`)
+
+  r = await zieh(f1, id, { grund: `  ${GRUND}  ` })
+  {
+    const z = await prisma.kindVorfall.findUnique({ where: { id } })
+    check('Wer ihn geschrieben hat, zieht ihn zurück (200): Der Inhalt ist fort, der Nachtrag gelöscht — die Zeile bleibt mit Tag, Uhrzeit und Konto',
+      r.status === 200 && r.body.nachtraegeEntfernt === 1 && z.inhaltVerschluesselt === null
+      && await prisma.kindVorfallNachtrag.count({ where: { vorfallId: id } }) === 0
+      && z.datum === heute && z.um === jetzt && z.kindId === anni && z.eingetragenVon === uF1.id, zeig(r))
+    check('Dabei steht, wer zurückgezogen hat und wann — und die Begründung liegt verschlüsselt',
+      z.zurueckgezogenAm instanceof Date && z.zurueckgezogenVon === uF1.id
+      && typeof z.rueckzugGrundVerschluesselt === 'string' && !z.rueckzugGrundVerschluesselt.includes('falschen'))
+    const spur = await prisma.auditLog.findMany({ where: { entityType: 'KindVorfall', entityId: id } })
+    check('Das Zurückziehen steht im Änderungsprotokoll — mit dem Konto, ohne die Begründung',
+      spur.length === 1 && spur[0].userId === uF1.id && !JSON.stringify(spur[0]).includes('falschen'), JSON.stringify(spur).slice(0, 200))
+  }
+  r = await hole(f1, '/api/kita/vorfaelle')
+  {
+    const e = eintragIn(r, id)
+    check('Die Gruppe sieht ihn heute noch — als zurückgezogen: ohne Inhalt, mit Begründung und Namen, und nicht noch einmal zurückziehbar',
+      e?.inhalt === null && e.zurueckgezogen?.grund === GRUND && e.zurueckgezogen.von === 'Greta Imdienst'
+      && e.nachtraege.length === 0 && e.zurueckziehbar === false, JSON.stringify(e)?.slice(0, 260))
+  }
+  r = await zieh(leitung, id, { grund: 'Noch einmal, anders begründet.' })
+  check('Ein zweites Mal geht es nicht (409, schon_zurueckgezogen) — auch nicht für die Leitung, und die erste Begründung bleibt',
+    r.status === 409 && r.body.grund === 'schon_zurueckgezogen'
+    && eintragIn(await hole(f1, '/api/kita/vorfaelle'), id)?.zurueckgezogen?.grund === GRUND, zeig(r))
+  r = await ergaenze(f1, id, { text: 'Doch noch etwas.' })
+  a = await ergaenze(leitung, id, { elternInformiert: true })
+  check('Ein zurückgezogener Eintrag lässt sich nicht mehr ergänzen (409, zurueckgezogen) — kein Nachtrag, kein „Eltern informiert"',
+    r.status === 409 && r.body.grund === 'zurueckgezogen' && a.status === 409 && a.body.grund === 'zurueckgezogen'
+    && await prisma.kindVorfallNachtrag.count({ where: { vorfallId: id } }) === 0
+    && (await prisma.kindVorfall.findUnique({ where: { id } })).elternInformiertAm === null, `${zeig(r)} | ${zeig(a)}`)
+  r = await neu(f1, anni, { ort: 'Waschraum — gehört zu einem anderen Kind' })
+  check('Derselbe Vorfall danach noch einmal eingetragen ist ein NEUER Eintrag (201) — ein zurückgezogener ist kein „derselbe"',
+    r.status === 201 && typeof r.body.id === 'string' && r.body.id !== id, zeig(r))
+}
+{
+  // Die halbe Stunde: Der Zeitpunkt des Eintragens wird von Hand zurückgestellt.
+  const id = (await neu(f1, bodo, { ort: 'Garderobe' })).body.id
+  const vor = minuten => prisma.kindVorfall.update({ where: { id }, data: { eingetragenAm: new Date(Date.now() - minuten * 60000) } })
+  await vor(31)
+  r = await zieh(f1, id, { grund: 'Zu spät gemerkt.' })
+  check('Nach einunddreißig Minuten zieht auch die Verfasserin nicht mehr zurück (403, nicht_mehr) — und so steht es schon in der Liste',
+    r.status === 403 && r.body.grund === 'nicht_mehr' && eintragIn(await hole(f1, '/api/kita/vorfaelle'), id)?.zurueckziehbar === false
+    && (await prisma.kindVorfall.findUnique({ where: { id } })).zurueckgezogenAm === null, zeig(r))
+  await vor(29)
+  r = await zieh(f1, id, { grund: 'Gerade noch gemerkt.' })
+  check('GEGENPROBE: Nach neunundzwanzig Minuten geht es noch (200)', r.status === 200, zeig(r))
+}
+{
+  const id = (await neu(leitung, bodo, { tag: GESTERN, um: '12:00', ort: 'Flur, gestern' })).body.id
+  r = await hole(f1, '/api/kita/vorfaelle')
+  const vorher = ids(r).includes(id)
+  r = await zieh(leitung, id, { grund: 'Doppelt eingetragen.' })
+  a = await hole(f1, '/api/kita/vorfaelle')
+  check('Die Leitung zieht einen Eintrag von gestern zurück (200) — danach steht er nicht mehr in der Liste der Gruppe: An ihm ist nichts mehr offen',
+    vorher && r.status === 200 && !ids(a).includes(id), `vorher ${vorher}, HTTP ${r.status}, danach ${ids(a).includes(id)}`)
+  a = await hole(leitung, `/api/kita/vorfaelle?kindId=${bodo}`)
+  check('Beim Kind sieht die Leitung ihn weiter — als zurückgezogen, mit ihrer Begründung',
+    eintragIn(a, id)?.zurueckgezogen?.grund === 'Doppelt eingetragen.' && eintragIn(a, id).zurueckgezogen.von === 'Verband Leitung' && eintragIn(a, id).inhalt === null)
+}
+
 // ══ 4. Die Sperren ══════════════════════════════════════════════════════════
 console.log('\n=== 4. Das Festhalten wartet — auf den täglichen Lauf und auf die Aktenfelder ===')
 {
@@ -475,6 +572,23 @@ console.log('\n=== 5. Ein Kind mit einem Eintrag — entfernen und Auskunft ==='
   r = await sende(leitung, `/api/kita/kinder/${leer}`, 'DELETE')
   check('GEGENPROBE: Ein Kind ohne Eintrag und ohne Anwesenheit lässt sich entfernen (200)',
     r.status === 200 && await prisma.kind.count({ where: { id: leer } }) === 0, zeig(r))
+  const doch = await kind('Doch', G1)
+  const id = (await neu(leitung, doch)).body.id
+  await zieh(leitung, id, { grund: 'Das Kind wurde versehentlich doppelt angelegt.' })
+  r = await sende(leitung, `/api/kita/kinder/${doch}`, 'DELETE')
+  check('Ein Kind, dessen einziger Eintrag ZURÜCKGEZOGEN ist, lässt sich entfernen (200) — und die Zeile ohne Inhalt geht mit',
+    r.status === 200 && await prisma.kind.count({ where: { id: doch } }) === 0 && await prisma.kindVorfall.count({ where: { kindId: doch } }) === 0, zeig(r))
+}
+{
+  const emil = await kind('Emil', G1)
+  const id = (await neu(leitung, emil, { zeugen: ZEUGE })).body.id
+  await zieh(leitung, id, { grund: 'Stand beim falschen Kind — gehört zu Anni.' })
+  r = await hole(leitung, `/api/kita/kinder/${emil}/auskunft`)
+  const block = r.body.bloecke?.find(b => b.id === 'vorfaelle')
+  check('In der Auskunft steht von einem zurückgezogenen Eintrag nur, DASS es ihn gab und wann er zurückgezogen wurde — kein Inhalt, keine Begründung',
+    block?.anzahl === 1 && felder(block.daten[0]) === 'datum,eingetragenAm,um,zurueckgezogenAm'
+    && !JSON.stringify(block).includes('Rutsche') && !JSON.stringify(block).includes('falschen Kind')
+    && (block.zeilen ?? []).flat().every(w => !kennwort(w.name)), JSON.stringify(block?.daten))
 }
 {
   const dora = await kind('Dora', G1)
@@ -522,6 +636,10 @@ console.log('\n=== 6. Fünf Jahre — mit eigener Grenze, und das Kind bleibt so
   const mitEintrag = await kind('Ehemals', null, { betreuungBis: ENDE })
   const ohneEintrag = await kind('Niemals', null, { betreuungBis: ENDE })
   const nurAlt = await kind('Damals', null, { betreuungVon: `${JAHR - 8}-01-01`, betreuungBis: ZU_ALT })
+  // Und eines, dessen einziger Eintrag (aus seiner Betreuungszeit, nicht alt) zurückgezogen ist.
+  const nurZurueck = await kind('Zurück', null, { betreuungBis: ENDE })
+  const zurueck = (await neu(leitung, nurZurueck, { tag: tagPlus(heute, -70), um: '10:15' })).body.id
+  await zieh(leitung, zurueck, { grund: 'Gehörte zu einem anderen Kind.' })
   r = await neu(leitung, mitEintrag, { tag: tagPlus(heute, -70), um: '10:15' })
   const jung = r.body.id
   const damals = await alt(nurAlt, ZU_ALT)
@@ -539,6 +657,9 @@ console.log('\n=== 6. Fünf Jahre — mit eigener Grenze, und das Kind bleibt so
   check('Das ehemalige Kind MIT einem Eintrag steht noch da — sonst stünde im Verbandbuch ein Eintrag über niemanden',
     await prisma.kind.count({ where: { id: mitEintrag } }) === 1 && await prisma.kindVorfall.count({ where: { id: jung ?? '' } }) === 1)
   check('GEGENPROBE: Das ehemalige Kind OHNE Eintrag ist fort', await prisma.kind.count({ where: { id: ohneEintrag } }) === 0)
+  check('Ein ZURÜCKGEZOGENER Eintrag hält kein Kind: Das ehemalige Kind ist fort, und die Zeile ohne Inhalt ist mit ihm gegangen',
+    typeof zurueck === 'string' && await prisma.kind.count({ where: { id: nurZurueck } }) === 0
+    && await prisma.kindVorfall.count({ where: { id: zurueck } }) === 0)
   check('Das Kind, das nur noch der Eintrag vom Stichtag hielt, ist im selben Lauf mit ihm gegangen',
     await prisma.kindVorfall.count({ where: { id: damals.id } }) === 0 && await prisma.kind.count({ where: { id: nurAlt } }) === 0)
   check('(Die Einstellung des Trägers stand während des Laufs auf zehn Jahren)',

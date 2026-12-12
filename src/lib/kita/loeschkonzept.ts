@@ -194,7 +194,11 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     bezeichnung: 'Vorfälle und Erste Hilfe',
     beschreibung: 'Wenn Ihrem Kind in der Einrichtung Erste Hilfe geleistet wurde: wann und wo es geschah, was '
       + 'geschehen ist, welche Verletzung zu sehen war, wie geholfen wurde, ob eine ärztliche Behandlung nötig war '
-      + '— und wann festgehalten wurde, dass Sie informiert sind. Dazu, was später nachgetragen wurde.',
+      + '— und wann festgehalten wurde, dass Sie informiert sind. Dazu, was später nachgetragen wurde. Wurde ein '
+      + 'Eintrag zurückgezogen (etwa weil er versehentlich bei Ihrem Kind stand), ist sein Inhalt gelöscht. Stehen '
+      + 'bleibt, wann er geschrieben und wann er zurückgezogen wurde, und die Begründung der Einrichtung dafür — '
+      + 'die nennt diese Auskunft nicht, weil sie ein anderes Kind betreffen kann; die Einrichtung erläutert sie '
+      + 'Ihnen auf Nachfrage.',
     // §394 Das Verbandbuch: ein Eintrag je Vorfall, die Nachträge darunter.
     modelle: ['KindVorfall', 'KindVorfallNachtrag'],
     behandlung: 'loeschen',
@@ -810,7 +814,11 @@ export async function kitaAufraeumen(
         if (rest > 0) continue
         // §394 Auch eine Aufzeichnung über Erste Hilfe ist etwas Namentliches: Solange eine aufzubewahren ist,
         // bleibt das Kind stehen — sonst stünde im Verbandbuch ein Eintrag über niemanden.
-        if (await db.kindVorfall.count({ where: { kindId: kind.id } }) > 0) continue
+        // §395 Ein ZURÜCKGEZOGENER Eintrag hält das Kind nicht: Er hat keinen Inhalt mehr, zu dem ein Name
+        // gehören müsste. Er geht mit dem Kind (die beiden Zeilen darunter) — sonst bliebe er ohne es liegen.
+        if (await db.kindVorfall.count({ where: { kindId: kind.id, zurueckgezogenAm: null } }) > 0) continue
+        await db.kindVorfallNachtrag.deleteMany({ where: { kindId: kind.id } })
+        await db.kindVorfall.deleteMany({ where: { kindId: kind.id } })
         await db.kindGruppe.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
@@ -1066,8 +1074,11 @@ export async function kindRestlosEntfernen(
      * §394 Und solange es KEINE Aufzeichnung über Erste Hilfe gibt. Wem geholfen wurde, der war da — auch wenn
      * an dem Tag niemand „Kommt" gebucht hat —, und die Aufzeichnung ist fünf Jahre aufzubewahren. Unter der
      * Sperre oben gezählt: `vorfallAnlegen` nimmt dieselbe, ein Eintrag kann also nicht dazwischen entstehen.
+     *
+     * §395 Ein ZURÜCKGEZOGENER Eintrag zählt nicht: Sein Inhalt ist fort, aufzubewahren ist nur noch die Spur
+     * — und die hält kein irrtümlich angelegtes Kind fest. Sie geht mit ihm (weiter unten).
      */
-    const vorfaelle = await db.kindVorfall.count({ where: { kindId } })
+    const vorfaelle = await db.kindVorfall.count({ where: { kindId, zurueckgezogenAm: null } })
     if (vorfaelle > 0) return { ok: false, grund: 'hat_vorfaelle' }
 
     await db.kindAufenthalt.deleteMany({ where: { kindId } })
@@ -1081,6 +1092,8 @@ export async function kindRestlosEntfernen(
     await db.kindChip.deleteMany({ where: { kindId } })
     // §394 Einträge gibt es hier keine (siehe oben). Ein Nachtrag kann für einen Tag ohne seinen Eintrag liegen — er geht mit.
     await db.kindVorfallNachtrag.deleteMany({ where: { kindId } })
+    // §395 Was hier noch steht, ist zurückgezogen (siehe oben) — Zeilen ohne Inhalt.
+    await db.kindVorfall.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindErklaerung.deleteMany({ where: { kindId } })
     await db.kindEinwilligung.deleteMany({ where: { kindId } })
@@ -1206,6 +1219,11 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       where: { kindId: id }, orderBy: [{ datum: 'asc' }, { um: 'asc' }, { id: 'asc' }],
     })
     return zeilen.map(z => {
+      // §395 Von einem zurückgezogenen Eintrag steht da, DASS es ihn gab und wann er zurückgezogen wurde. Die
+      // Begründung nicht: Sie kann das Kind nennen, zu dem er gehörte.
+      if (z.zurueckgezogenAm) {
+        return { datum: z.datum, um: z.um, eingetragenAm: z.eingetragenAm, zurueckgezogenAm: z.zurueckgezogenAm }
+      }
       const i = inhaltLesen(kitaEntschluesseln(z.inhaltVerschluesselt))
       return {
         datum: z.datum, um: z.um, ort: i?.ort ?? null, hergang: i?.hergang ?? null,

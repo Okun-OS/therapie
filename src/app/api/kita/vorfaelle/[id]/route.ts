@@ -23,6 +23,9 @@ const fehler = (text: string, status = 400, mehr: Record<string, unknown> = {}) 
  * informiert" wird einmal festgehalten: Ein zweiter Versuch bekommt 409 —
  * mit ihm zusammen geschickter Text wird dann auch nicht gespeichert.
  *
+ * §395 Ein zurückgezogener Eintrag lässt sich nicht mehr ergänzen (409,
+ * `zurueckgezogen`). Zurückgezogen wird nebenan: `…/[id]/zurueckziehen`.
+ *
  * WER
  * Die Leitung an jedem Eintrag ihrer Häuser. Die Fachkraft an dem, was sie
  * sieht (`fuerGruppeSichtbar`): Einträge ihrer Gruppe von heute, und die
@@ -51,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (leitung) {
     if (!k.standortIds.includes(v.locationId)) return nichtDa()
   } else if (v.unitId !== eigeneGruppe
-    || !fuerGruppeSichtbar({ datum: v.datum, elternInformiert: v.elternInformiertAm !== null }, heute)) {
+    || !fuerGruppeSichtbar({ datum: v.datum, elternInformiert: v.elternInformiertAm !== null, zurueckgezogen: v.zurueckgezogenAm !== null }, heute)) {
     return nichtDa()
   }
 
@@ -74,6 +77,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   })
   if (!r.ok) {
     if (r.grund === 'weg') return nichtDa()
+    // Ob er zurückgezogen ist, wird an EINER Stelle nachgesehen: beim Schreiben, unter der Sperre der Zeile
+    // (`vorfallErgaenzen`). Ein Blick davor wäre im nächsten Augenblick überholt.
+    if (r.grund === 'zurueckgezogen') {
+      return fehler('Dieser Eintrag ist zurückgezogen. Ergänzen lässt er sich nicht mehr.', 409, { grund: 'zurueckgezogen' })
+    }
     return fehler('Dass die Eltern informiert sind, ist schon festgehalten.', 409, { grund: 'schon_informiert' })
   }
   return NextResponse.json({ ok: true, nachtragId: r.nachtragId }, { status: 201 })

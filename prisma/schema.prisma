@@ -3207,27 +3207,34 @@ model KindChip {
 /// (`KindVorfallNachtrag`). Ohne Verknuepfung zum Kind in der Datenbank, wie
 /// jede Kinder-Tabelle; das Loeschkonzept nimmt sie mit.
 model KindVorfall {
-  id                   String    @id @default(cuid())
-  customerId           String
-  locationId           String
+  id                          String    @id @default(cuid())
+  customerId                  String
+  locationId                  String
   /// Die Gruppe des Kindes am Tag des Vorfalls — oder null, wenn es keine hatte.
-  unitId               String?
-  kindId               String
+  unitId                      String?
+  kindId                      String
   /// Der Tag des Vorfalls, "YYYY-MM-DD".
-  datum                String
+  datum                       String
   /// Die Uhrzeit des Vorfalls, "HH:MM".
-  um                   String
+  um                          String
   /// Ort, Hergang, Verletzung, Erste Hilfe (was, wann, von wem), Zeugen und
   /// ob eine aerztliche Behandlung noetig war — EIN JSON, verschluesselt:
-  /// Gesundheitsdaten und Namen Dritter.
-  inhaltVerschluesselt String
+  /// Gesundheitsdaten und Namen Dritter. Leer, wenn der Eintrag
+  /// zurueckgezogen wurde (§395).
+  inhaltVerschluesselt        String?
   /// `User.id` dessen, der eingetragen hat.
-  eingetragenVon       String
-  eingetragenAm        DateTime  @default(now())
+  eingetragenVon              String
+  eingetragenAm               DateTime  @default(now())
   /// Wann festgehalten wurde, dass die Eltern informiert sind — einmal, und
   /// dann nicht mehr geaendert.
-  elternInformiertAm   DateTime?
-  elternInformiertVon  String?
+  elternInformiertAm          DateTime?
+  elternInformiertVon         String?
+  /// §395 Zurueckgezogen — etwa weil der Eintrag beim falschen Kind stand.
+  /// Die Zeile bleibt (wer, wann, warum), der Inhalt geht.
+  zurueckgezogenAm            DateTime?
+  zurueckgezogenVon           String?
+  /// Die Begruendung, verschluesselt: Sie kann ein anderes Kind nennen.
+  rueckzugGrundVerschluesselt String?
 
   @@index([customerId, datum])
   @@index([kindId])

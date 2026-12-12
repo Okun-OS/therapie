@@ -270,6 +270,19 @@ export const GERAETEWEGE: readonly Geraeteweg[] = [
    * Abfrage darf es nie, weil niemand tippt.
    */
   { methode: 'GET', pfad: '/api/kita/gruppe/stand', wozu: 'nachsehen, ob sich an der Liste etwas geändert hat', still: true },
+  /*
+   * §395 Vier für das Verbandbuch. Ein Unfall geschieht im Gruppenraum, und
+   * dort hängt das Tablet: Wer geholfen hat, hält es an Ort und Stelle fest,
+   * sieht, was heute schon festgehalten ist, trägt nach — und zieht den
+   * Eintrag zurück, den sie eben beim falschen Kind geschrieben hat. Wie
+   * überall am Gerät gilt die Gruppe des Geräts, nicht der Dienstplan; und
+   * alle Einträge EINES Kindes (die Sicht der Leitung) gibt es hier nicht —
+   * das beantwortet die Schnittstelle selbst mit 403.
+   */
+  { methode: 'GET', pfad: '/api/kita/vorfaelle', wozu: 'nachsehen, was heute im Verbandbuch der Gruppe steht' },
+  { methode: 'POST', pfad: '/api/kita/vorfaelle', wozu: 'festhalten, dass Erste Hilfe geleistet wurde' },
+  { methode: 'POST', pfad: '/api/kita/vorfaelle/[id]', wozu: 'einen Eintrag im Verbandbuch ergänzen' },
+  { methode: 'POST', pfad: '/api/kita/vorfaelle/[id]/zurueckziehen', wozu: 'einen eben geschriebenen Eintrag zurückziehen' },
 ]
 
 /** Der Eintrag zu diesem Aufruf — verglichen wird Stück für Stück, nie „beginnt mit". */

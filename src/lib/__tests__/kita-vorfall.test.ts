@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   VORFALL, vorfallPruefen, nachtragPruefen, vorfallStichtag, tagErlaubt, fuerGruppeSichtbar,
-  inhaltPacken, inhaltLesen, UNFALLANZEIGE_HINWEIS,
+  inhaltPacken, inhaltLesen, UNFALLANZEIGE_HINWEIS, rueckzugPruefen, rueckzugErlaubt,
 } from '@/lib/kita/vorfall'
 import { KINDER_DATENARTEN, AUFGERAEUMTE_MODELLE, AUSKUNFT_LESER } from '@/lib/kita/loeschkonzept'
 import { zugriffFuerEltern, zugriffFuerLeitung } from '@/lib/kita/zugriffsarten'
@@ -166,23 +166,57 @@ describe('§394 Was die Gruppe im Dienst sieht', () => {
   const heute = '2026-12-12'
 
   it('den Eintrag von heute — auch wenn die Eltern schon informiert sind', () => {
-    expect(fuerGruppeSichtbar({ datum: heute, elternInformiert: false }, heute)).toBe(true)
-    expect(fuerGruppeSichtbar({ datum: heute, elternInformiert: true }, heute)).toBe(true)
+    expect(fuerGruppeSichtbar({ datum: heute, elternInformiert: false, zurueckgezogen: false }, heute)).toBe(true)
+    expect(fuerGruppeSichtbar({ datum: heute, elternInformiert: true, zurueckgezogen: false }, heute)).toBe(true)
   })
 
   it('den von gestern nur, solange die Eltern noch nicht informiert sind', () => {
-    expect(fuerGruppeSichtbar({ datum: '2026-12-11', elternInformiert: false }, heute)).toBe(true)
-    expect(fuerGruppeSichtbar({ datum: '2026-12-11', elternInformiert: true }, heute)).toBe(false)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-11', elternInformiert: false, zurueckgezogen: false }, heute)).toBe(true)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-11', elternInformiert: true, zurueckgezogen: false }, heute)).toBe(false)
   })
 
   it('einen offenen sieben Tage lang: der vom 05.12. steht noch da, der vom 04.12. nicht mehr', () => {
     expect(VORFALL.offenTage).toBe(7)
-    expect(fuerGruppeSichtbar({ datum: '2026-12-05', elternInformiert: false }, heute)).toBe(true)
-    expect(fuerGruppeSichtbar({ datum: '2026-12-04', elternInformiert: false }, heute)).toBe(false)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-05', elternInformiert: false, zurueckgezogen: false }, heute)).toBe(true)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-04', elternInformiert: false, zurueckgezogen: false }, heute)).toBe(false)
   })
 
   it('und keinen aus der Zukunft', () => {
-    expect(fuerGruppeSichtbar({ datum: '2026-12-13', elternInformiert: false }, heute)).toBe(false)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-13', elternInformiert: false, zurueckgezogen: false }, heute)).toBe(false)
+  })
+
+  it('§395 einen zurückgezogenen sieht sie HEUTE noch (als zurückgezogen) — an den Tagen danach nicht, auch wenn die Eltern nie informiert wurden', () => {
+    expect(fuerGruppeSichtbar({ datum: heute, elternInformiert: false, zurueckgezogen: true }, heute)).toBe(true)
+    expect(fuerGruppeSichtbar({ datum: '2026-12-11', elternInformiert: false, zurueckgezogen: true }, heute)).toBe(false)
+  })
+})
+
+describe('§395 Einen Eintrag zurückziehen', () => {
+  const um10 = new Date('2026-12-12T10:00:00.000Z')
+
+  it('ohne Begründung geht es nicht: leer und nur Leerzeichen werden abgewiesen; dreihundert Zeichen gehen, eines mehr nicht', () => {
+    expect(rueckzugPruefen('')).toMatchObject({ ok: false })
+    expect(rueckzugPruefen('   ')).toMatchObject({ ok: false })
+    expect(rueckzugPruefen(undefined)).toMatchObject({ ok: false })
+    expect(rueckzugPruefen(true)).toMatchObject({ ok: false })
+    expect(rueckzugPruefen(' Beim falschen Kind eingetragen. ')).toEqual({ ok: true, grund: 'Beim falschen Kind eingetragen.' })
+    expect(rueckzugPruefen('x'.repeat(300)).ok).toBe(true)
+    expect(rueckzugPruefen('x'.repeat(301)).ok).toBe(false)
+  })
+
+  it('die Leitung darf es jederzeit — auch nach Wochen, auch bei einem fremden Eintrag', () => {
+    expect(rueckzugErlaubt({ leitung: true, eigen: false, eingetragenAm: um10, jetzt: new Date('2027-01-20T09:00:00.000Z') })).toBe(true)
+  })
+
+  it('wer den Eintrag geschrieben hat, eine halbe Stunde lang: um 10:30 noch, einen Augenblick später nicht mehr', () => {
+    expect(VORFALL.rueckzugMinuten).toBe(30)
+    expect(rueckzugErlaubt({ leitung: false, eigen: true, eingetragenAm: um10, jetzt: new Date('2026-12-12T10:00:05.000Z') })).toBe(true)
+    expect(rueckzugErlaubt({ leitung: false, eigen: true, eingetragenAm: um10, jetzt: new Date('2026-12-12T10:30:00.000Z') })).toBe(true)
+    expect(rueckzugErlaubt({ leitung: false, eigen: true, eingetragenAm: um10, jetzt: new Date('2026-12-12T10:30:00.001Z') })).toBe(false)
+  })
+
+  it('GEGENPROBE: eine Kollegin nie — auch nicht in der ersten Minute', () => {
+    expect(rueckzugErlaubt({ leitung: false, eigen: false, eingetragenAm: um10, jetzt: new Date('2026-12-12T10:00:30.000Z') })).toBe(false)
   })
 })
 
@@ -233,7 +267,10 @@ describe('§394 Die Einträge stehen im Löschkonzept, in der Auskunft und im Zu
 
 describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht zeigen lässt', () => {
   it('ein Eintrag wird ergänzt, nie überschrieben: Die Schnittstellen kennen kein PUT, kein PATCH und kein DELETE', () => {
-    for (const pfad of ['src/app/api/kita/vorfaelle/route.ts', 'src/app/api/kita/vorfaelle/[id]/route.ts']) {
+    for (const pfad of [
+      'src/app/api/kita/vorfaelle/route.ts', 'src/app/api/kita/vorfaelle/[id]/route.ts',
+      'src/app/api/kita/vorfaelle/[id]/zurueckziehen/route.ts',
+    ]) {
       const q = quelle(pfad)
       expect(q.indexOf('export async function POST('), pfad).toBeGreaterThan(0)
       expect(q, pfad).not.toMatch(/export async function (PUT|PATCH|DELETE)\(/)
@@ -241,8 +278,13 @@ describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht z
     const daten = quelle('src/lib/kita/vorfalldaten.ts')
     expect(daten.indexOf('db.kindVorfall.create(')).toBeGreaterThan(0)
     // Geändert wird an einem Eintrag nur „Eltern informiert" — an zwei Stellen (beim Ergänzen, und wenn derselbe
-    // Vorfall noch einmal kommt), und an beiden nur, solange es noch nicht dasteht.
-    expect(daten.match(/kindVorfall\.(update|updateMany|delete|deleteMany|upsert)\(/g)).toEqual(['kindVorfall.updateMany(', 'kindVorfall.updateMany('])
+    // Vorfall noch einmal kommt), und an beiden nur, solange es noch nicht dasteht. Die dritte Stelle ist das
+    // Zurückziehen (§395): Dort geht der Inhalt, und nichts kommt an seine Stelle.
+    expect(daten.match(/kindVorfall\.(update|updateMany|delete|deleteMany|upsert)\(/g))
+      .toEqual(['kindVorfall.updateMany(', 'kindVorfall.updateMany(', 'kindVorfall.update('])
+    expect(daten).toContain('inhaltVerschluesselt: null, zurueckgezogenAm: new Date(), zurueckgezogenVon: e.von,')
+    // Einen Inhalt schreibt genau EINE Stelle: das Anlegen.
+    expect(daten.match(/inhaltVerschluesselt: kitaVerschluesseln\(/g)).toHaveLength(1)
     expect(daten).toContain('where: { id: e.vorfall.id, customerId: e.customerId, elternInformiertAm: null }')
     expect(daten).toContain('where: { id: schonDa.id, customerId: e.customerId, elternInformiertAm: null }')
     expect(daten.match(/data: \{ elternInformiertAm: new Date\(\), elternInformiertVon: /g)).toHaveLength(2)
@@ -282,7 +324,8 @@ describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht z
     expect(anfang).toBeGreaterThan(0)
     const stueck = q.slice(anfang, q.indexOf('export const AUSKUNFT_LESER'))
     const sperre = stueck.indexOf('await aktenfelderSperren(db, customerId)')
-    const zaehlen = stueck.indexOf('await db.kindVorfall.count({ where: { kindId } })')
+    // §395 Gezählt werden die, die noch gelten — ein zurückgezogener hält kein Kind fest.
+    const zaehlen = stueck.indexOf('await db.kindVorfall.count({ where: { kindId, zurueckgezogenAm: null } })')
     const weg = stueck.indexOf('await db.kind.delete(')
     expect(sperre).toBeGreaterThan(0)
     expect(zaehlen).toBeGreaterThan(sperre)
@@ -309,7 +352,7 @@ describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht z
     const anfang = q.indexOf('// 5 ── Stammdaten')
     expect(anfang).toBeGreaterThan(0)
     const stueck = q.slice(anfang, q.indexOf('const unterwegs = new Set'))
-    const zaehlen = stueck.indexOf('if (await db.kindVorfall.count({ where: { kindId: kind.id } }) > 0) continue')
+    const zaehlen = stueck.indexOf('if (await db.kindVorfall.count({ where: { kindId: kind.id, zurueckgezogenAm: null } }) > 0) continue')
     const erstesLoeschen = stueck.indexOf('.deleteMany(')
     expect(zaehlen).toBeGreaterThan(0)
     expect(erstesLoeschen).toBeGreaterThan(zaehlen)
@@ -330,6 +373,36 @@ describe('§394 Was im Quelltext so stehen muss, weil es sich von außen nicht z
     const eintrag = q.indexOf('await vorfallHolen(k.customerId, params.id)')
     expect(dienst).toBeGreaterThan(0)
     expect(eintrag).toBeGreaterThan(dienst)
+  })
+
+  it('§395 beim Zurückziehen ebenso — und die Begründung wird erst verlangt, wenn feststeht, dass diese Sitzung zurückziehen darf', () => {
+    const q = quelle('src/app/api/kita/vorfaelle/[id]/zurueckziehen/route.ts')
+    const dienst = q.indexOf('await gruppenzugang(k, {')
+    const eintrag = q.indexOf('await vorfallHolen(k.customerId, params.id)')
+    const darf = q.indexOf('if (!rueckzugErlaubt({')
+    const grund = q.indexOf('const g = rueckzugPruefen(b.grund)')
+    expect(dienst).toBeGreaterThan(0)
+    expect(eintrag).toBeGreaterThan(dienst)
+    expect(darf).toBeGreaterThan(eintrag)
+    expect(grund).toBeGreaterThan(darf)
+  })
+
+  it('§395 Ergänzen und Zurückziehen sperren die Zeile des Eintrags und sehen DARUNTER nach, ob er zurückgezogen ist', () => {
+    const q = quelle('src/lib/kita/vorfalldaten.ts')
+    for (const [kopf, ende] of [
+      ['export async function vorfallErgaenzen(', 'export type Rueckzugergebnis'],
+      ['export async function vorfallZurueckziehen(', '\n}\n'],
+    ]) {
+      const anfang = q.indexOf(kopf)
+      expect(anfang, kopf).toBeGreaterThan(0)
+      const stueck = q.slice(anfang, q.indexOf(ende, anfang))
+      const sperre = stueck.indexOf('await eintragSperren(db, ')
+      const lesen = stueck.indexOf('select: { zurueckgezogenAm: true },')
+      const schreiben = Math.min(...['.updateMany(', '.update(', '.create(', '.deleteMany('].map(w => stueck.indexOf(w)).filter(i => i > 0))
+      expect(sperre, kopf).toBeGreaterThan(0)
+      expect(lesen, kopf).toBeGreaterThan(sperre)
+      expect(schreiben, kopf).toBeGreaterThan(lesen)
+    }
   })
 
   it('fragt eine Fachkraft nach allen Einträgen eines Kindes, kommt die Absage, BEVOR nach dem Kind gesehen wird', () => {

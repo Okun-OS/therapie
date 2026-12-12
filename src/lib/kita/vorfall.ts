@@ -15,7 +15,10 @@
  *   1. Die Grundlage ist die Pflicht, nicht die Einwilligung der Eltern. Ein
  *      Vorfall wird festgehalten, ob jemand eingewilligt hat oder nicht.
  *   2. Ein Eintrag wird nicht geändert, nur ergänzt. Ein Verbandbuch radiert
- *      nicht — was später dazukommt, steht als Nachtrag darunter.
+ *      nicht — was später dazukommt, steht als Nachtrag darunter. Die eine
+ *      Ausnahme ist das Zurückziehen (§395): Steht ein Eintrag beim falschen
+ *      Kind, muss er dort weg. Dann bleibt die Zeile — wer, wann, warum —,
+ *      und der Inhalt geht. Etwas anderes kommt nie an seine Stelle.
  *   3. Ein Verbandbuch ist kein Lesebuch. Die Gruppe sieht im Dienst, was sie
  *      heute wissen muss (`fuerGruppeSichtbar`); alles andere sieht die
  *      Leitung.
@@ -34,8 +37,13 @@ export const VORFALL = {
    * und die Kollegin vom Frühdienst muss sehen, dass das noch aussteht.
    */
   offenTage: 7,
+  /**
+   * §395 So lange kann einen Eintrag zurückziehen, wer ihn geschrieben hat —
+   * für den Fall, dass er gleich merkt: falsches Kind. Danach nur die Leitung.
+   */
+  rueckzugMinuten: 30,
   /** Die Höchstlängen der Texte. Zu lang wird abgewiesen, nicht abgeschnitten. */
-  laenge: { ort: 120, hergang: 2000, verletzung: 500, ersteHilfe: 500, ersthelfer: 120, zeugen: 240, nachtrag: 1000 },
+  laenge: { ort: 120, hergang: 2000, verletzung: 500, ersteHilfe: 500, ersthelfer: 120, zeugen: 240, nachtrag: 1000, rueckzugGrund: 300 },
 } as const
 
 /** Was ein Eintrag festhält — alles davon liegt verschlüsselt in EINEM Feld. */
@@ -140,6 +148,30 @@ export function nachtragPruefen(wert: unknown): { ok: true; text: string } | { o
   return { ok: true, text: wert.trim() }
 }
 
+/** §395 Die Begründung eines Zurückziehens: ein Text, nicht leer, nicht zu lang. Ohne sie geht es nicht. */
+export function rueckzugPruefen(wert: unknown): { ok: true; grund: string } | { ok: false; text: string } {
+  if (typeof wert !== 'string' || !wert.trim()) {
+    return { ok: false, text: 'Bitte kurz begründen, warum der Eintrag zurückgezogen wird.' }
+  }
+  if (wert.trim().length > VORFALL.laenge.rueckzugGrund) {
+    return { ok: false, text: `Die Begründung hat höchstens ${VORFALL.laenge.rueckzugGrund} Zeichen.` }
+  }
+  return { ok: true, grund: wert.trim() }
+}
+
+/**
+ * §395 Wer darf einen Eintrag zurückziehen?
+ *
+ * Die Leitung jeden ihrer Häuser, jederzeit — ein Eintrag beim falschen Kind
+ * ist ein falsches Datum über dieses Kind und muss weg können, auch nach
+ * Wochen. Wer ihn geschrieben hat, in der ersten halben Stunde. Sonst
+ * niemand: Ein Verbandbuch, aus dem jede Kollegin streichen kann, ist keines.
+ */
+export function rueckzugErlaubt(e: { leitung: boolean; eigen: boolean; eingetragenAm: Date; jetzt: Date }): boolean {
+  if (e.leitung) return true
+  return e.eigen && e.jetzt.getTime() - e.eingetragenAm.getTime() <= VORFALL.rueckzugMinuten * 60_000
+}
+
 /**
  * Bis einschließlich dieses Tages gehen die Einträge.
  *
@@ -187,9 +219,16 @@ export function tagErlaubt(tag: string, heute: string, leitung: boolean): Tagpru
  * Den von heute — und, bis zu sieben Tage zurück, den, bei dem noch nicht
  * festgehalten ist, dass die Eltern informiert sind. Was älter ist oder
  * erledigt, sieht die Leitung.
+ *
+ * §395 Ein zurückgezogener steht HEUTE noch da (als zurückgezogen — die
+ * Kollegin, die ihn vorhin gelesen hat, soll sehen, dass er nicht mehr
+ * gilt). An den Tagen danach nicht: An ihm ist nichts mehr offen.
  */
-export function fuerGruppeSichtbar(v: { datum: string; elternInformiert: boolean }, heute: string): boolean {
+export function fuerGruppeSichtbar(
+  v: { datum: string; elternInformiert: boolean; zurueckgezogen: boolean }, heute: string,
+): boolean {
   if (v.datum === heute) return true
+  if (v.zurueckgezogen) return false
   return !v.elternInformiert && v.datum < heute && v.datum >= tagPlus(heute, -VORFALL.offenTage)
 }
 

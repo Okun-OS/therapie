@@ -37,6 +37,8 @@ const FELDER: Record<string, string[]> = {
   vorfaelle: [
     'datum', 'um', 'ort', 'hergang', 'verletzung', 'ersteHilfe', 'hilfeUm', 'arzt', 'eingetragenAm', 'elternInformiertAm',
     'zumVorfallVom', 'nachtrag', 'nachgetragenAm',
+    // §395 — von einem zurückgezogenen Eintrag: `datum`, `um`, `eingetragenAm` und dies.
+    'zurueckgezogenAm',
   ],
 }
 

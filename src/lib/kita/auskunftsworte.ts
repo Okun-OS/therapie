@@ -65,6 +65,8 @@ const FELDNAMEN: Record<string, string> = {
   hilfeUm: 'Geholfen um', arzt: 'Ärztliche Behandlung nötig',
   elternInformiertAm: 'Dass die Eltern informiert sind, festgehalten am',
   zumVorfallVom: 'Nachtrag zum Vorfall vom', nachtrag: 'Nachtrag', nachgetragenAm: 'Nachgetragen am',
+  // §395 Ein zurückgezogener Eintrag: nur noch, wann.
+  zurueckgezogenAm: 'Zurückgezogen (der Inhalt ist gelöscht) am',
   // §390 Der Chip.
   nummerEndetAuf: 'Die Nummer endet auf', ausgegebenAm: 'Zugewiesen am',
   wortlaut: 'Wortlaut', erklaert: 'Erklärt wurde', hinweise: 'Hinweise zu den Tagen',

@@ -109,7 +109,7 @@ async function wegraeumen() {
   const konten = (await prisma.user.findMany({ where: { email: { in: Object.values(MAIL) } }, select: { id: true } })).map(u => u.id)
   await prisma.kitaGeraet.deleteMany({ where: { OR: [{ locationId: { in: [H1, H2] } }, { bezeichnung: { startsWith: MARKE } }] } })
   await prisma.kitaPin.deleteMany({ where: { employeeId: { in: KRAEFTE } } })
-  for (const modell of ['kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
+  for (const modell of ['kindVorfallNachtrag', 'kindVorfall', 'kindAufenthalt', 'kindAbwesenheit', 'kindKontakt', 'kindGruppe', 'kindBetreuungszeit', 'kindBetreuungsstand', 'kitaZugriff', 'kindMeldung']) {
     await prisma[modell].deleteMany({ where: { kindId: { in: ids } } })
   }
   await prisma.kind.deleteMany({ where: { id: { in: ids } } })
@@ -556,6 +556,38 @@ console.log('\n=== 6. Das entsperrte Gerät ===')
   }
   check('Die PIN der Fachkraft ist dieselbe geblieben, und es gibt kein Gerät mehr als vorher',
     (await pinVon(F1))?.pinHash === siegelVorher && await prisma.kitaGeraet.count({ where: { bezeichnung: `${MARKE} vom Tablet` } }) === 0)
+
+  console.log('  — §395 das Verbandbuch am Gerät —')
+  {
+    const vorfall = kindId => ({
+      kindId, ort: 'Gruppenraum', hergang: 'Am Tisch gestoßen.', verletzung: 'Beule an der Stirn', ersteHilfe: 'Gekühlt',
+      ersthelfer: 'Greta Fachkraft', arzt: false,
+    })
+    r = await tablet('/api/kita/vorfaelle', { ...offen, methode: 'POST', daten: vorfall(anni) })
+    const vId = r.body.id
+    const zeile = await prisma.kindVorfall.findUnique({ where: { id: vId ?? '' } })
+    check('Am Gerät lässt sich ein Vorfall festhalten (201) — er steht bei der Gruppe des GERÄTS, und eingetragen hat, wer entsperrt hat',
+      r.status === 201 && zeile?.unitId === G1 && zeile.kindId === anni && zeile.eingetragenVon === uF1.id, zeig(r))
+    r = await tablet('/api/kita/vorfaelle', { ...offen, methode: 'POST', daten: vorfall(cleo) })
+    check('Für das Kind der Gruppe nebenan nicht (403, fremde_gruppe)',
+      r.status === 403 && r.body.grund === 'fremde_gruppe' && await prisma.kindVorfall.count({ where: { kindId: cleo } }) === 0, zeig(r))
+    const spurVor = await prisma.kitaZugriff.count({ where: { geraetId: t1.id, art: 'vorfaelle' } })
+    r = await tablet('/api/kita/vorfaelle', offen)
+    check('Was heute im Verbandbuch der Gruppe steht, geht auf (200) — und im Zugriffsprotokoll steht, an welchem Gerät',
+      r.status === 200 && r.body.gruppe?.id === G1 && (r.body.eintraege ?? []).some(e => e.id === vId && e.zurueckziehbar === true)
+      && await prisma.kitaZugriff.count({ where: { geraetId: t1.id, art: 'vorfaelle' } }) === spurVor + 1, zeig(r).slice(0, 200))
+    r = await tablet(`/api/kita/vorfaelle?kindId=${anni}`, offen)
+    check('Alle Einträge EINES Kindes gibt es am Gerät nicht (403, nur_leitung)', r.status === 403 && r.body.grund === 'nur_leitung', zeig(r))
+    r = await tablet(`/api/kita/vorfaelle/${vId}`, { ...offen, methode: 'POST', daten: { text: 'Am Tablet nachgetragen.' } })
+    const nachgetragen = r.status === 201
+    r = await tablet(`/api/kita/vorfaelle/${vId}/zurueckziehen`, { ...offen, methode: 'POST', daten: { grund: 'Nur zur Probe.' } })
+    check('Nachtragen (201) und den eben geschriebenen Eintrag zurückziehen (200) gehen am Gerät',
+      nachgetragen && r.status === 200 && (await prisma.kindVorfall.findUnique({ where: { id: vId ?? '' } }))?.zurueckgezogenAm instanceof Date, zeig(r))
+    r = await tablet(`/api/kita/vorfaelle/${vId}`, { ...offen, methode: 'DELETE' })
+    // 405 und nicht „Weg zu": Ein Löschen gibt es an dieser Adresse gar nicht — die Frage, ob das Gerät es dürfte, stellt sich nicht.
+    check('Löschen gibt es auch am Gerät nicht (405) — der Eintrag steht noch da',
+      r.status === 405 && await prisma.kindVorfall.count({ where: { id: vId ?? '' } }) === 1, zeig(r))
+  }
 
   console.log('  — offen ist nur der Browser, an dem die PIN eingetippt wurde —')
   const vor = (await zugriffe(t1.id)).length

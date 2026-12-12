@@ -81,12 +81,13 @@ _BETREUT = '''    if (kind.betreuungVon > e.datum || (kind.betreuungBis !== null
 '''
 _EINMAL = 'where: { id: e.vorfall.id, customerId: e.customerId, elternInformiertAm: null },'
 _INFORMIERT = '        data: { elternInformiertAm: new Date(), elternInformiertVon: e.von },\n'
-_SCHON = "        return { ok: false, grund: gibtEs > 0 ? 'schon_informiert' : 'weg' }\n"
-_TROTZDEM = ('        if (e.text !== null) await db.kindVorfallNachtrag.create({ data: { customerId: e.customerId, '
+_SCHON = "      if (r.count === 0) return { ok: false, grund: 'schon_informiert' }\n"
+_TROTZDEM = ('      if (r.count === 0 && e.text !== null) await db.kindVorfallNachtrag.create({ data: { customerId: e.customerId, '
              'vorfallId: e.vorfall.id, kindId: e.vorfall.kindId, datum: e.vorfall.datum, '
              'textVerschluesselt: kitaVerschluesseln(e.text), verfasstVon: e.von } })\n')
-_SICHTBAR = ('  return lesbar(customerId, zeilen.filter(z =>\n'
-             '    fuerGruppeSichtbar({ datum: z.datum, elternInformiert: z.elternInformiertAm !== null }, heute)))\n')
+_SICHTBAR = ('  return lesbar(customerId, zeilen.filter(z => fuerGruppeSichtbar({\n'
+             '    datum: z.datum, elternInformiert: z.elternInformiertAm !== null, zurueckgezogen: z.zurueckgezogenAm !== null,\n'
+             '  }, heute)))\n')
 
 _OHNE_LAUFSPERRE = [(_SPERRE_LAUF, '')]
 _OHNE_AKTENSPERRE = [(_SPERRE_AKTEN, '')]
@@ -103,8 +104,8 @@ _KIND_HOLEN = '    const kind = await kindHolen(k, kindId)\n    if (kind instanc
 _HINWEIS = '    ...(p.inhalt.arzt ? { hinweis: UNFALLANZEIGE_HINWEIS } : {}),\n'
 _DIENST = "const z = await gruppenzugang(k, { notausgang: b.notausgang === true, was: 'Das Verbandbuch der Gruppe' })"
 _EINTRAG_HOLEN = '  const v = await vorfallHolen(k.customerId, params.id)\n  if (!v) return nichtDa()'
-_WER_SIEHT = ('  } else if (v.unitId !== eigeneGruppe\n'
-              '    || !fuerGruppeSichtbar({ datum: v.datum, elternInformiert: v.elternInformiertAm !== null }, heute)) {\n')
+_SICHT = 'fuerGruppeSichtbar({ datum: v.datum, elternInformiert: v.elternInformiertAm !== null, zurueckgezogen: v.zurueckgezogenAm !== null }, heute)'
+_WER_SIEHT = '  } else if (v.unitId !== eigeneGruppe\n    || !' + _SICHT + ') {\n'
 _NICHTS = '''  if (text === null && b.elternInformiert !== true) {
     return fehler('Nichts zu ergänzen: Es fehlt ein Nachtrag oder die Angabe, dass die Eltern informiert sind.')
   }
@@ -118,8 +119,8 @@ _NACHTRAEGE_WEG = '    await db.kindVorfallNachtrag.deleteMany({ where: { custom
 _EINTRAEGE_WEG = ('    bericht.vorfaelleGeloescht = (await db.kindVorfall.deleteMany({\n'
                   '      where: { customerId, datum: { lte: vorfallGrenze } },\n    })).count\n')
 _LAUFENDE = '    return bericht\n  }, { timeout: 60_000 })'
-_HAELT = '        if (await db.kindVorfall.count({ where: { kindId: kind.id } }) > 0) continue\n'
-_RESTLOS = ("    const vorfaelle = await db.kindVorfall.count({ where: { kindId } })\n"
+_HAELT = '        if (await db.kindVorfall.count({ where: { kindId: kind.id, zurueckgezogenAm: null } }) > 0) continue\n'
+_RESTLOS = ("    const vorfaelle = await db.kindVorfall.count({ where: { kindId, zurueckgezogenAm: null } })\n"
             "    if (vorfaelle > 0) return { ok: false, grund: 'hat_vorfaelle' }\n")
 _LESER = '        arzt: i ? i.arzt : null, eingetragenAm: z.eingetragenAm, elternInformiertAm: z.elternInformiertAm,'
 _GRUNDLAGE = "    grundlage: '§ 24 Abs. 6 DGUV Vorschrift 1 (jede Erste-Hilfe-Leistung ist aufzuzeichnen, fünf Jahre)',\n"
@@ -211,7 +212,7 @@ AZ = [
   ('VF130 „Eltern informiert" lässt sich ein zweites Mal festhalten', VD, _ZWEIMAL),  # soll: Ein zweites Mal geht das nicht (409, schon_informiert)
   ('VF131 Mit der Absage wird der mitgeschickte Nachtrag trotzdem gespeichert', VD, [(_SCHON, _TROTZDEM + _SCHON)]),  # soll: Ein zweites Mal geht das nicht (409, schon_informiert)
   ('VF132 „Nichts zu ergänzen" geht durch', VE, [(_NICHTS, '')]),  # soll: Nichts zu ergänzen (400) und ein leerer Nachtrag (400)
-  ('VF133 Die Fachkraft ergänzt in der Gruppe nebenan', VE, [(_WER_SIEHT, '  } else if (!fuerGruppeSichtbar({ datum: v.datum, elternInformiert: v.elternInformiertAm !== null }, heute)) {\n')]),  # soll: Was jemand nicht sieht, ist für ihn „nicht gefunden" (404)
+  ('VF133 Die Fachkraft ergänzt in der Gruppe nebenan', VE, [(_WER_SIEHT, '  } else if (!' + _SICHT + ') {\n')]),  # soll: Was jemand nicht sieht, ist für ihn „nicht gefunden" (404)
   ('VF134 Die Fachkraft ergänzt, was sie nicht sieht', VE, [(_WER_SIEHT, '  } else if (v.unitId !== eigeneGruppe) {\n')]),  # soll: Was jemand nicht sieht, ist für ihn „nicht gefunden" (404)
   ('VF135 Die Leitung des anderen Hauses ergänzt', VE, [('    if (!k.standortIds.includes(v.locationId)) return nichtDa()\n', '')]),  # soll: Was jemand nicht sieht, ist für ihn „nicht gefunden" (404)
   ('VF136 Der Nachtrag trägt den Tag, an dem er geschrieben wurde', VD, [('kindId: e.vorfall.kindId, datum: e.vorfall.datum,', 'kindId: e.vorfall.kindId, datum: tagIn(new Date()),')]),  # soll: der Nachtrag trägt den Tag des VORFALLS, nicht den von heute

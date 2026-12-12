@@ -1023,7 +1023,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
-| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server steht (§394, §12.1.19), die Seiten fehlen noch. |
+| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server steht (§394, §395: mit Zurückziehen und den Wegen am Gruppengerät; §12.1.19), die Seiten fehlen noch. |
 
 **Die Edition ist ab Stufe 6 verkaufbar**, vollständig ab Stufe 10. Stufe
 1–5 verkauft sich schon vorher — an Träger, deren Problem der Dienstplan
@@ -3741,7 +3741,7 @@ Schritte 1 und 2 zuerst, Schritt 4 zuletzt.
 wie zu kennzeichnen sind (aus dem Gedächtnis: die vierzehn Gruppen aus Anhang
 II der Verordnung (EU) Nr. 1169/2011) — vor Schritt 3 am Wortlaut nachzulesen.
 
-### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394, der Server)
+### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394 und §395, der Server)
 
 **Woher die Pflicht kommt.** Der Fachbereich Erste Hilfe der
 Unfallversicherung schreibt (abgerufen am 12.12.2026, `dguv.de/fb-
@@ -3788,10 +3788,23 @@ genauso lange aufbewahrt.
 nicht. Was später dazukommt — die Schwellung ist zurückgegangen, die Mutter
 hat angerufen —, steht als Nachtrag darunter, mit Namen und Zeit. Dass die
 Eltern informiert sind, wird EINMAL festgehalten und dann nicht mehr geändert.
-Die Schnittstellen kennen kein Ändern und kein Löschen. **Was deshalb noch
-fehlt:** ein Zurückziehen für den Fall, dass ein Eintrag beim falschen Kind
-gelandet ist (die Zeile bleibt, der Inhalt geht, mit Begründung) — das kommt
-mit den Seiten, und vorher legt im Betrieb niemand einen Eintrag an.
+Die Schnittstellen kennen kein Ändern und kein Löschen.
+
+**Die eine Ausnahme: zurückziehen (§395).** Zwei Kinder heißen Mia, und der
+Eintrag steht beim falschen. Dann ist er ein falsches Datum über dieses Kind
+und muss dort weg — und trotzdem darf aus einem Verbandbuch nichts spurlos
+verschwinden. Beim Zurückziehen bleibt deshalb die ZEILE: Tag und Uhrzeit, wer
+eingetragen hat, wer zurückgezogen hat, wann und warum (die Begründung
+verschlüsselt — sie kann ein anderes Kind nennen). Der INHALT geht, und mit
+ihm die Nachträge. Zurückziehen kann, wer den Eintrag geschrieben hat, in der
+ersten halben Stunde; danach nur die Leitung, jederzeit. Nie ohne Begründung,
+und nur einmal; ergänzen lässt sich ein zurückgezogener Eintrag nicht mehr.
+Die Gruppe sieht ihn am selben Tag noch — als zurückgezogen, damit die
+Kollegin, die ihn vorhin gelesen hat, weiß, dass er nicht mehr gilt —, an den
+Tagen danach nicht mehr. Ein zurückgezogener Eintrag hält kein Kind fest: Er
+hindert das „restlose Entfernen" nicht und geht mit dem Kind. In der Auskunft
+steht von ihm, DASS es ihn gab und wann er zurückgezogen wurde — nicht, warum.
+Jedes Zurückziehen steht im Änderungsprotokoll.
 
 **Zweimal dasselbe ist einmal.** Ein doppelter Tipp oder ein zweiter Versuch
 nach einer langsamen Antwort schickt denselben Vorfall noch einmal — in einem
@@ -3829,13 +3842,15 @@ nachgelesenen Wortlaut.
 
 **Was gebaut ist, und was nicht.** Gebaut: die beiden Tabellen (`KindVorfall`,
 `KindVorfallNachtrag`), die Regel (`src/lib/kita/vorfall.ts`), Lesen und
-Schreiben (`vorfalldaten.ts`), zwei Schnittstellen (`/api/kita/vorfaelle` zum
-Festhalten und Lesen, `/api/kita/vorfaelle/[id]` zum Ergänzen), der Eintrag im
-Löschkonzept mit Auskunft, Verzeichnis und Fristenprüfung. NICHT gebaut: die
-Seiten (Knopf im Blatt des Kindes, Abschnitt in der Akte, das Verbandbuch
-eines Hauses als Liste und Ausdruck), das Gruppengerät (seine Wege sind für
-diese Schnittstellen noch zu), das Zurückziehen, eine Mitteilung an die
-Eltern, Fotos, die Unfallanzeige selbst.
+Schreiben (`vorfalldaten.ts`), drei Schnittstellen (`/api/kita/vorfaelle` zum
+Festhalten und Lesen, `/api/kita/vorfaelle/[id]` zum Ergänzen,
+`/api/kita/vorfaelle/[id]/zurueckziehen`), der Eintrag im Löschkonzept mit
+Auskunft, Verzeichnis und Fristenprüfung — und seit §395 die vier Wege am
+Gruppengerät: Dort gilt die Gruppe des Geräts, und alle Einträge EINES Kindes
+(die Sicht der Leitung) gibt es am Gerät nicht. NICHT gebaut: die Seiten
+(Knopf im Blatt des Kindes, Abschnitt in der Akte, das Verbandbuch eines
+Hauses als Liste und Ausdruck), eine Mitteilung an die Eltern, Fotos, die
+Unfallanzeige selbst.
 
 ### 12.2 Offen geblieben
 

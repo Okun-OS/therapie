@@ -23,21 +23,29 @@ export interface Vorfallzeile {
   kind: string
   datum: string
   um: string
-  /** `null`, wenn sich der Inhalt nicht lesen lässt. */
+  /** `null`, wenn sich der Inhalt nicht lesen lässt — oder der Eintrag zurückgezogen ist. */
   inhalt: Vorfallinhalt | null
   eingetragenVon: string
+  /**
+   * Das Konto, das eingetragen hat. Nur für die Schnittstelle, die damit
+   * entscheidet, wer zurückziehen darf — sie gibt es nicht heraus.
+   */
+  eingetragenVonId: string
   eingetragenAm: string
   /** An einem späteren Tag eingetragen, als der Vorfall war. */
   nachgetragen: boolean
   elternInformiert: { am: string; von: string } | null
+  /** §395 Zurückgezogen: wann, von wem, warum. Der Inhalt ist dann fort. */
+  zurueckgezogen: { am: string; von: string; grund: string | null } | null
   nachtraege: { id: string; text: string | null; von: string; am: string }[]
 }
 
 const OHNE_KONTO = 'nicht mehr im Haus'
 
 interface Rohzeile {
-  id: string; kindId: string; datum: string; um: string; inhaltVerschluesselt: string
+  id: string; kindId: string; datum: string; um: string; inhaltVerschluesselt: string | null
   eingetragenVon: string; eingetragenAm: Date; elternInformiertAm: Date | null; elternInformiertVon: string | null
+  zurueckgezogenAm: Date | null; zurueckgezogenVon: string | null; rueckzugGrundVerschluesselt: string | null
 }
 
 /** Aus Zeilen der Datenbank das machen, was eine Antwort zeigt: Namen dazu, Inhalt lesbar, Nachträge darunter. */
@@ -48,7 +56,7 @@ async function lesbar(customerId: string, zeilen: Rohzeile[]): Promise<Vorfallze
     orderBy: [{ verfasstAm: 'asc' }, { id: 'asc' }],
   })
   const kontoIds = Array.from(new Set([
-    ...zeilen.flatMap(z => [z.eingetragenVon, z.elternInformiertVon]), ...nachtraege.map(n => n.verfasstVon),
+    ...zeilen.flatMap(z => [z.eingetragenVon, z.elternInformiertVon, z.zurueckgezogenVon]), ...nachtraege.map(n => n.verfasstVon),
   ].filter((x): x is string => !!x)))
   const [konten, kinder] = await Promise.all([
     prisma.user.findMany({ where: { id: { in: kontoIds } }, select: { id: true, name: true } }),
@@ -57,19 +65,23 @@ async function lesbar(customerId: string, zeilen: Rohzeile[]): Promise<Vorfallze
       select: { id: true, vorname: true, nachname: true },
     }),
   ])
-  const wer = (id: string) => konten.find(u => u.id === id)?.name ?? OHNE_KONTO
+  const wer = (id: string | null) => (id ? konten.find(u => u.id === id)?.name : undefined) ?? OHNE_KONTO
   const kindname = (id: string) => {
     const k = kinder.find(x => x.id === id)
     return k ? `${k.vorname} ${k.nachname}` : '—'
   }
   return zeilen.map(z => ({
     id: z.id, kindId: z.kindId, kind: kindname(z.kindId), datum: z.datum, um: z.um,
-    inhalt: inhaltLesen(kitaEntschluesseln(z.inhaltVerschluesselt)),
-    eingetragenVon: wer(z.eingetragenVon), eingetragenAm: z.eingetragenAm.toISOString(),
+    inhalt: z.zurueckgezogenAm ? null : inhaltLesen(kitaEntschluesseln(z.inhaltVerschluesselt)),
+    eingetragenVon: wer(z.eingetragenVon), eingetragenVonId: z.eingetragenVon,
+    eingetragenAm: z.eingetragenAm.toISOString(),
     // Der Tag des BETRIEBS, an dem eingetragen wurde — nicht der des Servers.
     nachgetragen: tagIn(z.eingetragenAm) > z.datum,
     elternInformiert: z.elternInformiertAm
-      ? { am: z.elternInformiertAm.toISOString(), von: z.elternInformiertVon ? wer(z.elternInformiertVon) : OHNE_KONTO }
+      ? { am: z.elternInformiertAm.toISOString(), von: wer(z.elternInformiertVon) }
+      : null,
+    zurueckgezogen: z.zurueckgezogenAm
+      ? { am: z.zurueckgezogenAm.toISOString(), von: wer(z.zurueckgezogenVon), grund: kitaEntschluesseln(z.rueckzugGrundVerschluesselt) }
       : null,
     nachtraege: nachtraege.filter(n => n.vorfallId === z.id).map(n => ({
       id: n.id, text: kitaEntschluesseln(n.textVerschluesselt), von: wer(n.verfasstVon), am: n.verfasstAm.toISOString(),
@@ -90,15 +102,19 @@ export async function vorfaelleDerGruppe(customerId: string, unitId: string, heu
     where: { customerId, unitId, datum: { gte: tagPlus(heute, -VORFALL.offenTage), lte: heute } },
     orderBy: NEUESTE_ZUERST,
   })
-  return lesbar(customerId, zeilen.filter(z =>
-    fuerGruppeSichtbar({ datum: z.datum, elternInformiert: z.elternInformiertAm !== null }, heute)))
+  return lesbar(customerId, zeilen.filter(z => fuerGruppeSichtbar({
+    datum: z.datum, elternInformiert: z.elternInformiertAm !== null, zurueckgezogen: z.zurueckgezogenAm !== null,
+  }, heute)))
 }
 
 /** Ein Eintrag, so weit die Schnittstelle ihn braucht, um zu entscheiden, wer an ihn darf. */
 export async function vorfallHolen(customerId: string, id: string) {
   return prisma.kindVorfall.findFirst({
     where: { id, customerId },
-    select: { id: true, kindId: true, unitId: true, locationId: true, datum: true, elternInformiertAm: true },
+    select: {
+      id: true, kindId: true, unitId: true, locationId: true, datum: true, elternInformiertAm: true,
+      eingetragenVon: true, eingetragenAm: true, zurueckgezogenAm: true,
+    },
   })
 }
 
@@ -139,6 +155,10 @@ export type Anlegeergebnis =
  * wird es am vorhandenen Eintrag festgehalten. Die erste Fassung gab nur die
  * Kennung zurück — das Häkchen wäre still verloren gegangen (aufgefallen an
  * der Systemprüfung, die zwei Einträge anlegen wollte und einen bekam).
+ *
+ * §395 Ein ZURÜCKGEZOGENER Eintrag ist kein „derselbe": Sein Inhalt ist fort,
+ * es gibt nichts mehr zu vergleichen. Wer nach dem Zurückziehen dasselbe noch
+ * einmal einträgt, bekommt einen neuen.
  */
 export async function vorfallAnlegen(e: {
   customerId: string; kindId: string; unitId: string | null; datum: string; um: string
@@ -185,9 +205,23 @@ export async function vorfallAnlegen(e: {
   }, { maxWait: 10_000, timeout: 30_000 })
 }
 
+type DB = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
+
+/**
+ * §395 Die Zeile dieses Eintrags sperren, bis die Transaktion endet.
+ *
+ * Ergänzen und Zurückziehen nehmen sie beide. Ohne sie gäbe es den Augenblick,
+ * in dem ein Nachtrag geschrieben wird, während der Eintrag zurückgezogen
+ * wird: Das Zurückziehen löscht die Nachträge, der neue entstünde danach —
+ * und läge mit seinem Text unter einem Eintrag, dessen Inhalt gerade deshalb
+ * gehen musste, weil er beim falschen Kind stand.
+ */
+const eintragSperren = (db: DB, id: string) =>
+  db.$queryRaw`SELECT "id" FROM "KindVorfall" WHERE "id" = ${id} FOR UPDATE`
+
 export type Ergaenzergebnis =
   | { ok: true; nachtragId: string | null }
-  | { ok: false; grund: 'schon_informiert' | 'weg' }
+  | { ok: false; grund: 'schon_informiert' | 'zurueckgezogen' | 'weg' }
 
 /**
  * Einen Eintrag ergänzen: ein Nachtrag, das Festhalten „Eltern informiert",
@@ -201,21 +235,27 @@ export type Ergaenzergebnis =
  * Der Nachtrag trägt den Tag des VORFALLS mit sich. Löscht der tägliche Lauf
  * in diesem Augenblick den Vorfall, bleibt der Nachtrag einen Tag liegen —
  * und geht beim nächsten Lauf, der ihn an diesem Tag erkennt.
+ *
+ * §395 Ein zurückgezogener Eintrag lässt sich nicht mehr ergänzen — unter
+ * der Sperre der Zeile nachgesehen (`eintragSperren`).
  */
 export async function vorfallErgaenzen(e: {
   customerId: string; vorfall: { id: string; kindId: string; datum: string }
   text: string | null; elternInformiert: boolean; von: string
 }): Promise<Ergaenzergebnis> {
   return prisma.$transaction(async (db): Promise<Ergaenzergebnis> => {
+    await eintragSperren(db, e.vorfall.id)
+    const stand = await db.kindVorfall.findFirst({
+      where: { id: e.vorfall.id, customerId: e.customerId }, select: { zurueckgezogenAm: true },
+    })
+    if (!stand) return { ok: false, grund: 'weg' }
+    if (stand.zurueckgezogenAm) return { ok: false, grund: 'zurueckgezogen' }
     if (e.elternInformiert) {
       const r = await db.kindVorfall.updateMany({
         where: { id: e.vorfall.id, customerId: e.customerId, elternInformiertAm: null },
         data: { elternInformiertAm: new Date(), elternInformiertVon: e.von },
       })
-      if (r.count === 0) {
-        const gibtEs = await db.kindVorfall.count({ where: { id: e.vorfall.id, customerId: e.customerId } })
-        return { ok: false, grund: gibtEs > 0 ? 'schon_informiert' : 'weg' }
-      }
+      if (r.count === 0) return { ok: false, grund: 'schon_informiert' }
     }
     if (e.text === null) return { ok: true, nachtragId: null }
     const n = await db.kindVorfallNachtrag.create({
@@ -226,5 +266,48 @@ export async function vorfallErgaenzen(e: {
       select: { id: true },
     })
     return { ok: true, nachtragId: n.id }
+  })
+}
+
+export type Rueckzugergebnis =
+  | { ok: true; nachtraegeEntfernt: number }
+  | { ok: false; grund: 'schon_zurueckgezogen' | 'weg' }
+
+/**
+ * §395 Einen Eintrag zurückziehen: Die Zeile bleibt, der Inhalt geht.
+ *
+ * WAS BLEIBT
+ * Tag und Uhrzeit, wer eingetragen hat und wann — und dazu: wer zurückgezogen
+ * hat, wann, und warum (die Begründung verschlüsselt; sie kann ein anderes
+ * Kind nennen). So lässt sich fünf Jahre lang sehen, DASS hier etwas stand
+ * und weggenommen wurde. Ein Verbandbuch, aus dem etwas spurlos verschwinden
+ * kann, wäre keines.
+ *
+ * WAS GEHT
+ * Der Inhalt — und mit ihm die Nachträge: Sie gehören zu ihm, und stand der
+ * Eintrag beim falschen Kind, taten sie es auch.
+ *
+ * Einmal: Der zweite Versuch erfährt, dass es schon geschehen ist, und die
+ * erste Begründung bleibt stehen.
+ */
+export async function vorfallZurueckziehen(e: {
+  customerId: string; id: string; von: string; grund: string
+}): Promise<Rueckzugergebnis> {
+  return prisma.$transaction(async (db): Promise<Rueckzugergebnis> => {
+    await eintragSperren(db, e.id)
+    const stand = await db.kindVorfall.findFirst({
+      where: { id: e.id, customerId: e.customerId }, select: { zurueckgezogenAm: true },
+    })
+    if (!stand) return { ok: false, grund: 'weg' }
+    if (stand.zurueckgezogenAm) return { ok: false, grund: 'schon_zurueckgezogen' }
+    await db.kindVorfall.update({
+      where: { id: e.id },
+      data: {
+        inhaltVerschluesselt: null, zurueckgezogenAm: new Date(), zurueckgezogenVon: e.von,
+        rueckzugGrundVerschluesselt: kitaVerschluesseln(e.grund),
+      },
+    })
+    const weg = await db.kindVorfallNachtrag.deleteMany({ where: { customerId: e.customerId, vorfallId: e.id } })
+    return { ok: true, nachtraegeEntfernt: weg.count }
   })
 }
