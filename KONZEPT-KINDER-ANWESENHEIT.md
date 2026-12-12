@@ -1023,7 +1023,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
 | **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), ein vorgehaltener Chip meldet dort an (§391), und die Seiten dazu gibt es seit §392 — der Abschnitt in der Kinderakte und das Einlesen am Tablet, für Lesegeräte, die sich wie eine Tastatur melden. Ein echtes Lesegerät hat das Programm noch nicht gesehen; die Lesegeräte als Bestand und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
-| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
+| **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. **Begonnen:** Vorfälle und Erste Hilfe — der Server steht (§394, §12.1.19), die Seiten fehlen noch. |
 
 **Die Edition ist ab Stufe 6 verkaufbar**, vollständig ab Stufe 10. Stufe
 1–5 verkauft sich schon vorher — an Träger, deren Problem der Dienstplan
@@ -1365,6 +1365,11 @@ verschlüsselt nach §6.6, und sichtbar nur für die, die das Essen ausgeben.
 
 **Vorfälle und Verletzungen ebenso.** Ein Dokumentationseintrag „Sturz vom
 Klettergerüst, Platzwunde" ist ein Gesundheitsdatum. Gleiche Behandlung.
+
+*(Berichtigt beim Bauen, §12.1.19: Gesundheitsdatum, verschlüsselt, nur für
+die sichtbar, die es brauchen — ja. Aber die Grundlage ist bei Vorfällen
+NICHT die Einwilligung der Eltern, sondern die Pflicht, jede
+Erste-Hilfe-Leistung aufzuzeichnen.)*
 
 ### 10.6.6 Was weiterhin NICHT gebaut wird
 
@@ -3735,6 +3740,102 @@ Schritte 1 und 2 zuerst, Schritt 4 zuletzt.
 **Ungeprüft:** welche Allergene bei loser Ware in der Gemeinschaftsverpflegung
 wie zu kennzeichnen sind (aus dem Gedächtnis: die vierzehn Gruppen aus Anhang
 II der Verordnung (EU) Nr. 1169/2011) — vor Schritt 3 am Wortlaut nachzulesen.
+
+### 12.1.19 Stufe 11: Vorfälle und Erste Hilfe — was festgehalten wird, wie lange, und wer es liest (§394, der Server)
+
+**Woher die Pflicht kommt.** Der Fachbereich Erste Hilfe der
+Unfallversicherung schreibt (abgerufen am 12.12.2026, `dguv.de/fb-
+erstehilfe`): „Jedes Ereignis, bei dem Erste Hilfe geleistet wurde, also auch
+der kleinste Unfall, muss aufgezeichnet werden." Und: „In jedem Fall müssen
+die Aufzeichnungen mindestens 5 Jahre aufbewahrt werden (§ 24 Abs. 6 DGUV
+Vorschrift 1)". Es seien „Daten, die gegen den Zugriff Unbefugter zu sichern
+sind", und es sei „auch möglich die Dokumentation unter geeigneten Bedingungen
+elektronisch vorzunehmen". Dass das auch für die KINDER einer
+Kindertageseinrichtung gilt (sie sind nach § 2 Abs. 1 Nr. 8 SGB VII
+versichert), sagt eine Auskunft des Landes Nordrhein-Westfalen (KomNet, Dialog
+24285, Stand 13.07.2015) — die habe ich nur in einer Zusammenfassung gelesen,
+nicht im Wortlaut.
+
+**Was das für den Entwurf heißt — und wo §10.6.5 nicht ganz stimmte.** Dort
+steht, Vorfälle seien zu behandeln wie Unverträglichkeiten: „eigene
+Rechtsgrundlage (ausdrückliche Einwilligung der Eltern)". Für Vorfälle passt
+das nicht: Die Einrichtung MUSS festhalten, dass und wie sie Erste Hilfe
+geleistet hat — ob Eltern einwilligen oder nicht. Die Grundlage ist die
+Pflicht, nicht die Einwilligung. Was aus §10.6.5 bleibt: Es sind
+Gesundheitsdaten, sie werden verschlüsselt, und es sieht sie nur, wer sie
+braucht.
+
+**Ein Eintrag** hält fest: den Tag und die Uhrzeit, den Ort, was geschehen
+ist, welche Verletzung zu sehen war (auch „keine sichtbare" ist eine Angabe),
+welche Erste Hilfe geleistet wurde, wann und von wem, wer es gesehen hat, ob
+eine ärztliche Behandlung nötig war — und ob und wann festgehalten wurde, dass
+die Eltern informiert sind. Verschlüsselt ist alles davon außer dem Tag, der
+Uhrzeit, wer eingetragen hat und dem Zeitpunkt „Eltern informiert". Die Frage
+nach dem Arzt muss ausdrücklich mit Ja oder Nein beantwortet sein; bei Ja
+erinnert die Antwort daran, dass eine Unfallanzeige fällig sein kann.
+
+**Der Name des Kindes steht NICHT im Eintrag — stattdessen bleibt das Kind
+stehen.** Der erste Entwurf wollte den Namen in den Eintrag schreiben, damit
+die Aufzeichnung ihre fünf Jahre für sich lesbar ist. Gebaut ist es
+andersherum, nach der Regel, die es schon gab: Die Stammdaten eines Kindes
+bleiben, solange etwas Namentliches aufzubewahren ist — und ein Eintrag im
+Verbandbuch ist etwas Namentliches. Der tägliche Lauf löscht ein Kind also
+erst, wenn auch sein letzter Eintrag gegangen ist (und dann im selben Lauf).
+Im Normalfall ändert das nichts: Die Anwesenheit des Tages wird mindestens
+genauso lange aufbewahrt.
+
+**Ein Eintrag wird nicht geändert, nur ergänzt.** Ein Verbandbuch radiert
+nicht. Was später dazukommt — die Schwellung ist zurückgegangen, die Mutter
+hat angerufen —, steht als Nachtrag darunter, mit Namen und Zeit. Dass die
+Eltern informiert sind, wird EINMAL festgehalten und dann nicht mehr geändert.
+Die Schnittstellen kennen kein Ändern und kein Löschen. **Was deshalb noch
+fehlt:** ein Zurückziehen für den Fall, dass ein Eintrag beim falschen Kind
+gelandet ist (die Zeile bleibt, der Inhalt geht, mit Begründung) — das kommt
+mit den Seiten, und vorher legt im Betrieb niemand einen Eintrag an.
+
+**Zweimal dasselbe ist einmal.** Ein doppelter Tipp oder ein zweiter Versuch
+nach einer langsamen Antwort schickt denselben Vorfall noch einmal — in einem
+Buch, aus dem sich nichts löschen lässt, stünde er dann fünf Jahre lang
+zweimal. Steht für dasselbe Kind, denselben Tag und dieselbe Uhrzeit schon ein
+Eintrag mit demselben Inhalt da, ist es dieser.
+
+**Wer schreibt:** wer geholfen hat — die Fachkraft für ein Kind der Gruppe
+ihres Dienstes, für heute (auch über den Notausgang: ein Unfall wartet nicht
+aufs Einstempeln), und die Leitung, auch für einen vergangenen Tag. **Wer
+liest:** die Leitung alles zu einem Kind ihrer Häuser. Die Fachkräfte der
+Gruppe sehen in ihrem Dienst die Einträge von HEUTE — die Kollegin vom
+Nachmittag muss wissen, dass sich Mia mittags den Kopf gestoßen hat — und, bis
+zu sieben Tage zurück, die, bei denen noch nicht festgehalten ist, dass die
+Eltern informiert sind. Anderes sehen sie nicht: „gegen den Zugriff
+Unbefugter" heißt, dass ein Verbandbuch kein Lesebuch ist. Jeder Abruf steht
+im Zugriffsprotokoll.
+
+**Fünf Jahre, dann gelöscht** — mit dem Ablauf des fünften Jahres nach dem
+Jahr des Vorfalls (dieselbe Jahresrechnung wie bei der Anwesenheit), vom
+täglichen Lauf, auch wenn die Betreuung längst beendet ist. Die fünf Jahre
+stehen in der Vorschrift und folgen NICHT der Frist, die der Träger für die
+Anwesenheit einstellt. Ein Kind, für das ein Eintrag steht, lässt sich nicht
+„restlos entfernen" (der Weg für ein irrtümlich angelegtes Kind); früher gehen
+Einträge nur, wenn der Träger alle Kinderdaten entfernen lässt.
+
+**Was dieser Abschnitt NICHT entscheidet:** Ob bei einem Vorfall eine
+Unfallanzeige an die Unfallkasse fällig ist (§ 193 SGB VII — nicht
+nachgelesen), entscheidet die Leitung; das Programm erinnert nur daran. Welche
+Ausnahme des Art. 9 Abs. 2 DSGVO die Verarbeitung trägt, ist eine Frage an den
+Träger und seinen Datenschutzbeauftragten (`dsgvo-fristenpruefung.ts`, als „zu
+klären" geführt). Und was genau in einem Eintrag stehen MUSS, folgt hier dem
+Meldeblock der Unfallversicherung, wie ich ihn kenne — nicht einem
+nachgelesenen Wortlaut.
+
+**Was gebaut ist, und was nicht.** Gebaut: die beiden Tabellen (`KindVorfall`,
+`KindVorfallNachtrag`), die Regel (`src/lib/kita/vorfall.ts`), Lesen und
+Schreiben (`vorfalldaten.ts`), zwei Schnittstellen (`/api/kita/vorfaelle` zum
+Festhalten und Lesen, `/api/kita/vorfaelle/[id]` zum Ergänzen), der Eintrag im
+Löschkonzept mit Auskunft, Verzeichnis und Fristenprüfung. NICHT gebaut: die
+Seiten (Knopf im Blatt des Kindes, Abschnitt in der Akte, das Verbandbuch
+eines Hauses als Liste und Ausdruck), das Gruppengerät (seine Wege sind für
+diese Schnittstellen noch zu), das Zurückziehen, eine Mitteilung an die
+Eltern, Fotos, die Unfallanzeige selbst.
 
 ### 12.2 Offen geblieben
 

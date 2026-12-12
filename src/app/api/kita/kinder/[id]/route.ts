@@ -386,6 +386,15 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
     if (ergebnis.grund === 'unbekannt') {
       return NextResponse.json({ error: 'Kind nicht gefunden' }, { status: 404 })
     }
+    // §394 Wem Erste Hilfe geleistet wurde, der war da — und die Aufzeichnung darüber bleibt fünf Jahre.
+    if (ergebnis.grund === 'hat_vorfaelle') {
+      return NextResponse.json({
+        error: 'Für dieses Kind ist festgehalten, dass ihm Erste Hilfe geleistet wurde. Diese Aufzeichnung ist '
+          + 'fünf Jahre aufzubewahren und lässt sich nicht auf Knopfdruck entfernen. Tragen Sie stattdessen das '
+          + 'Ende der Betreuung ein — danach laufen die Löschfristen von selbst.',
+        grund: 'hat_vorfaelle',
+      }, { status: 409 })
+    }
     return NextResponse.json({
       error: 'Dieses Kind war bereits in der Einrichtung. Seine Anwesenheiten '
         + 'gehören zu den Unterlagen über die Belegung und lassen sich nicht '

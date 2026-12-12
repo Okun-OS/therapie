@@ -1531,6 +1531,53 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition, Stufe 11: Vorfälle und Erste Hilfe — sieben Dinge, die ich gesetzt habe, und vier Fragen
+
+**Was es jetzt gibt (§394):** das Verbandbuch auf dem Server — festhalten,
+lesen, ergänzen, nach fünf Jahren löschen. **Zu sehen ist davon noch nichts:**
+Die Seiten (der Knopf im Blatt des Kindes, der Abschnitt in der Akte, das
+Verbandbuch eines Hauses zum Ausdrucken) sind der nächste Schritt, zusammen
+mit dem Zurückziehen eines Eintrags, der beim falschen Kind gelandet ist. Der
+Entwurf steht in `KONZEPT-KINDER-ANWESENHEIT.md`, §12.1.19.
+
+**Gesetzt:**
+
+1. **Die Grundlage ist die Pflicht, nicht die Einwilligung der Eltern.** Jede
+   Erste-Hilfe-Leistung ist aufzuzeichnen und fünf Jahre aufzubewahren (§ 24
+   Abs. 6 DGUV Vorschrift 1). Ein Vorfall wird also festgehalten, ob jemand
+   eingewilligt hat oder nicht.
+2. **Ein Eintrag wird nie geändert oder gelöscht, nur ergänzt** — durch einen
+   Nachtrag mit Namen und Zeit. „Eltern informiert" lässt sich einmal
+   festhalten und dann nicht mehr ändern. Derselbe Vorfall zweimal geschickt
+   (doppelter Tipp) ist ein Eintrag.
+3. **Wer liest:** die Leitung alles zu einem Kind. Die Gruppe im Dienst nur
+   den heutigen Tag — und, sieben Tage zurück, was noch offen ist (Eltern noch
+   nicht informiert). Jeder Abruf steht im Zugriffsprotokoll.
+4. **Wer schreibt:** die Fachkraft für ein Kind ihrer Gruppe und nur für
+   heute; für einen vergangenen Tag trägt die Leitung nach.
+5. **Fünf Jahre, fest** — bis zum Ende des fünften Jahres nach dem Jahr des
+   Vorfalls, auch wenn du für die Anwesenheit eine längere Frist eingestellt
+   hast. So lange bleibt das Kind mit Namen stehen, und ein Kind mit einem
+   Eintrag lässt sich nicht „restlos entfernen".
+6. **Bei „Arzt nötig: ja" erinnert das Programm an die Unfallanzeige** — es
+   entscheidet nichts und schickt nichts.
+7. **In der Auskunft an die Eltern** steht der Eintrag im Klartext, aber ohne
+   die Namen derer, die geholfen oder es gesehen haben.
+
+**Fragen an dich:**
+
+1. **Reichen fünf Jahre, und gilt die Pflicht bei eurer Unfallkasse auch für
+   die Kinder?** Ich habe das nur aus zweiter Hand gelesen. Bitte bei der
+   Unfallkasse des Trägers nachfragen (in Berlin: Unfallkasse Berlin).
+2. **Worauf stützt sich die Verarbeitung dieser Gesundheitsdaten (Art. 9 Abs.
+   2 DSGVO)?** Das legt der Träger mit seinem Datenschutzbeauftragten fest; im
+   Verzeichnis steht es als offene Frage.
+3. **Sollen die Eltern etwas davon im Elternbereich sehen?** Gebaut ist
+   nichts. Mein Vorschlag: eine Mitteilung OHNE Inhalt („Bitte sprechen Sie
+   uns beim Abholen an"), der Eintrag selbst bleibt in der Einrichtung.
+4. **Brauchst du die Unfallanzeige als ausfüllbares Formular?** Gebaut ist nur
+   die Erinnerung.
+
 ### 🟡 Kita-Edition, Stufe 10: Der Essen-Planer — sechs Fragen, BEVOR ich baue
 
 Zum Essen-Planer steht im Konzept bisher eine Zeile. Ich habe deshalb zuerst

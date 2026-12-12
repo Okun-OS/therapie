@@ -63,6 +63,7 @@ const BERICHT_TEXT: Record<string, string> = {
   aktenwerteGeloescht: 'Weitere Angaben in der Akte gelöscht',
   heimwegeGeloescht: 'Feste Heimwege gelöscht',
   chipsGeloescht: 'Chips entfernt',
+  vorfaelleGeloescht: 'Aufzeichnungen über Erste Hilfe gelöscht (nach fünf Jahren)',
   erklaerungenGeloescht: 'Erklärungen der Eltern gelöscht',
   einwilligungenGeloescht: 'Antworten auf Einwilligungen gelöscht',
   abmeldungenGeloescht: 'Abmeldungen gelöscht',

@@ -3201,6 +3201,57 @@ model KindChip {
 ///
 /// Keine Verknuepfung zum Kind im Schema, wie bei `KindHeimweg`: Das
 /// Loeschkonzept nennt jedes Modell beim Namen und raeumt es selbst ab.
+/// §394 Das Verbandbuch: ein Vorfall, bei dem einem Kind Erste Hilfe
+/// geleistet wurde. Aufzubewahren fuenf Jahre (§ 24 Abs. 6 DGUV Vorschrift 1)
+/// — an `datum` haengt die Frist. Ein Eintrag wird nie geaendert, nur ergaenzt
+/// (`KindVorfallNachtrag`). Ohne Verknuepfung zum Kind in der Datenbank, wie
+/// jede Kinder-Tabelle; das Loeschkonzept nimmt sie mit.
+model KindVorfall {
+  id                   String    @id @default(cuid())
+  customerId           String
+  locationId           String
+  /// Die Gruppe des Kindes am Tag des Vorfalls — oder null, wenn es keine hatte.
+  unitId               String?
+  kindId               String
+  /// Der Tag des Vorfalls, "YYYY-MM-DD".
+  datum                String
+  /// Die Uhrzeit des Vorfalls, "HH:MM".
+  um                   String
+  /// Ort, Hergang, Verletzung, Erste Hilfe (was, wann, von wem), Zeugen und
+  /// ob eine aerztliche Behandlung noetig war — EIN JSON, verschluesselt:
+  /// Gesundheitsdaten und Namen Dritter.
+  inhaltVerschluesselt String
+  /// `User.id` dessen, der eingetragen hat.
+  eingetragenVon       String
+  eingetragenAm        DateTime  @default(now())
+  /// Wann festgehalten wurde, dass die Eltern informiert sind — einmal, und
+  /// dann nicht mehr geaendert.
+  elternInformiertAm   DateTime?
+  elternInformiertVon  String?
+
+  @@index([customerId, datum])
+  @@index([kindId])
+  @@index([unitId, datum])
+}
+
+/// §394 Was zu einem Vorfall spaeter dazukommt. `datum` ist der Tag des
+/// VORFALLS (nicht der des Nachtrags): An ihm haengt die Frist, und der
+/// taegliche Lauf findet den Nachtrag daran auch ohne seinen Vorfall.
+model KindVorfallNachtrag {
+  id                 String   @id @default(cuid())
+  customerId         String
+  vorfallId          String
+  kindId             String
+  datum              String
+  textVerschluesselt String
+  verfasstVon        String
+  verfasstAm         DateTime @default(now())
+
+  @@index([vorfallId])
+  @@index([kindId])
+  @@index([customerId, datum])
+}
+
 model KindErklaerung {
   id                     String    @id @default(cuid())
   customerId             String

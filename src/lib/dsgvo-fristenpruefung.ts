@@ -502,6 +502,34 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
   },
   {
     /*
+     * §394 Vorfälle und Erste Hilfe. Die Zahl steht in der Vorschrift — und
+     * trotzdem „klären": Dass sie auch für die betreuten KINDER gilt, ist nur
+     * aus einer Zusammenfassung gelesen, und worauf sich die Verarbeitung
+     * dieser Gesundheitsdaten stützt, entscheidet der Träger, nicht wir.
+     */
+    id: 'kind_vorfaelle',
+    sicherheit: 'klaeren',
+    herleitung:
+      'Jede Erste-Hilfe-Leistung ist aufzuzeichnen und die Aufzeichnung fünf '
+      + 'Jahre aufzubewahren (§ 24 Abs. 6 DGUV Vorschrift 1); die Daten sind '
+      + 'gegen den Zugriff Unbefugter zu sichern. Kinder in '
+      + 'Tageseinrichtungen sind gesetzlich unfallversichert (§ 2 Abs. 1 '
+      + 'Nr. 8 SGB VII). Gelöscht wird mit dem Ablauf des fünften Jahres nach '
+      + 'dem Jahr des Vorfalls — auch nach dem Ende der Betreuung nicht '
+      + 'früher, und unabhängig von der Frist, die der Träger für die '
+      + 'Anwesenheit einstellt. Solange ein Eintrag aufzubewahren ist, bleibt '
+      + 'der Name des Kindes dazu stehen. Grundlage ist die Pflicht (Art. 6 '
+      + 'Abs. 1 lit. c DSGVO), nicht eine Einwilligung der Eltern.',
+    frage:
+      'Frage an den Träger, dessen Unfallkasse und dessen '
+      + 'Datenschutzbeauftragten: Gilt die Pflicht zur Aufzeichnung nach § 24 '
+      + 'Abs. 6 DGUV Vorschrift 1 auch für die betreuten Kinder, und reichen '
+      + 'fünf Jahre — oder verlangt die Unfallkasse für Kinder eine längere '
+      + 'Aufbewahrung? Und auf welche Ausnahme des Art. 9 Abs. 2 DSGVO stützt '
+      + 'sich die Verarbeitung der Gesundheitsdaten in diesen Einträgen?',
+  },
+  {
+    /*
      * §390 Der Chip. Keine Vorschrift nennt eine Frist, und es gibt nichts
      * aufzubewahren: Die Zuordnung ist ein Schlüssel, kein Beleg. „Auslegung",
      * nicht „klären" — eine Frage an den Träger bleibt hier nicht offen.

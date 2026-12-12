@@ -172,6 +172,9 @@ describe('Vollständigkeit des Katalogs', () => {
       // §356 `KindErklaerung`: was Eltern zum Heimweg erklärt haben — dasselbe
       // noch einmal: rot, solange das Modell nur im Schema stand.
       'KindErklaerung', 'KindGruppe', 'KindHeimweg', 'KindKontakt', 'KindMeldung', 'KindTerminTeilnahme',
+      // §394 `KindVorfall` und `KindVorfallNachtrag`: das Verbandbuch — rot,
+      // solange die beiden nur im Schema standen.
+      'KindVorfall', 'KindVorfallNachtrag',
     ])
   })
 

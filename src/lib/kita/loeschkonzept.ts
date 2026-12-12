@@ -55,6 +55,7 @@ import { erklaerungInWorten, statusInWorten, wocheAusInhalt } from './erklaerung
 import { einwilligungInWorten, widerrufe } from './einwilligung'
 import { WOCHENTAG_NAMEN } from './heimweg'
 import { AUSGESCHALTET } from './geraetedaten'
+import { inhaltLesen, vorfallStichtag } from './vorfall'
 
 /** Die Untergrenze aus §47 Abs. 2 SGB VIII — „mindestens fünfjährige Aufbewahrung". */
 export const MINDEST_AUFBEWAHRUNG_JAHRE = 5
@@ -130,11 +131,13 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     // §327 `KindBetreuungsstand`: was vor einer Änderung der Betreuungszeiten galt.
     modelle: ['Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand'],
     behandlung: 'loeschen',
+    // §394 Hier stand nur die Anwesenheit. Seit es Aufzeichnungen über Erste Hilfe gibt, halten auch sie den
+    // Namen fest: Ein Eintrag im Verbandbuch ohne das Kind dazu wäre eine Pflichtaufzeichnung über niemanden.
     wann: 'Die Hinweise mit dem Ende der Betreuung; der Rest, sobald keine '
-      + 'namentlichen Anwesenheiten mehr aufzubewahren sind.',
+      + 'namentlichen Anwesenheiten und keine Aufzeichnungen über Erste Hilfe mehr aufzubewahren sind.',
     begruendung:
-      'Solange Anwesenheiten mit Namen aufbewahrt werden müssen, muss es den '
-      + 'Namen dazu geben. Mit der letzten namentlichen Anwesenheit entfällt '
+      'Solange Anwesenheiten mit Namen oder Aufzeichnungen über Erste Hilfe aufbewahrt werden müssen, muss es den '
+      + 'Namen dazu geben. Mit der letzten namentlichen Aufzeichnung entfällt '
       + 'auch der Zweck der Stammdaten.',
   },
   {
@@ -187,6 +190,23 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'Anwesenheit und folgt deren Frist.',
   },
   {
+    id: 'vorfaelle',
+    bezeichnung: 'Vorfälle und Erste Hilfe',
+    beschreibung: 'Wenn Ihrem Kind in der Einrichtung Erste Hilfe geleistet wurde: wann und wo es geschah, was '
+      + 'geschehen ist, welche Verletzung zu sehen war, wie geholfen wurde, ob eine ärztliche Behandlung nötig war '
+      + '— und wann festgehalten wurde, dass Sie informiert sind. Dazu, was später nachgetragen wurde.',
+    // §394 Das Verbandbuch: ein Eintrag je Vorfall, die Nachträge darunter.
+    modelle: ['KindVorfall', 'KindVorfallNachtrag'],
+    behandlung: 'loeschen',
+    wann: 'Mit dem Ablauf des fünften Jahres nach dem Jahr des Vorfalls — auch wenn die Betreuung vorher endet.',
+    grundlage: '§ 24 Abs. 6 DGUV Vorschrift 1 (jede Erste-Hilfe-Leistung ist aufzuzeichnen, fünf Jahre)',
+    begruendung:
+      'Jede Erste-Hilfe-Leistung ist aufzuzeichnen und die Aufzeichnung fünf Jahre aufzubewahren — für den Fall, '
+      + 'dass sich später Folgen zeigen und die Unfallversicherung fragt, was geschehen ist. Das ist eine Pflicht '
+      + 'der Einrichtung; sie hängt nicht an Ihrer Einwilligung. Nach den fünf Jahren gibt es für einen Eintrag '
+      + 'keinen Zweck mehr, und er wird gelöscht.',
+  },
+  {
     id: 'erklaerungen',
     bezeichnung: 'Erklärungen zum Heimweg',
     beschreibung: 'Was Sie im Elternbereich zum festen Heimweg erklärt haben: die Woche, der Satz, unter den Sie '
@@ -210,7 +230,7 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
     modelle: ['KindErklaerung'],
     behandlung: 'loeschen',
     wann: 'Eine Erklärung, die die Einrichtung übernommen hat: zusammen mit den Stammdaten Ihres Kindes — sobald '
-      + 'keine namentlichen Anwesenheiten mehr aufzubewahren sind. Eine, die nicht übernommen wurde (abgelehnt, '
+      + 'keine namentlichen Aufzeichnungen mehr aufzubewahren sind. Eine, die nicht übernommen wurde (abgelehnt, '
       + 'zurückgezogen oder durch eine neuere ersetzt): nach der eingestellten Protokollfrist (Voreinstellung '
       + '90 Tage). Eine, über die bis zum Ende der Betreuung nicht entschieden wurde: mit dem Ende der Betreuung.',
     begruendung:
@@ -242,7 +262,7 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
      */
     modelle: ['KindEinwilligung'],
     behandlung: 'loeschen',
-    wann: 'Zusammen mit den Stammdaten Ihres Kindes — sobald keine namentlichen Anwesenheiten mehr aufzubewahren '
+    wann: 'Zusammen mit den Stammdaten Ihres Kindes — sobald keine namentlichen Aufzeichnungen mehr aufzubewahren '
       + 'sind. Das gilt für jede Antwort: auch für eine widerrufene und für eine zu einem Thema, nach dem die '
       + 'Einrichtung nicht mehr fragt.',
     begruendung:
@@ -488,6 +508,8 @@ export interface Aufraeumbericht {
   heimwegeGeloescht: number
   /** §390 Chips von Kindern, deren Betreuung geendet hat. */
   chipsGeloescht: number
+  /** §394 Aufzeichnungen über Erste Hilfe, deren fünf Jahre um sind. */
+  vorfaelleGeloescht: number
   /** §356 Erklärungen der Eltern — auf allen drei Wegen zusammen (offen am Ende der Betreuung, nie übernommen nach der Protokollfrist, übernommen mit dem Kind). */
   erklaerungenGeloescht: number
   /** §366 Antworten auf Einwilligungen — sie gehen nur mit den Stammdaten des Kindes. */
@@ -520,6 +542,16 @@ export interface Aufraeumbericht {
 }
 
 type DB = Prisma.TransactionClient
+
+/**
+ * §394 Die Sperre des täglichen Laufs — für alle, die etwas an einem Kind
+ * festmachen, das dieser Lauf im selben Augenblick löschen könnte
+ * (`vorfallAnlegen`). Derselbe Name wie in `kitaAufraeumen` und
+ * `kitaDatenEntfernen`; dass ein Eintrag wirklich auf sie wartet, hält
+ * `az-kita-vorfall.mjs` fest.
+ */
+export const aufraeumenSperren = (db: DB, customerId: string) =>
+  db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'kita-aufraeumen:' + customerId}))`
 
 /**
  * Den Bestand eines Trägers aufräumen. Läuft alles in EINER Transaktion:
@@ -583,7 +615,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, chipsGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, chipsGeloescht: 0, vorfaelleGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0, geraeteGeloescht: 0,
@@ -695,6 +727,27 @@ export async function kitaAufraeumen(
       data: { bestaetigtVon: '' },
     })).count
 
+    /*
+     * 3a ── §394 Aufzeichnungen über Erste Hilfe, deren fünf Jahre um sind.
+     *
+     * Für ALLE Kinder, nicht nur für die, deren Betreuung geendet hat: Wer
+     * von der Krippe bis zum Hort bleibt, ist länger da als die Frist. Und
+     * mit einer EIGENEN Grenze — die fünf Jahre stehen in der Vorschrift und
+     * folgen nicht der Frist, die der Träger für die Anwesenheit einstellt.
+     *
+     * Erst die Nachträge, dann die Einträge; beide an ihrem Tag erkannt. Ein
+     * Nachtrag, der in dem Augenblick entsteht, in dem sein Eintrag geht,
+     * bleibt so nicht für immer liegen: Der nächste Lauf findet ihn.
+     *
+     * VOR den Stammdaten (5): Hält ein Eintrag als Letztes den Namen eines
+     * Kindes fest, geht mit ihm im selben Lauf auch das Kind.
+     */
+    const vorfallGrenze = vorfallStichtag(heute)
+    await db.kindVorfallNachtrag.deleteMany({ where: { customerId, datum: { lte: vorfallGrenze } } })
+    bericht.vorfaelleGeloescht = (await db.kindVorfall.deleteMany({
+      where: { customerId, datum: { lte: vorfallGrenze } },
+    })).count
+
     // 4 ── Kinder, deren Betreuung geendet hat.
     const beendet = await db.kind.findMany({
       where: { customerId, betreuungBis: { not: null, lt: heute } },
@@ -755,6 +808,9 @@ export async function kitaAufraeumen(
         const rest = await db.kindAufenthalt.count({ where: { kindId: kind.id } })
           + await db.kindAbwesenheit.count({ where: { kindId: kind.id } })
         if (rest > 0) continue
+        // §394 Auch eine Aufzeichnung über Erste Hilfe ist etwas Namentliches: Solange eine aufzubewahren ist,
+        // bleibt das Kind stehen — sonst stünde im Verbandbuch ein Eintrag über niemanden.
+        if (await db.kindVorfall.count({ where: { kindId: kind.id } }) > 0) continue
         await db.kindGruppe.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungszeit.deleteMany({ where: { kindId: kind.id } })
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
@@ -969,7 +1025,7 @@ export async function taeglichAufraeumen(
 
 export type Entfernergebnis =
   | { ok: true }
-  | { ok: false; grund: 'unbekannt' | 'hat_aufenthalte' }
+  | { ok: false; grund: 'unbekannt' | 'hat_aufenthalte' | 'hat_vorfaelle' }
 
 /**
  * Ein Kind restlos entfernen — der Weg für einen Irrtum, nicht für das Ende
@@ -1006,6 +1062,13 @@ export async function kindRestlosEntfernen(
       where: { kindId, bestaetigtAm: { not: null } },
     })
     if (aufenthalte > 0) return { ok: false, grund: 'hat_aufenthalte' }
+    /*
+     * §394 Und solange es KEINE Aufzeichnung über Erste Hilfe gibt. Wem geholfen wurde, der war da — auch wenn
+     * an dem Tag niemand „Kommt" gebucht hat —, und die Aufzeichnung ist fünf Jahre aufzubewahren. Unter der
+     * Sperre oben gezählt: `vorfallAnlegen` nimmt dieselbe, ein Eintrag kann also nicht dazwischen entstehen.
+     */
+    const vorfaelle = await db.kindVorfall.count({ where: { kindId } })
+    if (vorfaelle > 0) return { ok: false, grund: 'hat_vorfaelle' }
 
     await db.kindAufenthalt.deleteMany({ where: { kindId } })
     await db.kindAbwesenheit.deleteMany({ where: { kindId } })
@@ -1016,6 +1079,8 @@ export async function kindRestlosEntfernen(
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kindAktenwert.deleteMany({ where: { kindId } })
     await db.kindChip.deleteMany({ where: { kindId } })
+    // §394 Einträge gibt es hier keine (siehe oben). Ein Nachtrag kann für einen Tag ohne seinen Eintrag liegen — er geht mit.
+    await db.kindVorfallNachtrag.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindErklaerung.deleteMany({ where: { kindId } })
     await db.kindEinwilligung.deleteMany({ where: { kindId } })
@@ -1130,6 +1195,33 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
   KindChip: async id => {
     const chip = await prisma.kindChip.findUnique({ where: { kindId: id } })
     return chip ? [{ nummerEndetAuf: chip.endung, ausgegebenAm: chip.ausgegebenAm }] : []
+  },
+  /*
+   * §394 Vorfälle und Erste Hilfe — der Eintrag im Klartext. NICHT darin: wer geholfen und wer es gesehen hat.
+   * Das sind Namen Dritter (eine Fachkraft, vielleicht ein anderes Kind), und die Auskunft nennt, WAS geschah,
+   * nicht, wer dabei war — dieselbe Regel wie bei den Buchungen. Die Einrichtung nennt sie auf Nachfrage.
+   */
+  KindVorfall: async id => {
+    const zeilen = await prisma.kindVorfall.findMany({
+      where: { kindId: id }, orderBy: [{ datum: 'asc' }, { um: 'asc' }, { id: 'asc' }],
+    })
+    return zeilen.map(z => {
+      const i = inhaltLesen(kitaEntschluesseln(z.inhaltVerschluesselt))
+      return {
+        datum: z.datum, um: z.um, ort: i?.ort ?? null, hergang: i?.hergang ?? null,
+        verletzung: i?.verletzung ?? null, ersteHilfe: i?.ersteHilfe ?? null, hilfeUm: i?.hilfeUm ?? null,
+        arzt: i ? i.arzt : null, eingetragenAm: z.eingetragenAm, elternInformiertAm: z.elternInformiertAm,
+      }
+    })
+  },
+  // §394 Was zu einem Vorfall nachgetragen wurde — mit dem Tag des Vorfalls, damit sich beides zuordnen lässt.
+  KindVorfallNachtrag: async id => {
+    const zeilen = await prisma.kindVorfallNachtrag.findMany({
+      where: { kindId: id }, orderBy: [{ datum: 'asc' }, { verfasstAm: 'asc' }, { id: 'asc' }],
+    })
+    return zeilen.map(z => ({
+      zumVorfallVom: z.datum, nachtrag: kitaEntschluesseln(z.textVerschluesselt), nachgetragenAm: z.verfasstAm,
+    }))
   },
   /*
    * §356 Die Erklärungen der Eltern — im Klartext, mit dem Satz, unter dem der Name steht. Der Stand in
@@ -1520,6 +1612,10 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
     entfernt.KindHeimweg = (await db.kindHeimweg.deleteMany({ where: { customerId } })).count
     entfernt.KindChip = (await db.kindChip.deleteMany({ where: { customerId } })).count
+    // §394 Das Verbandbuch — die Nachträge und die Einträge. Was der Träger davon aufbewahren muss, nimmt er
+    // vorher mit (siehe oben).
+    entfernt.KindVorfallNachtrag = (await db.kindVorfallNachtrag.deleteMany({ where: { customerId } })).count
+    entfernt.KindVorfall = (await db.kindVorfall.deleteMany({ where: { customerId } })).count
     entfernt.KindErklaerung = (await db.kindErklaerung.deleteMany({ where: { customerId } })).count
     // §366 Die Einwilligungen — erst die Antworten (an ihnen hängen die Kinder), dann die Themen der Häuser.
     entfernt.KindEinwilligung = (await db.kindEinwilligung.deleteMany({ where: { customerId } })).count
@@ -1598,6 +1694,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
 export const AUFGERAEUMTE_MODELLE = [
   'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindChip', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
+  'KindVorfall', 'KindVorfallNachtrag',
   'KitaElterngeraet',
   'KindEinwilligung',
   'KindErklaerung',

@@ -74,6 +74,11 @@ export const ZUGRIFFSARTEN = {
     leitung: 'Stand der Einwilligungen einer Gruppe geöffnet',
     eltern: 'In der Gruppe wurde nachgesehen, wozu für die Kinder eingewilligt ist',
   },
+  // §394 Aufzeichnungen über Erste Hilfe — die eines Kindes (Leitung) oder die der Gruppe von heute.
+  vorfaelle: {
+    leitung: 'Aufzeichnungen über Erste Hilfe geöffnet',
+    eltern: 'Die Aufzeichnungen über Erste Hilfe wurden geöffnet',
+  },
 } as const satisfies Record<string, { leitung: string; eltern: string }>
 
 export type Zugriffsart = keyof typeof ZUGRIFFSARTEN

@@ -33,6 +33,11 @@ const FELDER: Record<string, string[]> = {
   geraete: ['eingeschaltetAm'],
   // §390 — die Systemprüfung dazu ist `ax-kita-chip.mjs`.
   chip: ['nummerEndetAuf', 'ausgegebenAm'],
+  // §394 — die Systemprüfung dazu ist `az-kita-vorfall.mjs`. Erst der Eintrag, dann der Nachtrag.
+  vorfaelle: [
+    'datum', 'um', 'ort', 'hergang', 'verletzung', 'ersteHilfe', 'hilfeUm', 'arzt', 'eingetragenAm', 'elternInformiertAm',
+    'zumVorfallVom', 'nachtrag', 'nachgetragenAm',
+  ],
 }
 
 /** Sieht ein Text aus wie ein Feldname aus der Datenbank? Kleinbuchstabe am Anfang, ein Höcker oder ein Unterstrich. */

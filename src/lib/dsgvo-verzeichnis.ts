@@ -725,6 +725,36 @@ const KINDER_ZWECKE: Record<string, {
     ],
   },
   /*
+   * §394 Vorfälle und Erste Hilfe — das Verbandbuch. Gesundheitsdaten
+   * (Art. 9 DSGVO), verarbeitet, weil die Einrichtung es MUSS: Die Grundlage
+   * ist die Pflicht zur Aufzeichnung, nicht eine Einwilligung. Welche
+   * Ausnahme des Art. 9 Abs. 2 sie trägt, ist eine Frage an den Träger — sie
+   * steht in `dsgvo-fristenpruefung.ts`.
+   */
+  vorfaelle: {
+    zweck:
+      'Festhalten, wenn einem Kind in der Einrichtung Erste Hilfe geleistet '
+      + 'wurde: was geschah, welche Verletzung zu sehen war, wie geholfen '
+      + 'wurde und ob eine ärztliche Behandlung nötig war — als Nachweis '
+      + 'gegenüber der Unfallversicherung, falls sich später Folgen zeigen, '
+      + 'und damit die Gruppe am selben Tag Bescheid weiß.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. c DSGVO in Verbindung mit § 24 Abs. 6 DGUV '
+      + 'Vorschrift 1 (Aufzeichnung jeder Erste-Hilfe-Leistung, fünf Jahre). '
+      + 'Für die Gesundheitsdaten darin eine Ausnahme nach Art. 9 Abs. 2 '
+      + 'DSGVO — welche, legt der Träger mit seinem Datenschutzbeauftragten fest',
+    betroffene: 'Betreute Kinder; Beschäftigte und andere, die als Ersthelfer oder Zeugen genannt sind',
+    empfaenger: [
+      'Die Leitung der Einrichtung und der Träger — alle Einträge zu den Kindern ihrer Häuser',
+      'Die Fachkräfte der Gruppe während ihres Dienstes — die Einträge von '
+        + 'heute und, bis zu sieben Tage zurück, die, bei denen noch nicht '
+        + 'festgehalten ist, dass die Eltern informiert sind',
+      'Die Unfallversicherung, wenn sie nach einem Vorfall fragt — die '
+        + 'Einrichtung gibt ihr den Eintrag dann selbst weiter, das Programm '
+        + 'übermittelt nichts',
+    ],
+  },
+  /*
    * §356 Die Erklärungen der Eltern zum Heimweg. Bis hierher lag der Nachweis
    * auf Papier beim Träger; reichen die Eltern im Elternbereich ein, liegt er
    * hier. Zwei Zwecke, deshalb zwei Grundlagen: das Einreichen und Übernehmen
