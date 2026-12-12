@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { createHash } from 'crypto'
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { CHIP_ENDUNG, CHIP_MAX, CHIP_MIN, chipnummerPruefen } from '@/lib/kita/chip'
+import { CHIP_ENDUNG, CHIP_MAX, CHIP_MIN, chipMeldetAn, chipnummerPruefen } from '@/lib/kita/chip'
 import { chipSiegel } from '@/lib/kita/chipdaten'
 import { codeSiegel } from '@/lib/kita/geraetesiegel'
 
@@ -164,5 +164,79 @@ describe('§390 Wo die Nummer nicht stehen darf (Wächter am Quelltext)', () => 
     expect(lauf).toContain('await db.kindChip.deleteMany({ where: { kindId: kind.id } })')
     expect(lauf).toContain('await db.kindChip.deleteMany({ where: { kindId } })')
     expect(lauf).toContain('entfernt.KindChip = (await db.kindChip.deleteMany({ where: { customerId } })).count')
+  })
+})
+
+// ── §391 Ein Chip wird am Tablet der Gruppe vorgehalten ──────────────────────
+const ohneKommentare = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+
+describe('§391 Was ein vorgehaltener Chip bedeutet', () => {
+  it('ein Kind, das erwartet wird, meldet er an', () => {
+    expect(chipMeldetAn('erwartet')).toBe(true)
+  })
+
+  it('ist die Meldung schon da, geschieht nichts', () => {
+    expect(chipMeldetAn('gemeldet')).toBe(false)
+  })
+
+  it('ein Kind, das da ist, meldet er nicht ab', () => {
+    expect(chipMeldetAn('da')).toBe(false)
+  })
+
+  it('nach dem Gehen meldet er nicht von selbst wieder an', () => {
+    expect(chipMeldetAn('gegangen')).toBe(false)
+  })
+
+  it('ein Kind, das für heute abgemeldet ist, meldet er nicht an', () => {
+    expect(chipMeldetAn('abgemeldet')).toBe(false)
+  })
+})
+
+describe('§391 Die Schnittstelle fürs Vorhalten (Wächter am Quelltext)', () => {
+  const lesen = quelle('src/app/api/geraet/chip/route.ts')
+  const nackt = ohneKommentare(lesen)
+
+  it('sie fragt als Erstes, welches Gerät es ist — und liest keine Sitzung eines Menschen', () => {
+    const kopf = 'export async function POST(req: NextRequest) {\n'
+    const anfang = lesen.indexOf(kopf)
+    expect(anfang).toBeGreaterThan(0)
+    expect(lesen.slice(anfang + kopf.length).startsWith('  const g = await requireGeraet(req)\n  if (g instanceof NextResponse) return g\n')).toBe(true)
+    expect(nackt).not.toMatch(/requireRole|requireKita|getSessionFromRequest|okun_session/)
+  })
+
+  it('keine Antwort nennt ein Kind: Es gibt genau diese vier, und in keiner steht ein Name oder eine Kennung', () => {
+    const antworten = [
+      "{ error: p.text, grund: 'keine_nummer' }",
+      "{ error: 'Dieser Chip gehört zu keinem Kind dieser Gruppe.', grund: 'unbekannt' }",
+      'rumpf: { ok: true, gemeldet: false, schon }',
+      'rumpf: { ok: true, gemeldet: true, um: uhrzeit }',
+    ]
+    for (const antwort of antworten) expect(nackt, antwort).toContain(antwort)
+    expect(nackt.match(/rumpf: \{/g)).toHaveLength(2)
+    expect(nackt.match(/NextResponse\.json\(/g)).toHaveLength(3)
+    expect(nackt).not.toMatch(/vorname|nachname/)
+  })
+
+  it('unbekannt ist unbekannt: Kein Chip, fremdes Haus, nicht betreut, andere Gruppe — viermal dieselbe Antwort', () => {
+    expect(nackt.match(/return unbekannt\(\)/g)).toHaveLength(3)
+    expect(nackt).toContain('where: { id: kindId, customerId: geraet.customerId, locationId: geraet.locationId },')
+    expect(nackt).toContain("if (!kind || kind.betreuungVon > tag || (kind.betreuungBis !== null && kind.betreuungBis < tag)) return unbekannt()")
+    expect(nackt).toContain('if (await gruppeDesKindes(kind.id, tag) !== geraet.unitId) return unbekannt()')
+  })
+
+  it('angelegt wird eine Meldung, keine Anwesenheit — gemeldet hat das Gerät, kein Konto', () => {
+    expect(nackt).toContain("kommen: uhrzeit, kommenQuelle: 'chip', kommenVon: `geraet:${geraet.id}`,")
+    expect(nackt).toContain('bestaetigtVon: null, bestaetigtAm: null,')
+  })
+
+  it('unter derselben Sperre wie jede Buchung des Kindes, und die Lage wird DARIN gelesen', () => {
+    const sperre = nackt.indexOf("await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'kita-aufenthalt:' + kind.id}))`")
+    expect(sperre).toBeGreaterThan(0)
+    expect(nackt.indexOf('const stand = tagesstand(heute, abwesend, tag)')).toBeGreaterThan(sperre)
+    expect(nackt.indexOf('await db.kindAufenthalt.create(')).toBeGreaterThan(nackt.indexOf('if (!chipMeldetAn(stand))'))
+  })
+
+  it('das Vorhalten verlängert nichts und steht in keinem Zugriffsprotokoll', () => {
+    expect(nackt).not.toMatch(/entsperrenVerlaengern|zugriffFesthalten|geraetesitzung|kitaGeraet\.update/)
   })
 })

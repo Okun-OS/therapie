@@ -77,3 +77,11 @@ export async function chipZuweisen(db: DB, p: {
 export async function chipEntfernen(db: DB, kindId: string): Promise<boolean> {
   return (await db.kindChip.deleteMany({ where: { kindId } })).count > 0
 }
+
+/** §391 Zu welchem Kind dieses Trägers gehört die Nummer? Gefunden wird es am Siegel — die Nummer selbst kennt die Tabelle nicht. */
+export async function kindZumChip(db: DB, customerId: string, nummer: string): Promise<string | null> {
+  const zeile = await db.kindChip.findUnique({
+    where: { customerId_siegel: { customerId, siegel: chipSiegel(customerId, nummer) } }, select: { kindId: true },
+  })
+  return zeile?.kindId ?? null
+}

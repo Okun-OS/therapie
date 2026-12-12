@@ -102,6 +102,8 @@ const OHNE_SPERRE = {
   '/api/geraet/entsperren': 'Gruppengerät entsperren. Gesichert durch den Keks des Geräts (requireGeraet) und '
     + 'die PIN der Fachkraft; Fehlversuche werden unter einer Sperre gezählt',
   '/api/geraet/sperren': 'Gruppengerät sperren. Gesichert durch den Keks des Geräts (requireGeraet)',
+  '/api/geraet/chip': 'Gruppengerät: Ein vorgehaltener Chip meldet ein Kind als angekommen (§391). Gesichert durch '
+    + 'den Keks des Geräts (requireGeraet). Geht auch am gesperrten Gerät — dafür nennt keine Antwort ein Kind',
 }
 
 /**

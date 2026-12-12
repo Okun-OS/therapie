@@ -28,6 +28,8 @@
  * eine andere Nummer — der Chip muss an derselben Art Gerät zugewiesen
  * werden, an der er später gelesen wird.
  */
+import type { Tagesstand } from './tagesliste'
+
 export const CHIP_MIN = 8
 export const CHIP_MAX = 32
 export const CHIP_ENDUNG = 4
@@ -48,4 +50,30 @@ export function chipnummerPruefen(roh: unknown): Chipnummer {
     return { ok: false, text: `Eine Chipnummer hat ${CHIP_MIN} bis ${CHIP_MAX} Zeichen — diese hat ${nummer.length}.` }
   }
   return { ok: true, nummer, endung: nummer.slice(-CHIP_ENDUNG) }
+}
+
+/**
+ * §391 Was ein Chip bedeutet, der am Tablet der Gruppe vorgehalten wird: Er
+ * meldet AN — und nur dann, wenn es nichts zu deuten gibt.
+ *
+ * EINE MELDUNG, KEIN NACHWEIS (§10.6.3 des Konzepts). Ein Chip kann
+ * weitergegeben, vertauscht oder gefunden werden. Was er auslöst, ist
+ * dasselbe wie ein Tipp der Eltern am Türschild: ein Aufenthalt, dem die
+ * Bestätigung fehlt. „Da" ist das Kind erst, wenn eine Fachkraft es gesehen
+ * hat.
+ *
+ * NUR, WENN DAS KIND ERWARTET WIRD. In jeder anderen Lage geschieht nichts:
+ *
+ *   gemeldet     Die Meldung wartet schon. Ein zweites Vorhalten ändert nichts.
+ *   da           Es ist bestätigt da. Ein Chip meldet nicht AB: Wer ein Kind
+ *                gehen lässt, sieht nach, ob es allein gehen darf und wann —
+ *                das ist eine Entscheidung der Fachkraft, kein Piepton.
+ *   gegangen     War da und ist weg. Kommt es wieder, oder hält es den Chip
+ *                beim Hinausgehen noch einmal hin? Das Türschild fragt in
+ *                dieser Lage nach (`tuerschritt`) — ein Chip kann nicht
+ *                gefragt werden, also sagt es jemand der Gruppe.
+ *   abgemeldet   Für heute abgemeldet und steht doch da: ebenso.
+ */
+export function chipMeldetAn(stand: Tagesstand): boolean {
+  return stand === 'erwartet'
 }

@@ -1531,11 +1531,12 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
-### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — sechs Dinge, die ich gesetzt habe, und vier Fragen
+### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — neun Dinge, die ich gesetzt habe, und sechs Fragen
 
-**Was es jetzt gibt (§390):** Der Server weiß, welcher Chip zu welchem Kind
-gehört. **Zu sehen ist davon noch nichts** — die Seite in der Kinderakte und
-das Vorhalten am Tablet der Gruppe sind der nächste Schritt. Ich habe mit dem
+**Was es jetzt gibt (§390, §391):** Der Server weiß, welcher Chip zu welchem
+Kind gehört, und er nimmt einen vorgehaltenen Chip als Meldung „ist da" an.
+**Zu sehen ist davon noch nichts** — die Seite in der Kinderakte und die Seite
+des Tablets, die den Chip einliest, sind der nächste Schritt. Ich habe mit dem
 Teil angefangen, an dem der Datenschutz hängt.
 
 1. **Die Nummer eines Chips wird nirgends gespeichert.** Wer sie kennt, kann
@@ -1553,8 +1554,17 @@ Teil angefangen, an dem der Datenschutz hängt.
 6. **Eine Nummer hat acht bis zweiunddreißig Zeichen** (Ziffern, Buchstaben);
    Leerzeichen, Doppelpunkte und Groß- oder Kleinschreibung spielen keine
    Rolle. (Frage 1.)
+7. **Ein Chip meldet an — und nur an.** Er legt dasselbe an wie ein Tipp der
+   Eltern am Türschild: eine Meldung, die die Gruppe bestätigt. Abmelden kann
+   er nicht: Wer ein Kind gehen lässt, sieht nach, ob es allein gehen darf.
+   (Frage 5.)
+8. **Es geht auch am gesperrten Tablet** — ein Hortkind steht sonst vor einem
+   Tablet, das niemand entsperrt hat. Dafür sagt das Tablet dem Kind nur „du
+   bist angemeldet" und nennt keinen Namen. (Frage 6.)
+9. **Nur am Tablet der eigenen Gruppe.** Der Chip eines Kindes der Igelgruppe
+   meldet am Tablet der Bären niemanden an.
 
-**Vier Fragen:**
+**Sechs Fragen:**
 
 1. **Welche Chips und welche Lesegeräte sollen es werden?** Das entscheidet,
    wie der nächste Schritt aussieht. Ich würde Lesegeräte nehmen, die sich am
@@ -1573,6 +1583,14 @@ Teil angefangen, an dem der Datenschutz hängt.
 4. **Wer bezahlt einen verlorenen Chip?** Das gehört in den Mietvertrag für
    die Hardware (Konzept §10.6.4), nicht ins Programm — aber es sollte
    entschieden sein, bevor der erste Chip verloren geht.
+5. **Soll ein Chip auch abmelden können?** Dann hielte ein Kind beim Gehen
+   den Chip noch einmal hin, und die Gruppe bekäme eine Meldung „möchte
+   gehen", die sie bestätigt. Das wäre ein eigener Schritt — heute meldet eine
+   solche Meldung immer eine ABHOLUNG durch einen bestimmten Menschen.
+6. **Soll das Tablet dem Kind seinen Vornamen zeigen** („Hallo Mia")? Dann
+   merkt ein Kind, wenn es einen vertauschten Chip hat. Dagegen spricht: Wer
+   einen Chip findet und an ein Tablet hält, läse einen Namen. Ich habe „kein
+   Name" gesetzt.
 
 ### 🟢 Kita-Edition: Die offene Gruppenliste hält sich selbst aktuell — sieben Dinge, die ich gesetzt habe, und drei Fragen
 

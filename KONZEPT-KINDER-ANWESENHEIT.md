@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390). Das Lesen eines Chips am Tablet, die Lesegeräte und der Kiosk stehen aus.* |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390), und ein vorgehaltener Chip meldet dort an (§391). Die Seiten dazu (Akte, Tablet), die Lesegeräte und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -3592,6 +3592,40 @@ chip.test.ts`) und der Server an der Schnittstelle (`ax-kita-chip`), mit
 Gegenproben (`I001`–`I127`). **Nicht geprüft:** ein echter Chip an einem
 echten Lesegerät — welche Nummern die Geräte wirklich liefern, weiß ich erst,
 wenn eines auf dem Tisch liegt.
+
+#### Ein Chip wird am Tablet vorgehalten (§391)
+
+**Was es gibt:** die Schnittstelle, an die das Tablet der Gruppe eine
+eingelesene Nummer schickt (`POST /api/geraet/chip`) — noch nicht die Seite,
+die einliest. **Ein Chip meldet AN, und er meldet nur:** Angelegt wird, was
+auch ein Tipp der Eltern am Türschild anlegt — ein Aufenthalt ohne
+Bestätigung, mit der Quelle „chip". In der Liste steht das Kind unter
+„gemeldet" und nicht unter „da", bis jemand aus der Gruppe bestätigt oder
+zurückweist (§306).
+
+**Nur ein Kind, das erwartet wird.** Ist es schon gemeldet oder da, geschieht
+nichts. **Ein Chip meldet nicht ab:** Wer ein Kind gehen lässt, sieht nach, ob
+es allein gehen darf und wann — das ist eine Entscheidung der Fachkraft. War
+das Kind schon gegangen oder ist es für heute abgemeldet, geschieht ebenfalls
+nichts: In diesen Lagen fragt das Türschild nach (§312), und ein Chip kann
+nicht gefragt werden — dann sagt es jemand der Gruppe.
+
+**Es geht auch am gesperrten Tablet** — ein Kind, das allein aus der Schule
+kommt, steht vor einem Tablet, das niemand entsperrt hat. Deshalb gilt, was
+für jede Schnittstelle unter `/api/geraet` gilt: **Keine Antwort nennt ein
+Kind.** Nur, ob gemeldet wurde, und wenn nicht, ob schon eine Meldung da ist.
+Das Vorhalten verlängert das Entsperren nicht und steht in keinem
+Zugriffsprotokoll. **Unbekannt ist unbekannt:** kein solcher Chip, ein Kind
+der Gruppe nebenan, eines aus dem anderen Haus, eines, das nicht mehr oder
+noch nicht betreut wird — Wort für Wort dieselbe Antwort. Wer einen Chip
+gefunden hat und ihn an ein Tablet hält, erfährt nicht einmal, ob er hier
+irgendwem gehört.
+
+**Geprüft** an der Regel und am Quelltext (`kita-chip.test.ts`) und an der
+Schnittstelle mit einem gekoppelten, nie entsperrten Gerät (`ay-kita-chip-
+lesen`), mit Gegenproben (`CL001`–`CL116`). **Nicht geprüft:** ein echtes
+Lesegerät, und der Hinweis aufs Telefon der Fachkräfte (die Prüfung hat
+keines).
 
 ### 12.2 Offen geblieben
 
