@@ -156,6 +156,9 @@ describe('Vollständigkeit des Katalogs', () => {
       // §348 `KindAbstimmungsantwort`: was für ein Kind auf eine Abstimmung geantwortet wurde.
       'Kind', 'KindAbstimmungsantwort', 'KindAbwesenheit', 'KindAktenwert', 'KindAufenthalt', 'KindBetreuungsstand',
       'KindBetreuungszeit',
+      // §390 `KindChip`: welcher Chip zu welchem Kind gehört — rot, solange
+      // das Modell nur im Schema stand.
+      'KindChip',
       // §366 `KindEinwilligung`: was Sorgeberechtigte auf ein Thema der
       // Einrichtung geantwortet haben. Das Thema selbst (`KitaEinwilligungsthema`)
       // ist eine Frage des Hauses und kein Datum eines Kindes.

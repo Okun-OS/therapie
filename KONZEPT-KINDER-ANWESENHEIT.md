@@ -1021,7 +1021,7 @@ kommt danach, und zwar in dieser Reihenfolge:
 | **6** | **Kinderakte und Gruppenbuch** | Die Daten liegen nach Stufe 1–3 schon fast alle. Billigster Zuwachs im ganzen Plan. *Das Gruppenbuch ist gebaut (§326, §12.1.4), ebenso die Geschichte der Betreuungszeiten, der Verlauf der Anwesenheit und der Abgleich (§327, §12.1.5) und die freien Felder des Trägers (§328, §12.1.6). Stufe 6 ist damit gebaut.* |
 | **7** | **Termine und Abstimmungen** | Setzt auf dem Gruppenbuch auf; Push ist gebaut, der Chat auch. *Die Termine sind gebaut (§346, §12.1.7), die Abstimmungen auch: Regeln, Schnittstellen und Löschkonzept (§348), die Seite der Leitung und die der Eltern (§349) — beides in §12.1.8. Der feste Heimweg („geht allein um 15 Uhr", „Mittagskind") und die Geburtstage sind gebaut (§351, §12.1.9). Wer an einem Termin teilnimmt (die AG), ist gebaut (§353, §12.1.10). Die Nachricht an die Eltern ist gebaut (§354, §12.1.11) — damit ist die Stufe fertig.* |
 | **8** | **Elternportal vollständig** — Vollmachten mit digitaler Unterschrift, Status, Termine | Das, was Eltern täglich sehen. Erst wenn darunter alles steht. *Gebaut: Eltern erklären den festen Heimweg mit Unterschrift (§356–§361, §12.1.12), die Einwilligungen (§366–§371, §12.1.13) und die Mitteilungen aufs Telefon — Serverteil, Hinweis zu jedem Anlass, die Seite zum Einschalten (§375, §378, §379; §12.1.14 bis 12.1.16). Stufe 8 ist damit gebaut.* |
-| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17. Die Chips, die Lesegeräte und der Kiosk stehen aus.* |
+| **9** | **Chips und Lesegeräte, Kiosk** | Hardware. Eigener Beschaffungs- und Mietprozess (§10.6.4) — deshalb nicht verschränkt mit der Software davor. *Gebaut: das Gruppengerät mit PIN — der Teil auf dem Server (§382), die Seite des Tablets (§383) und die Seite der Leitung mit der Karte für die eigene PIN (§385), alles §12.1.17; die offene Gruppenliste fragt selbst nach ihrem Stand (§359); welcher Chip zu welchem Kind gehört, steht auf dem Server (§390). Das Lesen eines Chips am Tablet, die Lesegeräte und der Kiosk stehen aus.* |
 | **10** | **Essen-Planer** | Am weitesten weg vom Kern, und der einzige Teil mit einem fremden Empfänger (Caterer). Art. 9 beachten (§10.6.5). |
 | **11** | **Dokumentation, Vorfälle, SSO, Gerätebindung** | Der Rest, zum Gleichziehen. |
 
@@ -3544,6 +3544,54 @@ außen nicht zu sehen. **Nicht
 geprüft:** ein echtes Tablet, ein echtes Telefon, ein Browser, der im
 Hintergrund die Uhr anhält — und ob sieben Zehntelsekunden für einen Finger,
 der schon unterwegs ist, die richtige Dauer sind.
+
+#### Der Chip: welcher zu welchem Kind gehört (§390)
+
+**Was es gibt:** die Zuordnung — und noch nicht das Lesen. Die Leitung (oder
+der Träger) weist einem Kind einen Chip zu (`PUT /api/kita/kinder/[id]/chip`),
+nimmt ihn weg (`DELETE`), und die Akte nennt, ob ein Kind einen hat. Eine
+Seite dafür und das Vorhalten am Tablet der Gruppe sind der nächste Schritt.
+
+**Die Nummer ist der Schlüssel, und sie wird nicht gespeichert.** Wer die
+Nummer eines Chips kennt, kann sie auf einen leeren Chip schreiben. In der
+Tabelle (`KindChip`) steht deshalb nur ein Siegel, das sich ohne den Schlüssel
+des Servers nicht nachrechnen lässt (derselbe abgeleitete Schlüssel wie bei
+den PINs der Gruppengeräte, mit eigenem Zweck; der Träger steckt mit drin),
+und daneben die letzten vier Zeichen — daran hält die Leitung zwei Chips
+auseinander. Die Nummer steht auch in keiner Antwort, nicht in der Akte, nicht
+in der Auskunft und nicht im Protokoll der Änderungen; dort steht nur, DASS
+zugewiesen, ersetzt oder weggenommen wurde.
+
+**Was eine Nummer ist:** was das Lesegerät liefert — Ziffern, oder Ziffern und
+Buchstaben, acht bis zweiunddreißig Zeichen. Trennzeichen und Groß- und
+Kleinschreibung zählen nicht: Dieselbe Nummer bleibt dieselbe. Acht
+mindestens, weil die letzten vier offen dastehen und der Rest das ist, was
+jemand erraten müsste. **Eine Grenze:** Zwei verschiedene Arten von
+Lesegeräten können denselben Chip verschieden schreiben (rückwärts, als
+Dezimalzahl) — ein Chip muss an derselben Art Gerät zugewiesen werden, an der
+er später gelesen wird.
+
+**Ein Chip gehört EINEM Kind, ein Kind hat höchstens EINEN.** Derselbe Chip
+wird für ein zweites Kind abgelehnt — im ganzen Träger, und ohne zu sagen, bei
+wem er liegt (das andere Kind kann in einem Haus sein, das die Leitung nichts
+angeht). Ein neuer Chip ersetzt den alten; der alte ist danach niemandes Chip
+mehr. **Ein verlorener Chip wird nicht „gesperrt geführt": Seine Zeile geht**
+(§10.6.3, Pflicht 2). Was es nicht mehr gibt, kann niemand mehr vorhalten, und
+es bleibt nichts liegen, was später jemand aufräumen müsste.
+
+**Im Löschkonzept** steht der Chip als eigene Datenart: sofort weg, wenn er
+weggenommen oder ersetzt wird, spätestens mit dem Ende der Betreuung (der
+tägliche Lauf), und mit dem Kind. Nach dem Ende der Betreuung wird keiner mehr
+zugewiesen. Die Auskunft nennt ihn — worauf die Nummer endet und seit wann.
+
+**Was ein Chip NICHT ist,** bleibt wie in §10.6.3: kein Beweis. Wenn das Lesen
+gebaut ist, meldet ein Chip an — die Fachkraft bestätigt.
+
+**Geprüft** sind die Regel, das Siegel und Wächter am Quelltext (`kita-
+chip.test.ts`) und der Server an der Schnittstelle (`ax-kita-chip`), mit
+Gegenproben (`I001`–`I127`). **Nicht geprüft:** ein echter Chip an einem
+echten Lesegerät — welche Nummern die Geräte wirklich liefern, weiß ich erst,
+wenn eines auf dem Tisch liegt.
 
 ### 12.2 Offen geblieben
 

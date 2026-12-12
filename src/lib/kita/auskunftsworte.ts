@@ -60,6 +60,8 @@ const FELDNAMEN: Record<string, string> = {
   beantwortetDurch: 'Eingetragen durch', beantwortetAm: 'Zuletzt geändert am',
   // §356 Die Erklärungen der Eltern zum Heimweg.
   eingereichtAm: 'Eingereicht am', erklaertVon: 'Erklärt von', unterschrift: 'Unterschrieben mit',
+  // §390 Der Chip.
+  nummerEndetAuf: 'Die Nummer endet auf', ausgegebenAm: 'Zugewiesen am',
   wortlaut: 'Wortlaut', erklaert: 'Erklärt wurde', hinweise: 'Hinweise zu den Tagen',
   sofortEntfallen: '„Geht allein" sofort entfallen am', stand: 'Stand', seit: 'Seit',
   // §366 Die Antworten auf Einwilligungen.

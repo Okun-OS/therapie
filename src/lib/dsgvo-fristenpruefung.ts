@@ -502,6 +502,25 @@ export const KINDER_PRUEFUNGEN: Fristpruefung[] = [
   },
   {
     /*
+     * §390 Der Chip. Keine Vorschrift nennt eine Frist, und es gibt nichts
+     * aufzubewahren: Die Zuordnung ist ein Schlüssel, kein Beleg. „Auslegung",
+     * nicht „klären" — eine Frage an den Träger bleibt hier nicht offen.
+     */
+    id: 'kind_chip',
+    sicherheit: 'auslegung',
+    herleitung:
+      'Keine Aufbewahrungsvorschrift. Die Zuordnung eines Chips zu einem Kind '
+      + 'dient allein dazu, dass sich das Kind selbst anmelden kann. Dieser '
+      + 'Zweck entfällt in dem Augenblick, in dem das Kind den Chip nicht mehr '
+      + 'hat (verloren, zurückgegeben, ersetzt), spätestens mit dem Ende der '
+      + 'Betreuung (Art. 5 Abs. 1 lit. e DSGVO) — die Zuordnung wird dann '
+      + 'sofort gelöscht und nicht „gesperrt" weitergeführt. Gespeichert ist '
+      + 'nie die Nummer des Chips, nur ein Siegel und ihre letzten vier '
+      + 'Zeichen. Wann ein Kind kam und ging, steht bei der Anwesenheit und '
+      + 'folgt deren Frist.',
+  },
+  {
+    /*
      * §356 Die Erklärungen der Eltern zum Heimweg. „Klären", weil die Frist
      * GESETZT ist: Keine Vorschrift nennt eine, und ob der Nachweis so lange
      * gebraucht wird wie die namentliche Anwesenheit, kürzer (Verjährung)

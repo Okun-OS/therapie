@@ -703,6 +703,28 @@ const KINDER_ZWECKE: Record<string, {
     ],
   },
   /*
+   * §390 Der Chip. Die Zuordnung ist ein Schlüssel und kein Datum ÜBER das
+   * Kind — aber sie zeigt auf ein bestimmtes Kind, also ist sie eines. Ob ein
+   * Kind einen Chip bekommt, vereinbart die Einrichtung mit den
+   * Sorgeberechtigten; das Programm prüft diese Vereinbarung nicht.
+   */
+  chip: {
+    zweck:
+      'Ein Kind, das allein kommt, meldet sich mit seinem Chip in der Gruppe '
+      + 'selbst an und ab — ohne das Telefon der Eltern. Die Zuordnung sagt, '
+      + 'welcher Chip zu welchem Kind gehört.',
+    rechtsgrundlage:
+      'Art. 6 Abs. 1 lit. b DSGVO (Betreuungsvertrag: die Erfassung der '
+      + 'Anwesenheit gehört zur Betreuung). Ob ein Kind einen Chip bekommt, '
+      + 'vereinbart die Einrichtung mit den Sorgeberechtigten',
+    betroffene: 'Betreute Kinder',
+    empfaenger: [
+      'Die Leitung der Einrichtung — sie sieht, ob ein Kind einen Chip hat, '
+        + 'seit wann, und auf welche vier Zeichen seine Nummer endet; die Nummer '
+        + 'selbst ist nicht gespeichert',
+    ],
+  },
+  /*
    * §356 Die Erklärungen der Eltern zum Heimweg. Bis hierher lag der Nachweis
    * auf Papier beim Träger; reichen die Eltern im Elternbereich ein, liegt er
    * hier. Zwei Zwecke, deshalb zwei Grundlagen: das Einreichen und Übernehmen

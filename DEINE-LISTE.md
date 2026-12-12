@@ -1531,6 +1531,49 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: Chips für Kinder, die allein kommen — sechs Dinge, die ich gesetzt habe, und vier Fragen
+
+**Was es jetzt gibt (§390):** Der Server weiß, welcher Chip zu welchem Kind
+gehört. **Zu sehen ist davon noch nichts** — die Seite in der Kinderakte und
+das Vorhalten am Tablet der Gruppe sind der nächste Schritt. Ich habe mit dem
+Teil angefangen, an dem der Datenschutz hängt.
+
+1. **Die Nummer eines Chips wird nirgends gespeichert.** Wer sie kennt, kann
+   sie auf einen leeren Chip schreiben. Abgelegt ist ein Siegel, an dem der
+   Server den Chip wiedererkennt, und die letzten vier Zeichen, an denen die
+   Leitung zwei Chips auseinanderhält.
+2. **Ein Kind hat höchstens einen Chip, und ein Chip gehört einem Kind** — im
+   ganzen Träger. Ein neuer ersetzt den alten. (Frage 2.)
+3. **Ein verlorener Chip wird nicht „gesperrt", er wird weggenommen:** Die
+   Zuordnung ist dann gelöscht. Wer den Chip findet, hält ein Stück Plastik.
+4. **Zuweisen und wegnehmen darf die Leitung des Hauses und der Träger** —
+   dieselbe Hand, die auch die Abholberechtigten einträgt. (Frage 3.)
+5. **Mit dem Ende der Betreuung geht der Chip von selbst,** am selben Tag wie
+   der feste Heimweg. Danach wird keiner mehr zugewiesen.
+6. **Eine Nummer hat acht bis zweiunddreißig Zeichen** (Ziffern, Buchstaben);
+   Leerzeichen, Doppelpunkte und Groß- oder Kleinschreibung spielen keine
+   Rolle. (Frage 1.)
+
+**Vier Fragen:**
+
+1. **Welche Chips und welche Lesegeräte sollen es werden?** Das entscheidet,
+   wie der nächste Schritt aussieht. Ich würde Lesegeräte nehmen, die sich am
+   Tablet wie eine Tastatur melden (per USB oder Bluetooth) — die brauchen
+   keine App und keinen Treiber, und sie „tippen" die Nummer einfach ein.
+   Sobald du ein Gerät und ein paar Chips hast, schick mir, was das Gerät bei
+   einem Chip ausgibt: Davon hängt ab, ob acht Zeichen als Untergrenze passen.
+   **Wichtig:** Alle Geräte eines Trägers sollten von derselben Art sein —
+   zwei verschiedene können denselben Chip verschieden schreiben.
+2. **Soll ein Kind zwei Chips haben können** (einen am Ranzen, einen am
+   Schlüssel)? Ich habe „einen" gesetzt, weil dann klar ist, welcher gilt.
+3. **Soll auch eine Fachkraft einen verlorenen Chip wegnehmen dürfen?** Dann
+   ginge es sofort, auch wenn die Leitung nicht da ist. Der Schaden eines
+   verlorenen Chips ist klein — ein Chip meldet nur an, die Gruppe bestätigt
+   wie bisher —, deshalb habe ich es bei der Leitung gelassen.
+4. **Wer bezahlt einen verlorenen Chip?** Das gehört in den Mietvertrag für
+   die Hardware (Konzept §10.6.4), nicht ins Programm — aber es sollte
+   entschieden sein, bevor der erste Chip verloren geht.
+
 ### 🟢 Kita-Edition: Die offene Gruppenliste hält sich selbst aktuell — sieben Dinge, die ich gesetzt habe, und drei Fragen
 
 **Das wirst du sehen (§359):** Eine Gruppenliste, die offen auf dem Telefon,

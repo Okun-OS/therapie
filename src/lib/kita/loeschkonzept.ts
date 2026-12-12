@@ -170,6 +170,23 @@ export const KINDER_DATENARTEN: KinderDatenart[] = [
       + 'abgeholt hat), steht bei der Anwesenheit und folgt deren Frist.',
   },
   {
+    id: 'chip',
+    bezeichnung: 'Der Chip',
+    beschreibung: 'Dass Ihr Kind einen Chip hat, mit dem es sich in seiner Gruppe selbst anmelden kann — seit wann, '
+      + 'und auf welche vier Zeichen seine Nummer endet. Die Nummer selbst speichern wir nicht, nur ein Siegel, an '
+      + 'dem wir sie wiedererkennen. Auf dem Chip steht nichts über Ihr Kind.',
+    // §390 Höchstens eine Zeile je Kind.
+    modelle: ['KindChip'],
+    behandlung: 'loeschen',
+    wann: 'Sofort, wenn der Chip verloren geht, zurückgegeben oder durch einen anderen ersetzt wird — spätestens mit '
+      + 'dem Ende der Betreuung.',
+    begruendung:
+      'Der Chip dient allein dazu, dass sich ein Kind selbst anmelden kann. Ein Chip, den das Kind nicht mehr hat, '
+      + 'darf niemanden mehr anmelden — deshalb geht die Zuordnung im selben Augenblick, und sie wird nicht '
+      + '„gesperrt" weitergeführt. Aufzubewahren ist davon nichts: Wann ein Kind kam und ging, steht bei der '
+      + 'Anwesenheit und folgt deren Frist.',
+  },
+  {
     id: 'erklaerungen',
     bezeichnung: 'Erklärungen zum Heimweg',
     beschreibung: 'Was Sie im Elternbereich zum festen Heimweg erklärt haben: die Woche, der Satz, unter den Sie '
@@ -469,6 +486,8 @@ export interface Aufraeumbericht {
   aktenwerteGeloescht: number
   /** §351 Feste Heimwege von Kindern, deren Betreuung geendet hat. */
   heimwegeGeloescht: number
+  /** §390 Chips von Kindern, deren Betreuung geendet hat. */
+  chipsGeloescht: number
   /** §356 Erklärungen der Eltern — auf allen drei Wegen zusammen (offen am Ende der Betreuung, nie übernommen nach der Protokollfrist, übernommen mit dem Kind). */
   erklaerungenGeloescht: number
   /** §366 Antworten auf Einwilligungen — sie gehen nur mit den Stammdaten des Kindes. */
@@ -564,7 +583,7 @@ export async function kitaAufraeumen(
     const bericht: Aufraeumbericht = {
       customerId, stichtag: grenze,
       aufenthalteAnonymisiert: 0, belegungstage: 0, notizenGeloescht: 0, betreuungsstaendeGeloescht: 0, abmeldungenGeloescht: 0,
-      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
+      aktenwerteGeloescht: 0, heimwegeGeloescht: 0, chipsGeloescht: 0, erklaerungenGeloescht: 0, einwilligungenGeloescht: 0, gruendeGeloescht: 0, kontakteGeloescht: 0, hinweiseGeloescht: 0,
       kinderGeloescht: 0, zugriffeGeloescht: 0, bestaetigungenEntkoppelt: 0,
       elternmeldungenGeloescht: 0, meldungenGeloescht: 0, termineGeloescht: 0, teilnahmenGeloescht: 0,
       abstimmungenGeloescht: 0, abstimmungsantwortenGeloescht: 0, elternkontenEntfernt: 0, geraeteGeloescht: 0,
@@ -699,6 +718,10 @@ export async function kitaAufraeumen(
       bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({
         where: { kindId: { in: beendetIds } },
       })).count
+      // §390 Der Chip ebenso: Wer nicht mehr betreut wird, meldet sich an keinem Lesegerät mehr an.
+      bericht.chipsGeloescht = (await db.kindChip.deleteMany({
+        where: { kindId: { in: beendetIds } },
+      })).count
       // §356 Worüber bis hierher nicht entschieden wurde, kann nicht mehr übernommen werden — die Schnittstelle
       // lehnt es nach dem Ende der Betreuung ab. NUR die offenen: Die übernommenen sind der Nachweis und bleiben.
       bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({
@@ -737,6 +760,7 @@ export async function kitaAufraeumen(
         await db.kindBetreuungsstand.deleteMany({ where: { kindId: kind.id } })
         await db.kindAktenwert.deleteMany({ where: { kindId: kind.id } })
         await db.kindHeimweg.deleteMany({ where: { kindId: kind.id } })
+        await db.kindChip.deleteMany({ where: { kindId: kind.id } })
         // §356 Mit der letzten namentlichen Anwesenheit gibt es nichts mehr, was eine Erklärung belegen müsste.
         bericht.erklaerungenGeloescht += (await db.kindErklaerung.deleteMany({ where: { kindId: kind.id } })).count
         // §366 Die Antworten auf Einwilligungen gehen NUR hier — mit dem Kind, nie vorher (Katalog, „einwilligungen").
@@ -991,6 +1015,7 @@ export async function kindRestlosEntfernen(
     await db.kindBetreuungszeit.deleteMany({ where: { kindId } })
     await db.kindBetreuungsstand.deleteMany({ where: { kindId } })
     await db.kindAktenwert.deleteMany({ where: { kindId } })
+    await db.kindChip.deleteMany({ where: { kindId } })
     await db.kindHeimweg.deleteMany({ where: { kindId } })
     await db.kindErklaerung.deleteMany({ where: { kindId } })
     await db.kindEinwilligung.deleteMany({ where: { kindId } })
@@ -1100,6 +1125,11 @@ export const AUSKUNFT_LESER: Record<string, (kindId: string) => Promise<unknown[
       wochentag: z.wochentag, um: z.um, art: z.art,
       hinweis: kitaEntschluesseln(z.hinweisVerschluesselt), eingetragenAm: z.createdAt,
     }))
+  },
+  // §390 Der Chip — dass es einen gibt, seit wann, und worauf seine Nummer endet. Die Nummer selbst kennt auch der Server nicht.
+  KindChip: async id => {
+    const chip = await prisma.kindChip.findUnique({ where: { kindId: id } })
+    return chip ? [{ nummerEndetAuf: chip.endung, ausgegebenAm: chip.ausgegebenAm }] : []
   },
   /*
    * §356 Die Erklärungen der Eltern — im Klartext, mit dem Satz, unter dem der Name steht. Der Stand in
@@ -1489,6 +1519,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
     // §328 Die weiteren Angaben der Akte — die Einträge und die Felder selbst.
     entfernt.KindAktenwert = (await db.kindAktenwert.deleteMany({ where: { customerId } })).count
     entfernt.KindHeimweg = (await db.kindHeimweg.deleteMany({ where: { customerId } })).count
+    entfernt.KindChip = (await db.kindChip.deleteMany({ where: { customerId } })).count
     entfernt.KindErklaerung = (await db.kindErklaerung.deleteMany({ where: { customerId } })).count
     // §366 Die Einwilligungen — erst die Antworten (an ihnen hängen die Kinder), dann die Themen der Häuser.
     entfernt.KindEinwilligung = (await db.kindEinwilligung.deleteMany({ where: { customerId } })).count
@@ -1565,7 +1596,7 @@ export async function kitaDatenEntfernen(customerId: string): Promise<Record<str
  * fehlt, würde nie gelöscht, und die Prüfung macht genau das sichtbar.
  */
 export const AUFGERAEUMTE_MODELLE = [
-  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindKontakt',
+  'Kind', 'KindGruppe', 'KindBetreuungszeit', 'KindBetreuungsstand', 'KindAktenwert', 'KindHeimweg', 'KindChip', 'KindKontakt',
   'KindAufenthalt', 'KindAbwesenheit', 'KitaZugriff', 'KindMeldung', 'KindAbstimmungsantwort', 'KindTerminTeilnahme',
   'KitaElterngeraet',
   'KindEinwilligung',

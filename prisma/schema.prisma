@@ -3158,6 +3158,38 @@ model KindHeimweg {
   @@index([customerId])
 }
 
+/// §390 Der Chip eines Kindes: welche Chipnummer zu welchem Kind gehoert.
+///
+/// NIE DIE NUMMER SELBST. Die Nummer ist der Schluessel: Wer sie kennt, kann
+/// sie auf einen leeren Chip schreiben und sich als dieses Kind anmelden.
+/// Abgelegt ist deshalb ein Siegel, das sich nur mit dem Schluessel des
+/// Servers rechnen laesst — aus der Tabelle allein laesst sich kein Chip
+/// nachmachen. Die letzten vier Zeichen stehen im Klartext daneben, damit
+/// die Leitung zwei Chips auseinanderhalten kann.
+///
+/// HOECHSTENS EINE ZEILE JE KIND. Ein neuer Chip ersetzt den alten, und ein
+/// verlorener wird nicht „gesperrt gefuehrt": Seine Zeile geht. Was es nicht
+/// mehr gibt, kann niemand mehr vorhalten — und es bleibt nichts liegen, was
+/// spaeter jemand aufraeumen muesste.
+///
+/// OHNE VERKNUEPFUNG ZUM KIND in der Datenbank, wie jede Tabelle hier: Was
+/// mit dem Kind geht, steht im Loeschkonzept (`loeschkonzept.ts`).
+model KindChip {
+  id            String   @id @default(cuid())
+  customerId    String
+  kindId        String   @unique
+  /// HMAC ueber Traeger und Nummer (`chipSiegel`) — nie die Nummer
+  siegel        String
+  /// Die letzten vier Zeichen der Nummer, zum Wiedererkennen
+  endung        String
+  ausgegebenAm  DateTime @default(now())
+  /// `User.id` dessen, der den Chip zugewiesen hat
+  ausgegebenVon String
+
+  @@unique([customerId, siegel])
+  @@index([customerId])
+}
+
 /// §356 Was Sorgeberechtigte im Elternbereich ERKLAERT haben — unter ihrem
 /// Namen, mit ihrem Kennwort bestaetigt.
 ///

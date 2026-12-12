@@ -13,6 +13,7 @@ import { kindRestlosEntfernen, tagVor } from '@/lib/kita/loeschkonzept'
 import { aenderungPruefen, gleicheZeiten, standardAb, zeitenAus } from '@/lib/kita/betreuungszeit'
 import { angabenVon } from '@/lib/kita/aktenfelderdaten'
 import { heimwegFassung } from '@/lib/kita/heimwegfassung'
+import { chipDesKindes } from '@/lib/kita/chipdaten'
 import { erklaerungenFuerLeitung } from '@/lib/kita/erklaerungsdaten'
 import { einwilligungenZumKind } from '@/lib/kita/einwilligungsdaten'
 
@@ -63,6 +64,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     einwilligungenZumKind(kind, tag),
   ])
 
+  // §390 Der Chip — gelesen VOR dem Vermerk im Zugriffsprotokoll, wie alles, was die Akte zeigt.
+  const chip = await chipDesKindes(prisma, kind.id)
   await zugriffFesthalten(k, 'kontakte', { kindId: kind.id })
 
   const heimwegzeilen = heimweg.map(h => ({
@@ -99,6 +102,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
     // §357 Der Fingerabdruck dieser Zeilen: Wer den Heimweg speichert, schickt
     // ihn mit — und der Server lehnt ab, wenn inzwischen etwas anderes dasteht.
     heimwegFassung: heimwegFassung(heimwegzeilen),
+    // §390 Ob das Kind einen Chip hat — nie dessen Nummer. Geschrieben wird eigens: `PUT /api/kita/kinder/[id]/chip`.
+    chip: chip ? { endung: chip.endung, ausgegebenAm: chip.ausgegebenAm } : null,
     /*
      * §360 Die Erklärungen der Eltern zum Heimweg, mit Inhalt. Sie stehen
      * hier und nicht hinter einer zweiten Anfrage: Wer die Akte öffnet, soll
