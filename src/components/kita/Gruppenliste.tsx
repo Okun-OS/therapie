@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import { fehlertext } from '@/lib/kita/fehlertext'
 import { useKitaAbruf } from '@/lib/kita/abruf'
+import { INNEHALTEN_MS, STAND_ABFRAGE_SEKUNDEN, abfragefolge, ruhtNachAbruf } from '@/lib/kita/listenstand'
 import {
   heimwegInWorten, heimweglage, heimwegliste, heimwegeZuerst, uhrzeitNach, type Heimwegart,
 } from '@/lib/kita/heimweg'
@@ -32,6 +33,13 @@ import { Gruppeneinwilligungen } from './Gruppeneinwilligungen'
  * der eine Abruf untergeht, auf den es ankäme. Geladen wird beim Öffnen,
  * nach jeder eigenen Buchung, beim Zurückkehren in die App und auf
  * Knopfdruck — und oben steht, von wann der Stand ist.
+ *
+ * §359 … UND WIE SIE TROTZDEM VON EINER ÄNDERUNG ERFÄHRT
+ * Alle halbe Minute fragt die offene Liste, ob sich etwas geändert hat — nach
+ * dem STAND, nicht nach der Liste (`lib/kita/listenstand.ts`). Diese Abfrage
+ * nennt kein Kind und steht in keinem Protokoll. Erst wenn der Stand ein
+ * anderer ist, lädt die Liste neu, und dieser Abruf steht im Protokoll wie
+ * jeder andere.
  */
 
 /**
@@ -101,6 +109,8 @@ interface Liste {
   mitEinwilligungen?: boolean
   /** §351 Geburtstage dieser Gruppe, heute und in den nächsten Tagen. */
   geburtstage?: { kindId: string; vorname: string; nachname: string; tag: string; wird: number; inTagen: number }[]
+  /** §359 Das Siegel über diesen Inhalt — damit fragt die Liste, ob sich etwas geändert hat. */
+  stand?: string
 }
 
 interface Zu {
@@ -185,6 +195,46 @@ export function Gruppenliste({ unitId, onAenderung }: {
   }, [])
   const notausgangRef = useRef(false)
   notausgangRef.current = notausgang
+  /** §359 Der Stand der Liste auf dem Bildschirm — für die Abfrage unten und für die Frage, ob ein Abruf etwas geändert hat. */
+  const standRef = useRef<string | null>(null)
+  standRef.current = liste?.stand ?? null
+  /*
+   * §359 EINEN AUGENBLICK INNEHALTEN
+   * Ändert sich die Liste, ohne dass jemand getippt hat, nehmen ihre Knöpfe
+   * kurz keinen Tipp an (`INNEHALTEN_MS` erklärt, warum). Das beginnt MIT der
+   * neuen Liste, nicht schon, während sie geholt wird: Ein Abruf, der im
+   * Funkloch hängt, darf niemanden am Buchen hindern.
+   *
+   * Dasselbe gilt, wenn sich die Liste von selbst SCHLIESST (ausgestempelt,
+   * der Dienst ist zu Ende): Wo eben das erste Kind mit seinem „Kommt" stand,
+   * steht dann der Knopf zum Notausgang — und ein Tipp darauf öffnete die
+   * Liste wieder und schriebe „Notausgang" ins Zugriffsprotokoll, ohne dass
+   * es jemand wollte. In der ersten Fassung ruhten nur die Knöpfe der Liste;
+   * gesehen an zwei Bildern nebeneinander, von keiner Prüfung.
+   */
+  const [haeltInne, setHaeltInne] = useState(false)
+  const innehaltenBis = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const innehalten = useCallback(() => {
+    setHaeltInne(true)
+    if (innehaltenBis.current) clearTimeout(innehaltenBis.current)
+    innehaltenBis.current = setTimeout(() => setHaeltInne(false), INNEHALTEN_MS)
+  }, [])
+  useEffect(() => () => { if (innehaltenBis.current) clearTimeout(innehaltenBis.current) }, [])
+  /*
+   * §359 WELCHE ANTWORT GILT
+   * Seit die Liste von selbst nachlädt, können zwei Abrufe zugleich unterwegs
+   * sein: der von selbst, und der nach einer Buchung, die im selben Augenblick
+   * getippt wurde. Vorher schrieb jede Antwort auf den Bildschirm, in der
+   * Reihenfolge ihres Eintreffens. Käme die ÄLTERE zuletzt, stünde die Liste
+   * von VOR der Buchung da — „Mia ist noch nicht da", obwohl sie eben
+   * eingetragen wurde —, und wer das sieht, bucht noch einmal. Deshalb
+   * zählen die Abrufe mit: Eine Antwort, die von einer später gestellten
+   * Frage schon überholt ist, wird nicht mehr angewandt.
+   */
+  const gefragt = useRef(0)
+  const angewandt = useRef(0)
+  /** §359 Wie viele Abrufe der Liste gerade unterwegs sind. Solange einer läuft, fragt niemand nach dem Stand (unten). */
+  const offeneAbrufe = useRef(0)
 
   /*
    * §383 `vonSelbst`: Niemand hat getippt — die Seite ist nur wieder sichtbar
@@ -192,6 +242,8 @@ export function Gruppenliste({ unitId, onAenderung }: {
    * (`lib/kita/abruf.ts`); überall sonst ist er wie jeder andere.
    */
   const laden = useCallback(async (mitNotausgang = notausgangRef.current, vonSelbst = false) => {
+    const nummer = ++gefragt.current
+    offeneAbrufe.current++
     setLaedt(true)
     setFehler('')
     try {
@@ -200,11 +252,15 @@ export function Gruppenliste({ unitId, onAenderung }: {
       if (mitNotausgang) frage.set('notausgang', '1')
       const r = await abruf(`/api/kita/gruppe?${frage}`, undefined, { vonSelbst })
       const d = await r.json().catch(() => ({}))
+      if (nummer < angewandt.current) return
+      angewandt.current = nummer
       if (r.ok) {
+        if (ruhtNachAbruf(vonSelbst, standRef.current, d.stand)) innehalten()
         setListe(d)
         setGeladenUm(Date.now())
         setZu(null)
       } else if (r.status === 403 && d.grund) {
+        if (ruhtNachAbruf(vonSelbst, standRef.current, undefined)) innehalten()
         setListe(null)
         setZu({ text: d.error, grund: d.grund, notausgangMoeglich: !!d.notausgangMoeglich })
       } else {
@@ -213,11 +269,13 @@ export function Gruppenliste({ unitId, onAenderung }: {
         setFehler(fehlertext(d, 'Die Liste konnte nicht geladen werden.'))
       }
     } catch {
-      setFehler('Keine Verbindung. Die Liste konnte nicht geladen werden.')
+      if (nummer >= angewandt.current) setFehler('Keine Verbindung. Die Liste konnte nicht geladen werden.')
     } finally {
-      setLaedt(false)
+      offeneAbrufe.current--
+      // Das Rädchen steht erst, wenn der JÜNGSTE Abruf zurück ist.
+      if (nummer === gefragt.current) setLaedt(false)
     }
-  }, [unitId, abruf])
+  }, [unitId, abruf, innehalten])
 
   useEffect(() => { void laden() }, [laden])
 
@@ -227,6 +285,70 @@ export function Gruppenliste({ unitId, onAenderung }: {
     document.addEventListener('visibilitychange', sichtbar)
     return () => document.removeEventListener('visibilitychange', sichtbar)
   }, [laden])
+
+  /*
+   * §359 DIE ABFRAGE ZWISCHEN ZWEI ABRUFEN
+   * Solange eine Liste dasteht und die Seite zu sehen ist, fragt sie alle
+   * halbe Minute nach dem Stand. Was daraus folgt, sagt `abfragefolge` —
+   * meistens nichts.
+   *
+   * WANN NICHT GEFRAGT WIRD
+   *   - ohne Liste (geschlossen, noch am Laden): Da gibt es nichts zu
+   *     vergleichen. Eine geschlossene Liste öffnet sich nicht von selbst.
+   *   - im Hintergrund: Wer zurückkommt, bekommt ohnehin die ganze Liste
+   *     (oben, `sichtbar`).
+   *   - während eine Buchung unterwegs ist: Sie lädt danach selbst neu.
+   *   - während die Liste selbst gerade geholt wird: Ihre Antwort bringt den
+   *     Stand mit. Das ist der Augenblick des Aufweckens — der Abruf läuft
+   *     an, und der Takt, der im Hintergrund geruht hat, gleich mit. Ginge
+   *     die Abfrage dann mit dem ALTEN Stand hinaus, fände sie einen
+   *     Unterschied, und die Liste würde ein zweites Mal geholt: eine Zeile
+   *     im Protokoll, hinter der nichts Neues steht.
+   *
+   * WANN EINE ANTWORT VERFÄLLT
+   * Wurde inzwischen neu geladen oder gebucht, gehört die Antwort zu einem
+   * Stand von vorhin. Sie mit dem von jetzt zu vergleichen, hieße einen
+   * Unterschied sehen, den es nicht gibt — und ein Abruf mehr stünde im
+   * Protokoll, hinter dem nichts Neues steht.
+   *
+   * `vonSelbst`: Am Gruppengerät verlängert die Abfrage das Entsperren nicht.
+   * Der Server hält das auch ohne dieses Kennzeichen so (`GERAETEWEGE`,
+   * `still`); die Seite braucht es trotzdem, damit sie nicht mit einer Frist
+   * rechnet, die der Server nicht kennt (`Gruppengeraet.tsx`, `abruf`).
+   */
+  const arbeitetRef = useRef(false)
+  arbeitetRef.current = arbeitet
+  // Die Übersicht der Leitung reicht bei jedem Zeichnen eine neue Funktion herein — der Takt soll davon nicht neu anlaufen.
+  const onAenderungRef = useRef(onAenderung)
+  onAenderungRef.current = onAenderung
+  useEffect(() => {
+    let abgebaut = false
+    let unterwegs = false
+    const fragen = async () => {
+      const gezeigt = standRef.current
+      if (!gezeigt || unterwegs || offeneAbrufe.current > 0 || arbeitetRef.current || document.visibilityState !== 'visible') return
+      const nummer = gefragt.current
+      unterwegs = true
+      try {
+        const frage = new URLSearchParams()
+        if (unitId) frage.set('unitId', unitId)
+        if (notausgangRef.current) frage.set('notausgang', '1')
+        const r = await abruf(`/api/kita/gruppe/stand?${frage}`, undefined, { vonSelbst: true })
+        const d = await r.json().catch(() => ({})) as { stand?: unknown }
+        if (abgebaut || nummer !== gefragt.current || arbeitetRef.current) return
+        if (abfragefolge(gezeigt, r.status, d.stand) === 'laden') {
+          await laden(undefined, true)
+          onAenderungRef.current?.()
+        }
+      } catch {
+        // Ohne Netz bleibt die Liste stehen; die nächste Abfrage versucht es wieder.
+      } finally {
+        unterwegs = false
+      }
+    }
+    const takt = setInterval(() => void fragen(), STAND_ABFRAGE_SEKUNDEN * 1000)
+    return () => { abgebaut = true; clearInterval(takt) }
+  }, [abruf, unitId, laden])
 
   const senden = async (
     pfad: string, methode: 'POST' | 'DELETE', daten?: Record<string, unknown>,
@@ -284,9 +406,9 @@ export function Gruppenliste({ unitId, onAenderung }: {
               </span>
             </p>
             <button
-              data-kita="notausgang"
+              data-kita="notausgang" disabled={haeltInne}
               onClick={() => { setNotausgang(true); void laden(true) }}
-              className="w-full h-11 rounded-xl border border-amber-300 bg-white text-amber-900 font-semibold text-sm flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-xl border border-amber-300 bg-white text-amber-900 font-semibold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
             >
               <DoorOpen size={16} /> Trotzdem öffnen
             </button>
@@ -417,7 +539,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
 
         <div className="flex items-center gap-3">
           <Button
-            variant="secondary" className="flex-1 h-11" disabled={arbeitet || offeneMeldungen > 0}
+            variant="secondary" className="flex-1 h-11" disabled={arbeitet || haeltInne || offeneMeldungen > 0}
             data-kita="bestaetigen"
             onClick={() => senden('/api/kita/gruppe/bestaetigen', 'POST', {
               anwesend: liste.zahlen.da, ...(unitId ? { unitId } : {}),
@@ -518,7 +640,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
             titel={`${a.titel} · ${kinder.length}`}>
             {kinder.map(k => (
               <Zeile
-                key={k.id} kind={k} arbeitet={arbeitet} jetzt={jetzt}
+                key={k.id} kind={k} arbeitet={arbeitet || haeltInne} jetzt={jetzt}
                 onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
                 onKommen={() => kommen(k.id)}
                 onAblehnen={() => ablehnen(k.id)}
@@ -534,7 +656,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
         <Abschnitt kennung="ohne-tag" titel={`Heute kein Betreuungstag · ${ohneTag.length}`}>
           {ohneTag.map(k => (
             <Zeile
-              key={k.id} kind={k} arbeitet={arbeitet} jetzt={jetzt}
+              key={k.id} kind={k} arbeitet={arbeitet || haeltInne} jetzt={jetzt}
               onOeffnen={() => { setMeldung(''); setGewaehlt(k.id) }}
               onKommen={() => kommen(k.id)}
               onAblehnen={() => ablehnen(k.id)}
@@ -547,7 +669,7 @@ export function Gruppenliste({ unitId, onAenderung }: {
 
       <Kindblatt
         kind={kind} tag={liste.tag} leitung={liste.weg === 'leitung'}
-        notausgang={notausgang} arbeitet={arbeitet} meldung={meldung} mitAngaben={!!liste?.mitAngaben}
+        notausgang={notausgang} arbeitet={arbeitet || haeltInne} meldung={meldung} mitAngaben={!!liste?.mitAngaben}
         jetzt={jetzt} mitHeimweg={!!liste?.mitHeimweg}
         onSchliessen={() => { setGewaehlt(null); setMeldung('') }}
         senden={senden}

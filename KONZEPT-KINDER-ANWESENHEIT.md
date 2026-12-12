@@ -2458,17 +2458,15 @@ neues „allein". Das steht in dem Satz, den die Eltern unterschreiben.
 
 **Was „sofort" heißt — und was nicht.** Sofort heißt: auf dem Server, und auf
 jeder Liste, die von da an geladen wird. Eine Liste, die schon offen auf
-einem Bildschirm steht, erfährt es erst beim nächsten Laden — wenn das
-Telefon wieder aufgeweckt wird, nach jeder eigenen Buchung, über „Liste neu
-laden". Von selbst lädt sie nicht nach: Jedes Laden steht im
-Zugriffsprotokoll, und ein Takt von zwanzig Sekunden füllte es mit Einträgen,
-die nichts sagen. Deshalb der Hinweis aufs Telefon — er bittet genau darum.
-Wer keine Mitteilungen eingeschaltet hat und die Liste ununterbrochen offen
-hält, sieht so lange den alten Stand. Für ein Gerät, das die Liste den ganzen
-Tag zeigt (das Gruppen-Tablet, Stufe 9), reicht das nicht: Dort braucht es
-eine Abfrage „hat sich etwas geändert?", die kein Kind nennt und nichts
-protokolliert (§359). Gebaut ist sie nicht — das Gerät selbst gibt es seit §382
-auf dem Server (§12.1.17), seine Seite noch nicht.
+einem Bildschirm steht, erfährt es seit §359 von selbst, spätestens eine
+halbe Minute später: Sie fragt alle dreißig Sekunden nach ihrem STAND — einem
+Siegel über alles, was sie zeigt — und lädt nur dann neu, wenn er ein anderer
+ist (§12.1.17, „Die offene Liste fragt nach ihrem Stand"). Die Abfrage nennt
+kein Kind und steht nicht im Zugriffsprotokoll; das Neuladen danach steht
+darin wie jedes Öffnen. Vorher lud eine offene Liste nie von selbst nach —
+jedes Laden steht im Protokoll, und ein Takt füllte es mit Einträgen, die
+nichts sagen. Der Hinweis aufs Telefon bleibt: Er erreicht auch, wer die
+Liste gerade nicht offen hat, und die Liste fragt nur im Vordergrund.
 
 **Zurückziehen bringt nichts zurück.** Wer eingereicht hat, kann die offene
 Erklärung zurückziehen — ohne Kennwort, denn es nimmt nur etwas Eigenes
@@ -3198,7 +3196,9 @@ hat) in dem Augenblick offen, in dem im Gruppenraum jemand seine PIN tippt.
 Entsperrt die Kollegin, ist die Marke der Vorgängerin nichts mehr wert. Ein
 Aufruf, den niemand ausgelöst hat (die Seite sieht von selbst nach), kann sich
 als „still" kennzeichnen und verlängert dann nichts — sonst bliebe ein Tablet,
-das die Liste zeigt, für immer offen.
+das die Liste zeigt, für immer offen. Seit §359 gibt es dazu einen Weg, der
+von sich aus still ist: die Abfrage nach dem Stand der Liste. Auf ihm wird nie
+verlängert, was immer die Anfrage von sich sagt.
 
 **Wer entsperren darf:** jede aktive Beschäftigte DIESES Hauses mit einer PIN
 — nicht nur, wer heute in dieser Gruppe Dienst hat. Das ist eine bewusste
@@ -3220,7 +3220,8 @@ eines Eintrags, die Verwaltung der Geräte, auch das Ändern der eigenen PIN.
 Die Liste steht im Programm an EINER Stelle (`GERAETEWEGE`), und ein Weg der
 Leitung ginge auch dann nicht auf, wenn er versehentlich darauf geriete.
 Seit §383 steht dort ein achter Eintrag, der nichts öffnet: das Lebenszeichen
-der Seite (unten).
+der Seite (unten). Seit §359 ein neunter, der auch nichts öffnet: die Abfrage
+nach dem Stand der Liste (unten) — zurück kommt ein Siegel, kein Kind.
 
 **Gerät oder Mensch — nie beides.** Die Seite des Tablets schickt bei jedem
 Aufruf einen eigenen Kopf mit. Mit ihm zählt NUR das Gerät: Liegt die
@@ -3250,9 +3251,9 @@ sie für die letzte Zeile ab, geht das Gerät im selben Lauf).
 - **Wer eine vierstellige PIN rät,** hat bis zur Löschung fünfzehn Versuche —
   bei 9.976 möglichen etwa 1 zu 665. Die Viertelstunde nach je fünf macht
   daraus eine halbe Stunde Arbeit am Tablet, im Gruppenraum.
-- **Die Liste auf dem Tablet zeigt den Stand vom letzten Laden.** Die Abfrage
-  „hat sich etwas geändert?" (§359) ist nicht gebaut; sie ist der nächste
-  Schritt.
+- **Die Liste auf dem Tablet ist höchstens eine halbe Minute alt** — solange
+  es entsperrt ist und die Seite im Vordergrund steht (§359, unten). Bis §359
+  zeigte sie den Stand vom letzten Laden.
 - **Höchstens dreißig eingeschaltete Geräte je Haus.**
 
 **Geprüft** sind die Regeln und Siegel an Tests und die Schnittstellen gegen
@@ -3431,6 +3432,118 @@ entzieht — den Augenblick kann keine Prüfung herstellen. **Nicht geprüft**,
 weil es nur an einem Gerät zu sehen ist: ob ein Passwort-Manager bei den
 PIN-Feldern etwas anbietet, ein Browser, der die Punkte nicht kennt, ein
 echtes Tablet und ein echtes Telefon.
+
+#### Die offene Liste fragt nach ihrem Stand (§359)
+
+**Was vorher galt:** Eine Gruppenliste lud beim Öffnen, beim Aufwecken des
+Telefons, nach einer eigenen Buchung und auf Knopfdruck — nie von selbst. Trug
+die Kollegin am anderen Telefon ein Kind ein, meldeten Eltern eine Abholung
+oder nahm jemand „geht allein" zurück, stand das auf einem Bildschirm, der
+die Liste ununterbrochen zeigt, erst nach dem nächsten Laden. Ein Takt, der
+einfach die Liste neu holt, schied aus: Jedes Laden steht im
+Zugriffsprotokoll, und es füllte sich mit Zeilen, die nichts sagen.
+
+**Was jetzt gilt:** Die Antwort der Liste trägt einen STAND — ein Siegel mit
+dem Schlüssel des Servers über alles, was sie enthält, außer der Uhrzeit des
+Abrufs. Eine offene Liste fragt alle dreißig Sekunden nur nach diesem Stand
+(`GET /api/kita/gruppe/stand`). Ist er derselbe, geschieht nichts. Ist er ein
+anderer, lädt sie neu — das ist ein gewöhnlicher Abruf der Liste und steht im
+Zugriffsprotokoll wie jedes Öffnen. Die Abfrage selbst
+
+- nennt kein Kind, keine Zahl und keine Uhrzeit: Zurück kommt das Siegel,
+  sonst nichts;
+- steht nicht im Zugriffsprotokoll und löst den Lauf „nicht erschienen" nicht
+  aus;
+- geht durch dieselbe Tür wie die Liste: dieselbe Anmeldung, derselbe Dienst,
+  dieselbe Stempeluhr, derselbe Notausgang, am Tablet dasselbe Entsperren.
+  Wer die Liste nicht bekäme, bekommt auch ihren Stand nicht.
+
+Das Siegel braucht den Schlüssel des Servers (mit eigenem Zweck, wie die
+Siegel der Geräte): Zwei Stände sagen nur, DASS sich etwas geändert hat — und
+auch das nur jemandem, der die Liste selbst öffnen dürfte.
+
+**Was den Stand ändert:** alles, was auf der Liste steht — eine Buchung, eine
+Abmeldung, ein Hinweis, ein Heimweg, ein Kind mehr oder weniger, und auch,
+dass ein Kind in dieser Minute als „nicht erschienen" fällig wird, ohne dass
+jemand etwas eingetragen hat. Die Gruppe nebenan ändert ihn nicht. Neue Felder
+der Liste gehören von selbst dazu; ausgenommen sind genau zwei Namen (`jetzt`
+und `stand`), und nur auf der obersten Ebene.
+
+**Wann die Liste fragt:** nur, solange eine Liste auf dem Bildschirm steht,
+die Seite im Vordergrund ist und weder eine Buchung noch ein Abruf der Liste
+unterwegs ist. Im Hintergrund ruht der Takt; beim Aufwecken lädt die Liste wie
+bisher — und weil dann der Abruf und der liegen gebliebene Takt im selben
+Augenblick anlaufen, wartet der Takt: Sonst fände die Abfrage mit dem alten
+Stand einen Unterschied, und die Liste würde zweimal geholt. Eine geschlossene
+Liste fragt nicht, eine zugeklappte auch nicht. Wer die Liste durch den
+Notausgang geöffnet hat, fragt mit ihm — als „gebraucht" vermerkt wird er
+dabei nicht noch einmal.
+
+**Ändert sich die Liste von selbst, ruhen ihre Knöpfe einen Augenblick.** Bis
+§359 änderte sich eine offene Liste nur in einem Augenblick, den die Person
+selbst gewählt hatte. Jetzt kann eine Zeile unter dem Finger rücken, im
+offenen Blatt aus „Kommt" ein „Geht" werden, die Zahl auf „durchgezählt"
+umspringen. Deshalb nehmen alle Knöpfe, die buchen, sieben Zehntelsekunden
+lang keinen Tipp an, sobald eine von selbst geholte Liste eine andere ist als
+die, die dastand (das gilt auch beim Aufwecken). Die Pause beginnt MIT der
+neuen Liste, nicht schon, während sie geholt wird: Ein Abruf, der im Funkloch
+hängt, hindert niemanden am Buchen. Nach einer eigenen Buchung und nach
+„Liste neu laden" ruht nichts. Dasselbe gilt, wenn sich die Liste von selbst
+SCHLIESST: Wo am Telefon eben das erste Kind mit seinem „Kommt" stand, steht
+dann der Knopf zum Notausgang — ein Tipp, der dem Kind galt, öffnete die Liste
+wieder und schriebe „Notausgang" ins Zugriffsprotokoll. Auch dieser Knopf ruht
+deshalb sieben Zehntelsekunden.
+
+**Wird die Abfrage abgewiesen** (nicht mehr angemeldet, ausgestempelt, Dienst
+zu Ende, Tablet gesperrt), lädt die Liste neu und zeigt, was der Server dazu
+sagt. Vorher blieb eine offene Liste nach dem Ausstempeln stehen, bis jemand
+tippte — jetzt schließt sie sich innerhalb einer halben Minute. **Scheitert
+die Abfrage** (kein Netz, ein Fehler des Servers, eine ältere Fassung, die sie
+nicht kennt), bleibt die Liste stehen, und der nächste Takt versucht es
+wieder.
+
+**Am Tablet** ist der Weg der Abfrage der neunte in `GERAETEWEGE` — und der
+einzige, der dort als STILL steht: Auf ihm verlängert der Server das
+Entsperren nie, was immer die Anfrage von sich sagt. Die Seite schickt ihn
+außerdem als stillen Aufruf hinaus, und das Neuladen nach einer Änderung
+auch. Ein Tablet, das die Liste zeigt und fragt, sperrt deshalb weiter nach
+fünf Minuten ohne Berührung.
+
+**Bei der Leitung** fragt die aufgeklappte Liste einer Gruppe mit; ändert sich
+etwas, zählt auch die Übersicht darüber neu (eine Zeile „Übersicht" im
+Protokoll, wie bei jedem Zählen). Die Übersicht allein, ohne aufgeklappte
+Liste, fragt nicht.
+
+**Zwei Antworten in verkehrter Reihenfolge.** Seit die Liste von selbst lädt,
+können zwei Abrufe zugleich unterwegs sein. Es gilt die Antwort auf die
+spätere Frage, auch wenn die ältere zuletzt ankommt.
+
+**Grenzen.**
+- **Bis zu einer halben Minute** zeigt eine offene Liste den alten Stand.
+- **Im Hintergrund** fragt die Liste nicht. Beim Aufwecken wird geladen.
+- **Jedes Neuladen nach einer Änderung steht im Zugriffsprotokoll** — an einem
+  lebhaften Morgen so viele Zeilen „Liste", wie sich die Liste vor den Augen
+  der Fachkraft geändert hat. Die Abfragen dazwischen stehen nicht darin.
+- **Wird der Schlüssel des Servers geändert** (`KITA_SCHLUESSEL`), ändert sich
+  jeder Stand einmal: Jede offene Liste lädt einmal neu. Das folgt aus der
+  Bauart und ist nicht eigens geprüft.
+
+**Geprüft** sind die Regel und die Wächter über den Quelltext
+(`kita-listenstand.test.ts`), die Abfrage an der Schnittstelle
+(`aw-kita-listenstand` — derselbe Stand in Liste und Abfrage, was ihn ändert,
+kein Protokoll, dieselbe Tür, keine Verlängerung am Gerät, der Sprung der
+Minute) und die Seite in einem Browser mit gestellter Uhr an drei Orten —
+Telefon, Rechner der Leitung, Tablet (`browser/kita-listenstand`, mit fünf
+Bildern) — mit Gegenproben `Z001`–`Z301`. **Nicht bewiesen**, nur am Quelltext
+festgehalten: dass eine überholte Antwort der ABFRAGE verfällt, dass während
+einer Buchung nicht gefragt wird, dass im offenen Blatt JEDER Knopf ruht (im
+Browser gesehen sind die Knöpfe der Zeilen, der zum Durchzählen und im Blatt
+der eine zum Kommen) und dass die Abfrage keinen Lauf „nicht erschienen"
+auslöst — den Augenblick kann keine Prüfung herstellen, und der Lauf ist von
+außen nicht zu sehen. **Nicht
+geprüft:** ein echtes Tablet, ein echtes Telefon, ein Browser, der im
+Hintergrund die Uhr anhält — und ob sieben Zehntelsekunden für einen Finger,
+der schon unterwegs ist, die richtige Dauer sind.
 
 ### 12.2 Offen geblieben
 

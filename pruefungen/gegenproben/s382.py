@@ -83,8 +83,9 @@ _EDITION_GERAET = r'''  if (!kunde?.kitaEdition) {
     return nein(403, 'Die Kita-Edition ist für dieses Unternehmen nicht freigeschaltet.', 'KEINE_KITA_EDITION')
   }
 '''
-_STILL = r'''  if (req.headers.get(GERAET_KOPF) !== GERAET_STILL && !(await entsperrenVerlaengern(geraet, jetzt))) {'''
-_STILL_WEG = r'''  if (!(await entsperrenVerlaengern(geraet, jetzt))) {'''
+# §359 Die Zeile hat sich geteilt: Still ist ein Aufruf, der es von sich sagt — oder einer auf einem stillen Weg.
+_STILL = r'''  const still = req.headers.get(GERAET_KOPF) === GERAET_STILL || geraetewegStill(req.method, req.nextUrl.pathname)'''
+_STILL_WEG = r'''  const still = geraetewegStill(req.method, req.nextUrl.pathname)'''
 _ROLLE = r'''      role: 'employee', employeeId: person.id,
 '''
 _ROLLE_LEITUNG = r'''      role: 'admin', employeeId: person.id,

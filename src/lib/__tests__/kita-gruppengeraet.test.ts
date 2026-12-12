@@ -193,7 +193,7 @@ describe('§382 Entsperrt — und für wen', () => {
 describe('§382 Die Wege, die ein entsperrtes Gerät gehen darf', () => {
   const ein = (pfad: string) => pfad.replace('[id]', 'cm4abc123')
 
-  it('es sind genau sieben — und als achter das Lebenszeichen der Seite, das nichts öffnet (§383)', () => {
+  it('es sind genau sieben — als achter das Lebenszeichen der Seite, das nichts öffnet (§383), als neunter die Abfrage nach dem Stand der Liste (§359)', () => {
     expect(GERAETEWEGE.map(w => `${w.methode} ${w.pfad}`)).toEqual([
       'GET /api/kita/gruppe',
       'POST /api/kita/gruppe/bestaetigen',
@@ -203,6 +203,7 @@ describe('§382 Die Wege, die ein entsperrtes Gerät gehen darf', () => {
       'DELETE /api/kita/abwesenheit/[id]',
       'GET /api/kita/kinder/[id]/kontakte',
       'POST /api/kita/gruppe/lebenszeichen',
+      'GET /api/kita/gruppe/stand',
     ])
   })
 
@@ -366,8 +367,11 @@ describe('§382 Wächter: der Zugang eines Geräts', () => {
   })
 
   it('ein Aufruf, den niemand ausgelöst hat, verlängert nicht', () => {
-    expect(rumpf(geraetezugang, 'export async function geraetesitzung('))
-      .toContain('if (req.headers.get(GERAET_KOPF) !== GERAET_STILL && !(await entsperrenVerlaengern(geraet, jetzt))) {')
+    // §359 Still ist, was es von sich sagt — oder was auf einem stillen Weg kommt (`kita-listenstand.test.ts`).
+    inDieserReihenfolge(rumpf(geraetezugang, 'export async function geraetesitzung('), [
+      'const still = req.headers.get(GERAET_KOPF) === GERAET_STILL || geraetewegStill(req.method, req.nextUrl.pathname)',
+      'if (!still && !(await entsperrenVerlaengern(geraet, jetzt))) {',
+    ])
   })
 
   it('in `gruppenzugang` entscheidet das Gerät die Gruppe, BEVOR der Dienstplan gefragt wird', () => {

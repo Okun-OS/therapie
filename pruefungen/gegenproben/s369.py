@@ -45,6 +45,8 @@ DREIMAL ZWEI EINGRIFFE (G89, G92, G99) — WAS DOPPELT GESICHERT IST
 
 WG = 'src/app/api/kita/gruppe/einwilligungen/route.ts'
 LR = 'src/app/api/kita/gruppe/route.ts'
+# §359 Was die Liste enthält, steht seitdem an der einen Stelle, die Liste und Abfrage benutzen.
+LI = 'src/lib/kita/listeninhalt.ts'
 ED = 'src/lib/kita/einwilligungsdaten.ts'
 ZA = 'src/lib/kita/zugriffsarten.ts'
 GF = 'src/components/kita/Gruppeneinwilligungen.tsx'
@@ -164,7 +166,7 @@ EGM = [
   ('G03 Schnittstelle: hält nichts fest', WG, _NIE_FESTHALTEN),                                         # soll: jedes Öffnen steht im Zugriffsprotokoll
   ('G04 Schnittstelle: hält das Öffnen ohne die Gruppe fest', WG, _OHNE_GRUPPE),                        # soll: jedes Öffnen steht im Zugriffsprotokoll
   ('G05 Protokoll: der Satz für die Leitung nennt die Gruppe nicht mehr', ZA, _ART_TEXT),               # soll: jedes Öffnen steht im Zugriffsprotokoll
-  ('G06 Tagesliste: lädt den Stand selbst', LR, _LISTE_LAEDT),                                          # soll: die Tagesliste sagt nur, OB
+  ('G06 Tagesliste: lädt den Stand selbst', LI, _LISTE_LAEDT),                                          # soll: die Tagesliste sagt nur, OB
   ('G07 Tagesliste: „es gibt etwas" auch bei einem beendeten Thema', ED, _OB_OHNE_BEENDET),             # soll: die Tagesliste sagt nur, OB
   ('G08 Lesen: auch Themen ohne Freigabe', ED, _OHNE_FREIGABE),                                         # soll: gelesen werden nur OFFENE, FREIGEGEBENE
   ('G09 Lesen: auch beendete Themen', ED, _MIT_BEENDETEN),                                              # soll: gelesen werden nur OFFENE, FREIGEGEBENE
@@ -210,7 +212,7 @@ AR = [
   ('G49 Lesen: „keine Antwort" zählt als eingewilligt', ED, _OFFEN_ZAEHLT),                             # soll: niemand hat geantwortet, also viermal Nein
   ('G50 Lesen: wer nicht mehr sorgeberechtigt eingetragen ist, zählt weiter', ED, _OHNE_SORGE),         # soll: Ihr Ja zählt nicht mehr
   ('G51 Lesen: die Antwort nennt, welche Konten geantwortet haben', ED, _GEANTWORTET),                  # soll: Die Antwort hat genau diese Felder
-  ('G52 Tagesliste: sagt immer „es gibt etwas"', LR, _LISTE_IMMER),                                     # soll: Die Tagesliste sagt: Zu Einwilligungen gibt es für die Gruppe nichts zu sehen
+  ('G52 Tagesliste: sagt immer „es gibt etwas"', LI, _LISTE_IMMER),                                     # soll: Die Tagesliste sagt: Zu Einwilligungen gibt es für die Gruppe nichts zu sehen
   ('G53 Tagesliste: „es gibt etwas" auch ohne Freigabe', ED, _OB_OHNE_FREIGABE),                        # soll: Die Tagesliste sagt: Zu Einwilligungen gibt es für die Gruppe nichts zu sehen
   ('G54 Tagesliste: „es gibt etwas" auch bei einem beendeten Thema', ED, _OB_OHNE_BEENDET),             # soll: Und die Tagesliste sagt wieder: nichts zu sehen
   ('G55 Tagesliste: „es gibt etwas", wenn ein anderes Haus etwas freigegeben hat', ED, _OB_OHNE_HAUS),  # soll: Und die Tagesliste sagt wieder: nichts zu sehen

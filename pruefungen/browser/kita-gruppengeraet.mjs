@@ -727,8 +727,11 @@ console.log('\n=== 12. Was über die ganze Prüfung galt ===')
   const ohneKopf = anfragen.filter(q => q.kopf !== '1' && q.kopf !== 'still')
   check(`Jede der ${anfragen.length} Anfragen der Seite an die Kita-Edition und an das Gerät trug den Kopf des Geräts`, anfragen.length > 40 && ohneKopf.length === 0, JSON.stringify(ohneKopf.slice(0, 5)))
   const stille = anfragen.filter(q => q.kopf === 'still')
-  check('„Still" gingen nur Auskünfte über das Gerät und das Neuladen der Liste hinaus — nie eine Buchung',
-    stille.length > 0 && stille.every(q => q.methode === 'GET' && (q.pfad === '/api/geraet' || q.pfad === '/api/kita/gruppe')), JSON.stringify([...new Set(stille.map(q => `${q.methode} ${q.pfad}`))]))
+  // §359 Seit die offene Liste alle halbe Minute nach ihrem Stand fragt, geht auch diese Frage still hinaus. Vorher
+  // standen hier zwei Wege — und die Prüfung wurde rot, sobald sie lange genug lief, dass die Liste einmal fragte.
+  const STILLE_WEGE = ['/api/geraet', '/api/kita/gruppe', '/api/kita/gruppe/stand']
+  check('„Still" gingen nur Auskünfte über das Gerät, das Neuladen der Liste und die Frage nach ihrem Stand hinaus — nie eine Buchung',
+    stille.length > 0 && stille.every(q => q.methode === 'GET' && STILLE_WEGE.includes(q.pfad)), JSON.stringify([...new Set(stille.map(q => `${q.methode} ${q.pfad}`))]))
   const zu = antworten.filter(a => a.pfad.startsWith('/api/kita/') && a.status === 403)
   check('Keine Anfrage der Liste ging an einen Weg, den ein Gerät nicht gehen darf (kein 403 unter /api/kita/)', zu.length === 0, JSON.stringify(zu.slice(0, 5)))
   check('Die Seite hat keinen Fehler geworfen', seitenfehler.length === 0, seitenfehler.join(' | ').slice(0, 300))

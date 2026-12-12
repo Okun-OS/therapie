@@ -1531,6 +1531,61 @@ hängt, die deine ist:
       kein Urlaub). Die Maske dazu käme in *Kinder → Termine*, gleich neben
       „Neuer Termin". Sag mir, ob das so passt — dann baue ich es.
 
+### 🟢 Kita-Edition: Die offene Gruppenliste hält sich selbst aktuell — sieben Dinge, die ich gesetzt habe, und drei Fragen
+
+**Das wirst du sehen (§359):** Eine Gruppenliste, die offen auf dem Telefon,
+am Rechner der Leitung oder am Gruppen-Tablet steht, zeigt eine Änderung jetzt
+von selbst — spätestens eine halbe Minute, nachdem sie geschehen ist. Trägt
+die Kollegin am anderen Gerät ein Kind ein, muss niemand mehr „Liste neu
+laden" tippen.
+
+1. **Gefragt wird alle dreißig Sekunden — und nur, OB sich etwas geändert
+   hat.** Die Frage nennt kein Kind, und sie steht nicht im Zugriffsprotokoll.
+   Erst wenn sich etwas geändert hat, holt das Gerät die Liste neu.
+2. **Dieses Neuladen steht im Zugriffsprotokoll wie jedes Öffnen** — unter dem
+   Namen dessen, vor dem die Liste offen steht. An einem lebhaften Morgen sind
+   das mehr Zeilen „Liste" als bisher: so viele, wie sich die Liste vor den
+   Augen der Fachkraft geändert hat. (Frage 1.)
+3. **Eine offene Liste schließt sich jetzt von selbst,** wenn die Fachkraft
+   ausstempelt oder ihr Dienst endet — innerhalb einer halben Minute. Bisher
+   blieb sie stehen, bis jemand tippte.
+4. **Im Hintergrund wird nicht gefragt.** Liegt das Telefon gesperrt in der
+   Tasche, fragt es nicht; beim Aufwecken lädt die Liste wie bisher.
+5. **Am Gruppen-Tablet verlängert das Fragen nichts.** Es sperrt weiter nach
+   fünf Minuten ohne Berührung — auch wenn sich die Liste in der Zeit von
+   selbst geändert hat.
+6. **Bei der Leitung zählt die Übersicht mit,** wenn die Liste einer Gruppe
+   aufgeklappt ist und sich darin etwas ändert (das steht als „Übersicht" im
+   Protokoll, wie jedes Zählen). Die Übersicht allein fragt nicht. (Frage 2.)
+7. **Hat sich die Liste von selbst geändert, nehmen ihre Knöpfe 0,7 Sekunden
+   lang keinen Tipp an** — sie sind so lange blass. Sonst träfe ein Finger,
+   der schon unterwegs war, einen Knopf, der eben noch ein anderer war: das
+   falsche Kind, „Geht" statt „Kommt", eine Zahl beim Durchzählen, die
+   niemand gezählt hat. Nach einer eigenen Buchung ruht nichts. Schließt
+   sich die Liste von selbst, ruht ebenso lange der Knopf „Trotzdem öffnen"
+   (Notausgang) — er steht dann dort, wo eben das erste Kind stand, und ein
+   versehentlicher Tipp stünde als „Notausgang" im Protokoll. (Frage 3.)
+
+**Drei Fragen:**
+
+1. **Soll im Zugriffsprotokoll stehen, dass eine Liste VON SELBST neu geladen
+   hat?** Bisher sieht die Zeile aus wie jede andere. Mit einem eigenen Wort
+   ließe sich unterscheiden, wer getippt hat und wo nur ein Bildschirm offen
+   stand.
+2. **Soll die Übersicht der Leitung auch ohne aufgeklappte Liste von selbst
+   mitzählen?** Ich habe „nein" gesetzt: Jedes Zählen steht im Protokoll, und
+   eine Seite, die den ganzen Tag offen steht, schriebe es voll.
+3. **Sind 0,7 Sekunden die richtige Dauer?** Das ist eine Schätzung, kein
+   Messwert. Fällt in einer Gruppe auf, dass die Knöpfe zu oft blass sind —
+   oder dass doch jemand danebentippt —, lässt sich die Zahl ändern.
+
+**Was du wissen solltest:** Bis zu einer halben Minute kann eine offene Liste
+alt sein. Der Hinweis aufs Telefon (etwa bei „geht allein gilt nicht mehr")
+geht deshalb weiter hinaus — er erreicht auch, wer die Liste gerade nicht
+offen hat. Ob ein echtes Telefon oder Tablet im Hintergrund wirklich ruht und
+beim Aufwecken sofort lädt, kann ich hier nicht prüfen; im Browser der
+Prüfung tut es das.
+
 ### 🟢 Kita-Edition: das Gruppengerät (Tablet mit PIN) — zweiundzwanzig Dinge, die ich gesetzt habe, und fünf Fragen
 
 **Stand:** Gebaut sind der Teil auf dem Server (§382) und die Seite des
@@ -1944,14 +1999,10 @@ die Erklärung oder lehnt sie ab. Konzept: §12.1.12.
 
 **Eine Grenze, die du kennen solltest:** „Gilt sofort" heißt: auf dem Server
 und auf jeder Liste, die von da an geladen wird. Eine Gruppenliste, die schon
-offen auf einem Telefon steht, zeigt es erst nach dem nächsten Laden (beim
-Aufwecken des Telefons, nach einer Buchung, über „Liste neu laden") — deshalb
-geht der Hinweis aufs Telefon der Gruppe hinaus. Für ein Gerät, das die Liste
-den ganzen Tag zeigt (das Gruppen-Tablet, Stufe 9), baue ich dazu eine eigene
-Abfrage (§359). Die Seite des Tablets gibt es seit §383; sie zeigt die Liste
-höchstens fünf Minuten am Stück und lädt sie bei jedem Entsperren und
-Aufwecken neu. Die Seite der Leitung gibt es seit §385; die Abfrage ist der
-nächste Schritt.
+offen auf einem Bildschirm steht, zeigt es seit §359 von selbst — spätestens
+eine halbe Minute später, solange sie im Vordergrund ist (oben: „Die offene
+Gruppenliste hält sich selbst aktuell"). Der Hinweis aufs Telefon der Gruppe
+geht weiter hinaus: Er erreicht auch, wer die Liste gerade nicht offen hat.
 
 **Neu in der Akte (§357) — das wirst du sehen:** Der Abschnitt „Fester
 Heimweg" speichert immer die ganze Woche. Hat sich der Heimweg geändert,

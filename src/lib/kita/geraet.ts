@@ -225,6 +225,13 @@ export interface Geraeteweg {
   /** Die Adresse, wie sie im Ordner `src/app` steht — `[id]` steht für eine Kennung. */
   pfad: string
   wozu: string
+  /**
+   * §359 Dieser Weg verlängert das Entsperren NIE — auch dann nicht, wenn die
+   * Anfrage sich nicht als still ausgibt. Für Wege, die die Seite von selbst
+   * und immer wieder geht: Verlängerten sie, hielte ein Tablet, auf dem die
+   * Liste nur daliegt, sich selbst offen, ganz ohne dass jemand tippt.
+   */
+  still?: true
 }
 
 /**
@@ -255,18 +262,36 @@ export const GERAETEWEGE: readonly Geraeteweg[] = [
    * diesem Augenblick offen ist. Die Schnittstelle dahinter tut selbst nichts.
    */
   { methode: 'POST', pfad: '/api/kita/gruppe/lebenszeichen', wozu: 'melden, dass noch jemand am Gerät ist' },
+  /*
+   * §359 Der neunte ist das Gegenstück zum achten: Die offene Liste fragt
+   * damit alle halbe Minute, ob sich etwas geändert hat. Auch er führt zu
+   * keinem Kind — zurück kommt ein Siegel, sonst nichts. Und er ist STILL:
+   * Das Lebenszeichen ist dazu da, zu verlängern, weil jemand tippt; die
+   * Abfrage darf es nie, weil niemand tippt.
+   */
+  { methode: 'GET', pfad: '/api/kita/gruppe/stand', wozu: 'nachsehen, ob sich an der Liste etwas geändert hat', still: true },
 ]
 
-/** Steht dieser Aufruf in der Liste? Verglichen wird Stück für Stück, nie „beginnt mit". */
-export function geraetewegOffen(methode: string, pfad: string): boolean {
+/** Der Eintrag zu diesem Aufruf — verglichen wird Stück für Stück, nie „beginnt mit". */
+function geraeteweg(methode: string, pfad: string): Geraeteweg | undefined {
   const teile = pfad.replace(/\/+$/, '').split('/')
   const m = methode.toUpperCase()
-  return GERAETEWEGE.some(weg => {
+  return GERAETEWEGE.find(weg => {
     if (weg.methode !== m) return false
     const muster = weg.pfad.split('/')
     if (muster.length !== teile.length) return false
     return muster.every((stueck, i) => (stueck === '[id]' ? teile[i].length > 0 : stueck === teile[i]))
   })
+}
+
+/** Steht dieser Aufruf in der Liste? */
+export function geraetewegOffen(methode: string, pfad: string): boolean {
+  return geraeteweg(methode, pfad) !== undefined
+}
+
+/** §359 Ist das ein Weg, der nie verlängert (`still`)? Für alles, was nicht in der Liste steht: nein — das ist ohnehin zu. */
+export function geraetewegStill(methode: string, pfad: string): boolean {
+  return geraeteweg(methode, pfad)?.still === true
 }
 
 // ── 6. Was auf dem gesperrten Bildschirm steht ───────────────────────────

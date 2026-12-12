@@ -4,7 +4,7 @@ import type { SessionRole } from '../session'
 import { kinderschluesselEingerichtet } from './kinderschluessel'
 import {
   GERAET_CODES, GERAET_KEKS, GERAET_KEKS_TAGE, GERAET_KOPF, GERAET_OFFEN_KEKS, GERAET_STILL,
-  geraetewegOffen,
+  geraetewegOffen, geraetewegStill,
 } from './geraet'
 import {
   entsperrenVerlaengern, geraetAusKeks, offenFuer, personAmGeraet, sperren, type Geraetezeile,
@@ -120,7 +120,13 @@ export async function requireGeraet(req: NextRequest): Promise<{ geraet: Geraete
  *   7. Die Person dahinter, in DIESEM Augenblick: noch aktiv, noch in diesem
  *      Haus, noch mit Konto. Wer mittags das Haus wechselt oder geht, hält
  *      nicht bis zum Ablauf ein Gerät offen.
- *   8. Verlängern — außer bei einem Aufruf, den niemand ausgelöst hat.
+ *   8. Verlängern — außer bei einem Aufruf, den niemand ausgelöst hat. Das
+ *      sagt die Anfrage selbst (`GERAET_STILL`) oder, seit §359, der Weg:
+ *      Einer, der in `GERAETEWEGE` als `still` steht, verlängert nie, was
+ *      immer die Anfrage von sich behauptet. Auf die Seite allein ist da
+ *      kein Verlass — ein vergessenes Kennzeichen an der Abfrage, die alle
+ *      halbe Minute hinausgeht, hielte jedes Tablet offen, solange die Liste
+ *      daliegt, und niemand sähe es, bis eines offen im Flur liegt.
  */
 export async function geraetesitzung(
   req: NextRequest, rollen: SessionRole[],
@@ -141,7 +147,8 @@ export async function geraetesitzung(
     return nein(423, GERAET_TEXT.gesperrt, GERAET_CODES.gesperrt)
   }
 
-  if (req.headers.get(GERAET_KOPF) !== GERAET_STILL && !(await entsperrenVerlaengern(geraet, jetzt))) {
+  const still = req.headers.get(GERAET_KOPF) === GERAET_STILL || geraetewegStill(req.method, req.nextUrl.pathname)
+  if (!still && !(await entsperrenVerlaengern(geraet, jetzt))) {
     return nein(423, GERAET_TEXT.gesperrt, GERAET_CODES.gesperrt)
   }
 

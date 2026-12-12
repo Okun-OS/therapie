@@ -22,6 +22,8 @@ GB = 'src/lib/kita/geburtstag.ts'
 KD = 'src/lib/kita/kinderdaten.ts'
 UE = 'src/app/api/kita/uebersicht/route.ts'
 GR = 'src/app/api/kita/gruppe/route.ts'
+# §359 Was die Liste enthält, steht seitdem an der einen Stelle, die Liste und Abfrage benutzen.
+LI = 'src/lib/kita/listeninhalt.ts'
 LK = 'src/lib/kita/loeschkonzept.ts'
 GL = 'src/components/kita/Gruppenliste.tsx'
 KH = 'src/components/kita/Kinderheimweg.tsx'
@@ -77,7 +79,7 @@ AM = [
    [('where: { kindId: { in: ids }, wochentag: wochentagVon(tag) },', 'where: { kindId: { in: ids } },')]),  # soll: Die Liste nennt den Heimweg von HEUTE | GENAU diese Kinder der Gruppe | Annas Eintrag für MORGEN
   ('A07 Gruppe: sieht vierzehn Tage Geburtstage statt sieben', KD,
    [('geburtstage: geburtstageAb(kinder, tag, GEBURTSTAGE_GRUPPE_TAGE),', 'geburtstage: geburtstageAb(kinder, tag, 14),')]),  # soll: sieben Tage voraus
-  ('A08 Gruppenliste: sagt immer, der Träger führe Heimwege', GR,
+  ('A08 Gruppenliste: sagt immer, der Träger führe Heimwege', LI,
    [('mitHeimweg: await prisma.kindHeimweg.count({ where: { customerId: k.customerId } }) > 0,', 'mitHeimweg: true,')]),  # soll: Ohne einen einzigen Heimweg sagt die Gruppenliste
   ('A09 Täglicher Lauf: löscht den Heimweg nach dem Ende der Betreuung nicht', LK,
    [('      bericht.heimwegeGeloescht = (await db.kindHeimweg.deleteMany({\n        where: { kindId: { in: beendetIds } },\n      })).count\n', '')]),  # soll: Der tägliche Lauf löscht seinen Heimweg

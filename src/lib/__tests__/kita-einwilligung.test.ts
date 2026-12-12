@@ -761,6 +761,8 @@ describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
   const ohneKommentare = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
   const weg = ohneKommentare(lies('src/app/api/kita/gruppe/einwilligungen/route.ts'))
   const liste = ohneKommentare(lies('src/app/api/kita/gruppe/route.ts'))
+  // §359 Was die Liste enthält, stellt seitdem EINE Stelle zusammen — für die Liste und für die Abfrage nach ihrem Stand.
+  const inhalt = ohneKommentare(lies('src/lib/kita/listeninhalt.ts'))
   const daten = lies('src/lib/kita/einwilligungsdaten.ts')
   const fenster = lies('src/components/kita/Gruppeneinwilligungen.tsx')
   const fensterProgramm = ohneKommentare(fenster)
@@ -788,9 +790,11 @@ describe('§369 Die Gruppe sieht, ob eingewilligt ist (Quelltext)', () => {
   })
 
   it('die Tagesliste sagt nur, OB es etwas zu sehen gibt — den Stand lädt sie nicht, und dafür hält sie nichts fest', () => {
-    expect(liste).toContain('mitEinwilligungen: await gruppeSiehtEinwilligungen(k.customerId, z.unit.locationId),')
-    expect(liste).not.toContain('einwilligungenFuerGruppe')
-    expect(liste).not.toContain("'einwilligungsstand'")
+    expect(inhalt).toContain('mitEinwilligungen: await gruppeSiehtEinwilligungen(k.customerId, z.unit.locationId),')
+    for (const quelle of [liste, inhalt]) {
+      expect(quelle).not.toContain('einwilligungenFuerGruppe')
+      expect(quelle).not.toContain("'einwilligungsstand'")
+    }
     const ob = zwischen(daten, 'export async function gruppeSiehtEinwilligungen(', '\n}\n')
     expect(ob).toContain('prisma.kitaEinwilligungsthema.count({ where: { customerId, locationId, beendetAm: null, fuerGruppe: true } }) > 0')
   })

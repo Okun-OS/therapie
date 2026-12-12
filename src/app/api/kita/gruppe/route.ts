@@ -1,12 +1,10 @@
-import { prisma } from '@/lib/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import {
   requireKita, gruppenzugang, zugriffFesthalten, KITA_TEAM,
 } from '@/lib/kita/zugang'
-import { tageslisteLaden, jetztImBetrieb } from '@/lib/kita/kinderdaten'
-import { nichtErschienenPruefen, fehlendFuerListe } from '@/lib/kita/nichterschienen-lauf'
+import { nichtErschienenPruefen } from '@/lib/kita/nichterschienen-lauf'
 import { getAppOrigin } from '@/lib/app-url'
-import { gruppeSiehtEinwilligungen } from '@/lib/kita/einwilligungsdaten'
+import { listeninhalt, listenstand } from '@/lib/kita/listeninhalt'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,6 +26,13 @@ export const dynamic = 'force-dynamic'
  * offensteht. Der Notausgang gilt allein beim fehlenden Einstempeln — nie
  * ohne Dienst und nie außerhalb der Dienstzeit — und jeder Gebrauch steht
  * als eigener Eintrag im Zugriffsprotokoll.
+ *
+ * §359 DER STAND
+ * Mit der Liste kommt ein Siegel über ihren Inhalt (`stand`). Eine offene
+ * Liste fragt damit nach, ob sich etwas geändert hat, ohne die Liste zu holen
+ * (`gruppe/stand/route.ts`) — und lädt erst neu, wenn es so ist. WAS die Liste
+ * enthält, steht deshalb nicht mehr hier, sondern an der einen Stelle, die
+ * beide Schnittstellen benutzen (`listeninhalt`).
  */
 export async function GET(req: NextRequest) {
   const k = await requireKita(req, KITA_TEAM)
@@ -40,7 +45,6 @@ export async function GET(req: NextRequest) {
   })
   if (!z.offen) return z.antwort
 
-  const { tag, uhrzeit } = jetztImBetrieb()
   /*
    * §307 Vor dem Laden nachsehen, wer fehlt. Das Öffnen der Liste ist einer
    * der Augenblicke, an denen dieser Lauf hängt — das Programm hat keinen
@@ -50,34 +54,12 @@ export async function GET(req: NextRequest) {
   await nichtErschienenPruefen(k.customerId, getAppOrigin(req)).catch(fehler => {
     console.error('[kita] „Nicht erschienen" konnte nicht geprüft werden:', fehler)
   })
-  const liste = await tageslisteLaden(
-    z.unit.id, tag, await fehlendFuerListe(k.customerId, z.unit.locationId))
+  const { inhalt, uhrzeit } = await listeninhalt(k, z)
 
   await zugriffFesthalten(k, z.weg === 'notausgang' ? 'notausgang' : 'liste', {
     unitId: z.unit.id,
   })
 
-  return NextResponse.json({
-    gruppe: { id: z.unit.id, name: z.unit.name },
-    weg: z.weg,
-    jetzt: uhrzeit,
-    /*
-     * §328 Führt der Träger Felder, die auch die Gruppe sieht? Nur OB — kein Feld, kein Eintrag. Damit auf dem
-     * Knopf am Kind steht, was dahinter liegt („Kontakte und weitere Angaben"), bevor jemand ihn drückt.
-     */
-    mitAngaben: await prisma.kitaAktenfeld.count({ where: { customerId: k.customerId, sichtbarFuer: 'gruppe' } }) > 0,
-    /*
-     * §351 Führt dieser Träger überhaupt feste Heimwege? Nur OB. Davon hängt ab, ob das Blatt eines Kindes
-     * dazusagt, dass für heute KEINER eingetragen ist: In einem Hort ist das eine Warnung, in einer Krippe, in
-     * der nie ein Kind allein geht, wäre es ein Satz, den nach drei Tagen niemand mehr liest.
-     */
-    mitHeimweg: await prisma.kindHeimweg.count({ where: { customerId: k.customerId } }) > 0,
-    /*
-     * §369 Hat die Leitung für dieses Haus ein Thema freigegeben, dessen Stand die Gruppe sieht? Nur OB — davon
-     * hängt ab, ob die Liste den Knopf „Einwilligungen" zeigt. Der Stand selbst kommt erst mit dem Öffnen, über
-     * eine eigene Anfrage, die für sich im Zugriffsprotokoll steht.
-     */
-    mitEinwilligungen: await gruppeSiehtEinwilligungen(k.customerId, z.unit.locationId),
-    ...liste,
-  })
+  // `jetzt` gehört nicht zum Stand: Die Uhrzeit ändert sich jede Minute, die Liste nicht (`NICHT_IM_STAND`).
+  return NextResponse.json({ ...inhalt, jetzt: uhrzeit, stand: listenstand(inhalt) })
 }
