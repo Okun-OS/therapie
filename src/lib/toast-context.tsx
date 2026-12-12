@@ -1,0 +1,99 @@
+'use client'
+
+import { createContext, useCallback, useContext, useState } from 'react'
+import { CheckCircle2, XCircle, Info, X } from 'lucide-react'
+
+type ToastType = 'success' | 'error' | 'info'
+
+interface Toast {
+  id: number
+  message: string
+  type: ToastType
+}
+
+interface ToastContextValue {
+  /**
+   * §354 `dauerMs`: wie lange die Meldung steht. Von Haus aus vier Sekunden —
+   * genug für „Gespeichert", zu kurz für einen Satz, auf den es ankommt
+   * („Die E-Mail an die Eltern ist NICHT hinausgegangen"). Wer so einen Satz
+   * zeigt, gibt die Zeit mit.
+   */
+  showToast: (message: string, type?: ToastType, dauerMs?: number) => void
+}
+
+const ToastContext = createContext<ToastContextValue | undefined>(undefined)
+
+const ICONS: Record<ToastType, typeof CheckCircle2> = {
+  success: CheckCircle2,
+  error: XCircle,
+  info: Info,
+}
+
+const STYLES: Record<ToastType, string> = {
+  success: 'bg-green-50 border-green-200 text-green-800',
+  error: 'bg-red-50 border-red-200 text-red-800',
+  info: 'bg-blue-50 border-blue-200 text-blue-800',
+}
+
+const ICON_COLOR: Record<ToastType, string> = {
+  success: 'text-green-600',
+  error: 'text-red-600',
+  info: 'text-blue-600',
+}
+
+let nextId = 1
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [toasts, setToasts] = useState<Toast[]>([])
+
+  const removeToast = useCallback((id: number) => {
+    setToasts(prev => prev.filter(t => t.id !== id))
+  }, [])
+
+  const showToast = useCallback((message: string, type: ToastType = 'success', dauerMs: number = 4000) => {
+    const id = nextId++
+    setToasts(prev => [...prev, { id, message, type }])
+    setTimeout(() => removeToast(id), dauerMs)
+  }, [removeToast])
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      {/*
+        §354 Zwei Fehler standen hier, beide im ganzen Programm, beide gefunden von
+        `pruefungen/browser/kita-elternpost.mjs`, als der Satz zur E-Mail dazukam:
+        (1) Die Meldung stand nicht oben rechts, sondern am ENDE der Seite, und ihr Kreuz ließ sich nicht
+            anklicken. Die Klassen dafür (`top-4`, `pointer-events-auto`) standen zwar hier — aber Tailwind las
+            `src/lib` nicht, sie kamen nie im Stylesheet an. Behoben in `tailwind.config.ts`.
+        (2) Auf dem Telefon von Rand zu Rand (links 16, rechts 16), ab 640 Punkten rechts oben. Vorher stand hier
+            für jede Breite „rechts 16, volle Breite, höchstens 384": Auf einem Telefon mit 390 Punkten begann die
+            Meldung damit 10 Punkte LINKS vom Bildschirm — Rand und Rundung fehlten.
+      */}
+      <div className="fixed top-4 right-4 left-4 sm:left-auto z-[9999] flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none">
+        {toasts.map(toast => {
+          const Icon = ICONS[toast.type]
+          return (
+            <div
+              key={toast.id}
+              // §338 Ein Name, an dem eine Prüfung im Browser die Meldung findet — sie steht nur vier Sekunden da.
+              data-meldung={toast.type}
+              className={`pointer-events-auto flex items-start gap-2 rounded-xl border px-4 py-3 shadow-lg animate-slide-up ${STYLES[toast.type]}`}
+            >
+              <Icon size={18} className={`flex-shrink-0 mt-0.5 ${ICON_COLOR[toast.type]}`} />
+              <p className="text-sm font-medium flex-1">{toast.message}</p>
+              <button onClick={() => removeToast(toast.id)} className="flex-shrink-0 opacity-60 hover:opacity-100">
+                <X size={14} />
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </ToastContext.Provider>
+  )
+}
+
+export function useToast(): ToastContextValue {
+  const ctx = useContext(ToastContext)
+  if (!ctx) throw new Error('useToast must be used within a ToastProvider')
+  return ctx
+}

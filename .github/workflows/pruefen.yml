@@ -1,0 +1,152 @@
+# §123 Automatische Prüfung vor dem Ausrollen.
+#
+# Railway rollt bei jedem Push auf den Branch automatisch aus — und dabei laufen
+# Migrationen gegen die Produktionsdatenbank. Ohne einen Lauf, der vorher
+# feststellt, ob noch alles stimmt, ist jeder Push ein Sprung ins Dunkle.
+#
+# Geprüft wird in drei Stufen, jede strenger als die vorige:
+#   1. Baut es überhaupt und stimmen die Typen?
+#   2. Stimmen die Rechenwege? (Modultests)
+#   3. Stimmt das Zusammenspiel am laufenden System? (Nachweise)
+#
+# Die dritte Stufe ist die wichtigste: nur sie merkt, wenn eine fremde Leitung
+# an fremde Lohndaten kommt.
+#
+# §304 DIESER LAUF WAR MONATELANG ROT, UND NIEMAND HAT ES GESEHEN.
+#
+# Nachgesehen am 08.12.2026: Bei jedem Push schlugen hier zehn Prüfungen
+# fehl — nicht wegen des Programms, sondern weil diesem Lauf drei Dinge
+# fehlten, die jede Arbeitsumgebung hat:
+#
+#   1. Node 22. Das Werkzeug für die App-Hülle (@capacitor/cli 8) verlangt
+#      es; mit Node 20 brach `cap copy` ab, und die Prüfung der Startadresse
+#      prüfte nichts.
+#   2. Zwei der drei Testdaten-Sätze. Geladen wurde nur `npm run seed`; die
+#      Kita Regenbogen (`seed:kita`) und der Beispielbetrieb
+#      (`seed:schaufenster`) fehlten, und jede Prüfung, die sich dort
+#      anmeldet, scheiterte an der Anmeldung.
+#   3. Der Rechendienst. Ohne ihn entsteht kein einziger Dienstplan.
+#
+# Ein Lauf, der immer rot ist, sagt so wenig wie einer, der immer grün ist:
+# Ein elfter Fehlschlag wäre zwischen den zehn bekannten nicht aufgefallen.
+# Ausgerollt wurde trotzdem jedes Mal — Railway wartet nicht auf diesen Lauf.
+
+name: Pruefen
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: therapie_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/therapie_test
+      SESSION_SECRET: nur-fuer-die-pruefung-nicht-fuer-den-betrieb
+      SETUP_SECRET: nur-fuer-die-pruefung
+      APP_URL: http://localhost:3000
+      EMAIL_FROM: pruefung@example.invalid
+      # §304 Der Rechendienst läuft in diesem Lauf mit (Schritt weiter unten).
+      SOLVER_SERVICE_URL: http://127.0.0.1:8080
+      # Die Jobbörsen-Prüfung stellt sich ihre Gegenstelle selbst hin; das
+      # Programm muss nur wissen, wo sie steht.
+      JOBBOERSE_BASIS_YOURFIRM: http://127.0.0.1:4599/kundenportal/api
+      # Die Kita-Edition verlangt im Produktionsmodus einen eigenen Schlüssel
+      # für die Kinderdaten. Das hier ist KEIN Geheimnis, sondern ein Wert
+      # nur für diesen Lauf — wie SESSION_SECRET oben.
+      KITA_SCHLUESSEL: nur-fuer-die-pruefung-kein-echter-schluessel-fuer-kinderdaten
+      # Der stündliche Fundlauf meldet sich mit einem Schlüssel an. Ohne ihn
+      # prüfen `h2` und `h3` nur, dass ohne Schlüssel nichts geht, und lassen
+      # den Rest aus — 54 Checks. Sie sagen das auch; der Lauf war trotzdem
+      # „grün". Gesehen am ersten grünen Lauf vom 08.12.2026: 2353 Checks
+      # statt 2407. Auch dies ist ein Wert nur für diesen Lauf.
+      FUNDE_TOKEN: nur-fuer-die-pruefung-kein-echter-schluessel-fuer-den-fundlauf
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # §304 22, nicht 20: @capacitor/cli 8 verlangt es (siehe oben).
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      - name: Typen prüfen
+        run: npx tsc --noEmit
+
+      - name: Datenbank aufsetzen
+        run: npx prisma migrate deploy
+
+      - name: Testdaten laden
+        # Alle drei Sätze, in dieser Reihenfolge — so wie die Prüfungen sie
+        # voraussetzen (`pruefungen/README.md`).
+        run: |
+          npm run seed
+          npm run seed:kita
+          npm run seed:schaufenster
+
+      - name: Modultests
+        run: npm test
+
+      - name: Bauen
+        run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: solver-service/requirements.txt
+
+      - name: Rechendienst starten
+        run: |
+          pip install -r solver-service/requirements.txt
+          (cd solver-service && PORT=8080 nohup python main.py > ../rechendienst.log 2>&1 &)
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/health || true)
+            if [ "$code" = "200" ]; then echo "Rechendienst bereit nach ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "Der Rechendienst ist nicht hochgekommen."
+          cat rechendienst.log
+          exit 1
+
+      - name: System starten
+        run: |
+          npm start &
+          # Warten bis es antwortet — 401 ohne Anmeldung ist die richtige Antwort
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/auth/me || true)
+            if [ "$code" = "401" ]; then echo "bereit nach ${i}s"; exit 0; fi
+            sleep 1
+          done
+          echo "Das System ist nicht hochgekommen."
+          exit 1
+
+      - name: Nachweise am laufenden System
+        run: npm run pruefen
+
+      - name: Was der Rechendienst dazu gesagt hat
+        # Nur im Fehlerfall — sonst ist es Rauschen.
+        if: failure()
+        run: tail -n 80 rechendienst.log || true
