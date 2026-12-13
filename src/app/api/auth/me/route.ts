@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { getSessionFromRequest, setSessionCookie, type SessionRole } from '@/lib/session'
+import { getSessionFromRequest, setSessionCookie, sitzungsangabenAus } from '@/lib/session'
 import { taeglichAufraeumen } from '@/lib/kita/loeschkonzept'
 import { elternKinder } from '@/lib/kita/elternzugang'
 import { tagIn } from '@/lib/zeitzone'
@@ -80,14 +80,16 @@ export async function GET(req: NextRequest) {
     user.customerId !== (session.customerId ?? null) ||
     user.role !== session.role
   if (driftedFromCookie) {
-    setSessionCookie(res, {
-      userId: user.id,
-      email: user.email,
-      role: user.role as SessionRole,
-      employeeId: user.employeeId ?? undefined,
-      locationId: user.locationId ?? undefined,
-      customerId: user.customerId ?? undefined,
-    })
+    /*
+     * §407 Die Angaben kommen aus `sitzungsangabenAus` — wie überall sonst (§289). Hier stand eine eigene
+     * Abschrift mit sechs Feldern: Sie ließ die Bereiche weg und die Bestätigung beim Öffnen der App. Wer auf
+     * Bereiche eingeschränkt war, verlor die Einschränkung nicht (sie wird sonst frisch gelesen) — aber die
+     * Sperre beim Öffnen fiel mit dieser Marke still aus. Genau der Fehler, vor dem §289 gewarnt hat.
+     *
+     * Seit §407 kommt diese Stelle nur noch selten zum Zug: Ändern sich Rolle oder Zuständigkeit, gilt die alte
+     * Marke gar nicht mehr. Sie bleibt für Konten, deren Angaben an Prisma vorbei geändert wurden.
+     */
+    setSessionCookie(res, sitzungsangabenAus(user))
   }
 
   return res

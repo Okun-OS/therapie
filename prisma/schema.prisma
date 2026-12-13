@@ -395,6 +395,18 @@ model User {
   faktorBeimOeffnen Boolean  @default(false)
   bereichIds        String[] @default([])
   avatarUrl         String?
+
+  /// §407 Sitzungen, die VOR diesem Zeitpunkt ausgestellt wurden, gelten
+  /// nicht mehr.
+  ///
+  /// Eine Sitzung ist eine unterschriebene Marke im Keks, dreissig Tage
+  /// gueltig; bis §407 konnte nichts sie beenden. Gesetzt wird der Zeitpunkt,
+  /// wenn sich aendert, was in der Marke steht oder sie schuetzt (Passwort,
+  /// Rolle, Standort, Unternehmen, Person, Bereiche) — an einer Stelle, in
+  /// `src/lib/prisma.ts`. Leer heisst: Alle Marken dieses Kontos gelten, bis
+  /// sie ablaufen. Gelesen wird der Wert nicht bei jeder Anfrage, sondern aus
+  /// einer Tabelle im Arbeitsspeicher (`sitzungstabelle.ts`).
+  sitzungenAb       DateTime?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 }

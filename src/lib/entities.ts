@@ -193,10 +193,56 @@ export async function getEmployeesByLocation(locationId: string): Promise<Employ
   return rows.map(toEmployee)
 }
 
+/*
+ * §407 Das KONTO folgt der Person.
+ *
+ * Rolle, Standort und Unternehmen stehen zweimal in der Datenbank: an der Person (`Employee`) und an ihrem
+ * Anmeldekonto (`User`). Entschieden wird überall nach dem KONTO — aus ihm entsteht die Sitzung. Geändert wurde
+ * bis hierher nur die Person: Wer in ein anderes Haus wechselte, blieb mit seinem Konto im alten; wer zur
+ * Leitung ernannt wurde, blieb mit seinem Konto Beschäftigte:r; wer abgelöst wurde, blieb Leitung (§409, gefunden
+ * beim Schreiben der Prüfung zu §407). Diese eine Funktion zieht das Konto nach — und die Einladung, die noch
+ * nicht angenommen ist, denn aus ihr entsteht das Konto erst.
+ *
+ * Die Sitzungen des Kontos enden damit von selbst (`prisma.ts`): Die Person meldet sich neu an und ist dann,
+ * was sie jetzt ist.
+ */
+export async function kontoNachziehen(
+  db: Pick<typeof prisma, 'user' | 'invitationToken'>,
+  employeeId: string,
+  angaben: { role?: string | null; locationId?: string | null; customerId?: string | null },
+): Promise<void> {
+  const daten: { role?: string; locationId?: string | null; customerId?: string | null } = {}
+  // Nur die beiden Rollen, die eine Person haben kann. Geschäftsführung und Betreiber sind Konten ohne Person.
+  if (angaben.role === 'employee' || angaben.role === 'admin') daten.role = angaben.role
+  if (angaben.locationId !== undefined) daten.locationId = angaben.locationId
+  if (angaben.customerId !== undefined) daten.customerId = angaben.customerId
+  if (Object.keys(daten).length === 0) return
+  // Ein Konto der Geschäftsführung oder des Betreibers, das an einer Person hängt, behält seine Rolle.
+  const nurPersonen = { employeeId, role: { in: ['employee', 'admin'] } }
+  await db.user.updateMany({ where: nurPersonen, data: daten })
+  await db.invitationToken.updateMany({ where: { ...nurPersonen, usedAt: null }, data: daten })
+}
+
 export async function updateEmployee(id: string, updates: Partial<Employee>): Promise<Employee | undefined> {
   const { id: _ignored, ...data } = updates as any
   try {
+    /*
+     * §407 Rolle, Standort, Unternehmen: Das Konto zieht mit — aber nur, wenn sich der Wert wirklich GEÄNDERT
+     * hat. Die Masken schicken die ganze Person zurück, auch den unveränderten Standort; zöge das Konto dann
+     * jedes Mal „nach", wäre die Person nach jeder Korrektur ihrer Telefonnummer abgemeldet.
+     */
+    const betrifftKonto = 'role' in data || 'locationId' in data || 'customerId' in data
+    const vorher = betrifftKonto
+      ? await prisma.employee.findUnique({ where: { id }, select: { role: true, locationId: true, customerId: true } })
+      : null
     const row = await prisma.employee.update({ where: { id }, data })
+    if (vorher) {
+      await kontoNachziehen(prisma, id, {
+        role: row.role !== vorher.role ? row.role : undefined,
+        locationId: row.locationId !== vorher.locationId ? row.locationId : undefined,
+        customerId: row.customerId !== vorher.customerId ? row.customerId : undefined,
+      })
+    }
     return toEmployee(row)
   } catch (err: any) {
     if (err?.code === 'P2025') return undefined
@@ -247,11 +293,20 @@ export async function updateLocation(id: string, updates: Partial<Location>): Pr
 export async function reassignLocationAdmin(locationId: string, newAdminEmployeeId: string): Promise<void> {
   const location = await prisma.location.findUnique({ where: { id: locationId } })
   if (!location) return
+  /*
+   * §407 (§409) Hier wurden nur die PERSONEN umgestellt und der Vermerk am Standort. Die Konten blieben, wie
+   * sie waren: Die bisherige Leitung meldete sich weiter als Leitung an und kam an alles, die neue blieb
+   * Beschäftigte:r. Die Seite sagte dazu „Standortleitung gewechselt". Jetzt ziehen die Konten mit
+   * (`kontoNachziehen`) — und ihre Sitzungen enden.
+   */
+  const bisher = location.adminId && location.adminId !== newAdminEmployeeId ? location.adminId : null
   await prisma.$transaction(async tx => {
-    if (location.adminId) {
-      await tx.employee.update({ where: { id: location.adminId }, data: { role: 'employee' } }).catch(() => null)
+    if (bisher) {
+      const gab = await tx.employee.updateMany({ where: { id: bisher }, data: { role: 'employee' } })
+      if (gab.count > 0) await kontoNachziehen(tx, bisher, { role: 'employee' })
     }
     await tx.employee.update({ where: { id: newAdminEmployeeId }, data: { role: 'admin' } })
+    await kontoNachziehen(tx, newAdminEmployeeId, { role: 'admin', locationId })
     await tx.location.update({ where: { id: locationId }, data: { adminId: newAdminEmployeeId } })
   })
 }

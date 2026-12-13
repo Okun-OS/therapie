@@ -21,13 +21,18 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
    */
   const [standort, person] = await Promise.all([
     prisma.location.findUnique({ where: { id: params.id }, select: { customerId: true } }),
-    prisma.employee.findUnique({ where: { id: String(newAdminEmployeeId) }, select: { customerId: true } }),
+    prisma.employee.findUnique({ where: { id: String(newAdminEmployeeId) }, select: { customerId: true, locationId: true } }),
   ])
   if (!standort || (await assertCustomerAccess(session, standort.customerId))) {
     return NextResponse.json({ error: 'Standort nicht gefunden' }, { status: 404 })
   }
   if (!person || !person.customerId || person.customerId !== standort.customerId) {
     return NextResponse.json({ error: 'Mitarbeiter nicht gefunden' }, { status: 404 })
+  }
+  // §407 Leitung eines Standorts wird, wer dort arbeitet. Die Seite bietet nur diese Personen an; hier stand
+  // die Regel nicht — und das Konto der neuen Leitung zeigt seit §407 auf diesen Standort.
+  if (person.locationId !== params.id) {
+    return NextResponse.json({ error: 'Die neue Leitung muss an diesem Standort beschäftigt sein.' }, { status: 400 })
   }
 
   await reassignLocationAdmin(params.id, newAdminEmployeeId)

@@ -387,6 +387,53 @@ ihres Unternehmens (Zeiträume der Kurzarbeit; bei welchen Krankenkassen
 versichert wird). Das hängt an deiner offenen Entscheidung weiter unten: „Darf
 die Standortleitung Löhne sehen?"
 
+### 🔴 Zugänge: Wer draußen sein soll, war es nicht — gefunden am 12.12.2026, behoben mit §407
+
+Drei Dinge, die zusammengehören. Alle drei sind behoben; zu einem vierten
+brauche ich dich.
+
+**1 · Eine Sitzung ließ sich nicht beenden.** Wer angemeldet ist, trägt eine
+unterschriebene Marke, die dreißig Tage gilt. Das Programm prüfte Unterschrift
+und Alter — sonst nichts. Ein gelöschtes Konto kam an den Schnittstellen
+weiter, bis die Marke ablief; ein zurückgesetztes Passwort sperrte niemanden
+aus, der schon drin war. (Die Seiten selbst merkten es und zeigten die
+Anmeldung; wer die Schnittstellen direkt aufrief, kam weiter.) **Jetzt:** Ein
+gelöschtes Konto ist sofort draußen; nach einem neuen Passwort gilt nur noch
+die Marke des Geräts, an dem es geändert wurde.
+
+**2 · „Standortleitung wechseln" wechselte die Leitung nur dem Namen nach.**
+Rolle und Standort stehen zweimal in der Datenbank — an der Person und an
+ihrem Anmeldekonto —, und geändert wurde nur die Person. Die bisherige Leitung
+meldete sich weiter als Leitung an und kam an alles; die neue blieb
+Beschäftigte. Die Seite sagte dazu „Standortleitung gewechselt". **Jetzt**
+zieht das Konto mit, beide werden abgemeldet und sind nach dem Anmelden, was
+sie sein sollen.
+
+- [ ] Bitte nachsehen, ob das auf dem Live-System schon einmal benutzt wurde —
+      dann gibt es Konten, deren Rolle nicht zur Person passt:
+      `select u.email, u.role as konto, e.role as person from "User" u join "Employee" e on e.id = u."employeeId" where u.role in ('employee','admin') and u.role <> e.role;`
+      Steht dort jemand, sag es mir (oder wechsle die Leitung an dem Standort
+      einmal hin und zurück — dann stimmt es wieder).
+
+**3 · Wer das Haus wechselte, blieb mit seinem Konto im alten.** Derselbe
+Grund. Behoben; die Person meldet sich nach dem Wechsel einmal neu an.
+
+- [ ] Dieselbe Frage für den Standort:
+      `select u.email, u."locationId" as konto, e."locationId" as person from "User" u join "Employee" e on e.id = u."employeeId" where u."locationId" is distinct from e."locationId";`
+
+**4 · Ein Unternehmen kann einer ausgeschiedenen Person den Zugang nicht
+nehmen — Entscheidung.** Es gibt keinen Knopf dafür. Ein Konto löschen kannst
+nur du; „ausgeschieden" kennt nur die Lohnabrechnung (das Austrittsdatum), und
+die Anmeldung fragt nicht danach. Wer geht, kann sich also weiter anmelden,
+bis du das Konto entfernst.
+
+- [ ] **Entscheiden:** Mein Vorschlag — in der Akte einer Person ein Schalter
+      „Zugang gesperrt" für Geschäftsführung und Standortleitung (nicht für
+      sich selbst): Die Person ist sofort abgemeldet und kann sich nicht mehr
+      anmelden; ihre Daten bleiben, wie sie sind; der Schalter lässt sich
+      zurücknehmen. Dazu von selbst: Am Tag nach dem Austrittsdatum gilt der
+      Zugang als gesperrt. Sag „ja", dann baue ich es.
+
 ### 🔴 „Löschen" und „Sperren" in deiner Verwaltung: was die Knöpfe wirklich tun — gefunden am 12.12.2026
 
 Beim Durchprüfen bin ich an deinen eigenen Masken (`/okun/customers`) auf

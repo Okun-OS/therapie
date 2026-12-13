@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual, randomBytes } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from './prisma'
 import { oeffnungSperre, OEFFNUNG_KEKS } from './oeffnungssiegel'
+import { kontoBekannt, sitzungGilt } from './sitzungstabelle'
 
 const SESSION_COOKIE = 'okun_session'
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30 // 30 days
@@ -121,6 +122,13 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
     const payload = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')) as SessionPayload
     const ageSeconds = (Date.now() - payload.iat) / 1000
     if (ageSeconds > SESSION_MAX_AGE_SECONDS) return null
+    /*
+     * §407 Unterschrift und Alter genügen nicht mehr: Die Marke eines Kontos, das es nicht mehr gibt, gilt nicht
+     * — und auch keine, die ausgestellt wurde, BEVOR sich Passwort, Rolle oder Zuständigkeit des Kontos geändert
+     * haben. Hier, an der untersten Stelle, durch die jede Sitzung muss (`requireRole`, `/api/auth/me`, der
+     * Eltern-Zugang). Die Antwort kommt aus dem Arbeitsspeicher; warum, steht in `sitzungstabelle.ts`.
+     */
+    if (!sitzungGilt(payload)) return null
     return payload
   } catch {
     return null
@@ -133,6 +141,8 @@ export function getSessionFromRequest(req: NextRequest): SessionPayload | null {
 }
 
 export function setSessionCookie(res: NextResponse, payload: Omit<SessionPayload, 'iat'>): void {
+  // §407 Wer eine Marke bekommt, den gibt es — das Konto kam eben aus der Datenbank (`sitzungstabelle.ts`).
+  kontoBekannt(payload.userId)
   const token = createSessionToken(payload)
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

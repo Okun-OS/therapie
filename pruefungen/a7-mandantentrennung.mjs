@@ -638,7 +638,7 @@ console.log('\n=== Gezielt: Rollen, Felder, eigene Texte ===')
   }
   const eigeneGf = await login(MAIL.ogf)
   const fremdeGf = ANGREIFER[0].sitzung, fremdeKraft = ANGREIFER[2].sitzung, nachbar = ANGREIFER[3].sitzung
-  const eigeneKraft = await login(MAIL.okraft)
+  let eigeneKraft = await login(MAIL.okraft)
   const einladungen = email => prisma.invitationToken.findMany({ where: { email } })
   const post = n => `mt-opfer-eingeladen${n}@pruefung.test`
 
@@ -698,6 +698,13 @@ console.log('\n=== Gezielt: Rollen, Felder, eigene Texte ===')
   kraft = await prisma.employee.findUnique({ where: { id: O.kraft } })
   check('Die Geschäftsführung ordnet eine Person einem ANDEREN IHRER Häuser zu (200) — dem Haus eines fremden Unternehmens nicht (404)',
     r.status === 404 && umzug.status === 200 && kraft?.locationId === O.haus2, `${r.status} · ${umzug.status} · ${kraft?.locationId}`)
+  /*
+   * §407 Mit dem Haus wechselt das KONTO der Person, und ihre alte Marke gilt nicht mehr — sie meldet sich neu an.
+   * Bis §407 blieb das Konto im alten Haus, und die Marke von oben galt weiter; in der Kette zu §407 wurde
+   * deshalb der Check zu den Stufen-Texten rot, der die Kraft erst NACH ihrem Umzug wieder fragt. (Dass die alte
+   * Marke endet und das Konto im neuen Haus steht, prüft `a9-sitzungen.mjs`.)
+   */
+  eigeneKraft = await login(MAIL.okraft)
 
   // ── Beschäftigte anlegen: die Leitung an IHREM Standort ──
   // (Das Abklopfen kommt hier nicht durch: Die Schnittstelle verlangt Angaben, die sich nicht raten lassen.)

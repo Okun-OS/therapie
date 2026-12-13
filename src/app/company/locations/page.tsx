@@ -71,14 +71,22 @@ export default function CompanyLocations() {
 
   const handleReassignAdmin = async (employeeId: string) => {
     if (!selected) return
-    await fetch(`/api/locations/${selected.id}/reassign-admin`, {
+    const antwort = await fetch(`/api/locations/${selected.id}/reassign-admin`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ newAdminEmployeeId: employeeId }),
     })
+    // §407 Hier stand kein Blick auf die Antwort: „Standortleitung gewechselt" hieß es auch, wenn der Server
+    // abgelehnt hatte.
+    if (!antwort.ok) {
+      const fehler = await antwort.json().catch(() => ({}))
+      showToast(fehler.error ?? 'Die Leitung ließ sich nicht wechseln.', 'error')
+      return
+    }
     const refreshed = await fetch('/api/employees').then(r => r.json()).then(d => d.employees)
     setEMPLOYEES(refreshed)
-    showToast('Standortleitung gewechselt', 'success')
+    // Beide müssen sich neu anmelden — das steht hier, damit es niemanden überrascht.
+    showToast('Standortleitung gewechselt. Die bisherige und die neue Leitung melden sich neu an — danach gilt ihre neue Rolle.', 'success', 9000)
     setManagingAdmin(false)
   }
 

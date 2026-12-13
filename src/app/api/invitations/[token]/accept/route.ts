@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { hashPassword, validatePassword } from '@/lib/auth'
-import { setSessionCookie, type SessionRole } from '@/lib/session'
+import { setSessionCookie, sitzungsangabenAus } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -68,13 +68,8 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
       customerId: user.customerId ?? undefined,
     },
   })
-  setSessionCookie(res, {
-    userId: user.id,
-    email: user.email,
-    role: user.role as SessionRole,
-    employeeId: user.employeeId ?? undefined,
-    locationId: user.locationId ?? undefined,
-    customerId: user.customerId ?? undefined,
-  })
+  // §407 Aus `sitzungsangabenAus`, wie bei jeder Anmeldung — hier stand eine eigene Abschrift ohne Namen,
+  // Bereiche und die Bestätigung beim Öffnen (§289).
+  setSessionCookie(res, sitzungsangabenAus(user))
   return res
 }

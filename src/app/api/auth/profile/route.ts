@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { getSessionFromRequest, setSessionCookie, type SessionRole } from '@/lib/session'
+import { getSessionFromRequest, setSessionCookie, sitzungsangabenAus } from '@/lib/session'
 import { hashPassword, verifyPassword, validatePassword } from '@/lib/auth'
 import {
   kennungAus, pruefeSperre, zaehleFehlversuch, versucheLoeschen,
@@ -103,19 +103,18 @@ export async function PUT(req: NextRequest) {
     },
   })
 
-  // Refresh session cookie if name changed
-  if (updates.name) {
-    setSessionCookie(res, {
-      userId: updated.id,
-      email: updated.email,
-      name: updated.name,
-      role: updated.role as SessionRole,
-      employeeId: updated.employeeId ?? undefined,
-      locationId: updated.locationId ?? undefined,
-      customerId: updated.customerId ?? undefined,
-      customerName: updated.customerName ?? undefined,
-      bereichIds: updated.bereichIds,
-    })
+  /*
+   * §407 Eine neue Marke — nach einem geänderten Namen (er steht in ihr) und nach einem geänderten PASSWORT.
+   *
+   * Das zweite ist neu und nötig: Ein neues Passwort beendet seit §407 alle Sitzungen dieses Kontos (wer auf
+   * einem anderen Gerät noch drin ist, soll es danach nicht mehr sein). Ohne eine neue Marke wäre auch das Gerät
+   * abgemeldet, an dem das Passwort gerade geändert wurde.
+   *
+   * Die Angaben kommen aus `sitzungsangabenAus` (§289). Hier stand eine eigene Abschrift — sie ließ die
+   * Bestätigung beim Öffnen der App weg: Wer seinen Namen änderte, schaltete sie für diese Sitzung still aus.
+   */
+  if (updates.name || updates.passwordHash) {
+    setSessionCookie(res, sitzungsangabenAus(updated))
   }
 
   return res

@@ -1019,6 +1019,15 @@ check('Ein neues Kennwort muss die vollen Regeln erfüllen — acht Zeichen alle
 r = await sende(vater, '/api/auth/profile', 'PUT', { currentPassword: 'Vater-Kennwort-9!', newPassword: 'Neues-Kennwort-2026!' })
 check('GEGENPROBE: Ohne Sperre, mit richtigem alten und gutem neuen Kennwort geht die Änderung durch',
   r.status === 200 && !!(await login(MAIL.vater, 'Neues-Kennwort-2026!').catch(() => null)))
+/*
+ * §407 Ein neues Kennwort beendet die bisherigen Sitzungen des Kontos — auch die eines Elternteils. Das Gerät, an
+ * dem geändert wurde, bekommt eine neue Marke; diese Prüfung hält aber die ALTE in der Hand (`vater`) und meldet
+ * sich deshalb neu an. Bis §407 galt die alte weiter: In der Kette zu §407 wurde daran der Check „sein Konto
+ * BLEIBT" rot, der den Vater zwei Zeilen später noch einmal mit ihr fragte.
+ */
+check('§407 Nach dem neuen Kennwort gilt die ALTE Marke des Vaters nicht mehr (401)',
+  (await hole(vater, '/api/auth/me')).status === 401, `HTTP ${(await hole(vater, '/api/auth/me')).status}`)
+const vaterNeu = await login(MAIL.vater, 'Neues-Kennwort-2026!')
 
 // ══ 7. Wenn ein Zugang seine Grundlage verliert ════════════════════════════
 console.log('\n=== 7. Entziehen, widerrufen, Sorgerecht nehmen ===')
@@ -1034,7 +1043,7 @@ check('Die Leitung entzieht dem Vater den Zugang zu Mia: Die Verknüpfung ist ge
     && (await kontaktZeile(vaterMia)).emailVerschluesselt === null)
 check('… sein Konto BLEIBT, denn an Ben hängt er noch',
   r.body.kontoEntfernt === false && !!(await prisma.user.findUnique({ where: { id: kontoVater.id } }))
-    && (await sicht(vater)).body.kinder?.map(k => k.id).join() === ben)
+    && (await sicht(vaterNeu)).body.kinder?.map(k => k.id).join() === ben)
 check('Der Kontakt selbst ist unberührt — er bleibt sorgeberechtigt und bestätigt',
   (await kontaktZeile(vaterMia)).status === 'bestaetigt' && (await kontaktZeile(vaterMia)).sorgeberechtigt === true)
 
@@ -1045,7 +1054,7 @@ check('Die Leitung widerruft seinen Kontakt an Ben: Mit dem letzten Kind geht da
 check('… und die Verknüpfung am widerrufenen Kontakt ist gelöst — er käme nicht still zurück',
   (await kontaktZeile(vaterBen)).status === 'widerrufen' && (await kontaktZeile(vaterBen)).userId === null)
 check('Seine alte Sitzung öffnet nichts mehr',
-  [401, 403].includes((await sicht(vater)).status) && (await hole(vater, '/api/auth/me')).status === 401)
+  [401, 403].includes((await sicht(vaterNeu)).status) && (await hole(vaterNeu, '/api/auth/me')).status === 401)
 check('Im Protokoll BLEIBT, was er getan hat — ohne seine Adresse',
   (await spurVater()).length === eintraegeVater
     && (await spurVater()).every(p => p.userEmail === '(Eltern-Zugang entfernt)')
