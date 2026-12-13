@@ -364,8 +364,13 @@ const wortgetreu = async ort => (await ort.count()) ? (await ort.first().innerTe
 const wortlaut = seite => wortgetreu(seite.locator('[data-eltern="einwilligung-wortlaut"]'))
 const knoepfe = seite => seite.locator('[role="dialog"] [data-eltern="einwilligungsformular"] button')
   .evaluateAll(l => l.map(k => k.innerText.replace(/\s+/g, ' ').trim()).join(' | '))
-const elternGelesen = seite => seite.waitForResponse(
-  r => new URL(r.url()).pathname === '/api/eltern/einwilligungen' && r.request().method() === 'GET' && r.ok(), { timeout: 15000 }).then(() => true, () => false)
+/*
+ * §412 (§377 b) Die Seite hat erst neu gelesen, wenn ALLE DREI Antworten da sind — sie holt Kinder, Heimwege und
+ * Einwilligungen zusammen und setzt ihren Stand erst danach. Hier wurde nur auf die Antwort zu den Einwilligungen
+ * gewartet; dasselbe Warten ließ `kita-eltern-erklaerung` zweimal ohne Grund rot werden. Jetzt auf alle drei.
+ */
+const elternGelesen = seite => Promise.all(['/api/eltern/kinder', '/api/eltern/heimweg', '/api/eltern/einwilligungen'].map(pfad => seite.waitForResponse(
+  r => new URL(r.url()).pathname === pfad && r.request().method() === 'GET' && r.ok(), { timeout: 15000 }).then(() => true, () => false))).then(alle => alle.every(Boolean))
 const neuLaden = async seite => {
   const gelesen = elternGelesen(seite)
   await seite.locator('button[aria-label="Neu laden"]').click().catch(() => {})

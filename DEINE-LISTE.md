@@ -461,15 +461,28 @@ NICHT gebaut: Zeiten, Abrechnungen und Kinderakten haben Aufbewahrungsfristen.
       die Daten bleiben bis zum Ende ihrer Fristen erreichbar. Das gibt es noch
       nicht; ich baue es, wenn du es willst.
 
-**2 · „Unternehmen endgültig löschen" — NICHT behoben, bitte bis dahin nicht
-benutzen.** Die Maske sagt „Alle Daten werden unwiderruflich gelöscht". Gelöscht
-werden die Zeile des Unternehmens und (seit §302) die Kinderdaten. Alles andere
-bleibt liegen — 79 Tabellen: Konten, Beschäftigte, Standorte, Zeiten,
-Abrechnungen, Chat, Dateien. Die Konten können sich danach sogar weiter
-anmelden. Für einen Kunden, der geht, ist das Löschen aber Pflicht (Art. 28
-Abs. 3 lit. g DSGVO). **Ich baue das vollständige Löschen als Nächstes** — mit
-einer Prüfung, die an einem Unternehmen mit einer Zeile in jeder Tabelle zeigt,
-dass nichts liegen bleibt und beim Nachbarn nichts fehlt.
+**2 · „Unternehmen endgültig löschen" — behoben am 13.12.2026 (§412).** Die
+Maske sagte „Alle Daten werden unwiderruflich gelöscht". Gelöscht wurden die
+Zeile des Unternehmens und (seit §302) die Kinderdaten. Alles andere blieb
+liegen — 79 Tabellen: Konten, Beschäftigte, Standorte, Zeiten, Abrechnungen,
+Chat, Dateien. Die Konten konnten sich danach sogar weiter anmelden. **Jetzt**
+geht wirklich alles, was dem Unternehmen gehört, und seine Konten sind sofort
+draußen. Eine Prüfung zeigt es an einem Unternehmen mit einer Zeile in jeder
+Tabelle: Nichts bleibt, und beim Nachbarn fehlt nichts. Der eingegebene Name
+wird jetzt auch vom Server verglichen, und in deinem Protokoll steht, dass und
+wie viel gelöscht wurde.
+
+**Was dabei auch aufgefallen ist — Dateien:** Wurde eine Datei gelöscht (eine
+zurückgenommene Chat-Datei, die Unterlagen einer gelöschten Person), ging nur
+ihr Eintrag in der Datenbank; der INHALT blieb im Objektspeicher (Cloudflare
+R2) liegen, ohne dass ihn noch jemand kannte. Behoben: Der Inhalt wird jetzt
+mit entfernt.
+
+- [ ] **Das lässt sich nachträglich nur im Speicher selbst aufräumen:** Was dort
+      schon verwaist liegt, kennt das Programm nicht mehr. Wenn du willst,
+      schreibe ich einen Abgleich „Objekte im Speicher gegen Einträge in der
+      Datenbank" — er braucht einen Schlüssel, der den Speicher auflisten darf
+      (den gibst du direkt in Railway ein, nicht hier).
 
 - [ ] Bitte nachsehen, ob es auf dem Live-System schon Reste gibt:
       `select count(*) from "User" u where u."customerId" is not null and not exists (select 1 from "Customer" c where c.id = u."customerId");`

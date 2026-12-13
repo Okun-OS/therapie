@@ -372,8 +372,15 @@ const meldung = seite => textVon(seite.locator('[data-eltern="meldung"]'))
 const fehler = seite => textVon(seite.locator('[data-eltern="erklaerung-fehler"]'))
 const aenderungen = seite => seite.locator('[data-eltern="erklaerung-aenderungen"] li').evaluateAll(
   l => l.map(z => `${z.getAttribute('data-sofort')}|${z.innerText.replace(/\s+/g, ' ').trim()}`))
-const elternGelesen = seite => seite.waitForResponse(
-  r => new URL(r.url()).pathname === '/api/eltern/heimweg' && r.request().method() === 'GET' && r.ok(), { timeout: 15000 }).then(() => true, () => false)
+/*
+ * §412 (§377 b) Die Seite hat erst neu gelesen, wenn ALLE DREI Antworten da sind.
+ * `MeineKinder` holt Kinder, Heimwege und Einwilligungen zusammen (`Promise.all`) und setzt ihren Stand erst danach.
+ * Hier wurde nur auf die Antwort zu den Heimwegen gewartet — kam eine der beiden anderen später, öffnete die
+ * Prüfung das Formular auf dem ALTEN Stand und wurde rot, ohne dass am Programm etwas war: einmal in der Kette
+ * zu §375, einmal in der zu §412 („Der Freitag ist angehakt"). Jetzt wartet sie auf alle drei.
+ */
+const elternGelesen = seite => Promise.all(['/api/eltern/kinder', '/api/eltern/heimweg', '/api/eltern/einwilligungen'].map(pfad => seite.waitForResponse(
+  r => new URL(r.url()).pathname === pfad && r.request().method() === 'GET' && r.ok(), { timeout: 15000 }).then(() => true, () => false))).then(alle => alle.every(Boolean))
 const neuLaden = async seite => {
   const gelesen = elternGelesen(seite)
   await seite.locator('button[aria-label="Neu laden"]').click().catch(() => {})
@@ -389,9 +396,18 @@ const zurueckInDerApp = async seite => {
   await seite.waitForTimeout(500)
   return da
 }
+/*
+ * §412 (§377 b) Nach dem Öffnen einen Augenblick warten: Das Formular füllt sich in einem ZWEITEN Schritt.
+ * `ElternHeimweg` steht beim Öffnen für ein Bild im Ausgangszustand („Ausgefüllt mit dem, was jetzt gilt") und
+ * setzt erst danach, womit es gefüllt ist. Wer sofort liest, liest manchmal dieses eine Bild — so wurde in der
+ * Kette zu §412 „Der Freitag ist angehakt" rot, zweimal hintereinander, ohne dass am Programm etwas war
+ * (nachgesehen mit einer Fassung, die an der Stelle ausgab, was sie las: erst „akte", Millisekunden später die
+ * richtigen Zeilen). Das Warten auf alle drei Antworten oben war die EINE Hälfte von §377 b, das hier die andere.
+ */
 const oeffne = async (seite, kindId) => {
   await knopf(seite, kindId).click().catch(() => {})
   await formular(seite, 1).waitFor({ timeout: 10000 }).catch(() => {})
+  await seite.waitForTimeout(300)
 }
 const weiter = async seite => {
   await seite.locator('[data-eltern="erklaerung-weiter"]').click().catch(() => {})

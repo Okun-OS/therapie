@@ -73,11 +73,12 @@ describe('§404 Welche Tabellen an einem Standort hängen, sagt der Bauplan der 
 })
 
 describe('§404 Es gibt nur EINEN Weg, einen Standort zu löschen', () => {
-  it('`location.delete` steht im ganzen Programm an genau einer Stelle — hinter der Frage, was am Standort hängt', () => {
+  it('`location.delete` steht im ganzen Programm an genau ZWEI Stellen — hinter der Frage, was am Standort hängt, und beim Löschen eines ganzen Unternehmens (§412)', () => {
     const treffer = dateien(join(WURZEL, 'src'))
       .filter(p => /\blocation\.(delete|deleteMany)\(/.test(readFileSync(p, 'utf8')))
       .map(p => p.slice(WURZEL.length + 1))
-    expect(treffer).toEqual(['src/lib/standort-loeschen.ts'])
+    // Dort gehen die Standorte NACH allem, was auf sie zeigt — und nur die des einen Unternehmens.
+    expect(treffer.sort()).toEqual(['src/lib/standort-loeschen.ts', 'src/lib/unternehmen-loeschen.ts'])
   })
 
   it('gelöscht wird erst NACH dem Zählen, und nur wenn nichts aufhält', () => {

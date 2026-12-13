@@ -2163,6 +2163,23 @@ model StoredFile {
   @@index([locationId])
 }
 
+/// §412 Ein Objekt im Speicher, dessen Zeile in `StoredFile` schon geloescht
+/// ist — vorgemerkt, damit es entfernt wird.
+///
+/// Der Inhalt einer Datei liegt (Treiber "r2") im Objektspeicher. Bis §412
+/// loeschte das Programm an mehreren Stellen nur die ZEILE; das Objekt blieb
+/// liegen, und niemand wusste mehr, wo (§411). Jetzt wird der Schluessel in
+/// DERSELBEN Transaktion hier vermerkt, in der die Zeile geht, und danach
+/// wird das Objekt entfernt. Laesst es sich nicht entfernen (der Speicher
+/// antwortet nicht), bleibt der Vermerk stehen und kommt beim naechsten Mal
+/// wieder dran. Kein Personenbezug: nur der Schluessel, eine Zufallsfolge.
+model ObjektRest {
+  schluessel String   @id
+  zweck      String   @default("dateien")
+  seit       DateTime @default(now())
+  versuche   Int      @default(0)
+}
+
 // ── §102 Lohn-Stammdaten am Mitarbeiter ──────────────────────────────────────
 // PayrollEntry verlangt Steuerklasse, Kinderfreibetraege, Versicherungsart,
 // Kirchensteuer, Bundesland und Lohn — beim Mitarbeiter stand davon nichts.

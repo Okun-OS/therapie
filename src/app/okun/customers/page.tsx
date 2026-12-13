@@ -966,7 +966,8 @@ export default function OkunCustomers() {
                   <input type="radio" name="deleteMode" value="hard" checked={deleteMode === 'hard'} onChange={() => setDeleteMode('hard')} className="mt-0.5" />
                   <div>
                     <p className="text-sm font-semibold text-red-700">Endgültig löschen</p>
-                    <p className="text-xs text-gray-500">Alle Daten werden unwiderruflich gelöscht. Nicht rückgängig zu machen.</p>
+                    {/* §412 Der Satz stimmt erst jetzt: Bis §412 gingen nur die Zeile des Unternehmens und die Kinderdaten (§405). */}
+                    <p className="text-xs text-gray-500">Alle Daten werden unwiderruflich gelöscht — Konten, Beschäftigte, Standorte, Pläne, Zeiten, Abrechnungen, Dateien, Kinderdaten. Nicht rückgängig zu machen. Was das Unternehmen aufbewahren muss, nimmt es vorher mit.</p>
                   </div>
                 </label>
               </div>

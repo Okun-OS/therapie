@@ -42,6 +42,7 @@ import { prisma } from './prisma'
 import { DATENARTEN, aufbewahrungBis, type Behandlung, type Datenart } from './dsgvo-katalog'
 import { besetzungVorDemSperrenFestschreiben } from './kita/personalbedarf'
 import { pinEntfernen } from './kita/geraetedaten'
+import { dateienZeilenLoeschen, objektResteAbarbeiten } from './dateien-loeschen'
 import { tagIn } from './zeitzone'
 
 type DB = Prisma.TransactionClient
@@ -129,9 +130,9 @@ const ZUGRIFF: Record<string, Zugriff> = {
     zaehlen: (db, k) => db.storedFile.count({ where: { ownerType: 'employee', ownerId: k.employeeId } }),
     // Hart löschen, nicht nur markieren: eine Datei, die als gelöscht gilt und
     // trotzdem im Speicher liegt, ist nicht gelöscht.
-    loeschen: (db, k) => db.storedFile.deleteMany({
-      where: { ownerType: 'employee', ownerId: k.employeeId },
-    }).then(zahl),
+    // §412 Und auch nicht nur die ZEILE: Mit dem Treiber „r2" liegt der Inhalt im Objektspeicher, und dort blieb
+    // er bis §412 liegen (§411). Der Schlüssel wird hier vermerkt; entfernt wird das Objekt am Ende des Laufs.
+    loeschen: (db, k) => dateienZeilenLoeschen(db, { ownerType: 'employee', ownerId: k.employeeId }),
   },
   ScheduleEntry: {
     zaehlen: (db, k) => db.scheduleEntry.count({ where: { employeeId: k.employeeId } }),
@@ -571,6 +572,8 @@ export async function restlosEntfernen(
       if (anzahl > 0) entfernt.push({ modell, anzahl })
     }
   }
+  // §412 Die Inhalte der gelöschten Dateien aus dem Objektspeicher entfernen (`dateien-loeschen.ts`).
+  await objektResteAbarbeiten().catch(fehler => console.error('[dateien] Objekte ließen sich nicht entfernen — sie bleiben vorgemerkt:', fehler))
   return entfernt
 }
 
@@ -873,6 +876,9 @@ export async function loeschungAusfuehren(
   if (!bleibtEtwas) {
     await prisma.employee.delete({ where: { id: employeeId } }).catch(() => undefined)
   }
+
+  // §412 Nach dem Abschluss der Transaktion: die Inhalte der gelöschten Dateien aus dem Objektspeicher.
+  await objektResteAbarbeiten().catch(fehler => console.error('[dateien] Objekte ließen sich nicht entfernen — sie bleiben vorgemerkt:', fehler))
 
   return bericht
 }

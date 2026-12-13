@@ -10,6 +10,7 @@ import {
   OKUN_ART, ASSISTENT_ART, weiterleitenAnOkun, assistentAntwortet,
 } from '@/lib/okun-kanal'
 import { nachrichtenstatus, zurueckziehbar } from '@/lib/nachrichtenstatus'
+import { dateienEndgueltigLoeschen } from '@/lib/dateien-loeschen'
 
 export const dynamic = 'force-dynamic'
 
@@ -495,7 +496,8 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
    * ohne Zweck — und beim nächsten Export stünde sie wieder da.
    */
   if (nachricht.dateiId) {
-    await prisma.storedFile.deleteMany({ where: { id: nachricht.dateiId } })
+    // §412 Mit ihrem INHALT: Bis hierher ging nur die Zeile, und das Objekt blieb im Speicher liegen (§411).
+    await dateienEndgueltigLoeschen({ id: nachricht.dateiId })
   }
   await prisma.chatNachricht.delete({ where: { id: nachricht.id } })
 
