@@ -1,0 +1,50 @@
+# §304 Die eigenen Tests des Rechendienstes.
+#
+# WARUM EIN EIGENER LAUF
+# Der Rechendienst wird von Railway getrennt ausgerollt, sobald sich unter
+# `solver-service/` etwas ändert. Seine 237 Tests — jede Regel jedes
+# Regelpakets, mit Gegenprobe — liefen bisher nur dort, wo jemand daran
+# dachte, sie zu starten. Im automatischen Lauf kamen sie nicht vor.
+#
+# WARUM NICHT IM HAUPTLAUF
+# Sie brauchen auf einem Rechner mit zwei Kernen gut zehn Minuten. Bei jedem
+# Push mitzulaufen hieße, auf jede Textänderung zehn Minuten zu warten.
+# Deshalb laufen sie nur, wenn sich am Rechendienst selbst etwas geändert hat
+# — genau dann, wenn er auch ausgerollt wird.
+
+name: Rechendienst
+
+# NUR BEI `push`, NICHT BEI `pull_request` — und das ist kein Versehen.
+# Bei einem Pull Request vergleicht GitHub nicht den einzelnen Push, sondern
+# den GANZEN Antrag mit seinem Ziel. Solange in einem offenen Antrag irgendwo
+# eine Änderung am Rechendienst steckt, liefe dieser Ablauf bei jedem
+# weiteren Push mit — auch wenn der nur einen Text ändert. Genau so war es
+# beim ersten Versuch (08.12.2026). Der `push` deckt jeden Zweig ab und
+# vergleicht wirklich nur, was gerade hochgeschoben wurde.
+on:
+  push:
+    paths:
+      - 'solver-service/**'
+      - '.github/workflows/rechendienst.yml'
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: solver-service/requirements.txt
+
+      - name: Abhängigkeiten
+        run: pip install -r solver-service/requirements.txt
+
+      - name: Tests
+        working-directory: solver-service
+        run: python -m pytest -q

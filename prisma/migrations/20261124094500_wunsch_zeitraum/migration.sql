@@ -1,0 +1,24 @@
+-- §293 Ein Dienstwunsch kann einen Zeitraum abdecken, und die Entscheidung
+-- der Leitung steht in einem eigenen Feld.
+--
+-- ZEITRAUM
+-- Vorher gab es zwei Listen für dieselbe Sache: Tageswünsche in
+-- "WishSubmission", Zeitraum-Wünsche in "EmployeeRequest". Der zweite Weg
+-- führte nirgendwohin — weder in die eigene App noch in den Planer. Jetzt
+-- trägt der Wunsch selbst den letzten Tag. Leer heißt "ein einzelner Tag";
+-- deshalb kein Standardwert und kein Nachfüllen.
+--
+-- ENTSCHEIDUNG
+-- "status" trug zwei Fragen gleichzeitig: ob der Wunsch im Plan aufgegangen
+-- ist (pending/fulfilled/not_fulfilled) und was die Leitung dazu gesagt hat.
+-- Der Zwischenschritt vor dem Planen schrieb dafür "approved"/"rejected" in
+-- dasselbe Feld — Werte, die dort nie vorgesehen waren.
+--
+-- BESTEHENDE ZEILEN WERDEN NICHT UMGESCHRIEBEN. Jeder vorhandene Wunsch
+-- bekommt "offen" und wird damit behandelt wie bisher: Er zählt bei der
+-- Planung mit, aber er ist nicht festgeschrieben. Das ist die einzige
+-- Lesart, die keine Zusage erfindet, die niemand gegeben hat.
+--
+-- IF NOT EXISTS, damit ein erneuter Lauf nichts umwirft.
+ALTER TABLE "WishSubmission" ADD COLUMN IF NOT EXISTS "dateTo" TEXT;
+ALTER TABLE "WishSubmission" ADD COLUMN IF NOT EXISTS "entscheidung" TEXT NOT NULL DEFAULT 'offen';
